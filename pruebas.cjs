@@ -1,11 +1,67 @@
 // Ejecutar con node pruebas.cjs en la carpeta del juego.
 const fs=require('node:fs'),path=require('node:path');
 const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
+ .replace(/^import \* as \w+ from '\.\/systems\/[^']+';\r?\n/gm,'')
  .replace(/^import \{[^}]+\} from '\.\/data\/[^']+';\r?\n/gm,'')
  .replace(/\nexport \{ startApp \};\s*$/,'');
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
+ const [relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem]=await Promise.all([
+  import('./js/systems/relics.mjs'),
+  import('./js/systems/books.mjs'),
+  import('./js/systems/relic-effects.mjs'),
+  import('./js/systems/traits.mjs'),
+  import('./js/systems/rewards.mjs')
+ ]);
+ // Fase 2.4. Pruebas directas con los módulos que carga el navegador.
+ {
+  for(const [roll,type] of [[0,'relic'],[.49999,'relic'],[.5,'attribute'],[.89999,'attribute'],[.9,'talent'],[.99999,'talent']]){
+   const item=rewardSystem.selectCombatReward({random:()=>roll});
+   assert.equal(item.category==='relic'?'relic':item.key==='talent'?'talent':'attribute',type);
+  }
+  for(const flag of ['practice','training','isPractice']){
+   const s={[flag]:true};
+   assert.equal(rewardSystem.awardCombatReward(s,1),null);
+   assert.deepEqual(s,{[flag]:true});
+  }
+  const a={level:3,gear:{relics:[]}},b={level:3,gear:{relics:[]}};
+  const s={party:[a,b],traitChoicesGranted:0,traits:[],traitChoices:[],books:{},relicInventory:[]};
+  const item=rewardSystem.awardCombatReward(s,1,{random:()=>0});
+  a.gear.relics.push(item.unitId);
+  assert(relicSystem.validateRelicInventory(s));
+  b.gear.relics.push(item.unitId);
+  assert(!relicSystem.validateRelicInventory(s));
+  b.gear.relics.pop();
+  traitSystem.updateTraitChoices(s,{random:()=>0});
+  const copy=JSON.parse(JSON.stringify(s));
+  assert.deepEqual(rewardSystem.awardCombatReward(copy,1),item);
+  assert.equal(copy.relicInventory.length,1);
+  traitSystem.updateTraitChoices(copy);
+  assert.deepEqual(copy.traitChoices,s.traitChoices);
+  const choice=copy.traitChoices[0];
+  assert(!traitSystem.validateTraitChoices([{level:3,options:choice.options.map(()=>choice.options[0])}]));
+  assert(!traitSystem.chooseTraitOption(copy,0,'inexistente'));
+  assert(traitSystem.chooseTraitOption(copy,0,choice.options[0]));
+  assert(!traitSystem.chooseTraitOption(copy,0,choice.options[0]));
+  assert.deepEqual(copy.traits,[choice.options[0]]);
+  rewardSystem.awardCombatReward(copy,2,{random:()=>.95});
+  assert(bookSystem.consumeBook(copy,a,'talent'));
+  assert(!bookSystem.consumeBook(copy,b,'talent'));
+  assert.equal(a.tp,1);
+  assert.equal(b.tp,undefined);
+  assert(!bookSystem.validateBookInventory({talent:-1}));
+  const enemies=[1,2,3,4,5].map(x=>({x,hp:3}));
+  const party=[{hp:8},{hp:1}];
+  const effects=effectSystem.createRelicEventHandlers({
+   alive:t=>t.hp>0,distance:(_,t)=>t.x,getStats:()=>({hp:10}),log:()=>{},
+   rawDamage:(t,n)=>{t.hp-=n;return n},restore:(t,n)=>{t.hp+=n;return n}
+  });
+  effects.drain({party,enemies},party[0]);
+  assert.deepEqual(enemies.map(t=>t.hp),[2,2,2,3,3]);
+  assert.deepEqual(party.map(t=>t.hp),[8,4]);
+  console.log('Fase 2.4: recompensas, propiedad, rasgos, consumo y drenaje OK');
+ }
  const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies,
   abilityData,aruspiceAbilities,conjuradorAbilities,evocadorAbilities,arcanistaAbilities,barbaroAbilities,encantadorAbilities,misticoAbilities,
   arcanistaTalents,barbaroTalents,encantadorTalents,evocadorTalents,aruspiceTalents,conjuradorTalents,misticoTalents,
@@ -237,7 +293,7 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -247,7 +303,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,
@@ -1130,6 +1186,14 @@ probar(function progresion65(){
  const saved=JSON.parse(JSON.stringify(state)),loaded=initState(saved);
  assert.equal(loaded.progressionVersion,1);assert.equal(loaded.relicInventory.length,before+1);
  assert(validImport(loaded));
+ for(const invalid of [{},[null],[...loaded.relicInventory,loaded.relicInventory[0]]]){
+  assert.equal(validImport({...loaded,relicInventory:invalid}),false);
+ }
+ const reloaded=initState(JSON.parse(JSON.stringify(loaded)));
+ assert.deepEqual(reloaded.relicInventory,loaded.relicInventory);
+ assert.deepEqual(reloaded.traitChoices,loaded.traitChoices);
+ assert.deepEqual(reloaded.books,loaded.books);
+ assert.deepEqual(reloaded.party.map(p=>p.gear.relics),loaded.party.map(p=>p.gear.relics));
 
  const legacy=JSON.parse(JSON.stringify(loaded));delete legacy.progressionVersion;delete legacy.relicInventory;
  legacy.party[0].gear.relics=['heart','colossusGauntlet'];legacy.stock.relic=['heart','colossusGauntlet'];

@@ -1,3 +1,8 @@
+import * as relicSystem from './systems/relics.mjs';
+import * as bookSystem from './systems/books.mjs';
+import * as effectSystem from './systems/relic-effects.mjs';
+import * as traitSystem from './systems/traits.mjs';
+import * as rewardSystem from './systems/rewards.mjs';
 import { PORTRAITS, C, ATTR, S, WEAP, MAPS } from './data/catalogs.mjs';
 import { RANGE_RULES, FIXED_WEAPON_SKILLS } from './data/abilities.mjs';
 import { EV_SKILLS } from './data/classes/evocador/abilities.mjs';
@@ -6,8 +11,8 @@ import { enchants32, tech32 } from './data/classes/encantador/abilities.mjs';
 import { ADESC, POINTS } from './data/attributes.mjs';
 import { SIGN, ADV, ULT } from './data/class-catalog.mjs';
 import { TAL, TALENT_GROUPS } from './data/talents.mjs';
-import { REL, RELIC_CATALOG, REWARD_RELIC_KEYS, STORE_RELIC_KEYS, RELIC_EVENTS, RELIC_EVENT_EFFECTS } from './data/relics.mjs';
-import { BOOKS, TRAITS, REWARD_CHANCES } from './data/progression.mjs';
+import { REL, STORE_RELIC_KEYS } from './data/relics.mjs';
+import { BOOKS, TRAITS } from './data/progression.mjs';
 import { ITEMS } from './data/items.mjs';
 import { THROW_ITEMS, THROW_SKILLS, AMMO_BAGS } from './data/throwables.mjs';
 import { WREQ, WEAPON_ATTRS, WEAPON_FAMILY, SPELL_ADJUSTMENT_093, LEGACY_WEAPON_REQUIREMENTS_55 } from './data/weapons.mjs';
@@ -28,7 +33,7 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'
 const KEY='tq-cazal-v5';let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
-function equipmentBonus(p,i){const items=[WEAPON_ATTRS[p.weapon],ARM[p.gear?.armor??1]?.attrs,offhandItem(p).attrs,...equippedRelicDefs(p).map(r=>r.attrs)];return items.reduce((sum,v)=>sum+(Number.isInteger(v?.[i])?Math.max(0,v[i]):0),0)}
+function equipmentBonus(p,i){const items=[WEAPON_ATTRS[p.weapon],ARM[p.gear?.armor??1]?.attrs,offhandItem(p).attrs];return items.reduce((sum,v)=>sum+(Number.isInteger(v?.[i])?Math.max(0,v[i]):0),0)+relicSystem.relicAttributeBonus(equippedRelicDefs(p),i)}
 function effectiveAttr(p,i){return perfect45(p,i)+(i===3?wit44(p):0)+(i===5?channel40(p):0)+bonus41(p,i)+(p.attrs?.[i]||0)+equipmentBonus(p,i)+partyAura(p,i)+synergy(p,i)+(i===3&&state?.phase==='battle'?p.baOrch||0:0)}
 function equipmentText(attrs){return Object.entries(attrs||{}).filter(([i,n])=>+i!==0&&+i!==2&&n>0).map(([i,n])=>'+'+n+' '+ATTR[+i]).join(' · ')}
 function attrLabel(p,i){let b=equipmentBonus(p,i),book=p.bookAttrs?.[i]||0,trait=traitAttribute(p,i);return `${p.attrs[i]}${b?` <small class="gear-bonus">+${b} equipo</small>`:''}${book?` <small class="gear-bonus">+${book} libro</small>`:''}${trait?` <small class="gear-bonus">+${trait} rasgo</small>`:''}`}
@@ -37,8 +42,8 @@ const canWeapon=(p,i)=>weaponClassOK(p,i)&&strengthUsed({...p,weapon:i})<=streng
 const defaultWeapon=p=>p.cls==='encantador'?3:0;
 const remaining=p=>POINTS-p.attrs.reduce((a,b)=>a+b,0);
 const equipCap=p=>Math.floor(p.attrs[0]/2);
-const relicCap=p=>2+Math.floor(((p.attrs?.[0]||0)+(p.bookAttrs?.[0]||0)+traitAttribute(p,0)+partyAura(p,0,true))/4);
-const hasRelic=(p,k)=>equippedRelicKeys(p).includes(k);
+const relicCap=p=>relicSystem.relicCapacity(p,{traitAttribute,partyAura});
+const hasRelic=(p,k)=>relicSystem.hasRelic(p,k,state?.relicInventory);
 const equipLv=(p,k)=>0; // Sustituido por variantes de equipo de coste fijo.
 draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
 function masteryHeal(p){return (p.cls==='aruspice'||adapted(p)==='aruspice')?2*Math.floor(effectiveAttr(p,8)/3):0}
@@ -577,7 +582,7 @@ const equipImport090=validImport;validImport=function(x){return equipImport090(x
 // 0.9.2 · Fuerza comprometida y equipo Mk I / Mk II.
 const weaponFamily=i=>WEAPON_FAMILY[i]??i;
 const weaponClassOK=(p,i)=>Number.isInteger(i)&&i>=0&&i<WEAP.length&&(p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):weaponFamily(i)!==3);
-const strengthTotal=p=>Math.max(0,(p.attrs?.[0]||0)+(p.bookAttrs?.[0]||0)+traitAttribute(p,0)+partyAura(p,0,!!auraLoading)+equippedRelicDefs(p).reduce((n,r)=>n+Math.max(0,r.attrs?.[0]||0),0));
+const strengthTotal=p=>Math.max(0,(p.attrs?.[0]||0)+(p.bookAttrs?.[0]||0)+traitAttribute(p,0)+partyAura(p,0,!!auraLoading)+relicSystem.relicAttributeBonus(equippedRelicDefs(p),0));
 const strengthUsed=p=>pieceCost55(p,'weapon',p.weapon)+pieceCost55(p,'armor',p.gear?.armor??1)+pieceCost55(p,'offhand',gearValue(p,'offhand'));
 const strengthFree=p=>strengthTotal(p)-strengthUsed(p);
 const canArmor=(p,i)=>Number.isInteger(i)&&!!ARM[i]&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=strengthTotal(p);
@@ -4039,7 +4044,7 @@ function info57(e){if(e.kind63)return '<br>Invocación de '+esc(owner63(e)?.name
 }
 // Clasificación por técnica, incluso si hay un solo objetivo válido.
 const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
-function relicGeneralBonus(p,maxHp=getStats(p).hp){return equippedRelicDefs(p).reduce((n,r)=>n+(r.lowHealthGeneral&&p.hp<maxHp*.25?r.lowHealthGeneral:0),0)}
+function relicGeneralBonus(p,maxHp=getStats(p).hp){return relicSystem.relicGeneralBonus(equippedRelicDefs(p),p.hp,maxHp)}
 function general58(p){return Math.floor(effectiveAttr(p,6)/3)+relicGeneralBonus(p)}
 function area58(p){return general58(p)+Math.floor(effectiveAttr(p,3)/3)}
 function isArea58(p,k){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}
@@ -4917,70 +4922,34 @@ function refreshNames64(game){
 }
 const load64=initState;
 initState=function(...args){return refreshNames64(load64(...args))};
-const relicIsStore=(k)=>!!RELIC_CATALOG[k]?.store;
-function traitAttribute(p,i){if(!state?.party?.some(q=>q===p||(p?.id&&q.id===p.id)))return 0;return (state.traits||[]).reduce((n,k)=>n+(TRAITS[k]?.attrs?.[i]||0),0)}
-function relicRecord(uid){return (state?.relicInventory||[]).find(r=>r.id===uid)||null}
-function relicKey(value){return relicRecord(value)?.key||(Object.hasOwn(REL,value)?value:null)}
-function relicDefinition(value){const k=relicKey(value);return k?REL[k]:null}
-function equippedRelicDefs(p){return (p?.gear?.relics||[]).map(relicDefinition).filter(Boolean)}
-function equippedRelicKeys(p){return (p?.gear?.relics||[]).map(relicKey).filter(Boolean)}
-function weaponDamageBonus(p){return Math.floor(effectiveAttr(p,0)/3)+equippedRelicDefs(p).reduce((n,r)=>n+(r.weaponDamage||0),0)}
-function traitCounts(){const c={};for(const k of state?.traits||[])c[k]=(c[k]||0)+1;return c}
-function progressionId(x){x.nextRelicId=Math.max(1,Number.isInteger(x.nextRelicId)?x.nextRelicId:1);return 'relic-'+(x.nextRelicId++)}
-function addRelic(key){if(!state||!Object.hasOwn(REL,key)||key==='none')return null;const item={id:progressionId(state),key};state.relicInventory.push(item);return item}
-function relicOwner(uid){return state?.party?.find(p=>(p.gear?.relics||[]).includes(uid))||null}
+function traitAttribute(p,i){return traitSystem.traitAttribute(p,i,state?.party,state?.traits)}
+function relicRecord(uid){return relicSystem.relicRecord(state?.relicInventory,uid)}
+function relicDefinition(value){return relicSystem.relicDefinition(value,state?.relicInventory)}
+function equippedRelicDefs(p){return relicSystem.equippedRelicDefs(p,state?.relicInventory)}
+function weaponDamageBonus(p){return Math.floor(effectiveAttr(p,0)/3)+relicSystem.relicWeaponDamageBonus(equippedRelicDefs(p))}
+function traitCounts(){return traitSystem.traitCounts(state?.traits)}
+function addRelic(key){return relicSystem.addRelic(state,key)}
+function relicOwner(uid){return relicSystem.relicOwner(state?.party,uid)}
 function initializeProgression(x){
  if(!x)return x;
- x.relicInventory=Array.isArray(x.relicInventory)?x.relicInventory:[];
- x.books=x.books&&typeof x.books==='object'?x.books:{};
- for(const k of Object.keys(BOOKS))x.books[k]=Number.isSafeInteger(x.books[k])&&x.books[k]>=0?x.books[k]:0;
- x.traits=Array.isArray(x.traits)?x.traits.filter(k=>Object.hasOwn(TRAITS,k)):[];
- x.traitChoices=Array.isArray(x.traitChoices)?x.traitChoices:[];
- const maxLevel=Math.max(1,...(x.party||[]).map(p=>p.level||1));
- if(!Number.isInteger(x.traitChoicesGranted))x.traitChoicesGranted=Math.floor(maxLevel/3);
- x.resolvedEncounters=Array.isArray(x.resolvedEncounters)?x.resolvedEncounters:[];
- x.encounterId=Number.isInteger(x.encounterId)&&x.encounterId>0?x.encounterId:1;
- x.nextEncounterId=Number.isInteger(x.nextEncounterId)&&x.nextEncounterId>x.encounterId?x.nextEncounterId:x.encounterId+1;
- if(!Number.isInteger(x.nextRelicId)||x.nextRelicId<1)x.nextRelicId=1;
+ relicSystem.ensureRelicInventory(x);
+ bookSystem.initializeBookInventory(x);
+ traitSystem.initializeTraitState(x);
+ rewardSystem.initializeRewardState(x);
+ relicSystem.ensureNextRelicId(x);
  for(const p of x.party||[]){
-  p.bookAttrs=Array.isArray(p.bookAttrs)&&p.bookAttrs.length===ATTR.length?p.bookAttrs:Array(ATTR.length).fill(0);
-  p.bookAttrs=p.bookAttrs.map(n=>Number.isSafeInteger(n)&&n>=0?n:0);
-  p.gear??={armor:0,relics:[],weaponLevels:{},armorLevels:{}};
-  p.gear.relics=Array.isArray(p.gear.relics)?p.gear.relics:[];
-  p.relicBattle=p.relicBattle&&typeof p.relicBattle==='object'?p.relicBattle:{};
-  p.relicTurn=p.relicTurn&&typeof p.relicTurn==='object'?p.relicTurn:{};
+  bookSystem.initializePartyBookAttrs(p,ATTR.length);
+  relicSystem.initializePartyRelicState(p);
  }
- if(!x.progressionVersion){
-  const owned=new Set();
-  for(const p of x.party||[]){
-   p.gear.relics=p.gear.relics.map(value=>{
-    if(value==='none')return value;
-    const key=relicKey(value);
-    if(!key)return 'none';
-    const item=x.relicInventory.find(r=>r.id===value);
-    if(item){owned.add(item.key);return item.id}
-    const record={id:progressionId(x),key};x.relicInventory.push(record);owned.add(key);return record.id
-   });
-  }
-  for(const key of x.stock?.relic||[])if(key!=='none'&&Object.hasOwn(REL,key)&&!owned.has(key)){
-   const record={id:progressionId(x),key};x.relicInventory.push(record);owned.add(key)
-  }
- }
- const ids=new Set();
- for(const item of x.relicInventory){
-  if(!item||typeof item!=='object'||!Object.hasOwn(REL,item.key)||item.key==='none'||typeof item.id!=='string'||ids.has(item.id))continue;
-  ids.add(item.id);
-  const m=/^relic-(\d+)$/.exec(item.id);if(m)x.nextRelicId=Math.max(x.nextRelicId,+m[1]+1)
- }
- x.relicInventory=x.relicInventory.filter(r=>r&&ids.has(r.id));
- for(const p of x.party||[])p.gear.relics=p.gear.relics.map(value=>relicRecord(value)?.id||x.relicInventory.find(r=>r.id===value)?.id||(Object.hasOwn(REL,value)&&value!=='none'?x.relicInventory.find(r=>r.key===value&&!x.party.some(q=>q!==p&&q.gear.relics.includes(r.id)))?.id:'none')).filter((v,i,a)=>v==='none'||a.indexOf(v)===i);
+ relicSystem.migrateLegacyRelics(x);
+ relicSystem.reconcileRelicInventory(x);
  x.progressionVersion=1;
  return x
 }
 const initProgressionBase=initState;
 initState=function(x){if(!x)return x;const previous=state;state=x;try{return initializeProgression(initProgressionBase(x))}finally{state=previous}};
 const effectiveAttrProgression=effectiveAttr;
-effectiveAttr=function(p,i){return effectiveAttrProgression(p,i)+(p?.bookAttrs?.[i]||0)+traitAttribute(p,i)};
+effectiveAttr=function(p,i){return effectiveAttrProgression(p,i)+bookSystem.bookAttributeBonus(p,i)+traitAttribute(p,i)};
 strengthHit=function(){return 0};
 const weaponDamageRelicBase=weaponDamageBonus;
 armContribution=function(p,close,spell=false){
@@ -4991,11 +4960,12 @@ armContribution=function(p,close,spell=false){
 const statsRelicBase=getStats;
 getStats=function(p){
  const s=statsRelicBase(p),relics=equippedRelicDefs(p);
- s.fv+=relics.reduce((n,r)=>n+(r.maxFV||0),0);
- s.move+=relics.reduce((n,r)=>n+(r.move||0),0);
- s.dur+=relics.reduce((n,r)=>n+(r.durability||0),0);
- s.crit+=relics.reduce((n,r)=>n+(r.crit||0),0);
- const generalBonus=relicGeneralBonus(p,s.hp);
+ const bonus=relicSystem.relicStatBonuses(relics,{hp:p.hp,maxHp:s.hp});
+ s.fv+=bonus.maxFV;
+ s.move+=bonus.move;
+ s.dur+=bonus.durability;
+ s.crit+=bonus.crit;
+ const generalBonus=bonus.general;
  s.general+=generalBonus;
  if(generalBonus&&Number.isFinite(s.directBase)){s.directBase+=generalBonus;s.dmg+=generalBonus}
  s.weaponDamage=weaponDamageRelicBase(p);
@@ -5010,117 +4980,43 @@ generate52=function(e,level){
 };
 const abilityRangeRelicBase=abilityRange;
 abilityRange=function(p,k,n=rank(p,k)||1){
- const range=abilityRangeRelicBase(p,k,n),relicBonus=equippedRelicDefs(p).reduce((sum,r)=>sum+(r.abilityRange||0),0);
+ const range=abilityRangeRelicBase(p,k,n),relicBonus=relicSystem.relicAbilityRangeBonus(equippedRelicDefs(p));
  return range>0&&!contactSkill(k)&&k!=='move'?range+relicBonus:range
 };
 const ammoRangeRelicBase=ammoRange;
-ammoRange=function(p,k){return ammoRangeRelicBase(p,k)+equippedRelicDefs(p).reduce((n,r)=>n+(r.throwRange||0),0)};
+ammoRange=function(p,k){return ammoRangeRelicBase(p,k)+relicSystem.relicThrowRangeBonus(equippedRelicDefs(p))};
 const startingAmmoRelicBase=startingAmmo;
-startingAmmo=function(p,k){return startingAmmoRelicBase(p,k)+(k==='knife'&&hasRelic(p,'hunterQuiver')?2:0)};
-function addBook(p,key){if(!Object.hasOwn(BOOKS,key)||!state.books[key])return false;state.books[key]--;if(BOOKS[key].talent)p.tp=(p.tp||0)+1;else p.bookAttrs[BOOKS[key].attribute]++;return true}
-function bookResult(p,key){const b=BOOKS[key];if(b.talent)return 'Puntos de talento: '+(p.tp||0)+' → '+((p.tp||0)+1);const i=b.attribute;return ATTR[i]+': '+effectiveAttr(p,i)+' → '+(effectiveAttr(p,i)+1)+(i===2?' · Puntos de habilidad: '+wisdomFree(p)+' → '+(wisdomFree(p)+1):'')}
+startingAmmo=function(p,k){return startingAmmoRelicBase(p,k)+relicSystem.relicStartingAmmoBonus(equippedRelicDefs(p),k)};
+function addBook(p,key){return bookSystem.consumeBook(state,p,key)}
+function bookResult(p,key){return bookSystem.bookResult(p,key,{attributeNames:ATTR,effectiveAttr,wisdomFree})}
 function progressionClamp(p){
  const s=getStats(p);p.hp=Math.min(p.hp,s.hp);p.fv=Math.min(p.fv,s.fv);p.actions=Math.min(p.actions,s.actions);
  p.saves=Math.min(p.saves,s.saves);p.armorDur=Math.min(p.armorDur,s.dur);
  if(!p.armorDur)p.armor=0;else p.armor=Math.min(p.armor,s.armor)
 }
-function relicRemovalBlock(p,uid){
- const item=relicRecord(uid),r=item&&REL[item.key];if(!r)return 'La reliquia no está en el inventario.';
- const lostWisdom=r.attrs?.[2]||0,remainingWisdom=wisdom(p)-lostWisdom,spent=wisdomUsed(p);
- if(spent>remainingWisdom)return 'Libera '+(spent-remainingWisdom)+' punto(s) de habilidad antes de retirar esta reliquia.';
- const lostStrength=r.attrs?.[0]||0,remainingStrength=strengthTotal(p)-lostStrength,used=strengthUsed(p);
- if(used>remainingStrength)return 'Necesitas '+(used-remainingStrength)+' punto(s) de Fuerza para mantener el equipamiento actual.';
- return ''
+function relicMetrics(p){
+ return {wisdom:wisdom(p),wisdomUsed:wisdomUsed(p),strengthTotal:strengthTotal(p),strengthUsed:strengthUsed(p)}
 }
-function equipRelic(p,uid){
- if(!p||!['camp','victory','won','lost'].includes(state.phase))return false;
- const item=relicRecord(uid);if(!item||relicOwner(uid))return false;
- if(p.gear.relics.filter(v=>v!=='none').length>=relicCap(p))return false;
- if(equippedRelicKeys(p).includes(item.key))return false;
- p.gear.relics.push(uid);progressionClamp(p);return true
-}
+function relicRemovalBlock(p,uid){return relicSystem.relicRemovalBlockFor(state,p,uid,{metrics:relicMetrics})}
+function equipRelic(p,uid){return relicSystem.equipRelic(state,p,uid,{capacity:relicCap,clamp:progressionClamp})}
 function unequipRelic(p,uid){
- if(!p||!['camp','victory','won','lost'].includes(state.phase)||!p.gear.relics.includes(uid))return false;
- const block=relicRemovalBlock(p,uid);if(block){relicMessage=block;return false}
- p.gear.relics=p.gear.relics.filter(v=>v!==uid);progressionClamp(p);return true
+ const result=relicSystem.unequipRelic(state,p,uid,{metrics:relicMetrics,clamp:progressionClamp});
+ if(result.message)relicMessage=result.message;
+ return result.ok
 }
 let relicMessage='';
-function chooseRandom(items){return items[Math.min(items.length-1,Math.floor(Math.random()*items.length))]}
-function rewardDetail(category,key,unit){
- const item=category==='relic'?REL[key]:BOOKS[key];
- return {category,key,name:item.name,icon:item.icon,desc:item.desc,stats:category==='relic'?item.desc: item.desc,unitId:unit?.id||null}
-}
-function awardCombatReward(id){
- if(state.practice||state.isPractice||state.training)return null;
- state.rewardedEncounters??={};
- if(state.rewardedEncounters[id])return state.rewardedEncounters[id];
- const roll=Math.random()*100;let reward;
- if(roll<REWARD_CHANCES.relic){const key=chooseRandom(REWARD_RELIC_KEYS),unit=addRelic(key);reward=rewardDetail('relic',key,unit)}
- else if(roll<REWARD_CHANCES.relic+REWARD_CHANCES.attributeBook){const key=chooseRandom(Object.keys(BOOKS).filter(k=>!BOOKS[k].talent));state.books[key]=(state.books[key]||0)+1;reward=rewardDetail('book',key)}
- else{state.books.talent=(state.books.talent||0)+1;reward=rewardDetail('book','talent')}
- state.rewardedEncounters[id]=reward;state.lastReward=reward;return reward
-}
-function makeTraitChoice(level){
- const options=Object.keys(TRAITS);
- for(let i=0;i<3;i++){const j=i+Math.floor(Math.random()*(options.length-i));[options[i],options[j]]=[options[j],options[i]]}
- return {level,options:options.slice(0,3)}
-}
-function updateTraitChoices(){
- const level=Math.max(1,...state.party.map(p=>p.level||1)),earned=Math.floor(level/3);
- while(state.traitChoicesGranted<earned){const count=++state.traitChoicesGranted;state.traitChoices.push(makeTraitChoice(count*3))}
-}
-const RELIC_EVENT_HANDLERS={
- start_combat(){},
- start_turn(p){
-  p.relicTurn={};
-  if(hasRelic(p,'starFragment')){
-   const enemies=state.enemies.filter(e=>alive(e)&&distance(p,e)<=getStats(p).move);
-   if(enemies.length){const target=chooseRandom(enemies),lost=rawRelicDamage(target,1);if(lost)log(p.name+' · Fragmento de Estrella daña a '+target.name+' por 1 PS fijo.')}
-  }
-  if(hasRelic(p,'crackedHourglass')&&p.relicBattle?.firstTurn!==true){p.relicBattle??={};p.relicBattle.firstTurn=true;p.relicBattle.hourglassMove=1}
- },
- damage_received(p,c){
-  if(c.attacker&&hasRelic(p,'heartShadow')&&!p.relicTurn.penumbra){
-   p.relicTurn.penumbra=true;const stolen=rawRelicDamage(c.attacker,1);if(stolen){restore(p,stolen);log(p.name+' · Corazón de la Penumbra roba '+stolen+' PS a '+c.attacker.name+'.')}
-  }
-  if(hasRelic(p,'heart')&&!p.relicBattle.stagnant&&!p.heartUsed&&c.before>=c.max*.5&&c.after<c.max*.5){
-    p.relicBattle.stagnant=true;p.heartUsed=true;p.fv=Math.min(getStats(p).fv,p.fv+2);log(p.name+' · Corazón Estancado recupera 2 FV.')
-  }
- },
- attack(p,c){
-  if(c.amount<=0)return;
-  const key=c.attackKey;
-  if(hasRelic(p,'boneDagger')&&!p.relicBattle.boneDagger){p.relicBattle.boneDagger=true;const extra=rawRelicDamage(c.target,1);if(extra)restore(p,extra);log(p.name+' · Daga de Hueso Translúcido activa su daño directo.')}
-  if(hasRelic(p,'predatorFang')&&key==='hit'&&c.melee&&!p.relicTurn.predatorFang){p.relicTurn.predatorFang=true;rawRelicDamage(c.target,1)}
-  const ordinaryThrow=['throwStone','throwKnife','throwShuriken','throwDisc','throwTomahawk'].includes(key);
-  if(hasRelic(p,'raiderClaw')&&(key==='hit'&&c.melee||ordinaryThrow)&&!p.relicTurn.raiderClaw){
-   p.relicTurn.raiderClaw=true;const stolen=rawRelicDamage(c.target,1);if(stolen)restore(p,stolen)
-  }
- },
- enemy_defeated(p,c){
-  if(hasRelic(p,'duelistBracer')&&!p.relicBattle.duelistBracer){p.relicBattle.duelistBracer=true;grantPhysical(p,1);log(p.name+' · Brazalete del Duelista concede una acción física.')}
- },
- rest(p){
-  if(hasRelic(p,'serenityStone')&&!p.relicBattle.serenityStone){p.relicBattle.serenityStone=true;const before=p.fv;p.fv=Math.min(getStats(p).fv,p.fv+2);log(p.name+' · Piedra de la Serenidad recupera '+(p.fv-before)+' FV.')}
- },
- lethal(p){
-  if(hasRelic(p,'persistenceRing')&&!p.relicBattle.persistenceRing){p.relicBattle.persistenceRing=true;p.hp=1;log(p.name+' · Anillo de la Persistencia evita la derrota.')}
- }
-};
+function awardCombatReward(id){return rewardSystem.awardCombatReward(state,id)}
+function updateTraitChoices(){return traitSystem.updateTraitChoices(state)}
+const relicEvents=effectSystem.createRelicEventHandlers({
+ rawDamage:rawRelicDamage,restore:(...args)=>restore(...args),getStats:p=>getStats(p),log,grantPhysical,
+ chooseRandom:rewardSystem.chooseRandom,alive,distance
+});
 let relicResolving=false,relicAttacker=null;
 function rawRelicDamage(target,n){
  const was=relicResolving;relicResolving=true;
  try{const before=target?.hp||0;damage(target,n);return Math.max(0,before-(target?.hp||0))}finally{relicResolving=was}
 }
-function emitRelicEvent(event,payload){
- if(relicResolving||!RELIC_EVENTS.includes(event))return;
- const p=payload?.p;if(!p)return;
- const effects=RELIC_EVENT_EFFECTS;
- const handler=RELIC_EVENT_HANDLERS[event];
- if(!handler)return;
- const keys=equippedRelicKeys(p);
- if(keys.some(key=>(effects[REL[key]?.effect]||[]).includes(event)))handler(p,payload)
-}
+function emitRelicEvent(event,payload){relicEvents.emit(state,event,payload,relicResolving)}
 const damageRelicBase=damage;
 damage=function(t,n,ignore=0){
  if(t?.id?.startsWith('p')){t.relicBattle??={};t.relicTurn??={}}
@@ -5164,8 +5060,7 @@ const hurtRelicBase=hurt;
 let relicAttackContext=null;
 function prepareRelicAttack(p,key,t){
  if(!p?.id?.startsWith('p')||!t?.id?.startsWith('e')||!alive(t)||!hasRelic(p,'destinyFeather'))return;
- p.relicBattle??={};
- if(!p.relicBattle.firstAttack){p.attacks=(p.attacks||0)+1;p.relicBattle.firstAttack=true}
+ effectSystem.claimDestinyFeatherFirstAttack(p);
 }
 const strikeRelicBase=strike38;
 strike38=function(p,t,...args){
@@ -5179,9 +5074,9 @@ hurt=function(p,t,...args){
  const naturalCrit=attackKey==='sniper'||p.digCritReady||p.forcePulse33||p.baIraCrit>0||
   !!t?.marks38?.[p.id]||
   (step>0&&(p.attacks+step)%st.critEvery<step);
- const forceEye=hasRelic(p,'silentEye')&&!p.relicBattle?.silentEye&&!naturalCrit;
+ const forceEye=effectSystem.shouldForceSilentEyeCritical(p,naturalCrit,hasRelic(p,'silentEye'));
  const priorForce=p.forcePulse33;
- if(forceEye){p.forcePulse33=true;p.relicBattle.silentEye=true}
+ if(forceEye){p.forcePulse33=true;effectSystem.markSilentEyeUsed(p)}
  const previous=relicAttackContext;relicAttackContext??={p,attackKey,melee};
  try{
   const amount=hurtRelicBase(p,t,...args);
@@ -5196,9 +5091,9 @@ acHit=function(p,t,base,options={}){
  prepareRelicAttack(p,attackKey,t);
  const st=getStats(p),step=1;
  const naturalCrit=!!options.forced||(step>0&&(p.attacks+step)%st.critEvery<step)||!!p.acFirstCrit;
- const forceEye=hasRelic(p,'silentEye')&&!p.relicBattle?.silentEye&&!naturalCrit;
+ const forceEye=effectSystem.shouldForceSilentEyeCritical(p,naturalCrit,hasRelic(p,'silentEye'));
  const priorAttacks=p.attacks,priorCrit=p.acFirstCrit;
- if(forceEye){p.acFirstCrit=true;p.relicBattle.silentEye=true}
+ if(forceEye){p.acFirstCrit=true;effectSystem.markSilentEyeUsed(p)}
  const previous=relicAttackContext;relicAttackContext??={p,attackKey,melee};
  try{
   const amount=arcHitRelicBase(p,t,base,options);
@@ -5211,7 +5106,7 @@ acHit=function(p,t,base,options={}){
 const newEncounterRelicBase=newEncounter;
 newEncounter=function(...args){
  state.encounterId=Number.isInteger(state.nextEncounterId)?state.nextEncounterId++:1;
- for(const p of state.party){p.relicBattle={};p.relicTurn={}}
+ effectSystem.resetPartyRelicCombatEffects(state.party);
  emitRelicEvent('start_combat',{p:state.party[0]});
  return newEncounterRelicBase(...args)
 };
@@ -5239,7 +5134,7 @@ check=function(...args){
  if(state.phase==='victory'||state.phase==='won'){
   if(!state.practice&&!state.isPractice&&!state.training){
    awardCombatReward(id);
-   const coinCount=state.party.reduce((n,p)=>n+equippedRelicDefs(p).filter(r=>r.gold).length,0);
+   const coinCount=state.party.reduce((n,p)=>n+relicSystem.relicGoldBonusCount(equippedRelicDefs(p)),0);
    const extra=Math.floor(MAPS[state.stage].reward*(1+.1*coinCount))-MAPS[state.stage].reward;
    if(extra>0){state.gold+=extra;log('Moneda del Mercenario: +'+extra+' monedas.')}
    emitRelicEvent('combat_end',{p:state.party[0],victory:true})
@@ -5248,7 +5143,7 @@ check=function(...args){
  }
  save();return true
 };
-function canUseBeggarCore(p){return state?.phase==='battle'&&hasRelic(p,'beggarCore')&&!p.relicBattle?.beggarCore}
+function canUseBeggarCore(p){return effectSystem.canUseRelicDrain(p,state)}
 
 const skillsRelicBase=availableSkills;
 availableSkills=function(p){const a=skillsRelicBase(p);if(canUseBeggarCore(p))a.push('relicDrain');return a};
@@ -5257,24 +5152,19 @@ canUseSkill=function(p,k){if(k==='relicDrain')return canUseBeggarCore(p);return 
 const validRelicBase=valid;
 valid=function(p,k,x,y){
  if(k==='relicDrain')return canUseBeggarCore(p)&&state.enemies.some(e=>alive(e)&&distance(p,{x,y})<=3&&e.x===x&&e.y===y);
- if(k==='move'&&p?.relicBattle?.hourglassMove>0&&p.actions<1){const actions=p.actions;p.actions=1;try{return validRelicBase(p,k,x,y)}finally{p.actions=actions}}
+ if(k==='move'&&effectSystem.hasPendingHourglassMove(p)&&p.actions<1){const actions=p.actions;p.actions=1;try{return validRelicBase(p,k,x,y)}finally{p.actions=actions}}
  return validRelicBase(p,k,x,y)
 };
 const spendRelicBase=spend;
 spend=function(p,k,...args){
  if(k==='relicDrain'){p.casting=k;p.castBonus=0;p.relicBattle.beggarCore=true;return}
- if(k==='move'&&p.relicBattle?.hourglassMove>0){p.relicBattle.hourglassMove--;p.relicBattle.hourglassMoveActive=true;p.casting=k;return}
+ if(k==='move'&&effectSystem.consumeHourglassMove(p)){p.casting=k;return}
  return spendRelicBase(p,k,...args)
 };
 const advancedRelicBase=advancedAct;
 advancedAct=function(p,k,t,x,y,st){
  if(k==='relicDrain'){
-  const targets=state.enemies.filter(e=>alive(e)&&distance(p,e)<=3).slice(0,3),stolen=[];
-  for(const e of targets){const amount=rawRelicDamage(e,1);if(amount)stolen.push({target:e,amount})}
-  let pool=stolen.reduce((n,v)=>n+v.amount,0);
-  const allies=state.party.filter(a=>alive(a)&&a.hp<getStats(a).hp).sort((a,b)=>a.hp/getStats(a).hp-b.hp/getStats(b).hp);
-  for(const ally of allies){if(pool<=0)break;const healed=restore(ally,pool);pool-=healed}
-  log(p.name+' · Núcleo del Pedigüeño roba '+stolen.reduce((n,v)=>n+v.amount,0)+' PS y los reparte entre el grupo.');
+  relicEvents.drain(state,p);
   return
  }
  return advancedRelicBase(p,k,t,x,y,st)
@@ -5291,8 +5181,7 @@ const endTurnRelicBase=endTurn;
 endTurn=function(...args){
  const p=current();
  if(state?.phase==='battle'&&!p?.windPending&&!p?.burrow?.ready&&p?.relicBattle?.firstTurn){
-  p.relicBattle.hourglassMove=0;
-  delete p.relicBattle.hourglassMoveActive
+  effectSystem.expireHourglassMove(p)
  }
  return endTurnRelicBase(...args)
 };
@@ -5324,11 +5213,10 @@ function renderBooksPage(){
  document.querySelectorAll('[data-book-use]').forEach(b=>b.onclick=()=>{const key=b.dataset.bookUse;if(!state.books[key]||!confirm('¿Consumir '+BOOKS[key].name+' para '+target.name+'?\\n'+bookResult(target,key)))return;if(addBook(target,key)){progressionClamp(target);save();camp()}})
 }
 function renderTraitsPage(){
- const counts=traitCounts(),total=Array(ATTR.length).fill(0);
- for(const [key,count] of Object.entries(counts))for(const [i,n] of Object.entries(TRAITS[key].attrs))total[+i]+=n*count;
+ const counts=traitCounts(),total=traitSystem.traitTotalBonuses(counts,ATTR.length);
  const next=(state.traitChoicesGranted+1)*3;
  $('#campbody').innerHTML=`<section class="panel"><h2>Rasgos del grupo</h2><p class="muted">Se aplican a todos los personajes, incluidos los que se incorporen más adelante. Las repeticiones acumulan sus bonificaciones.</p><div class="campsection"><strong>Bonificaciones acumuladas</strong><p>${total.map((n,i)=>n?`+${n} ${ATTR[i]}`:null).filter(Boolean).join(' · ')||'Sin bonificaciones todavía'}</p><small>Próxima elección al alcanzar el nivel ${next}. Elecciones pendientes: ${state.traitChoices.length}.</small></div>${state.traitChoices.map((choice,index)=>`<div class="campsection"><h3>Elección del nivel ${choice.level}</h3><div class="shopgrid">${choice.options.map(key=>`<article class="shopitem"><h3>${esc(TRAITS[key].name)}</h3><p>${Object.entries(TRAITS[key].attrs).map(([i,n])=>'+'+n+' '+ATTR[+i]).join(' · ')}</p><button data-trait-choice="${index},${key}">Elegir</button></article>`).join('')}</div></div>`).join('')}<h3 class="campsection">Rasgos adquiridos</h3>${Object.entries(counts).length?Object.entries(counts).map(([key,count])=>`<div class="itemrow"><span>${esc(TRAITS[key].name)} ×${count}</span><small>${Object.entries(TRAITS[key].attrs).map(([i,n])=>'+'+(n*count)+' '+ATTR[+i]).join(' · ')}</small></div>`).join(''):'<p class="muted">El grupo aún no ha elegido rasgos.</p>'}</section>`;
- document.querySelectorAll('[data-trait-choice]').forEach(b=>b.onclick=()=>{const [index,key]=b.dataset.traitChoice.split(','),choice=state.traitChoices[+index];if(!choice||!choice.options.includes(key))return;state.traits.push(key);state.traitChoices.splice(+index,1);save();camp()})
+ document.querySelectorAll('[data-trait-choice]').forEach(b=>b.onclick=()=>{const [index,key]=b.dataset.traitChoice.split(',');if(!traitSystem.chooseTraitOption(state,index,key))return;save();camp()})
 }
 const shopCampProgressionBase=shopCamp;
 shopCamp=function(){
@@ -5378,7 +5266,8 @@ validImport=function(x){
  if(!x||!Array.isArray(x.party))return false;
  const candidate=JSON.parse(JSON.stringify(x));
  if(candidate.progressionVersion===1){
-  const records=new Map((candidate.relicInventory||[]).map(r=>[r.id,r]));
+  if(!relicSystem.validateRelicInventory(candidate))return false;
+  const records=new Map(candidate.relicInventory.map(r=>[r.id,r]));
   for(const p of candidate.party)if(p.gear?.relics)p.gear.relics=p.gear.relics.map(uid=>records.get(uid)?.key||uid);
  }
  const previous=state;state=candidate;
@@ -5387,15 +5276,9 @@ validImport=function(x){
  if(x.progressionVersion!==undefined&&x.progressionVersion!==1)return false;
  if(x.progressionVersion===1){
   if(!Array.isArray(x.relicInventory)||!x.books||!Array.isArray(x.traits)||!Array.isArray(x.traitChoices)||!Array.isArray(x.resolvedEncounters))return false;
-  const ids=new Set(),owners=new Set();
-  for(const r of x.relicInventory){if(!r||typeof r.id!=='string'||!Object.hasOwn(REL,r.key)||r.key==='none'||ids.has(r.id))return false;ids.add(r.id)}
-  for(const p of x.party){
-   if(!Array.isArray(p.bookAttrs)||p.bookAttrs.length!==ATTR.length||!p.bookAttrs.every(n=>Number.isSafeInteger(n)&&n>=0))return false;
-   for(const uid of p.gear?.relics||[]){if(uid==='none')continue;if(!ids.has(uid)||owners.has(uid))return false;owners.add(uid)}
-  }
-  if(Object.keys(BOOKS).some(k=>!Number.isSafeInteger(x.books[k]||0)||(x.books[k]||0)<0))return false;
-  if(!x.traits.every(k=>Object.hasOwn(TRAITS,k)))return false;
-  if(!x.traitChoices.every(c=>Number.isInteger(c.level)&&Array.isArray(c.options)&&c.options.length===3&&new Set(c.options).size===3&&c.options.every(k=>Object.hasOwn(TRAITS,k))))return false;
+  if(!x.party.every(p=>bookSystem.validatePartyBookAttrs(p,ATTR.length)))return false;
+  if(!bookSystem.validateBookInventory(x.books))return false;
+  if(!traitSystem.validateTraitIds(x.traits)||!traitSystem.validateTraitChoices(x.traitChoices))return false;
  }
  return true
 };

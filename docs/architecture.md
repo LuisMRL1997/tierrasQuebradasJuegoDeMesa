@@ -22,7 +22,7 @@ Los catálogos están bajo `js/data/`:
 - `talents.mjs`: compone y exporta el catálogo final de talentos (`TAL`), su orden histórico (`TAL_ORDER`) y los grupos ordenados que consume el motor.
 - `classes/<clase>/talents.mjs`: definiciones estáticas y grupos ordenados de talentos para arcanista (56), bárbaro (80), encantador (76), evocador (63), arúspice (54), conjurador (178) y místico (60). La firma compartida se conserva en el compositor central.
 - `relics.mjs`: catálogo final de reliquias y eventos declarativos.
-- `progression.mjs`: libros, rasgos y probabilidades de recompensa.
+- `progression.mjs`: reexporta los datos de `books.mjs`, `traits.mjs` y `rewards.mjs`.
 - `items.mjs` y `throwables.mjs`: consumibles, munición, armas arrojadizas y bolsas. `ITEMS` incluye los consumibles y las cinco claves arrojadizas; `THROW_ITEMS`, `THROW_SKILLS` y `AMMO_BAGS` describen sus habilidades, bonificaciones, alcance y bolsas.
 - `enemies.mjs`: colores y definiciones visuales de los siete arquetipos de campaña; la selección y configuración de enemigos sigue en el motor.
 - `catalogs.mjs`: punto de reexportación de todos los catálogos finales, incluidos los de equipamiento y las constantes históricas.
@@ -75,9 +75,21 @@ Antes de modificar cualquier tabla, tener en cuenta que los índices de `WEAP` y
 3. Si debe reponerse con bolsas, añadir la entrada en `AMMO_BAGS` con `name`, `counts` y `prices` (la longitud de `prices` es `counts.length - 1`). `refillAmmo` recorre las claves de `THROW_ITEMS` y `startingAmmo` consulta `AMMO_BAGS`; si el arma no tiene bolsa, hay que definir explícitamente su munición inicial (como ocurre con `tomahawk`).
 4. La interfaz de tienda separa consumibles y arrojadizas mediante `Object.hasOwn(THROW_ITEMS, k)`; no hace falta tocar `shopCamp` si se respeta esa forma. Actualizar las pruebas de consistencia, munición y catálogo.
 
+## Progresión y recompensas (fase 2.4)
+
+El motor entrega el estado actual a los módulos de `js/systems/` en cada operación. Los módulos importan datos y reciben las funciones de combate que necesitan. Ninguno importa el motor ni accede al DOM.
+
+- `relics.mjs` administra copias con ID individual, propietarios, capacidad, bonificaciones y requisitos de retirada. Convierte el inventario heredado y valida la propiedad antes de traducir los identificadores al formato antiguo para la validación del motor.
+- `relic-effects.mjs` gestiona eventos, límites de turno y combate, y el drenaje del Núcleo. El motor conserva el contexto del ataque y evita que el daño de una reliquia vuelva a activar la cadena de eventos.
+- `books.mjs` gestiona el inventario y los efectos permanentes del consumo en el personaje elegido.
+- `traits.mjs` conserva elecciones pendientes de tres opciones distintas cada tres niveles. El mismo rasgo puede volver a elegirse en otro nivel.
+- `rewards.mjs` selecciona la recompensa y registra el resultado por encuentro. Repetir un encuentro con el mismo identificador ya premiado devuelve la recompensa registrada sin añadir otra copia. Las prácticas quedan excluidas.
+
+Para comprobar cambios ejecuta `node pruebas.cjs`. Las pruebas directas inyectan valores aleatorios en los límites del reparto 50/40/10. Las de integración cargan partidas antiguas y actuales, comprueban que se conservan las elecciones y el inventario, y rechazan identificadores duplicados. Se mantiene la versión 1 del formato de progresión.
+
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La configuración de enemigos y la generación aleatoria de su equipo individual siguen pendientes de extracción.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, coordinación de la progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La configuración de enemigos y la generación aleatoria de su equipo individual siguen pendientes de extracción.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
