@@ -1,12 +1,109 @@
 // Ejecutar con node pruebas.cjs en la carpeta del juego.
 const fs=require('node:fs'),path=require('node:path');
-const src=fs.readFileSync(path.join(__dirname,'index.html'),'utf8').split('<script>')[1].split('</script>')[0];
-const juego=src.slice(0,src.lastIndexOf("$('#rulesBtn').onclick"));
+const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
+ .replace(/^import \{[^}]+\} from '\.\/data\/[^']+';\r?\n/gm,'')
+ .replace(/\nexport \{ startApp \};\s*$/,'');
+const assert=require('node:assert').strict;
+async function run(){
+ const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies]=await Promise.all([
+  import('./js/data/catalogs.mjs'),
+  import('./js/data/attributes.mjs'),
+  import('./js/data/talents.mjs'),
+  import('./js/data/class-catalog.mjs'),
+  import('./js/data/relics.mjs'),
+  import('./js/data/progression.mjs'),
+  import('./js/data/items.mjs'),
+  import('./js/data/throwables.mjs'),
+  import('./js/data/enemies.mjs')
+ ]);
+ const base={
+  PORTRAITS:structuredClone(catalogs.PORTRAITS),
+  C:structuredClone(catalogs.C),
+  ATTR:structuredClone(attributes.ATTR),
+  S:structuredClone(catalogs.S),
+  WEAP:structuredClone(catalogs.WEAP),
+  WREQ:structuredClone(catalogs.WREQ),
+  WEAPON_ATTRS:structuredClone(catalogs.WEAPON_ATTRS),
+  OFFHAND:structuredClone(catalogs.OFFHAND),
+  ARM:structuredClone(catalogs.ARM),
+  MAPS:structuredClone(catalogs.MAPS),
+  ADESC:structuredClone(attributes.ADESC),
+  POINTS:attributes.POINTS,
+  TAL:structuredClone(talents.TAL),
+  SIGN:structuredClone(classCatalog.SIGN),
+  ADV:structuredClone(classCatalog.ADV),
+  ULT:structuredClone(classCatalog.ULT),
+  REL:structuredClone(relics.REL),
+  RELIC_CATALOG:structuredClone(relics.RELIC_CATALOG),
+  REWARD_RELIC_KEYS:structuredClone(relics.REWARD_RELIC_KEYS),
+  STORE_RELIC_KEYS:structuredClone(relics.STORE_RELIC_KEYS),
+  RELIC_EVENTS:structuredClone(relics.RELIC_EVENTS),
+  RELIC_EVENT_EFFECTS:structuredClone(relics.RELIC_EVENT_EFFECTS),
+  BOOKS:structuredClone(progression.BOOKS),
+  TRAITS:structuredClone(progression.TRAITS),
+  REWARD_CHANCES:structuredClone(progression.REWARD_CHANCES),
+  ITEMS:structuredClone(items.ITEMS),
+  THROW_ITEMS:structuredClone(throwables.THROW_ITEMS),
+  THROW_SKILLS:structuredClone(throwables.THROW_SKILLS),
+  AMMO_BAGS:structuredClone(throwables.AMMO_BAGS),
+  colors50:structuredClone(enemies.ENEMY_COLORS),
+  types50:structuredClone(enemies.ENEMY_ARCHETYPES)
+ };
+ const production=await import('./js/game.mjs');
+ assert.equal(typeof production.startApp,'function','the production ES module should initialize and expose startApp');
+ for(const urls of Object.values(base.PORTRAITS))for(const url of urls){
+ assert.ok(url.startsWith('./assets/portraits/'),`portrait path should be relative: ${url}`);
+ const file=path.resolve(__dirname,url);
+ assert.ok(file.startsWith(path.resolve(__dirname,'assets','portraits')+path.sep),`portrait path should stay in the asset directory: ${url}`);
+ const bytes=fs.readFileSync(file);
+ if(url.endsWith('.png'))assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],`invalid PNG: ${url}`);
+ else if(url.endsWith('.webp'))assert.equal(bytes.toString('ascii',8,12),'WEBP',`invalid WebP: ${url}`);
+ else assert.fail(`unsupported portrait file type: ${url}`);
+}
 const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{},dataset:{},querySelectorAll:()=>[],querySelector:()=>stub(),classList:{add(){},remove(){},toggle(){}}},{get(o,k){if(k===\"parentNode\"||k===\"parentElement\")return stub();return o[k]??(()=>{})}})}\nconst document={createElement:stub,querySelector:k=>nodes[k]??=stub(),querySelectorAll:()=>[]},window=globalThis,localStorage={getItem:()=>null,setItem(){}};\n";
 function probar(fn){
  const test=fn.toString();
- new Function('require',sim+'\n'+juego+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(require)
+ const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
+ new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS','OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','SIGN',
+  'ADV','ULT',
+  'REL','RELIC_CATALOG','REWARD_RELIC_KEYS','STORE_RELIC_KEYS','RELIC_EVENTS','RELIC_EVENT_EFFECTS',
+  'BOOKS','TRAITS','REWARD_CHANCES','ITEMS','THROW_ITEMS','THROW_SKILLS','AMMO_BAGS','colors50','types50',
+  sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
+   require,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   fresh.WEAPON_ATTRS,fresh.OFFHAND,fresh.ARM,fresh.MAPS,
+   fresh.ADESC,fresh.POINTS,fresh.TAL,fresh.SIGN,fresh.ADV,fresh.ULT,fresh.REL,fresh.RELIC_CATALOG,
+   fresh.REWARD_RELIC_KEYS,fresh.STORE_RELIC_KEYS,fresh.RELIC_EVENTS,fresh.RELIC_EVENT_EFFECTS,
+   fresh.BOOKS,fresh.TRAITS,fresh.REWARD_CHANCES,fresh.ITEMS,fresh.THROW_ITEMS,
+   fresh.THROW_SKILLS,fresh.AMMO_BAGS,fresh.colors50,fresh.types50
+  )
 }
+probar(function catalogCounts() {
+ const assert=require('node:assert').strict;
+ const schoolTalents=['fire','air','water','earth','wild','normality','distortion','tempestSpec'];
+ const skills={};
+ const talents={};
+ for(const cls of Object.keys(C)){
+  const player={id:'p0',cls,level:20,talents:cls==='conjurador'?schoolTalents:[],learned:{}};
+  skills[cls]=skillPool(player).length;
+  talents[cls]=talentOptions(player).length;
+ }
+ assert.deepEqual(skills,{aruspice:26,conjurador:46,evocador:30,arcanista:29,barbaro:28,encantador:34,mistico:2});
+ assert.deepEqual(talents,{aruspice:54,conjurador:175,evocador:63,arcanista:56,barbaro:80,encantador:76,mistico:60});
+ assert.equal(Object.keys(C).length,7);
+ assert.equal(Object.keys(S).length,253);
+ assert.equal(Object.keys(TAL).length,567);
+ assert.equal(ULT.length,18);
+ assert.equal(WEAP.length,277);
+ assert.equal(ARM.length,217);
+ assert.equal(Object.keys(THROW_ITEMS).length,5);
+ assert.equal(Object.keys(REL).length,37);
+ assert.equal(Object.keys(RELIC_CATALOG).length,30);
+ assert.equal(Object.keys(BOOKS).length,11);
+ assert.equal(Object.keys(TRAITS).length,20);
+ assert.equal(MAPS.length,5);
+ assert.equal(Object.keys(types50).length,7);
+ console.log('Catálogos: clases, habilidades/talentos por clase, equipo, reliquias, progresión, mapas y arquetipos OK');
+});
 probar(function checks58() {
 {
 const assert=require('assert').strict;
@@ -615,4 +712,11 @@ probar(function regresionesReliquias2026(){
   assert(!valid(p,'move',1,2),'el movimiento adicional no se conserva para el siguiente turno');
  }
  console.log('Regresiones 2026: eventos, corazón, vial, pluma, reloj y Fuerza OK');
+});
+
+}
+
+run().catch(error=>{
+ console.error(error);
+ process.exitCode=1;
 });

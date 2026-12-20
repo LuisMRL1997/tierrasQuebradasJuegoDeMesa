@@ -130,7 +130,7 @@ Sobremarcha suma una carga por cada tres puntos de Maestría al empezar el turno
 Al importar una partida anterior se recuperan las acciones restringidas pendientes del turno activo. Si había 3 o 4 cargas guardadas se convierten al nuevo umbral al reanudar el turno del personaje. Las acciones normales ya concedidas permanecen disponibles.
 
 
-Extrae el ZIP y abre **index.html** para jugar o **Practica.html** para entrenar. Conserva una copia de tu partida exportada antes de importarla. Si cambias de carpeta o navegador, puede que tengas que importar el archivo de guardado.
+Extrae el ZIP y sirve la carpeta con un servidor HTTP local (por ejemplo, `python -m http.server 8000`); después abre `http://localhost:8000`. Los módulos ES no se cargan al abrir `index.html` directamente como archivo. En GitHub Pages, abre la URL publicada. Conserva una copia de tu partida exportada antes de importarla. Si cambias de carpeta o navegador, puede que tengas que importar el archivo de guardado.
 
 ## Atributos y combate
 
@@ -171,7 +171,23 @@ Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Super
 
 ## Comprobaciones
 
-Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El archivo usa el código de index.html, sin dependencias externas. Comprueba acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las pruebas importan los catálogos ES reales y comprueban que `js/game.mjs` se inicializa mediante su grafo de imports de producción. Las pruebas de comportamiento todavía evalúan el mismo archivo fuente en un contexto aislado: las funciones y el estado del motor siguen siendo privados al módulo y aún no existe una API de pruebas. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
+
+## Estructura de archivos
+
+- `index.html` contiene la estructura HTML de la página.
+- `css/game.css` contiene los estilos.
+- `js/main.mjs` inicia la aplicación y `js/game.mjs` contiene la lógica.
+- `js/data/catalogs.mjs` agrupa los exports de datos.
+- `js/data/attributes.mjs`, `class-catalog.mjs`, `abilities.mjs`, `weapons.mjs`, `armor.mjs`, `maps.mjs` y `portraits.mjs` separan los catálogos.
+- `js/data/classes/` contiene las habilidades iniciales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
+- `js/data/talents.mjs`, `relics.mjs`, `progression.mjs`, `items.mjs` y `throwables.mjs` contienen esos datos de campaña.
+- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; su selección y lógica continúan en el motor.
+- La extracción de habilidades y talentos finales por clase, y las ampliaciones históricas de equipo, sigue pendiente; consulta [docs/architecture.md](docs/architecture.md).
+- `docs/architecture.md` describe la estructura y las siguientes etapas de modularización.
+- Los retratos están en `assets/portraits/`.
+
+La aplicación usa módulos ES nativos y rutas relativas: no requiere compilación ni instalación de dependencias y puede publicarse desde una ruta de subdirectorio en GitHub Pages.
 
 ## Maestrías enemigas
 
