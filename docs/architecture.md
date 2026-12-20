@@ -8,9 +8,10 @@ Los catálogos iniciales están bajo `js/data/`:
 
 - `attributes.mjs`: nombres de atributos, descripciones visibles y puntos iniciales.
 - `class-catalog.mjs`: metadatos, listas finales de habilidades disponibles, definitivas y mejoras de las siete clases, además de sus descripciones distintivas.
-- `classes/<clase>/abilities.mjs`: habilidades iniciales propias de cada clase.
+- `classes/<clase>/abilities.mjs`: definiciones estáticas de habilidades por clase. El catálogo conserva 28 arúspice, 69 conjurador, 35 evocador, 37 arcanista, 28 bárbaro, 35 encantador y 8 místico.
 - `common-abilities.mjs`: acciones y habilidades iniciales compartidas.
-- `abilities.mjs`: compone el catálogo inicial `S` manteniendo el orden de sus claves.
+- `abilities.mjs`: compone las 253 entradas del catálogo `S` en el orden histórico y exporta las 204 reglas de alcance y 33 clasificaciones de daño fijo.
+- Los subconjuntos `EV_SKILLS`, `ARC` y `tech32` se derivan de las definiciones de su módulo de clase, para evitar mantener copias paralelas.
 - `weapons.mjs` y `armor.mjs`: armas, requisitos, equipo auxiliar y armaduras base; el motor aplica después las mejoras de equipo históricas.
 - `maps.mjs`: mapas finales de campaña.
 - `portraits.mjs`: rutas relativas de los retratos.
@@ -26,7 +27,7 @@ Los catálogos iniciales están bajo `js/data/`:
 
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas de talentos ya se centralizan en `js/data/talents.mjs`; el motor importa sus catálogos y grupos para construir vistas auxiliares y conservar la lógica de aprendizaje y ejecución. Las habilidades de clase finales, las ampliaciones sucesivas de armas y armaduras y otras tablas históricas siguen pendientes de extracción, por lo que la modularización de datos todavía no está completa.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos y habilidades ya se centralizan en `js/data/talents.mjs` y `js/data/abilities.mjs`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción y ejecución. Las ampliaciones sucesivas de armas y armaduras y otras tablas históricas siguen pendientes de extracción, por lo que la modularización de datos todavía no está completa.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
@@ -40,12 +41,11 @@ También se eliminó una mutación redundante de `TAL.normality`: la advertencia
 
 ## Pruebas
 
-`node pruebas.cjs` importa los catálogos y el módulo de producción mediante `import()` para validar el grafo ESM y el arranque. Las pruebas de comportamiento conservan temporalmente el adaptador que evalúa `game.mjs` en un contexto aislado. El motor mantiene su estado y funciones dentro del ámbito privado del módulo; reemplazar el adaptador completamente requiere separar o exponer una API de pruebas sin introducir una segunda implementación.
+`node pruebas.cjs` importa los catálogos y el módulo de producción mediante `import()` para validar el grafo ESM y el arranque. Compara las 253 habilidades, su orden y sus propiedades con la huella de referencia anterior a la extracción; también compara las reglas de alcance y las clasificaciones de daño fijo. Las pruebas de comportamiento conservan temporalmente el adaptador que evalúa `game.mjs` en un contexto aislado. El motor mantiene su estado y funciones dentro del ámbito privado del módulo; reemplazar el adaptador completamente requiere separar o exponer una API de pruebas sin introducir una segunda implementación.
 
 ## Etapas pendientes
 
 1. Completar la consolidación de los catálogos finales restantes, incluidas ampliaciones históricas mediante `Object.assign`, asignaciones posteriores y `push`.
-2. Separar las definiciones finales de habilidades por clase, manteniendo sus identificadores históricos y el orden de inicialización.
-3. Extraer las ampliaciones finales de armas y armaduras y las tablas restantes de habilidades/configuración de enemigos. Solo sus colores y datos visuales de arquetipo están separados hasta ahora.
-4. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya el catálogo de talentos compuesto con sus módulos de clase.
-5. En fases posteriores, modularizar por separado el motor de combate, la interfaz, la IA y la persistencia, sin mezclar esos cambios con la extracción de datos.
+2. Extraer las ampliaciones finales de armas y armaduras y las tablas restantes de configuración de enemigos. Solo sus colores y datos visuales de arquetipo están separados hasta ahora.
+3. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos y habilidades con sus módulos de clase.
+4. En fases posteriores, modularizar por separado el motor de combate, la interfaz, la IA y la persistencia, sin mezclar esos cambios con la extracción de datos.

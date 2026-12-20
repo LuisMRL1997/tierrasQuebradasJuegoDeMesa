@@ -1,4 +1,8 @@
 import { PORTRAITS, C, ATTR, S, WEAP, MAPS } from './data/catalogs.mjs';
+import { RANGE_RULES, FIXED_WEAPON_SKILLS } from './data/abilities.mjs';
+import { EV_SKILLS } from './data/classes/evocador/abilities.mjs';
+import { ARC } from './data/classes/arcanista/abilities.mjs';
+import { enchants32, tech32 } from './data/classes/encantador/abilities.mjs';
 import { ADESC, POINTS } from './data/attributes.mjs';
 import { SIGN, ADV, ULT } from './data/class-catalog.mjs';
 import { TAL, TALENT_GROUPS } from './data/talents.mjs';
@@ -142,7 +146,7 @@ function render(){if(!state){setup();return}if(state.phase==='camp'){camp();retu
 function result(){let win=state.phase==='won',lost=state.phase==='lost';$('#app').innerHTML=`<section class="hero"><div class="eyebrow">${lost?'Derrota':win?'Demo completada':'Encuentro superado'}</div><h1>${lost?'Cazal no perdona':win?'La cámara ha sido asegurada':'Una luz entre las sombras'}</h1><p>${lost?'El grupo ha caído. Puedes volver a intentar este encuentro.':win?'Habéis sobrevivido a los tres encuentros. La verdadera investigación apenas comienza.':'El grupo gana un nivel y un punto de atributo por personaje. La siguiente escena comienza con salud y voluntad completas.'}</p><div class="actions"><button class="primary" id="next">${lost?'Reintentar encuentro':win?'Volver al inicio':'Siguiente encuentro →'}</button><button id="back">Inicio</button></div></section>${lost?'':`<h2>Progresión del grupo</h2><div class="setupgrid">${state.party.map(p=>`<div class="panel" style="--class:${C[p.cls].color}"><div class="flex"><div class="portrait">${portrait(p)}</div><div><strong>${esc(p.name)}</strong><br><small>${C[p.cls].name} · Nivel ${p.level} · ${p.upgrade} punto(s) disponible(s)</small></div></div>${ATTR.map((a,i)=>`<div class="levelrow"><span>${a}</span><b>${attrLabel(p,i)}</b><button data-up="${p.id},${i}" ${p.upgrade?'':'disabled'}>+</button></div>`).join('')}</div>`).join('')}</div>`}`;$('#next').onclick=()=>{if(win){setup();return}if(!lost)state.stage++;newEncounter()};$('#back').onclick=setup;document.querySelectorAll('[data-up]').forEach(b=>b.onclick=()=>{let [id,i]=b.dataset.up.split(','),p=state.party.find(p=>p.id===id);if(p.upgrade){p.attrs[+i]++;p.upgrade--;save();result()}})}
 function rules(){lastMode=mode;mode='rules';$('#app').innerHTML=`<section class="panel rules"><div class="eyebrow">Manual rápido</div><h1>Cómo jugar</h1><p><strong>Éter.</strong> Por cada 3 de Maestría, reduce 1 daño recibido y refleja 1 daño al atacante cuerpo a cuerpo que acierte, incluso si bloqueas todo el daño. Cada FV faltante al lanzar magia añade 1 carga de Entumecimiento propio. Cada 5 cargas se consumen y hacen perder 5 acciones entre el turno actual y los siguientes. No desaparecen al recuperar FV; se reinician al comenzar otro encuentro.</p><p><strong>Normalidad.</strong> Protorayo hace daño extra contra barreras y reduce la sanación recibida. Con el talento Erosión de voluntad puede destruir 1 FV por turno. Purgar permite elegir efectos mágicos; Desterrar solo destruye invocaciones hostiles. Anulación mágica bloquea hechizos, no ataques básicos. Los enemigos de encuentros posteriores disponen de una reserva provisional de 2 FV sin regeneración automática; su ataque especial de cada tercera ronda cuesta 1 FV y puede sufrir sobreesfuerzo. La magia de los demás tipos de enemigos se ampliará posteriormente.</p><p>Selecciona una acción y luego una casilla resaltada. Cada acción cuesta 1 acción del turno; los hechizos además cuestan Fuerza de Voluntad. Los personajes actúan por agilidad, y los enemigos y familiares se resuelven al finalizar la ronda.</p><p><strong>Salud y voluntad.</strong> Salud = 4 + nivel + 2×Aguante + parte de Versatilidad. Voluntad = 1 + Espíritu + 1 por cada 4 de Intelecto o Versatilidad. Con 4 de Espíritu recuperas 1 FV por ronda. Puedes lanzar hechizos sin suficiente FV, pero habrá una penalización.</p><p><strong>Movimiento y daño.</strong> Avanza hasta 2 casillas libres en una acción, incluidas diagonales. El daño básico suma nivel, arma y Versatilidad; las habilidades añaden Astucia, y la armadura reduce el daño. Cada 7 golpes computables se produce un crítico; cada 10 de Suerte reduce el intervalo en 1, hasta 4. Cada 7 de Agilidad añade una acción y cada 5 una durabilidad de armadura. Cada 10 de Destreza otorgan un salvamento.</p><p><strong>Clases.</strong> Todas tienen tres técnicas iniciales para probar sus diferencias. El Místico comienza con un eco de Desintegrar, y puede imitar el primer ataque de otro aliado; esta selección y su potencia reducida son reglas provisionales para la demo. Los Arcanistas consiguen un taquión completo cada 3 hechizos y pueden gastarlo para recuperar voluntad.</p><p><strong>Campaña.</strong> Tres encuentros breves de prueba inspirados en la introducción de tu partida física. Tras vencer, el grupo sube de nivel y puede distribuir un punto de atributo por personaje. Las estadísticas y las habilidades han sido adaptadas para que los encuentros sean jugables, no son el reglamento completo.</p><p><strong>Guardado.</strong> Automático en el navegador; no se sincroniza entre dispositivos. No se requiere Internet ni servidor. El multijugador remoto, los talentos, el inventario completo, la selección individual de hechizos y las vertientes oscuras no están implementados en esta demo.</p><button class="primary" id="closeRules">Volver</button></section>`;$('#closeRules').onclick=()=>{if(lastMode==='setup')setup();else render()}}
 // Version 0.2: equipment, advancement and campaign systems.
-Object.assign(S,{lily:['Hervital','ally',4,2,'Restaura 4 PS a los aliados cercanos al objetivo.'],blood:['Sangre lacerante','enemy',3,2,'Pecado · daño directo; pierdes 2 PS.'],tempest:['Tempestad','area',4,2,'Daño elemental a enemigos en radio 1.'],deform:['Deformidad','enemy',4,2,'Caos · reduce el daño del objetivo durante tres ataques.'],ward:['Santuario','ally',4,2,'Protege con 7 puntos de barrera y libera ataduras.'],dominate:['Dominación','enemy',3,2,'Muerte · obliga al objetivo a atacar a un enemigo cercano.'],stars:['Lluvia de estrellas','area',5,2,'1 PS fijo por objetivo en radio 1.'],drain:['Vampirismo','enemy',3,2,'Oscuridad · roba hasta 4 PS y 1 FV.'],roar:['Grito desafiante','self',0,1,'Atrae la atención de los enemigos durante una ronda por nivel.'],rage:['Furia de Aura','enemy',1,2,'Golpe poderoso que aumenta si estás herido.'],turret:['Torreta de pulsos','empty',2,2,'Despliega un dispositivo de Aura de mayor potencia.'],overload:['Sobrecarga','area',4,2,'Explosión de pulsos que daña a los enemigos de la zona.'],mirror:['Eco de un aliado','ally',4,1,'Imita su primera técnica y potencia tu siguiente ataque.'],echoWave:['Eco resonante','enemy',4,2,'Reproduce un ataque aprendido con mayor potencia.'],gel:['Gel congelante','enemy',3,0,'Consume un frasco e inmoviliza.']});
+
 function hasTalent(p,k){return (p.talents||[]).includes(k)}
 function validTalentId(p,k){return Object.hasOwn(TAL,k)||(p.cls==='aruspice'&&k==='wild2')}
 function migrateLegacyAruspiceWildTalents(p){if(p.cls==='aruspice'&&Array.isArray(p.talents))p.talents=p.talents.map(k=>k==='wild'?'wildAruspice':k==='wild2'?'wildAruspice2':k)}
@@ -182,20 +186,7 @@ const baseRender=render;render=function(){baseRender();if(mode!=='battle')return
 rules=function(){lastMode=mode;mode='rules';$('#app').innerHTML=`<section class="panel rules"><div class="eyebrow">Manual · versión 0.60.3</div><h1>Cómo jugar</h1><p><strong>Tempestad.</strong> Nuevas especializaciones a nivel 4 y 7. La primera técnica estándar de cada turno combina los elementos aprendidos. Conserva el alcance de la técnica seleccionada (Ciclón permite elegir un objetivo dentro de su área); suma el daño de arma y Astucia una vez por enemigo. Salvaje necesita una arrojadiza con filo. Vínculo múltiple permite dos o tres familiares principales. La Hidra dispone de dos ataques independientes; el halcón conserva su daño secundario. Tempestad (nivel 10, tres elementos) desbloquea el dragón. El modo de entrenamiento tras la campaña permite seguir subiendo de nivel.</p><p><strong>Disformidad.</strong> Incompatible con Normalidad. Las marcas son acumulativas: −1 daño, −1 movimiento, −1 FV máximo, −1 acción y transformación. Los jefes conservan una acción y no se transforman. Corrupción progresiva aplica dos marcas al final de cada turno del afectado mientras el autor esté vivo; no se acumula por autor. Los demonios y mutantes necesitan 1 FV disponible por criatura al comenzar el turno.</p><p><strong>Refugio.</strong> Compra equipo y consumibles, distribuye atributos y elige talentos. Las compras de armaduras y reliquias desbloquean modelos para todo el equipo; los consumibles pertenecen a cada personaje; elige el destinatario de tus compras. Cada encuentro restaura salud, voluntad y armadura. El equipo industrial puede aportar Agilidad, Astucia, Aguante, Espíritu, Versatilidad, Suerte o Maestría, nunca Fuerza ni Intelecto. Las bonificaciones de atributo permanecen mientras la pieza esté equipada, aunque su protección se haya agotado. Las armas de una mano admiten equipo auxiliar; las de dos manos no. Armas y auxiliares disponibles según presupuesto de Fuerza, sin coste en monedas. Cada pieza equipada compromete su coste; al retirarla recuperas esos puntos. Las armas básicas de dos manos y todo auxiliar cuestan al menos 1 de Fuerza; las familias tienen versiones de hasta 50 de Fuerza. Los costes progresan por tramos de 1, 3, 5, 7, 10 y después 12, 15, 17, 20 y así hasta 50. Elige el coste en la ficha para comparar modelos. La Fuerza se reparte entre todas las piezas. Los modelos adicionales de armadura y las reliquias se compran.</p><p><strong>Combate.</strong> Selecciona una acción y una casilla resaltada. Cada acción cuesta 1; los hechizos además cuestan FV. El coste base de cada habilidad aumenta en 1 FV al alcanzar su nivel 3 y en otro punto al alcanzar su nivel 5 (no depende del nivel del personaje). Los talentos que conceden lanzamientos gratuitos siguen anulando todo el coste. Los aliados actúan primero por agilidad. Los familiares elementales tienen 1 PS y 1 daño base (oso: 3 PS y 1 daño); sus mejoras, Maestría y habilidades propias se conservan. Al inicio del turno del Zahorí, tras regenerar FV por Espíritu, cada familiar y cabeza de hidra necesita 1 FV disponible para seguir vivo. No consume esa FV. Si falta voluntad, desaparecen las criaturas sobrantes; se conserva primero el familiar principal y después las cabezas más antiguas. Las criaturas desaparecidas deben volver a invocarse. La Herbal del Teurgo también se marchita si, tras regenerar por Espíritu y Fotosíntesis, comienza el turno sin 1 FV disponible. No consume FV; mantiene su límite de distancia y activa Última flor al morir. Actúan automáticamente al terminar el turno de su invocador si no los has controlado; después del grupo actúan los enemigos. El turno finaliza automáticamente al agotar las acciones normales y adicionales utilizables; puedes desactivarlo o terminarlo antes. Descansar cuesta una acción y recupera 1 FV en niveles 1–3, 2 en 4–6, etc. Cada combate repone las arrojadizas: 5 cuchillos de base, más las bolsas individuales compradas después de la primera victoria. Recoger piedras cuesta 1 acción y da 5 piedras. Con Rebuscar I da 7 piedras y con Rebuscar II da 10 piedras y 2 cuchillos. Rebuscar III da 5 piedras, 5 cuchillos y 2 shurikens. Rebuscar IV da 5 piedras, 5 cuchillos, 3 shurikens y 1 tomahawk. En todos los niveles, la primera recolección de cada combate concede un lanzamiento normal adicional durante ese turno. Lanzar cuesta 1 acción y 1 unidad; daño del arma principal (sin Astucia, nivel ni auxiliar) +0 piedra, +2 cuchillo, +4 shuriken, +6 disco cortante. Alcances respectivos: movimiento, movimiento +1, +2 y +3. Los sobrantes no se acumulan entre combates. Las creaciones de cuchillos del Zahorí siguen siendo temporales. Las casillas grises bloquean el movimiento; los ataques a distancia no requieren línea de visión en esta versión.</p><p><strong>Voluntad.</strong> Puedes lanzar hechizos con FV insuficiente. Los Teurgos acumulan sufrimiento propio y sufren quemaduras. Cada FV faltante provoca una penalización sucesiva. Los Zahoríes acumulan una carga de inestabilidad y hacen una comprobación independiente por cada FV faltante: cada carga añade 10 puntos porcentuales al riesgo (máximo 100 % por comprobación). Al invocar un familiar (2 FV de base), cualquier reacción invoca en su lugar un demonio hostil, sin daño accidental adicional. En los demás hechizos, si ocurre una reacción, un integrante vivo del grupo al azar (incluido el lanzador) recibe daño base igual al nivel del Zahorí; si pierde PS, gana una marca de Disformidad. Las marcas todavía no tienen otro efecto y Purga puede eliminarlas. La inestabilidad persiste durante el encuentro incluso si recuperas FV. Las demás penalizaciones siguen siendo provisionales. Cada punto de Espíritu aumenta 1 FV máxima; cada 3, recuperas 1 FV al iniciar tu turno. Los arcanistas generan taquiones y pueden gastar 3 para recuperar 1 FV.</p><p><strong>Progresión.</strong> Elige un talento al crear cada personaje. Cada victoria sube un nivel y concede monedas, un punto de atributo (dos en múltiplos de cinco) y un punto de talento. En el refugio, gasta el punto antes del siguiente encuentro si hay talentos disponibles. Los talentos de Teurgo tienen dos niveles, salvo Arañazo (tres) y Gran zarpa, A la yugular, Forma de ciervo, Sutileza y Fotosíntesis, Convicción (nivel único). Fotosíntesis recupera 1 FV al iniciar el turno exactamente a una casilla de tu Herbal viva. Última flor cura nivel del Teurgo a los aliados a una casilla al morir Herbal (nivel II: nivel +1, radio 2); incluye Floración, destrucción y vínculo roto. Adaptación vuelve gratuita la primera transformación del combate (II: la primera de cada tipo), sin consumir Potenciación ni generar quemaduras. Forma de cuervo: vuelo de movimiento +3, una vez por combate, termina el turno. Espinas, Semilla vital y Floración son habilidades vegetales; Floración sacrifica Herbal. Gran zarpa: cada crítico cuerpo a cuerpo acertado en forma animal aplica Zarpazo; cada carga inflige el doble del nivel del Teurgo al final del turno del enemigo y se consume. A la yugular: si antes del ataque animal cuerpo a cuerpo el enemigo tiene como máximo nivel del Teurgo +2 PS, añade esa cantidad de daño al golpe. Cada mejora requiere el nivel anterior. Arañazo: un ataque cuerpo a cuerpo acertado en forma animal aplica una carga (máximo 2/3/4 por Teurgo y objetivo); al acabar el turno del enemigo, todas las cargas infligen daño igual al nivel de su autor por carga, sujeto a armadura, y se consumen. Renovar se consume al final del turno de quien lo recibe. Con el talento Renovar I, Curación y Rejuvenecimiento aplican una carga; con Renovar II, también Potenciación. Rejuvenecimiento aumenta cada sanación recibida hasta el inicio del siguiente turno del Teurgo que lo aplicó. Expiación solo una vez por enemigo por combate y una vez por turno por Teurgo; Penitencia una vez por turno. Purificación permite una Expiación gratuita por combate mediante Espiral sagrada si ambas están aprendidas y Expiación está disponible. En nivel II también aplica Calma si está aprendida y disponible. Luz abrasadora añade nivel de personaje al daño de la primera Espiral por turno (II: +1 PS de sanación y +1 alcance a todas las Espirales). Redención aplica Renovar al beneficiario de la sanación si Espiral o su Expiación gratuita mata al enemigo (II: también Rejuvenecimiento). Convicción sana 1 PS al lanzador con cada Espiral. Territorio salvaje protege Herbal en forma animal; Polinización aplica Rejuvenecimiento (II también Renovar) al sanar con Herbal; Regeneración silvestre sana 1 PS a Herbal al recuperar salud en forma animal. Masoquismo II mata al tercer sobreesfuerzo del combate. Las definitivas de Teurgo se desbloquean al nivel 5, cuestan 3 Sabiduría, son exclusivas (solo una), no se mejoran y se usan una vez por combate por 3 FV. Licantropía combina tigre y oso durante dos turnos propios y las rondas enemigas correspondientes. La Sabiduría (1 + Intelecto) permite aprender habilidades normales por 1 punto y mejorar las de Radiancia pagando el nivel nuevo en puntos adicionales. Las habilidades normales llegan a nivel 5 y las definitivas tienen un único nivel. Ascua (talento de Fuego, nivel único): Golpe de arraibo acertado aplica una quemadura de 1 daño al final del turno enemigo, independiente y renovable, incluida en Combustión. Las técnicas no representan la totalidad del canon.</p><p><strong>Daño y defensa.</strong> Todos empiezan en nivel 1 con 5 PS, 1 FV, 1 casilla de movimiento y 2 acciones antes de repartir 5 atributos. Fuerza es un presupuesto compartido por arma, armadura y auxiliar. Cada pieza compromete puntos mientras está equipada. Las ranuras de reliquias mantienen la base de 2 y +1 cada 4 puntos de Fuerza total. Agilidad: +1 casilla cada 3, +1 durabilidad de armadura cada 5 y +1 acción cada 7. Destreza otorga un salvamento cada 10. Los salvamentos esquivan automáticamente los primeros golpes de cada combate, no se regeneran en cada turno. Astucia: +1 daño individual cada 2 o de área cada 3 y +1 FV máxima cada 5. El daño del arma también aumenta el daño de las habilidades ofensivas, incluidas las de alcance y área; las quemaduras de Incinerar y el Vórtice también escalan con el arma. No aumenta la sanación ni los efectos fijos de talentos y familiares. Cada 7 golpes computables (ataques básicos o habilidades ofensivas con daño escalable) se produce un crítico que suma Suerte + 1 al daño. Cada 10 puntos de Suerte reducen el intervalo en 1, hasta un mínimo de 4 (tres golpes normales y el cuarto crítico). Los efectos de daño fijo, consumibles y ataques de familiares no cuentan. Maestría de Teurgo: al empezar su turno cura automáticamente 2 PS por cada 3 puntos de Maestría a un único aliado vivo con más PS perdidos dentro de movimiento base +1, incluido él mismo. No cuesta acción ni FV, no revive ni acumula sanación, ni elimina sufrimiento propio. Los encantadores y místicos sin Adaptación mantienen provisionalmente +1 daño cada 3 y −1 daño recibido cada 5 (mínimo 1 si no hay escudo o salvamento), hasta definir sus propias maestrías. Aguante: +2 PS por punto y +1 regeneración cada 5. Versatilidad: +1 PS y +1 daño general cada 3, +1 movimiento cada 4. Intelecto aumenta la Sabiduría. El alcance se define por habilidad. En Radiancia, las técnicas a distancia comienzan con movimiento +1 y ganan 1 casilla por nivel adicional si admiten mejoras. Furia gana una casilla de alcance por nivel adicional. Cuerpo a cuerpo: 1 casilla; transformaciones: sobre uno mismo. Herbal se marchita inmediatamente si su Teurgo cae o supera la distancia de vínculo: movimiento base +2 +1 por nivel adicional de Herbal. Las diagonales cuentan igual que en el resto del tablero. La Forma de tigre no amplía el vínculo. Las otras clases mantienen sus alcances provisionales y podrán tener fórmulas propias. Los consumibles conservan su propio alcance. Las formas de tigre y oso cuestan 1 FV de base y no gastan acción; el oso dura hasta tu próximo turno y atrae enemigos. El sufrimiento no mata por sí solo y las cargas de cada Teurgo se reinician al acabar su turno. Agonía añade cargas; Furia redirige el próximo ataque a su propio bando una vez por combate. Si un Teurgo utiliza una habilidad sin FV suficiente, la ejecuta y después sufre daño directo de quemadura igual a su nivel × (1 + sus cargas de sufrimiento propio anteriores). Gana una carga de sufrimiento propio por lanzamiento, aunque le falten varios puntos de FV. Las cargas propias duran todo el combate y no desaparecen al recuperar FV, curarse o terminar un turno; se reinician al comenzar otro encuentro. La quemadura puede ser mortal e ignora armadura, escudos, salvamentos y reducción de daño. Las habilidades gratuitas por Potenciación no generan quemadura. El sufrimiento aplicado a los enemigos es independiente y mantiene sus reglas anteriores. La armadura absorbe su protección por golpe, incluso todo el daño, y pierde 1 de durabilidad por impacto no esquivado, aunque absorba todo o tenga protección 0. Al romperse pierde protección y bonificaciones positivas. Reparar cuesta 1 acción y restaura 3 de durabilidad; la acción adicional de la túnica se recupera en el siguiente turno. La armadura pesada resta una acción incluso rota. Las armas de una mano permiten llevar escudo: reduce 1 daño del primer impacto que supere la armadura por ronda. Las armas de dos manos no permiten escudo. Las armas no tienen desgaste. Los requisitos nuevos de Fuerza quedan pendientes; se mantienen las mejoras por Fuerza existentes. Las barreras y la Cronosfera permiten control táctico.</p><p><strong>Guardado.</strong> Se guarda automáticamente en localStorage si el navegador lo permite. Exporta una copia JSON desde el refugio e impórtala desde Inicio. No hay servidor ni multijugador remoto. Las partidas de 0.4.1 y anteriores conservan su almacenamiento separado; comienza una aventura nueva para elegir habilidades.</p><p>Prototipo basado en el juego original y las reglas de mesa, con estadísticas y encuentros provisionales.</p><button class="primary" id="closeRules">Volver</button></section>`;$('#closeRules').onclick=()=>{if(lastMode==='setup')setup();else render()}};
 
 // Version 0.5: individual spell books and Radiance.
-Object.assign(S,{
- tiger:['Forma de tigre','self',0,1,'Virtud · +3 movimiento y +2 daño básico. Sin otras habilidades hasta final del turno. No gasta acción.'],
- spiral:['Espiral sagrada','enemy',4,1,'Virtud · 2 daño y 1 PS al aliado más herido.'],
- heal:['Curación','ally',4,1,'Virtud · restaura 3 PS.'],
- boost:['Potenciación','ally',4,2,'Virtud · la próxima habilidad del aliado cuesta 0 FV y hace +2 daño si es ofensiva.'],
- calm:['Calma','enemy',4,1,'Virtud · −1 daño infligido hasta el inicio de tu próximo turno. Una vez por turno.'],
- herbal:['Herbal','empty',2,2,'Virtud · planta de 3 PS que cura 1 PS al final de tu turno. Persiste mientras el Teurgo permanezca dentro de su vínculo y tenga 1 FV disponible al inicio del turno. Una activa.'],
- lash:['Latigazo de dolor','enemy',1,1,'Pecado · 1 daño real; cada uso adicional contra el mismo objetivo este turno suma 1 sufrimiento no letal.'],
- wounds:['Explosión de heridas','enemy',4,1,'Pecado · daño no letal por heridas y sufrimiento.'],
- bear:['Forma de oso','self',0,1,'Virtud · protege y atrae enemigos hasta tu siguiente turno.'],
- agony:['Agonía','enemy',4,1,'Pecado · añade 3 cargas de sufrimiento. Una vez por turno.'],
- fury:['Furia','enemy',4,2,'Pecado · el próximo ataque del enemigo se dirige a otro enemigo. Una vez por combate.'],
- scratch:['Arañazo doliente','enemy',1,1,'Pecado · solo en forma de tigre. Golpe físico y sufrimiento.']
-});
+
 const isUlt=k=>ULT.includes(k);
 const skillCost=(p,k)=>isUlt(k)?3:rank(p,k)+1;
 const skillPool=p=>p.cls==='conjurador'?[...CJ_COMMON,...specs(p).map(k=>CJ_SPEC[k].skill),...(hasTalent(p,'fire')?FIRE_SKILLS:[]),...(hasTalent(p,'air')?AIR_SKILLS:[]),...(hasTalent(p,'water')?WATER_SKILLS:[]),...(hasTalent(p,'earth')?EARTH_SKILLS:[]),...(hasTalent(p,'wild')?WILD_SKILLS:[]),...(hasTalent(p,'normality')?NORMAL_SKILLS:[]),...(hasTalent(p,'distortion')?DIST_SKILLS:[]),...CJ_LEGACY.filter(k=>p.learned?.[k])]:p.cls==='aruspice'?[...C.aruspice.skills]:[...C[p.cls].skills,...ADV[p.cls]];
@@ -210,31 +201,12 @@ function trimWisdom(p){p.learned??={};if(!rank(p,'tiger'))delete p.learned.scrat
 function validLearned(p){return !!p.learned&&typeof p.learned==='object'&&!Array.isArray(p.learned)&&Object.entries(p.learned).every(([k,n])=>skillPool(p).includes(k)&&Number.isInteger(n)&&n>=1&&n<=maxSkill26(k))&&(!rank(p,'scratch')||rank(p,'tiger')>0)&&ULT.every(k=>rank(p,k)<=1)&&ULT.filter(k=>rank(p,k)).length<=1&&ULT.every(k=>!rank(p,k)||p.level>=((BA25.includes(k)||EN37.includes(k))?10:5))&&wisdomFree(p)>=0&&(hasLearned(p)||(p.cls==='encantador'&&p.refund42===true))&&(p.cls!=='conjurador'||validSpecs(p))}
 function skillDescription(p,k,n=rank(p,k)||1){if(k==='bloodPrice')return S[k][4]+' +'+(1+n)+' de daño. Requiere al menos 4 PS.';if(p.cls!=='aruspice')return S[k][4];switch(k){case'tiger':return `+3 movimiento, +${n+1} daño básico cuerpo a cuerpo. Hasta final del turno; solo movimiento, ataques básicos y Arañazo doliente. No gasta acción.`;case'bear':return `Reduce ${n+1} el daño recibido (mín. 1), atrae enemigos hasta iniciar tu próximo turno. Solo movimiento y ataque básico; no gasta acción.`;case'spiral':return `${n+1} daño sagrado base (+ Astucia) y ${n+(talRank(p,'blazing')>=2?1:0)} PS al aliado más herido.${talRank(p,'blazing')?' Primera Espiral del turno: +'+p.level+' daño.':''} Purificación puede activar Expiación y Calma; Luz abrasadora, Redención y Convicción modifican esta habilidad.`;case'heal':return `Restaura ${n+2+(hasTalent(p,'signature')?1:0)} PS.`;case'boost':return `Siguiente habilidad gratis y +${n+1} daño si es ofensiva. No se acumula.`;case'calm':return `−${n} daño infligido hasta el inicio de tu siguiente turno. Una vez por turno.`;case'herbal':return `Planta con ${n+2} PS: cura ${n} PS a un aliado al final de tu turno. Una activa. Vínculo: ${herbalLimit(p,n)} casillas (Nv. ${n+1}: ${herbalLimit(p,n+1)}); muere si te alejas más. Movimiento base + 2 + nivel adicional. Requiere 1 FV disponible al inicio de tu turno, después de Espíritu y Fotosíntesis; no la consume.`;case'lash':return `1 daño real + cargas de sufrimiento actuales (no letal) + ${n-1} por nivel. Añade 1 carga después del golpe. Cuerpo a cuerpo.`;case'wounds':return `Objetivo herido: 1 sufrimiento por cada 2 PS perdidos (mínimo 1), más sus cargas de sufrimiento y ${n-1} por nivel. Todo no letal; no consume cargas.`;case'agony':return `Añade ${n+2} cargas de sufrimiento al objetivo sin hacer daño. Una vez por turno.`;case'fury':return 'El próximo ataque del enemigo se dirige a un aliado suyo. Una vez por combate, sin azar. Requiere otro enemigo vivo.';case'scratch':return `Solo en forma de tigre (requiere aprenderla): ataque básico de tigre + ${n-1} daño; aplica el sufrimiento previo sin matar y añade 2 cargas.`;default:return S[k][4]}}
 
-function wisdomUI(p,id,creation){let keys=skillPool(p);return `<div class="campsection spellbook"><div class="flex between"><h3>Puntos de habilidad · Habilidades</h3><span class="badge wisdom">${wisdomFree(p)} / ${wisdom(p)} disponibles</span></div><small>Cada nivel cuesta su número en puntos de habilidad, del 1 al 5. Definitivas: nivel ${p.cls==="barbaro"?10:5}, 3 PA, elige solo una. ${creation?'Elige al menos una habilidad.':'Puedes aprender o mejorar en el refugio.'}</small>${keys.map(k=>{let n=rank(p,k),cost=skillCost(p,k),ok=canRank(p,k)&&wisdomFree(p)>=cost,tag=isUlt(k)?'Definitiva':p.cls==='aruspice'?(['lash','wounds','agony','fury','scratch','tearFlesh','bloodPrice'].includes(k)?'Pecado':'Virtud'):'Técnica';return `<div class="spell-card ${n?'learned':''} ${tag==='Pecado'?'dark-spell':''}"><div class="flex between"><strong>${S[k][0]}</strong><span class="badge">${tag} · ${rankedFVCost(p,k)} FV</span></div><small>${skillDescription(p,k)}${rangePreview(p,k)}</small><div class="flex between"><span class="muted">${isUlt(k)?(n?'Definitiva elegida':p.level<((BA25.includes(k)||EN37.includes(k))?10:5)?'Requiere nivel '+((BA25.includes(k)||EN37.includes(k))?10:5)+' · 3 PA':ULT.some(u=>rank(p,u))?'Ya elegiste otra definitiva':'No aprendida · 3 PA'):n?'Nivel '+n+' / 5':'No aprendida'}</span><div class="flex">${(creation||wisdomFree(p)<0)&&n&&!(p.cls==='conjurador'&&freeElement(p,k)&&n===1)?`<button class="smallbtn" data-wisdom="${id},${k},-1" aria-label="Liberar nivel de ${S[k][0]}">−</button>`:''}${canRank(p,k)?`<button class="smallbtn" data-wisdom="${id},${k},1" ${ok?'':'disabled'}>${n?'Mejorar a '+cost:'Aprender'} · ${cost} PA${rankedFVCost(p,k,n+1)>rankedFVCost(p,k,n)?' · +1 FV':n&&rankedFVCost(p,k,n+1)<rankedFVCost(p,k,n)?' · −1 FV':''}</button>`:''}</div></div></div>`}).join('')}</div>`}
+function wisdomUI(p,id,creation){let keys=skillPool(p);return `<div class="campsection spellbook"><div class="flex between"><h3>Puntos de habilidad · Habilidades</h3><span class="badge wisdom">${wisdomFree(p)} / ${wisdom(p)} disponibles</span></div><small>Cada nivel cuesta su número en puntos de habilidad, del 1 al 5. Definitivas: nivel ${p.cls==="barbaro"||p.cls==="encantador"?10:5}, 3 PA, elige solo una. ${creation?'Elige al menos una habilidad.':'Puedes aprender o mejorar en el refugio.'}</small>${keys.map(k=>{let n=rank(p,k),cost=skillCost(p,k),ok=canRank(p,k)&&wisdomFree(p)>=cost,tag=isUlt(k)?'Definitiva':p.cls==='aruspice'?(['lash','wounds','agony','fury','scratch','tearFlesh','bloodPrice'].includes(k)?'Pecado':'Virtud'):'Técnica';return `<div class="spell-card ${n?'learned':''} ${tag==='Pecado'?'dark-spell':''}"><div class="flex between"><strong>${S[k][0]}</strong><span class="badge">${tag} · ${rankedFVCost(p,k)} FV</span></div><small>${skillDescription(p,k)}${rangePreview(p,k)}</small><div class="flex between"><span class="muted">${isUlt(k)?(n?'Definitiva elegida':p.level<((BA25.includes(k)||EN37.includes(k))?10:5)?'Requiere nivel '+((BA25.includes(k)||EN37.includes(k))?10:5)+' · 3 PA':ULT.some(u=>rank(p,u))?'Ya elegiste otra definitiva':'No aprendida · 3 PA'):n?'Nivel '+n+' / 5':'No aprendida'}</span><div class="flex">${(creation||wisdomFree(p)<0)&&n&&!(p.cls==='conjurador'&&freeElement(p,k)&&n===1)?`<button class="smallbtn" data-wisdom="${id},${k},-1" aria-label="Liberar nivel de ${S[k][0]}">−</button>`:''}${canRank(p,k)?`<button class="smallbtn" data-wisdom="${id},${k},1" ${ok?'':'disabled'}>${n?'Mejorar a '+cost:'Aprender'} · ${cost} PA${rankedFVCost(p,k,n+1)>rankedFVCost(p,k,n)?' · +1 FV':n&&rankedFVCost(p,k,n+1)<rankedFVCost(p,k,n)?' · −1 FV':''}</button>`:''}</div></div></div>`}).join('')}</div>`}
 function bindWisdom(creation){document.querySelectorAll('[data-wisdom]').forEach(b=>b.onclick=()=>{let [id,k,d]=b.dataset.wisdom.split(','),p=creation?draft[+id]:state.party.find(p=>p.id===id);if(!p)return;p.learned??={};let n=rank(p,k);if(d==='1'&&canRank(p,k)&&wisdomFree(p)>=skillCost(p,k))p.learned[k]=n+1;else if(d==='-1'&&(creation||wisdomFree(p)<0)&&n>(p.cls==='conjurador'&&freeElement(p,k)?1:0)){if(n<=2&&p.cls==='conjurador'&&freeElement(p,k)||n===1)delete p.learned[k];else p.learned[k]--}if(creation){trimWisdom(p);setup();document.querySelector(`[data-wisdom="${id},${k},${d}"]`)?.focus({preventScroll:true})}else{save();camp()}})}
 function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
 // Individual range rules. Each ability can define a fixed distance, a movement
 // multiplier, a bonus, and its own range gain per skill level. Other classes
 // retain their provisional level-one values from v0.6 until redesigned.
-const RANGE_RULES={
- tiger:{fixed:0},bear:{fixed:0},lash:{fixed:1},scratch:{fixed:1},
- spiral:{move:1,bonus:1,perRank:1},heal:{move:1,bonus:1,perRank:1},
- boost:{move:1,bonus:1,perRank:1},calm:{move:1,bonus:1,perRank:1},
- herbal:{move:1,bonus:1,perRank:1},wounds:{move:1,bonus:1,perRank:1},
- agony:{move:1,bonus:1,perRank:1},fury:{move:1,bonus:1,perRank:1},
- gold:{fixed:1},lily:{move:1,bonus:1},blood:{move:1,bonus:1},
- bomb:{move:1,bonus:1},beetle:{move:1,bonus:1},normal:{move:1,bonus:1},
- tempest:{move:1,bonus:1},deform:{move:1,bonus:1},
- viridian:{move:1,bonus:1},barrier:{move:1,bonus:1},liberate:{move:1,bonus:1},
- ward:{move:1,bonus:1},dominate:{move:1,bonus:1},
- laser:{move:1,bonus:1},teleport:{move:1,bonus:1},chrono:{move:1,bonus:1},
- stars:{move:1,bonus:1},drain:{move:1,bonus:1},
- strike:{fixed:1},cry:{fixed:0},charge:{move:1,bonus:1},roar:{fixed:0},rage:{fixed:1},
- pulse:{move:1,bonus:1},jet:{move:1,bonus:1,perRank:1},
- turret:{move:1,bonus:1,perRank:1},overload:{move:1,bonus:1},
- link:{move:1,bonus:1},echoGuard:{fixed:0},mirror:{move:1,bonus:1},echoWave:{move:1,bonus:1},
- gel:{fixed:3},move:{move:1}
-};
 function abilityRange(p,k,n=rank(p,k)||1){
  const mov=getStats(p).move;
  if(k==='hit')return p.tiger||p.bear||WEAP[p.weapon][2]===1?1:mov+1;
@@ -285,10 +257,10 @@ function canTalent(p,k){if(k.startsWith('enFeedback')&&!hasTalent(p,'enRapid'))r
 function initialTalent(p){return p.talents?.[0]!=='enFeedback'&&p.talents?.[0]!=='ecoSwap'&&p.talents?.length===1&&talentOptions(p).includes(p.talents[0])&&!/[234]$/.test(p.talents[0])}
 function talentUI(p,id,creation){const ks=talentOptions(p);if(!ks.length)return '';return `<div class="campsection"><div class="flex between"><h3>Talentos</h3><span class="badge">${creation?(initialTalent(p)?'1 / 1 elegido':'0 / 1 elegido'):p.tp+' disponibles'}</span></div><small>${creation?'Elige uno. Puedes cambiarlo antes de comenzar.':'Cada nivel concede un punto. Cada mejora requiere el nivel anterior y un punto.'}</small>${ks.filter(k=>!creation||k!=='enFeedback'&&k!=='ecoSwap'&&!/[234]$/.test(k)).map(k=>{const v=TAL[k],owned=hasTalent(p,k),ok=creation||(!owned&&p.tp>0&&canTalent(p,k));return `<div class="talent ${owned?'learned':''}" style="${/[234]$/.test(k)?'margin-left:16px':''}"><div><strong>${v[0]}${RT[k]?.[2]?' I':''}</strong><small>${k==='signature'?SIGN[p.cls]:v[1]}</small>${creation&&RT[k]?.[2]?`<small>II: ${RT[k][2]}</small>${RT[k][3]?`<small>III: ${RT[k][3]}</small>`:''}`:''}</div><button data-talent="${id},${k}" ${ok?'':'disabled'}>${owned?'✓':creation?'Elegir':'+'}</button></div>`}).join('')}</div>`}
 function bindTalents(creation){document.querySelectorAll('[data-talent]').forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.talent.split(','),p=creation?draft[+id]:state.party.find(a=>a.id===id);if(!p)return;if(creation){if(k!=='enFeedback'&&k!=='ecoSwap'&&talentOptions(p).includes(k)&&!/[234]$/.test(k)){if(p.cls==='conjurador'){if(k!=='fire')for(const f of FIRE_SKILLS)delete p.learned[f];if(k!=='air')for(const f of AIR_SKILLS)delete p.learned[f];if(k!=='water')for(const f of WATER_SKILLS)delete p.learned[f];if(k!=='earth')for(const f of EARTH_SKILLS)delete p.learned[f];if(k!=='wild')for(const f of WILD_SKILLS)delete p.learned[f];if(k!=='normality')for(const f of NORMAL_SKILLS)delete p.learned[f];if(k!=='distortion')for(const f of DIST_SKILLS)delete p.learned[f];for(const s of Object.values(CJ_SPEC))if(s.skill!==CJ_SPEC[k]?.skill)delete p.learned[s.skill]}p.talents=[k];}setup();document.querySelector(`[data-talent="${id},${k}"]`)?.focus({preventScroll:true})}else if(p.tp>0&&canTalent(p,k)){p.talents.push(k);p.tp--;save();camp()}})}
-Object.assign(S,{rejuvenate:['Rejuvenecimiento','ally',2,1,'Virtud · cura 2 PS y aumenta la sanación recibida.'],expiation:['Expiación','enemy',2,2,'Virtud · 5 daño sagrado base. Una vez por enemigo en el combate y una vez por turno.'],penance:['Penitencia','any',2,2,'Virtud · 4 daño base o 4 PS. Una vez por turno.']});
-Object.assign(S,{thorns:['Espinas','ally',2,1,'Virtud · devuelve daño a atacantes cuerpo a cuerpo hasta tu próximo turno.'],seed:['Semilla vital','ally',2,1,'Virtud · próxima herida que sobreviva el aliado activa una sanación.'],flower:['Floración','herb',2,2,'Virtud · sacrifica Herbal para sanar en área.'],bird:['Forma de cuervo','empty',4,1,'Virtud · vuela a una casilla libre y termina tu turno. Una vez por combate.']});
-S.vine=['Enredadera','enemy',0,1,'Las parras acercan a ambos hasta quedar adyacentes a mitad de camino. Si uno está inmovilizado, el otro recorre el trayecto. Muros y criaturas bloquean el paso. 2 de daño + Astucia, arma completa, Fuerza y 1 por nivel adicional. Una vez por turno.'];
-RANGE_RULES.vine={move:1,bonus:3};
+
+
+
+
 function pullVines(p,t){
  const length=distance(p,t);
  if(length<=1)return;
@@ -303,12 +275,8 @@ function pullVines(p,t){
  }
  walk(p,0,1,left);walk(t,length,-1,right)
 }
-Object.assign(S,{
- bindVines:['Parras estranguladoras','enemy',1,1,'2 de daño cuerpo a cuerpo y 1 más por nivel adicional. Inmoviliza durante 2 turnos enemigos. Tus golpes básicos cuerpo a cuerpo contra el objetivo infligen +2 mientras duren tus parras.'],
- tearFlesh:['Desgarro','enemy',1,1,'2 de daño cuerpo a cuerpo y 1 más por nivel adicional. Durante 2 turnos enemigos, cada casilla recorrida causa 1 de daño, incluso si es un desplazamiento forzado.'],
- bloodPrice:['Sacrificio','self',0,1,'Consume 3 PS sin gastar acción. Solo en forma humana, una vez por turno. Potencia los ataques cuerpo a cuerpo hasta transformarte o terminar el turno.']
-});
-RANGE_RULES.bindVines={fixed:1};RANGE_RULES.tearFlesh={fixed:1};RANGE_RULES.bloodPrice={fixed:0};
+
+
 function rawFlesh(p){return p&&alive(p)&&talRank(p,'rawFlesh')&&2*p.hp<=getStats(p).hp?p.level:0}
 function sacrificeBonus(p){return p&&!p.tiger&&!p.bear&&!p.wolf?p.bloodPower||0:0}
 function vineBound(t){return !!Object.keys(t?.bindingVines||{}).length}
@@ -341,8 +309,8 @@ function radEnd(t){
  for(let [id,b] of Object.entries(t.briarFire||{})){woundTick(t,b.power,'Zarza ardiente');if(--b.turns<=0)delete t.briarFire[id]}
 }
 
-Object.assign(S,{corona:['Explosión coronaria','self',0,3,'Definitiva de apoyo: sana y daña en área alrededor del Teurgo.'],bloodcorrupt:['Corromper sangre','self',0,3,'Definitiva del Pecado: daña a todos los enemigos y añade 3 cargas de sufrimiento.'],wolf:['Licantropía','self',0,3,'Definitiva druídica: combina y potencia tigre y oso durante dos turnos propios.']});
-for(const k of ['thorns','seed'])RANGE_RULES[k]={move:1,bonus:1,perRank:1};RANGE_RULES.flower={move:1,bonus:2,perRank:1};RANGE_RULES.bird={move:1,bonus:3,perRank:1};for(const k of ['rejuvenate','expiation','penance'])RANGE_RULES[k]={move:1,bonus:1,perRank:1};
+
+
 const desc07=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='corona')return `Definitiva · nivel 5 · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${getStats(p).move+3} casillas (movimiento +3).`;if(k==='bloodcorrupt')return `Definitiva · nivel 5 · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;if(k==='wolf')return 'Definitiva · nivel 5 · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.';if(k==='thorns')return `Devuelve ${n} daño a cada atacante enemigo cuerpo a cuerpo que hiera al aliado hasta tu próximo turno. No se acumula por lanzador.`;if(k==='seed')return `La próxima vez que el aliado reciba daño y sobreviva, recupera ${n+2} PS. Una semilla por aliado.`;if(k==='flower')return `Sacrifica tu Herbal para sanar ${n+4} PS a todos los aliados a 2 casillas de ella. Elige la planta.`;if(k==='bird')return 'Vuela a una casilla libre ignorando obstáculos intermedios. Alcance movimiento +3 y una casilla por nivel adicional. Una vez por combate; termina el turno. No puede usarse inmovilizado.';if(k==='rejuvenate')return `Cura ${n+1} PS y añade 1 Rejuvenecimiento (+1 a sanación recibida hasta tu siguiente turno).`;if(k==='expiation')return `${n+4} daño base (+ Astucia). Daño sagrado. Una vez por enemigo en todo el combate (compartido por el grupo) y una vez por turno.`;if(k==='penance')return `${n+3} daño sagrado base (+ Astucia) a un enemigo o ${n+3} PS a un aliado. Una vez por turno.`;return desc07(p,k,n)};
 function ultimateAct(p,k){p.ultUsed=true;const lv=p.level||1;if(k==='wolf'){p.wolf=true;p.wolfTurns=2;p.tiger=true;p.bear=true;p.subtle=false;log(p.name+' adopta Licantropía durante dos turnos.');return}if(k==='corona'){const r=getStats(p).move+3;for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=r)){const d=presenceHit(p,e,area58(p)+lv+4+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Explosión coronaria: '+d+' daño sagrado a '+e.name+'.')}for(const a of state.party.filter(a=>alive(a)&&distance(p,a)<=r)){const h=restore(a,lv+4);log(p.name+' · Explosión coronaria: +'+h+' PS a '+a.name+'.')}return}if(k==='bloodcorrupt'){for(const e of state.enemies.filter(alive)){const d=presenceHit(p,e,area58(p)+lv+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Corromper sangre: '+d+' daño a '+e.name+'.');if(alive(e))addPain(p,e,3)}}}
 function restore(t,n){if(!alive(t)||n<=0)return 0;let v=Math.min(Math.max(0,(t.id.startsWith('p')?getStats(t).hp:t.max)-t.hp),Math.max(0,n+(t.rejuv||[]).length-normMax(t,'normHeal')));v=parasitize(t,v);t.hp+=v;if(v>0&&t.cls==='aruspice'&&(t.tiger||t.bear)&&talRank(t,'wildregen')){const f=activeHerbal(t);if(f&&f.hp<f.max){f.hp=Math.min(f.max,f.hp+1);log(t.name+' · Regeneración silvestre: Herbal recupera 1 PS.')}}return v}
@@ -382,10 +350,7 @@ const prevTalentOptionsCJ=talentOptions;talentOptions=function(p){if(p.cls!=='co
 const prevCanTalentCJ=canTalent;canTalent=function(p,k){if(p.cls!=='conjurador')return prevCanTalentCJ(p,k);if(needsTempest(p))return k==='tempestSpec';if(k==='tempestSpec')return false;if(CJ_SPEC[k])return !hasTalent(p,k)&&specs(p).length<specLimit(p);return prevCanTalentCJ(p,k)};
 const prevInitialCJ=initialTalent;initialTalent=function(p){return p.cls==='conjurador'?p.talents?.length===1&&specs(p).length===1:prevInitialCJ(p)};
 const prevTalentUICJ=talentUI;talentUI=function(p,id,creation){let h=prevTalentUICJ(p,id,creation);if(p.cls==='conjurador')h=h.replace('<h3>Talentos</h3>',`<h3>Talentos y especializaciones</h3><span class="badge">${specs(p).length}/${specLimit(p)} elementos</span>`).replace('</small>',' · Nuevas plazas en niveles 4 y 7; Tempestad obligatoria en 10.</small>');return h};
-Object.assign(S,{immolate:['Inmolación','enemy',2,1,'2 daño inmediato y 2 al final del turno del objetivo.'],waterlash:['Latigazo acuático','enemy',1,1,'3 daño cuerpo a cuerpo; desplaza al objetivo una casilla si hay espacio.'],vortex:['Ciclón','self',0,1,'1 daño a enemigos alrededor (movimiento +2).'],stonehit:['Golpe pétreo','enemy',1,1,'2 daño y provoca al enemigo para su siguiente turno.'],purge:['Purga','any',2,1,'Disipa efectos mágicos; en enemigos suprime los efectos mágicos especiales de su siguiente ataque.'],curse:['Maldición','enemy',2,1,'Reduce el daño del próximo ataque del enemigo en 2.'],conjbread:['Conjurar pan','self',0,1,'Crea pan temporal.'],conjwater:['Conjurar agua','self',0,1,'Crea agua temporal.'],conjpotion:['Conjurar poción de sanación','self',0,2,'Crea una poción temporal.'],conjwill:['Conjurar calmante','self',0,1,'Crea un calmante temporal.'],conjknives:['Conjurar cuchillos arrojadizos','self',0,1,'Crea cuchillos temporales.'],summon:['Conjurar familiar','empty',2,2,'Invoca un familiar de una especialización aprendida.'],famMove:['Mover familiar','empty',0,0,'Movimiento independiente.'],famHit:['Atacar con familiar','enemy',0,0,'Ataca y termina el turno del familiar.'],throwConj:['Arrojar cuchillo','enemy',2,0,'Consume un cuchillo temporal y una acción.']});
-for(const [k,v] of Object.entries(CJ_SPEC)){S['familiar_'+k]=['Invocar '+v.familiar,'empty',2,2,CJ_FAMILIAR_PASSIVE[k]+' Base: '+v.hp+' PS, '+v.dmg+' daño. Sin FV suficiente puede aparecer un demonio hostil. Puede moverse y después atacar una vez.'];RANGE_RULES['familiar_'+k]={move:1,bonus:1,perRank:1}}
-for(const k of ['immolate','purge','curse','summon','throwConj'])RANGE_RULES[k]={move:1,bonus:1,perRank:1};
-for(const k of ['waterlash','stonehit'])RANGE_RULES[k]={fixed:1};
+
 const CJ_ITEMS={conjbread:{name:'Pan conjurado',kind:'hp',value:3},conjwater:{name:'Agua conjurada',kind:'fv',value:1},conjpotion:{name:'Poción conjurada',kind:'hp',value:5},conjwill:{name:'Calmante conjurado',kind:'fv',value:2},conjknives:{name:'Cuchillo conjurado',kind:'attack',value:2}};
 const prevDescCJ=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='immolate')return `2 daño inmediato (+Astucia y mejora), ${n+1} daño al final del turno enemigo. No acumula la quemadura de un mismo zahorí.`;if(k==='waterlash')return '3 daño base (+Astucia y mejora); empuja una casilla si está libre.';if(k==='vortex')return `1 daño base (+Astucia y mejora) a enemigos en ${getStats(p).move+2+n-1} casillas. No genera críticos.`;if(k==='stonehit')return '2 daño base (+Astucia y mejora) y provoca al objetivo hasta finalizar su próximo turno.';if(k==='purge')return 'Elimina efectos negativos temporales de aliados. En enemigos elimina mejoras mágicas y bloquea los efectos mágicos especiales de su próximo turno.';if(k==='curse')return `Reduce ${n+1} daño del próximo ataque del objetivo.`;if(CJ_ITEMS[k])return `Crea 1 ${CJ_ITEMS[k].name.toLowerCase()} de ${CJ_ITEMS[k].kind==='fv'?'recuperación igual al descanso base del destinatario +'+(CJ_ITEMS[k].value+n):'potencia '+(CJ_ITEMS[k].value+n-1)}. Una vez por combate; desaparece al comenzar otro encuentro. ${['conjpotion','conjwill'].includes(k)?'Usarlo no consume acción.':'Usarlo consume una acción.'}`;if(k==='summon')return `Invoca un familiar según una especialización aprendida. Nivel ${n}: +${n-1+conjMastery(p)} PS y daño respecto a base (incluye Maestría). Uno activo; movimiento y ataque propios. ${specs(p).map(e=>CJ_SPEC[e].familiar+': '+CJ_FAMILIAR_PASSIVE[e]).join(' ')}`;return prevDescCJ(p,k,n)};
 const prevWisdomUICJ=wisdomUI;wisdomUI=function(p,id,creation){if(p.cls!=='conjurador')return prevWisdomUICJ(p,id,creation);if(creation&&!specs(p).length)return '<div class="campsection"><h3>Sabiduría · Habilidades</h3><small>Elige primero tu especialización para desbloquear su técnica gratuita.</small></div>';return prevWisdomUICJ(p,id,creation).replace('Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.','La técnica de cada especialización se aprende gratis. Mejorarla cuesta Sabiduría. Aprende al menos una habilidad de Sabiduría (común o elemental).').replace(/· Sobre ti mismo/g,' · Personal')};
@@ -415,8 +380,8 @@ function fireRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'fire')?(hasTal
 function quickFree(p,k){if(isShot(k)&&loadedShot(p,k))return true;if(comboFree(p,k))return true;if(freePath(p,k))return true;if(k==='bloodPrice')return true;return k==='arrival'&&fireRank(p,'quickFire')>0&&!p.talTurn?.quickFire}
 const fireOptions=talentOptions;talentOptions=function(p){let a=fireOptions(p);return p.cls==='conjurador'&&hasTalent(p,'fire')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(FIRE_TAL).flatMap(k=>FIRE_TAL[k][2]?[k,k+'2']:[k])):a};
 const fireTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(FIRE_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'fire')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return fireTalentCheck(p,k)};
-Object.assign(S,{fireball:['Bola de fuego','enemy',4,1,'3 daño directo.'],incinerate:['Incinerar','enemy',2,1,'3 daño periódico durante dos turnos.'],combustion:['Combustión','enemy',2,1,'Consume todas las quemaduras. Una vez por combate.'],arrival:['Golpe de arraibo','enemy',2,1,'2 daño directo.']});
-for(const k of ['fireball',...FIRE_SKILLS])RANGE_RULES[k]={move:1,bonus:k==='fireball'?3:1,perRank:1};
+
+
 const fireDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'immolate':return `${n+1} daño inmediato (+Astucia) y ${n+1+(fireRank(p,'pyromaniac')?1:0)} daño periódico durante ${fireRank(p,'pyromaniac')===2?2:1} turno(s) enemigo(s). Renueva la quemadura propia.`;case'fireball':return `${n+2} daño directo (+Astucia).${fireRank(p,'pyroclast')?' Contra enemigos quemados: +'+(fireRank(p,'pyroclast')===2?(p.level||1)+2:2)+' daño.':''}`;case'incinerate':return `${n+2} daño al final de cada uno de los dos próximos turnos del enemigo. Sin daño directo. Quemadura independiente.`;case'combustion':return `Detona todas las quemaduras activas del enemigo: daño pendiente + ${ (p.level||1)+n-1} (+Astucia). Una vez por combate.${fireRank(p,'deflagration')?' Deflagración: daño de nivel a enemigos cercanos.':''}`;case'arrival':return `${n+1} daño directo (+Astucia).${fireRank(p,'emberArrival')?' Ascua: 1 daño de quemadura independiente al final del turno enemigo.':''}${fireRank(p,'quickFire')?' Primera vez por turno: sin acción'+(fireRank(p,'quickFire')===2?' ni FV':'')+'.':''}`;default:return fireDesc(p,k,n)}};
 const fireDef=skillDef;skillDef=function(p,k){let s=fireDef(p,k);if(p.cls==='conjurador'&&FIRE_SKILLS.includes(k))return [s[0],s[1],s[2],quickFree(p,k)&&fireRank(p,'quickFire')===2?0:s[3],skillDescription(p,k)];return s};
 const FIRE_BURNS=['immolation','incineration','phoenixBurn','ignition','arrivalBurn'];
@@ -439,9 +404,9 @@ const AIR_TAL=talentFamily(TALENT_GROUPS.conjurador.air);
 function airRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'air')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const airOptions=talentOptions;talentOptions=function(p){let a=airOptions(p);return p.cls==='conjurador'&&hasTalent(p,'air')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(AIR_TAL).flatMap(k=>AIR_TAL[k][2]?[k,k+'2']:[k])):a};
 const airTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(AIR_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'air')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return airTalentCheck(p,k)};
-Object.assign(S,{windcut:['Corte de viento','enemy',4,1,'2 daño a un objetivo y hasta 2 vecinos.'],airzone:['Vórtice','area',2,2,'Zona de 3 × 3, daño al inicio y final del turno enemigo.'],airblast:['Explosión de aire','self',0,2,'2 daño en área y Atontamiento. Una vez por turno.'],windcopy:['Corte de viento · copia','enemy',4,0,'Elige el objetivo de la copia gratuita.']});
-S.vortex[4]='2 daño a enemigos alrededor (movimiento +2).';CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque principal y hasta 2 enemigos vecinos del objetivo por 1 daño cada uno.';S.familiar_air[4]=CJ_FAMILIAR_PASSIVE.air;
-RANGE_RULES.windcut={move:1,bonus:3,perRank:1};RANGE_RULES.airzone={move:1,bonus:1,perRank:1};RANGE_RULES.airblast={fixed:0};
+
+CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque principal y hasta 2 enemigos vecinos del objetivo por 1 daño cada uno.';
+
 const airZone=p=>state?.airZones?.find(z=>z.owner===p.id);
 function airLimit(p,n=rank(p,'airzone')||1){return getStats(p).move+2+n-1+(airRank(p,'windpersist')?2:0)}
 function airZoneBase(n){return 1+Math.floor((n-1)/2)}
@@ -472,8 +437,8 @@ const WATER_TAL=talentFamily(TALENT_GROUPS.conjurador.water);
 function waterRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'water')?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const waterOptions=talentOptions;talentOptions=function(p){let a=waterOptions(p);return p.cls==='conjurador'&&hasTalent(p,'water')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(WATER_TAL).flatMap(k=>WATER_TAL[k][3]?[k,k+'2',k+'3']:WATER_TAL[k][2]?[k,k+'2']:[k])):a};
 const waterTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/[23]$/,'');if(Object.hasOwn(WATER_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'water')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base))&&(!k.endsWith('3')||hasTalent(p,base+'2'));return waterTalentCheck(p,k)};
-Object.assign(S,{geyser:['Géiser','area',1,1,'Erupción al inicio de tu próximo turno.'],tidal:['Maremoto','self',0,2,'3 daño en radio 1. Una vez por turno.'],hydraulic:['Impacto hidráulico','enemy',1,1,'2 daño e ignora 2 armadura.'],hydrahead:['Cabeza de hidra','empty',1,2,'Invoca una cabeza estacionaria.'],waterArmHit:['Brazo acuático · golpe','enemy',1,0,'Ataque básico adicional.'],waterArmLash:['Brazo acuático · Latigazo','enemy',1,1,'Latigazo acuático adicional.'],headHit:['Cabeza · ataque','enemy',1,0,'Ataque desde la cabeza elegida.'],headLash:['Cabeza · Latigazo','enemy',1,1,'Consume la FV del invocador según el nivel de Latigazo acuático.']});
-S.waterlash[4]='3 daño cuerpo a cuerpo (+Astucia y mejora).';RANGE_RULES.geyser={fixed:1};RANGE_RULES.tidal={fixed:0};RANGE_RULES.hydraulic={fixed:1};RANGE_RULES.hydrahead={fixed:1};
+
+
 const waterMelee=(p,k)=>p.cls==='conjurador'&&hasTalent(p,'water')&&(['waterlash','hydraulic','stonehit','eartharmor','crush','stomp'].includes(k)||k==='hit'&&WEAP[p.weapon][2]===1);
 const waterReach=p=>1+waterRank(p,'waterTentacle');
 const waterRange=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){return waterMelee(p,k)?waterReach(p):waterRange(p,k,n)};
@@ -504,10 +469,10 @@ const EARTH_TAL=talentFamily(TALENT_GROUPS.conjurador.earth);
 function earthRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'earth')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const earthOptions=talentOptions;talentOptions=function(p){let a=earthOptions(p);return p.cls==='conjurador'&&hasTalent(p,'earth')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(EARTH_TAL).flatMap(k=>EARTH_TAL[k][2]?[k,k+'2']:[k])):a};
 const earthTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(EARTH_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'earth')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return earthTalentCheck(p,k)};
-Object.assign(S,{stonehit:['Golpe terrenal','enemy',1,1,'2 daño y provocación.'],eartharmor:['Armadura terrestre','enemy',1,1,'2 daño y reduce el daño recibido en 2 hasta tu siguiente turno.'],quake:['Terremoto','self',0,2,'3 daño en radio movimiento +1 y provoca. Una vez por combate.'],crush:['Aplastar','enemy',1,1,'5 daño y aturde. Una vez por combate.'],stomp:['Pisotón','enemy',1,1,'2 daño y atonta. Una vez por turno.'],fortify:['Fortificación','any',2,1,'3 armadura temporal sobre ti o tu oso. Una vez por turno.']});
-for(const k of ['stonehit','eartharmor','crush','stomp'])RANGE_RULES[k]={fixed:1};RANGE_RULES.quake={fixed:0};RANGE_RULES.fortify={move:1,bonus:1,perRank:1};
+
+
 CJ_FAMILIAR_PASSIVE.earth='Prioridad de los enemigos si pueden alcanzarlo, incluso cuando su invocador los provoca. 1 armadura.';
-S.familiar_earth[4]=CJ_FAMILIAR_PASSIVE.earth+' Puede moverse y después atacar una vez.';
+
 function earthBear(p){const f=familiarOf(p);return f?.element==='earth'?f:null}
 function earthBearReduction(f){return f?.element==='earth'?(f.earthGuard||0)+(earthRank(state?.party?.find(p=>p.id===f.owner),'earthGuardian')===2?1:0):0}
 function earthGuard(p){return (p.earthGuard||0)+earthRank(p,'earthSkin')}
@@ -553,10 +518,9 @@ itemUse=function(k){let p=current();if(!itemAllowed(p,k,false))return;if(k==='kn
 function restAction(){let p=current();if(!alive(p)||state.phase!=='battle'||p.windPending||(p.actions<1&&!freeEchoRest(p)))return;let st=getStats(p),r=restRank(p),n=restValue(p),old=p.fv;p.fv=Math.min(st.fv,p.fv+n+(r===2?1:0)+devotionRest(p));if(freeEchoRest(p))p.ecoRestFreeUsed=true;else p.actions--;
  if(p.cls==='mistico'&&echoRank(p,'ecoRest')&&!p.talTurn?.echoRestUsed){p.talTurn??={};p.talTurn.echoRestUsed=true;grantPhysical(p);log(p.name+' · Introspección: +1 acción física.')}if(acFade(p))acFadeRest(p);let h=r?restore(p,n+(r===2?1:0)):0;log(p.name+' descansa: +'+(p.fv-old)+' FV'+(r?' · Luz interior: +'+h+' PS':'')+'.');selected='move';save();render()}
 function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected='throwKnife';else if(itemAllowed(p,'conjknives',true))selected='throwConj';else return;render()}
-Object.assign(S,{rest:['Descansar','self',0,0,'Recupera Voluntad. Cuesta una acción.'],throwKnife:['Lanzar cuchillo','enemy',3,0,'2 daño. Consume un cuchillo y una acción.']});
-RANGE_RULES.throwKnife=RANGE_RULES.throwConj={move:1,bonus:2,perRank:0};
-for(const k of Object.keys(CJ_ITEMS)){S[k][1]='ally';RANGE_RULES[k]={move:1,bonus:1,perRank:1}}
-const personalDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(CJ_ITEMS[k]){let v=CJ_ITEMS[k],amt=v.kind==='fv'?'descanso del destinatario +'+(v.value+n-1):v.value+n-1;return `Entrega ${v.name.toLowerCase()} a un aliado o a ti mismo. Potencia: ${amt}. Una vez por combate; temporal. ${['conjpotion','conjwill'].includes(k)?'Sin acción al consumir.':'Consume una acción al utilizar.'}`;}return personalDesc(p,k,n)};
+
+const personalDesc=skillDescription;
+skillDescription=function(p,k,n=rank(p,k)||1){if(CJ_ITEMS[k]){let v=CJ_ITEMS[k],amt=v.kind==='fv'?'descanso del destinatario +'+(v.value+n-1):v.value+n-1;return `Entrega ${v.name.toLowerCase()} a un aliado o a ti mismo. Potencia: ${amt}. Una vez por combate; temporal. ${['conjpotion','conjwill'].includes(k)?'Sin acción al consumir.':'Consume una acción al utilizar.'}`;}return personalDesc(p,k,n)};
 const personalDef=skillDef;skillDef=function(p,k){if(k==='rest')return ['Descansar','self',0,0,`Recupera ${restValue(p)+(restRank(p)===2?1:0)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+(restRank(p)===2?1:0))+' PS':''}. Cuesta una acción.`];if(k==='throwKnife'||k==='throwConj')return [k==='throwKnife'?'Lanzar cuchillo':'Lanzar cuchillo conjurado','enemy',getStats(p).move+2,0,'Consume un cuchillo y una acción.'];return personalDef(p,k)};
 const personalUse=canUseSkill;canUseSkill=function(p,k){if(k==='rest')return alive(p)&&!p.windPending&&(p.actions>0||freeEchoRest(p));if(k==='throwKnife')return itemAllowed(p,'knife',false)||itemAllowed(p,'conjknives',true);if(k==='throwConj')return itemAllowed(p,'conjknives',true);if(k==='gel')return itemAllowed(p,'gel',false);return personalUse(p,k)};
 const personalValid=valid;valid=function(p,k,x,y){if(['throwKnife','throwConj','gel'].includes(k)){let t=at(x,y);return itemAllowed(p,k==='throwKnife'?'knife':k==='throwConj'?'conjknives':'gel',k==='throwConj')&&!!t&&t.id.startsWith('e')&&distance(p,t)<=skillDef(p,k)[2]}if(k==='rest')return state.phase==='battle'&&canUseSkill(p,k)&&at(x,y)===p;return personalValid(p,k,x,y)};
@@ -599,7 +563,7 @@ function hasOffShield(p){return !!offhandItem(p).block&&WEAP[p.weapon]?.[3]===1&
 function equipmentExtra(p,id,creation){const w=WEAP[p.weapon],off=offhandItem(p);return `<small>${esc(w[4])}</small><label>Mano secundaria<select data-offhand="${id}" ${w[3]===2?'disabled':''}>${Object.entries(OFFHAND).map(([k,v])=>`<option value="${k}" ${off===v?'selected':''}>${v.name}${equipmentText(v.attrs)?' · '+equipmentText(v.attrs):''}</option>`).join('')}</select></label><small>${w[3]===2?'Esta arma ocupa ambas manos.':esc(off.desc)}</small>`}
 function bindEquipmentExtra(creation){document.querySelectorAll('[data-offhand]').forEach(e=>e.onchange=()=>{let p=creation?draft[+e.dataset.offhand]:state.party.find(a=>a.id===e.dataset.offhand);if(p&&WEAP[p.weapon][3]===1)p.offhand=Object.hasOwn(OFFHAND,e.value)?e.value:'none';if(creation)setup();else{save();camp()}})}
 const equipRange090=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){let r=equipRange090(p,k,n);if(k==='hit'&&!p.tiger&&!p.bear&&!p.wolf){if(weaponFamily(p.weapon)===7)r+=1;if(weaponFamily(p.weapon)===8)r+=2;if(weaponFamily(p.weapon)===10)r+=1;}return r};
-S.repair=['Reparar','self',0,0,'Recupera hasta 3 puntos de durabilidad. Cuesta una acción.'];
+
 function repairAllowed(p){return state?.phase==='battle'&&alive(p)&&p.actions>0&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf&&p.armorDur<getStats(p).dur}
 const equipUse090=canUseSkill;canUseSkill=function(p,k){return k==='repair'?repairAllowed(p):equipUse090(p,k)};
 function repairAction(){let p=current();if(!repairAllowed(p))return;let st=getStats(p),old=p.armorDur;p.actions--;p.armorDur=Math.min(st.dur,old+3);p.armorBroken=false;p.armor=st.armor;log(p.name+' repara '+(p.armorDur-old)+' puntos de durabilidad.');selected='move';save();render()}
@@ -623,7 +587,6 @@ for(let i=0;i<baseWeapons092;i++){let base=WREQ[i];if(base>(WEAP[i][3]===2?1:0))
 for(let i=1;i<baseArmors092;i++){for(let tier=ARM[i].req+1;tier<=2;tier++){let a=ARM[i];ARM.push({...a,name:a.name+' Mk '+(tier===1?'I':'II'),armor:a.armor?a.armor+tier-a.req:0,dur:a.dur+2*(tier-a.req),req:tier,price:Math.max(8,a.price)+8*(tier-a.req),attrs:a.attrs?Object.fromEntries(Object.entries(a.attrs).map(([k,v])=>[k,v+tier-a.req])):undefined});}}
 for(const [k,v] of Object.entries(OFFHAND))v.req=k==='none'?0:1;OFFHAND.shield.block=1;OFFHAND.knife.knifeBonus=1;
 for(let tier=1;tier<=2;tier++){let suffix=tier===1?'I':'II';OFFHAND['shield'+tier]={name:'Escudo antidisturbios Mk '+suffix,req:1+tier,block:1+tier,desc:'Bloquea '+(1+tier)+' daño del primer golpe que atraviese la armadura cada ronda.'};OFFHAND['knife'+tier]={name:'Cuchillo auxiliar Mk '+suffix,req:1+tier,knifeBonus:1+tier,desc:'+'+(1+tier)+' daño de ataques y habilidades.'};for(let k of ['focus','manual','cell']){let a=OFFHAND[k],i=Object.keys(a.attrs)[0];OFFHAND[k+tier]={...a,name:a.name+' Mk '+suffix,req:1+tier,attrs:{[i]:a.attrs[i]+tier},desc:'+'+(a.attrs[i]+tier)+' '+ATTR[i]+'.'};}}
-const FIXED_WEAPON_SKILLS=new Set(['bindVines','tearFlesh','vine','spiral','expiation','penance','immolate','fireball','arrival','combustion','waterlash','hydraulic','stonehit','eartharmor','crush','stomp']);
 function weaponPower(p){return (WEAP[p.weapon]?.[1]||0)+(offhandItem(p).knifeBonus||0)+(hasRelic(p,'lens')?1:0)}
 const stats092=getStats;getStats=function(p){let a=stats092(p);a.dmg+=offhandItem(p).knifeBonus||0;return a};
 function strengthBadge(p){return `<div class="campsection"><strong>Fuerza de equipo: ${strengthUsed(p)} / ${strengthTotal(p)}</strong><small> · ${strengthFree(p)} libre(s) · arma ${pieceCost55(p,'weapon',p.weapon)} · armadura ${pieceCost55(p,'armor',p.gear?.armor??1)} · auxiliar ${pieceCost55(p,'offhand',gearValue(p,'offhand'))}. Desequipar devuelve los puntos.</small>${Object.keys(p.legacy55||{}).length?'<small>Las piezas de tu partida anterior conservan su coste hasta que las cambies.</small>':''}</div>`}
@@ -817,12 +780,6 @@ skillDef=function(p,k){
 };
 
 // 0.10.4 · Arrojadizas y bolsas de reposición por encuentro.
-for(const [k,v] of Object.entries(THROW_ITEMS)){
- S[v.skill]=['Lanzar '+v.name.toLowerCase(),'enemy',1+v.range,0,ITEMS[k].desc];
- RANGE_RULES[v.skill]={move:1,bonus:v.range,perRank:0};
-}
-S.collectStones=['Recoger piedras','self',0,0,'Recoge 5 piedras. Consume una acción.'];
-RANGE_RULES.throwConj={move:1,bonus:1,perRank:0};
 function bagLevel(p,k){const v=p.ammoBags?.[k];return Number.isInteger(v)?Math.max(0,Math.min(v,AMMO_BAGS[k].counts.length-1)):0}
 function startingAmmo(p,k){if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
 function refillAmmo(p){p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
@@ -868,10 +825,10 @@ const WILD_BLADES=['poisonblade','corrosive','neurotoxin'];
 const WILD_AMMO=['throwKnife','throwConj','throwShuriken','throwDisc','throwTomahawk'];
 CJ_SPEC.wild={name:'Salvaje',skill:'poisonblade',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
 CJ_FAMILIAR_PASSIVE.wild='Espinas: devuelve 1 daño a quien le inflija daño, incluso si muere.';
-Object.assign(S,{poisonblade:['Arma envenenada','enemy',2,1,'Arrojadiza con filo, +1 daño y Veneno.'],arachbomb:['Aracnobomba','enemy',3,1,'Proyectil ácido e invocación temporal. Una vez por turno.'],corrosive:['Filo corrosivo','enemy',2,1,'Arrojadiza con filo, +2 daño, destruye 3 durabilidad. Una vez por turno.'],neurotoxin:['Toxina paralizante','enemy',2,1,'Arrojadiza con filo; tres cargas de Neurotoxina aturden. Una vez por turno.'],parasite:['Parásito','enemy',2,1,'Daño diferido e invocación al morir. Una vez por turno.'],familiar_wild:['Invocar Escarabajo espinoso','empty',2,2,CJ_FAMILIAR_PASSIVE.wild]});
-RANGE_RULES.familiar_wild={move:1,bonus:1,perRank:1};RANGE_RULES.arachbomb={move:1,bonus:2,perRank:1};RANGE_RULES.parasite={move:1,bonus:1,perRank:1};
-for(const k of WILD_BLADES)RANGE_RULES[k]={move:1,bonus:1};
-FIXED_WEAPON_SKILLS.add('arachbomb');
+
+
+
+
 const WILD_TAL=talentFamily(TALENT_GROUPS.conjurador.wild);
 function wildRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'wild')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const wildOpts=talentOptions;talentOptions=function(p){let a=wildOpts(p);return p.cls==='conjurador'&&hasTalent(p,'wild')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(WILD_TAL).flatMap(k=>WILD_TAL[k][2]?[k,k+'2']:[k])):a};
@@ -922,10 +879,10 @@ const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
 const NORMAL_ALL=['protoray',...NORMAL_SKILLS];
 CJ_SPEC.normality.skill='protoray';
 CJ_FAMILIAR_PASSIVE.normality='Mordedura neutralizadora: reduce 1 daño mágico hasta el siguiente turno del Zahorí. Talentos permiten purgar y anular magia.';
-S.familiar_normality[4]=CJ_FAMILIAR_PASSIVE.normality;
-Object.assign(S,{protoray:['Protorayo','enemy',2,1,'Daño, daño extra contra barreras y −2 sanación recibida. Erosión de voluntad permite destruir 1 FV por turno.'],purge:['Purgar','any',2,1,'Disipa un efecto mágico; contra invocaciones enemigas inflige daño.'],banish:['Desterrar','enemy',2,2,'Destruye una invocación mágica enemiga. Una vez por combate.'],nullmagic:['Anulación mágica','enemy',2,2,'Impide usar magia hasta tu próximo turno. Una vez por combate.'],interference:['Interferencia','enemy',2,1,'Aumenta el coste de magia enemigo hasta tu próximo turno. Una vez por turno.'],inhibition:['Inhibición','enemy',3,1,'Daño y marca que castiga la próxima magia enemiga. Una vez por turno.']});
-for(const k of NORMAL_ALL)RANGE_RULES[k]={move:1,bonus:k==='inhibition'?2:1,perRank:1};
-for(const k of ['protoray','purge','inhibition'])FIXED_WEAPON_SKILLS.add(k);
+
+
+
+
 const NORMAL_TAL=talentFamily(TALENT_GROUPS.conjurador.normality);
 function normRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'normality')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const normOptions=talentOptions;talentOptions=function(p){let a=normOptions(p);return p.cls==='conjurador'&&hasTalent(p,'normality')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(NORMAL_TAL).flatMap(k=>NORMAL_TAL[k][2]?[k,k+'2']:[k])):a};
@@ -989,10 +946,10 @@ const DIST_SKILLS=['chaosblast','summondemon','corruption','demonsacrifice','uns
 const DIST_ALL=['curse',...DIST_SKILLS];
 
 CJ_FAMILIAR_PASSIVE.distortion='Aplica una marca de Disformidad al acertar; es la única criatura que aplica marcas al atacar.';
-S.familiar_distortion[4]=CJ_FAMILIAR_PASSIVE.distortion;
-Object.assign(S,{curse:['Deformar','enemy',2,1,'1 daño base y una marca de Disformidad.'],chaosblast:['Descarga de caos','enemy',3,2,'3 daño base y 3 marcas. Una vez por combate.'],summondemon:['Invocar demonio','empty',2,2,'Invoca un demonio menor; necesita 1 FV disponible para mantenerse.'],corruption:['Corrupción','enemy',2,1,'2 daño base +2 por marca existente. Una vez por turno.'],demonsacrifice:['Sacrificio demoníaco','any',2,1,'Sacrifica una criatura propia y daña enemigos adyacentes. Una vez por turno.'],unstablemutation:['Mutación inestable','any',2,1,'+2 PS máximos y daño temporales a una criatura propia. Una vez por turno.'],progressivecorruption:['Corrupción progresiva','enemy',2,2,'Aplica dos marcas de Disformidad al final de cada turno del afectado. Una vez por turno.']});
-for(const k of DIST_ALL)RANGE_RULES[k]={move:1,bonus:k==='chaosblast'?2:1,perRank:1};
-for(const k of ['curse','chaosblast','corruption'])FIXED_WEAPON_SKILLS.add(k);
+
+
+
+
 const DIST_TAL=talentFamily(TALENT_GROUPS.conjurador.distortion);
 function distRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'distortion')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 function distOpposed(p,k){return k==='normality'&&hasTalent(p,'distortion')||k==='distortion'&&hasTalent(p,'normality')}
@@ -1065,10 +1022,10 @@ const stormCampTalentUI=talentUI;talentUI=function(p,id,creation){let h=stormCam
 
 // Se mantiene la Hydra como criatura de dos ataques, no de daño colateral.
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
-S.familiar_water[4]=CJ_FAMILIAR_PASSIVE.water;
-S.invokedragon=['Invocar dragón','empty',2,3,'Definitiva de Tempestad. Combina los poderes de tus tres familiares; una vez por combate.'];
-RANGE_RULES.invokedragon={move:1,bonus:1,perRank:0};
-S.dragonbreath=['Aliento de tempestad','enemy',1,1,'Combina tus tres técnicas estándar con una acción del dragón y FV del Zahorí.'];
+
+
+
+
 function stormMain(p,game=state){return (game?.fam||[]).filter(f=>f.owner===p.id&&f.manual&&!f.herbal&&!f.hydraHead&&!f.spider&&!f.distExtra&&!f.dragon&&alive(f))}
 function stormDragon(p,game=state){return (game?.fam||[]).find(f=>f.owner===p.id&&f.dragon&&alive(f))}
 function stormPets(p){return [...stormMain(p),...([stormDragon(p)].filter(Boolean))]}
@@ -1113,7 +1070,7 @@ function stormBreathCost(p){let a=specs(p).map(e=>rankedFVCost(p,CJ_SPEC[e].skil
 function stormComboRange(p,k,f=null){if(k==='dragonbreath')return f?.range||1;k=stormBaseKey(k);if(k==='vortex')return getStats(p).move+rank(p,'vortex')+1;if(k==='poisonblade'){let a=stormAmmo(p);return a?ammoRange(p,a):Math.max(0,...wildAmmoOptions(p).map(a=>ammoRange(p,a)))}return abilityRange(p,k)}
 const stormDef=skillDef;skillDef=function(p,k){if(k==='invokedragon'){let used=p.dragonUsed||0;return [S[k][0],'empty',abilityRange(p,k),3-Number(used===1&&stormRank(p,'stormRebirth')===2)+normMax(p,'normInterf'),S[k][4]+' · '+specs(p).map(e=>CJ_SPEC[e].name).join(' + ')]}if(k==='dragonbreath')return [S[k][0],'enemy',stormSelectedPet(p)?.range||1,stormBreathCost(p),S[k][4]];let d=stormDef(p,k);if(!d)return d;if(stormCombo(p,k)){let tune=(p.stormCombats||0)<stormRank(p,'stormTune')?1:0;return [d[0]+' · Confluencia','enemy',stormComboRange(p,k),Math.max(0,d[3]-tune),d[4]+' · Combina '+specs(p).map(e=>CJ_SPEC[e].name).join(' + ')+(hasTalent(p,'wild')&&!wildAmmoOptions(p).length?' · Sin filo: Salvaje no se activa.':'')]};return d};
 const stormValid=valid;valid=function(p,k,x,y){if(['famMove','famHit','dragonbreath'].includes(k)){let f=stormSelectedPet(p),t=at(x,y);if(!canUseSkill(p,k)||!f)return false;if(k==='famMove')return petHas(f,'air')?free(x,y)&&distance(f,{x,y})<=f.move:reachable(f,f.move).some(c=>c.x===x&&c.y===y);return alive(t)&&normEnemy(t)&&distance(f,t)<=f.range&&(!stormAmmoNeeded(p,k)||!!stormAmmo(p));}if(k==='invokedragon')return canUseSkill(p,k)&&free(x,y)&&distance(p,{x,y})<=abilityRange(p,k);if(stormCombo(p,k)){if(!canUseSkill(p,k)||!personalUsable(p)||normBlocked(p,k)||p.actions<1&&k!=='waterArmLash'||stormAmmoNeeded(p,k)&&!stormAmmo(p))return false;let t=at(x,y);return alive(t)&&normEnemy(t)&&distance(p,t)<=stormComboRange(p,k)}return stormValid(p,k,x,y)};
-FIXED_WEAPON_SKILLS.add('stormCombined');
+
 function stormComponents(p,k,t,source=p,breath=false,resonance=0){let els=specs(p),a=els.includes('wild')?stormAmmo(p):null;if(!a)els=els.filter(e=>e!=='wild');let r=e=>rank(p,CJ_SPEC[e].skill)||1,base=0,st=getStats(p),old=p.casting,crit=(p.attacks+1)%st.critEvery===0,air=els.includes('air'),area=air?state.enemies.filter(e=>alive(e)&&distance(source,e)<=st.move+r('air')+1):[],airBonus=airRank(p,'turbulence')&&area.length>=(airRank(p,'turbulence')===2?2:3)?1:0,airBase=air?r('air')+1+airBonus:0;
  if(els.includes('fire')){let z=fireRank(p,'pyroclast');base+=r('fire')+2+(z&&pendingBurn(t)?(z===2?p.level+2:2):0)}
  if(els.includes('water'))base+=r('water')+2;
@@ -1145,51 +1102,18 @@ const stormRender=render;render=function(){stormRender();if(mode!=='battle'||sta
 const stormCamp=camp;camp=function(){stormCamp();if(state?.phase!=='won')return;let b=document.createElement('button');b.textContent='Entrenamiento adicional · subir de nivel';b.className='primary';b.style.marginTop='10px';b.disabled=state.party.some(p=>p.tp>0&&talentOptions(p).some(k=>canTalent(p,k)))||state.party.some(p=>p.level>=100);b.onclick=()=>{if(!b.disabled)newEncounter()};$('#app .hero').append(b);let note=document.createElement('p');note.className='muted';note.textContent='Modo de pruebas: repite el último encuentro para conseguir niveles, talentos y probar Tempestad. No añade historia a la campaña.';$('#app .hero').append(note)};
 
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
-const EV_SKILLS={
- evAegis:['Égida','self',0,3,'Escudos para el grupo.'],
- evHaven:['Santuario','area',2,2,'Zona de protección.'],
- evBurst:['Explosión cadavérica','skeleton',2,1,'Sacrifica un esqueleto aliado.'],
- evWither:['Marchitamiento espiritual','enemy',2,2,'Entumecimiento al atacar.'],
- evBone:['Armadura ósea','ally',2,1,'Sacrifica un esqueleto para proteger a un aliado.'],
- evGrowth:['Cristalización forzada','enemy',2,2,'Genera cristales automáticamente.'],
- evSleep:['Hibernación','ally',1,2,'Invulnerable hasta el inicio del próximo turno.'],
- evDivine:['Escudo divino','self',0,5,'Invulnerabilidad personal.'],
- evFinal:['Sacrificio final','ally',2,5,'Muere para proteger a un compañero.'],
-
- evshield:['Escudo','ally',1,1,'Armadura mágica de protección y durabilidad.'],
- evwall:['Muro de cristal','empty',2,2,'Tres segmentos destructibles; un muro activo.'],
- evpreserve:['Preservación','ally',1,2,'Evita una muerte. Una vez por combate.'],
- evanchor:['Anclaje espiritual','ally',1,1,'Libera e impide inmovilización hasta tu próximo turno.'],
- evcrystal:['Misil de cristal','enemy',2,1,'Incrusta un cristal de Éter.'],
- evlance:['Lanza de cristal','enemy',3,2,'Dos cristales e inmovilización. Una vez por combate.'],
- evpath:['Senda espectral','ally',1,1,'+1 casilla al moverse. Atraviesa obstáculos y enemigos, inflige 2 + Astucia del lanzador y reduce la amenaza hasta moverse, atacar o comenzar el turno siguiente.'],
- evchill:['Toque gélido','enemy',0,1,'Reduce movimiento y daño del próximo ataque.'],
- evmist:['Misil de niebla','enemy',2,1,'Acumula Entumecimiento espiritual.'],
- evprison:['Aprisionar','enemy',1,2,'Inmoviliza y causa daño durante dos turnos.'],
- evraise:['Levantar muerto','corpseEnemy',1,2,'Invoca un esqueleto desde un cadáver.'],
- evmortify:['Mortificar','enemy',1,1,'Castiga acciones ofensivas durante dos turnos.'],
- evshock:['Choque etéreo','enemy',0,1,'Marca de Resonancia con represalia.'],
- evimpact:['Impacto resonante','enemy',0,1,'Activa una Resonancia.'],
- evguard:['Golpe protector','enemy',0,1,'Golpea y genera o repara el escudo propio.'],
- evwave:['Onda etérea','self',0,2,'Aplica Resonancia a enemigos adyacentes.'],
- evrupture:['Ruptura espiritual','enemy',0,1,'Acumula Entumecimiento espiritual.'],
- evtear:['Desgarro espiritual','enemy',0,2,'Castiga cada ataque durante dos turnos.'],
- evrain:['Lluvia de cristales','self',0,3,'Definitiva de cristalización en área.'],
- evrevive:['Reanimar','corpseAlly',2,3,'Definitiva: devuelve a la vida a un aliado.'],
- evpossess:['Posesión','enemy',2,3,'Definitiva: controla un turno de un enemigo.']
-};
 const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evprison','evraise'];
 const EV_MELEE=['evchill','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_TAL=talentFamily(TALENT_GROUPS.evocador.entries);
-Object.assign(S,EV_SKILLS);
-for(const [k,d] of Object.entries(EV_SKILLS)) RANGE_RULES[k]=EV_MELEE.includes(k)?{fixed:1}:d[1]==='self'?{fixed:0}:{move:1,bonus:d[2],perRank:EV_ULT.includes(k)?0:1};
-for(const k of EV_DIRECT)FIXED_WEAPON_SKILLS.add(k);
+
+
+
 function evRank(p,k){return p?.cls==='evocador'?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const evTalOptions=talentOptions;talentOptions=function(p){return p.cls==='evocador'?Object.entries(EV_TAL).flatMap(([k,v])=>v[2]?[k,k+'2']:[k]):evTalOptions(p)};
 const evTalentUI=talentUI;talentUI=function(p,id,creation){if(p.cls!=='evocador')return evTalentUI(p,id,creation);let h=evTalentUI(p,id,creation);if(creation)for(const [k,v] of Object.entries(EV_TAL))if(v[2])h=h.replace(`<small>${v[1]}</small>`,`<small>${v[1]}</small><small>II: ${v[2]}</small>`);return h};
 const evWisdom=wisdomUI;wisdomUI=function(p,id,creation){return evWisdom(p,id,creation).replace(p.cls==='evocador'?'Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.':'\u0000','Éter · protección, resonancia, cristalización y espíritus.');};
-RANGE_RULES.evBone.perRank=0;
+
 function evOwner(id){return state.party.find(p=>p.id===id)}
 function evN(p,k){return rank(p,k)||1}
 function evCrit(p){return (p.attacks+1)%getStats(p).critEvery===0}
@@ -1335,13 +1259,10 @@ const ev108Desc=skillDescription;skillDescription=function(p,k,n=evN(p,k)){
 };
 
 // v0.10.9 — Arcano
-const ARC={
- acDis:['Desintegrar','enemy',3,1,'4 daño base. +1 daño y alcance/rango.'],acVoid:['Corte de vacío','enemy',1,1,'4 daño base; crítico garantizado. Una vez por turno.'],acSing:['Singularidad','empty',2,2,'4 daño en radio 2; atrae una casilla. Una vez por combate.'],acDrain:['Drenar vida','enemy',1,1,'2 daño base y hasta 2 PS recuperados; +1 ambos/rango.'],acGather:['Recolectar','self',0,1,'Cinco piedras y una más por nivel adicional. Sin acción, una vez por turno.'],acVolley:['Ráfaga','enemy',0,2,'3 proyectiles (4 a rango 3, 5 a rango 5); daño normal +2, +1 a rangos 2 y 4. Una vez por turno.'],acExtract:['Extracción','enemy',2,1,'Recupera proyectiles propios incrustados; daño por proyectil igual al rango.'],acEmbed:['Incrustar','enemy',2,1,'Destruye proyectiles propios incrustados; daño por proyectil igual a rango +2.'],acPush:['Empuje','enemy',1,1,'2 daño, empuja 2 casillas, choque +2. Una vez por turno.'],acPull:['Atracción','enemy',3,1,'Atrae 3 casillas (+1/rango). Una vez por turno.'],acCollision:['Colisión','enemy',2,2,'5 daño, desplaza 3 casillas en dirección elegida; choque 3 daño. Una vez por turno.'],acTeleport:['Teletransporte','empty',2,1,'Teletransporta al aliado elegido hasta su movimiento +2 (+1/rango), sin acción. Una vez por turno.'],acSlow:['Ralentizar','enemy',2,1,'−1 movimiento y alcance hasta final del combate; un objetivo activo.'],acHaste:['Aceleración','ally',1,2,'Dos acciones adicionales en el turno del beneficiario. Una vez por combate.'],acZone:['Distorsión','empty',2,1,'Zona 3×3: cada casilla cuesta doble movimiento enemigo. Dura dos rondas. Una vez por combate.'],acSheep:['Polimorfia','enemy',2,2,'Oveja durante dos turnos; cualquier daño rompe el efecto. No jefes. Una vez por combate.'],acClone:['Reflejo exacto','empty',1,1,'Copia de 1 PS que atrae ataques. Dura hasta tu siguiente turno. Una vez por turno.'],acGravity:['Gravedad','enemy',0,1,'3 daño; durante próximo turno enemigo pierde PS por casilla recorrida. Una vez por turno.'],acSwap:['Intercambio','enemy',0,1,'2 daño e intercambia posiciones; +2 daño/rango.'],acCollapse:['Colapso','enemy',0,2,'6 daño + casillas recorridas este turno (máx. 6). Una vez por combate.'],acHug:['Abrazo del vacío','enemy',0,1,'3 daño; si mata, recupera 1 FV. Una vez por turno.'],acTouch:['Toque del vacío','enemy',0,1,'3 daño; crítico recupera 1 FV y 2 PS. Una vez por turno.'],acVamp:['Vampirismo','self',0,2,'Robo de vida cuerpo a cuerpo 50%, +10%/rango, turno actual y siguiente. Sin acción, una vez por combate.'],
- acChrono:['Cronósfera','self',0,3,'Todos los enemigos pierden su próximo turno.'],acHyper:['Hipernova','empty',0,3,'Rayo hasta el borde del tablero: 8 + doble nivel, atraviesa enemigos. Elige dirección.'],acWish:['Deseo','enemy',3,4,'Elimina enemigo no jefe, sin cadáver. Requiere 4 acciones.'],acHole:['Agujero negro','empty',3,3,'Radio 3: doble nivel de daño, atrae hasta 3 casillas e inmoviliza junto al centro.'],acOmni:['Omnicorte','enemy',2,3,'Hasta 5 cortes: nivel +3, máximo 2 por enemigo. Elige cada objetivo.'],acUbi:['Ubicuidad','empty',2,3,'Cinco copias de 1 PS, dos rondas; intercambio gratuito con una por turno.']};
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
 const AC_TAL=talentFamily(TALENT_GROUPS.arcanista.entries);
-Object.assign(S,ARC);
-for(const [k,d] of Object.entries(ARC))RANGE_RULES[k]=AC_MELEE.includes(k)?{fixed:1}:d[1]==='self'?{fixed:0}:{move:1,bonus:d[2],perRank:AC_ULT.includes(k)?0:1};
+
+
 function acR(p,k){return p?.cls==='arcanista'?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:Number(hasTalent(p,k))):0}
 const acTO=talentOptions;talentOptions=function(p){return p.cls==='arcanista'?Object.entries(AC_TAL).flatMap(([k,v])=>v[3]?[k,k+'2',k+'3']:v[2]?[k,k+'2']:[k]):acTO(p)};
 const acAttr=effectiveAttr;effectiveAttr=function(p,i){return acAttr(p,i)+(i===7&&acR(p,'acLuck')?(p.level||1):0)};
@@ -1426,7 +1347,7 @@ const acChoose=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){let r=ene
 const acBegin=beginTurn;beginTurn=function(p){if(!alive(p))return;delete p.acHasteMove;p.acUsed={};p.acTravel=0;p.acAmbush=false;acAlly=null;acOmni=null;if(p.acVamp&&--p.acVamp.turns<=0)delete p.acVamp;for(let f of acCopies(p))if(f.expires<=state.round||!f.acUbi)f.hp=0;state.acZones=(state.acZones||[]).filter(z=>z.expires>state.round);acBegin(p);if(p.acHaste){p.actions+=p.acHaste.actions;p.acHasteMove=p.acHaste.move;delete p.acHaste}if(p.cls==='arcanista'&&!p.acStarted){p.acStarted=true;if(acR(p,'acChance'))p.attacks=2;if(acR(p,'acChance')===2)p.acFirstCrit=true}};
 const acNew=newEncounter;newEncounter=function(){state.acZones=[];for(let p of state.party)for(let k of Object.keys(p))if(k.startsWith('ac'))delete p[k];acOmni=null;return acNew()};
 const acOldAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(acOmni?.owner===p.id&&k==='acOmniNext'){if(!alive(t)||!normEnemy(t)||distance(p,t)>acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))||(acOmni.hits[t.id]||0)>=2||!acAdjacent(t).length)return;p.casting='acOmni';let old=normContext;normContext=p;try{acOmniHit(p,t)}finally{normContext=old;p.casting=null}if(!acOmni.left||check()){acOmni=null;selected='move'}save();render();return}if(k==='acUbiSwap'){if(!t?.acUbi||t.owner!==p.id||p.acUsed?.ubiSwap)return;let a=p.x,b=p.y;p.x=t.x;p.y=t.y;t.x=a;t.y=b;(p.acUsed??={}).ubiSwap=1;selected='move';save();render();return}if(!valid(p,k,x,y))return acOldAct(x,y);if(p.cls==='arcanista'&&k==='move')p.acTravel=(p.acTravel||0)+(reachable(p,getStats(p).move).find(c=>c.x===x&&c.y===y)?.d||distance(p,{x,y}));if(p.cls==='arcanista'&&AC_AMMO.includes(k)){let before=t.hp;let result=acOldAct(x,y);if(t.hp<before)acStore(p,t,k);save();render();return result}let result=acOldAct(x,y);if(acOmni?.left&&state.phase==='battle'){selected='acOmniNext';render()}else if(acOmni){acOmni=null;}return result};
-S.acOmniNext=['Continuar Omnicorte','enemy',10,0,'Elige el siguiente enemigo o termina la secuencia.'];S.acUbiSwap=['Intercambiar reflejo','ally',10,0,'Intercambia gratuitamente la posición con una copia.'];
+
 const acV2=valid;valid=function(p,k,x,y){let t=at(x,y);if(k==='acOmniNext')return !!acOmni&&acOmni.owner===p.id&&alive(t)&&normEnemy(t)&&distance(p,t)<=acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))&&(acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;if(k==='acUbiSwap')return !!t?.acUbi&&t.owner===p.id&&!p.acUsed?.ubiSwap;return acV2(p,k,x,y)};
 const acPending=pendingReserved;pendingReserved=function(p){return acPending(p)||!!acOmni||['acGather','acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&canUseSkill(p,k)&&acActions(p,k)===0)};
 const acEnd=endTurn;endTurn=function(){acOmni=null;return acEnd()};
@@ -1452,7 +1373,7 @@ const ac110Stats=getStats;getStats=function(p){let st=ac110Stats(p);if(!acRawVis
 function acRawMove(p){return acUnfaded(()=>getStats(p).move)}
 const ac110Range=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Range(p,k,n);if(k==='move')return getStats(p).move;return acVisionRange(p,acUnfaded(()=>ac110Range(p,k,n)))};
 const ac110Ammo=ammoRange;ammoRange=function(p,k){if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Ammo(p,k);return acVisionRange(p,acUnfaded(()=>ac110Ammo(p,k)))};
-S.acStar=['Lluvia de estrellas','enemy',2,0,'Proyectil de Maestría: 1 daño fijo, sin acción ni FV.'];
+
 const ac110Def=skillDef;skillDef=function(p,k){if(k==='acStar')return [S[k][0],'enemy',acStarRange(p),0,S[k][4]];if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Def(p,k);let d=acUnfaded(()=>ac110Def(p,k));if(!d)return d;if(k==='move')return [d[0],d[1],getStats(p).move,d[3],d[4]];return d[2]>0?[d[0],d[1],acVisionRange(p,d[2]),d[3],d[4]]:d};
 function acStarRange(p){return acVisionRange(p,acRawMove(p)+2)}
 function acStarReady(p){return p?.cls==='arcanista'&&alive(p)&&state?.phase==='battle'&&(p.acStars||0)>0&&state.enemies.some(t=>alive(t)&&distance(p,t)<=acStarRange(p))}
@@ -1522,11 +1443,11 @@ const leadPending=pendingReserved;pendingReserved=function(p){
 const leadUI=talentUI;talentUI=function(p,id,c){let h=leadUI(p,id,c);return c&&p.cls==='evocador'?h.replace(EV_TAL.evStrike[2],EV_TAL.evStrike[2]+' III: '+TAL.evStrike3[1]):h};
 // 0.60.3 · Eco
 
-S.link=['Vínculo','ally',3,1,'Dura hasta tu próximo turno. Se rompe al golpear, lanzar arrojadizas, descansar o quedar sin FV. Moverte y usar consumibles lo conservan. Cada técnica usa el menor rango entre el del aliado, Vínculo y tu reserva libre (1/3/6/10/15 puntos para I–V, sin definitivas). Los puntos se reutilizan.'];
-S.imitate=['Imitar','enemy',3,1,'4 de daño + Astucia y 1 más por nivel adicional. Copia ataques y protección hasta tu siguiente turno sin exigir puntos libres. Una vez por combate salvo Impostor.'];
-S.echoBlow=['Ataque imitado','enemy',1,0,'Alcance del enemigo y daño básico del místico.'];
-S.echoCast=['Magia imitada','enemy',1,1,'Alcance del enemigo. Daño básico más Astucia.'];
-RANGE_RULES.imitate={move:1,bonus:1};
+
+
+
+
+
 const ecoOptions=talentOptions;talentOptions=p=>p.cls==='mistico'?['echoBond','echoBond2',...ecoKeys,...ECHO_PASSIVES]:ecoOptions(p);
 const ecoDesc=masteryDesc;masteryDesc=p=>p.cls==='mistico'?'Cada 3 de Maestría recuperas 1 FV por ataque básico o lanzamiento de arrojadiza.':ecoDesc(p);
 const ecoWis=wisdomUI;wisdomUI=function(p,...args){let h=ecoWis(p,...args);return p.cls==='mistico'?h.replace('Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.','Reserva puntos sin gastar para Vínculo. Ambas técnicas requieren FV suficiente. Vínculo dura hasta el inicio de tu próximo turno. Imitar también dura hasta el inicio del próximo turno. Una copia sustituye a la otra.'):h};
@@ -1916,11 +1837,7 @@ const spUI=showUnit;showUnit=function(p,a){
  return tags.length?html.slice(0,-6)+tags.map(t=>'<span class="badge">'+t+'</span>').join('')+'</div>':html
 };
 const spRules=rules;rules=function(){spRules();document.querySelector('.rules h1')?.insertAdjacentHTML('afterend','<p><strong>Senda espectral.</strong> Los enemigos prefieren otros blancos alcanzables. Mover cruza muros y criaturas en línea recta y daña una vez a cada enemigo atravesado. Atacar o moverse consume la Senda. El apoyo y el descanso la conservan. Si la recibes fuera de tu turno, podrás usarla en el próximo. Materialización requiere atravesar y luego atacar cuerpo a cuerpo en el mismo turno. Solo se activa una vez por enemigo y combate.</p>')};
-Object.assign(S,{
- surf:['Surf','empty',3,1,'Avanza hasta 3 casillas en línea recta. Arrastra enemigos e inflige 2 + Astucia y 1 más por nivel adicional una vez por enemigo. Una vez por turno.'],
- dig:['Excavar','self',0,2,'Termina el turno bajo tierra. Al comenzar el siguiente emerge hasta a 5 casillas e inflige 4 + Astucia y 1 más por nivel adicional a enemigos adyacentes. Dos veces por combate.'],
- emerge:['Emerger','empty',5,0,'Elige una casilla libre para salir sin gastar acciones.']
-});
+
 const travelDesc=skillDescription;
 skillDescription=function(p,k,n){return ['surf','dig','emerge'].includes(k)?S[k][4]:travelDesc(p,k,n)};
 const travelUse=canUseSkill;
@@ -2105,33 +2022,7 @@ function presenceHit(p,t,n,ignore=0){return battleHit(p,t,n+battlePresence(p)+ta
 const BA25=['sniper','bladeStorm','stampede'];
 const new26=['adrenaline','disarm','guardAura'];
 const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
-Object.assign(S,{
- sniper:['Disparo de francotirador','enemy',1,3,'3 acciones · Daño del ataque a distancia + 15 + Astucia. Crítico garantizado sin alterar el contador. Alcance del arma +4.'],
- bladeStorm:['Filotormenta','self',0,3,'2 acciones · Tres golpes cuerpo a cuerpo + Astucia contra todos los enemigos adyacentes. Entre giros puedes avanzar una casilla.'],
- stampede:['Estampida','self',0,3,'1 acción · Grito de 3 + Astucia. Tú ahora y cada aliado alcanzado en su siguiente turno ganáis un movimiento gratis con +5 casillas.'],
- adrenaline:['Adrenalina','self',0,2,'Acciones libres durante este turno.'],
- disarm:['Desarmar','enemy',1,1,'Impide ataques básicos, lanzamientos y críticos durante el siguiente turno enemigo.'],
- guardAura:['Aura de protección','self',0,2,'Protección móvil para el grupo.'],
- baHymn:['Himno','self',0,1,'Recupera 1 FV en grupo y potencia la siguiente habilidad ofensiva. Una vez por combate.'],
- baExecute:['Ejecutar','enemy',1,1,'Golpe contra un enemigo con menos del 50 % de PS. Una vez por turno.'],
- baProvoke:['Provocar','enemy',4,1,'Obliga al enemigo a perseguirte. Una vez por combate.'],
- focusShot:['Disparo concentrado','enemy',2,1,'Recupera 3 FV después del impacto.'],
- heavyShot:['Disparo potente','enemy',2,3,'Disparo de gran potencia.'],
- berserk:['Berserker','self',0,1,'Requiere arma cuerpo a cuerpo. Obtienes 2 de Ira si tienes el talento y 2 acciones físicas este turno. Una vez por combate.'],
- baShock:['Conmocionar','enemy',4,1,'Grito dirigido que atonta al objetivo.'],
- baFury:['Furia','self',0,1,'Grito que daña a los enemigos cercanos. Una vez por combate salvo reactivación con Ira.'],
- separate:['Separación','enemy',1,1,'Salta hacia atrás y lanza un arma si dispones de munición. Una vez por combate.'],
- knockdown:['Derribar','enemy',1,1,'Aturde durante un turno. Una vez por combate.'],
- lowKick:['Patada','enemy',1,1,'El objetivo pierde una acción y no puede usar habilidades en su siguiente turno. Una vez por combate.'],
- shout:['Fuerza implacable','area',3,1,'Grito en cono que atonta.'],
- maneuver:['Maniobra','enemy',1,1,'Lanza un arma arrojadiza y elige su rebote.'],
- prepare:['Preparación','self',0,1,'Evita el siguiente ataque y responde.'],
- charge:['Carga','enemy',3,1,'Corre hacia un enemigo y golpéalo.'],
- intervene:['Intervención','ally',3,1,'Corre junto a un aliado e intercepta su próximo ataque recibido.'],
- headhunter:['Rebanacabezas','enemy',1,1,'Lanza un arma arrojadiza con fuerza sobrenatural.'],
- cry:['Grito de guerra','self',0,1,'Potencia el siguiente ataque del grupo.'],
- pummel:['Zurrar','enemy',1,1,'Golpea y debilita al enemigo.']
-});
+
 function iraRank(p){
  if(p?.cls!=='barbaro')return 0;
  return hasTalent(p,'baIra3')?3:hasTalent(p,'baIra2')?2:hasTalent(p,'baIra')?1:0
@@ -2898,36 +2789,11 @@ render=function(){
   if(t?.wither31&&Object.keys(t.wither31).length)tile.title+=' · Marchitamiento espiritual'
  }
 };
-const enchants32={
- enEdge:['Filo encantado','arma','Desgarro'],
- enCrit:['Precisión','arma','daño crítico y progreso de críticos'],
- enFocus:['Amplificación','arma','daño de habilidades'],
- enBlunt:['Contundencia','arma','durabilidad y provocación'],
- enDrive:['Propulsión','arma','daño y alcance de arrojadizas'],
- enChannel:['Canalización','arma','Espíritu a cambio de daño'],
- enLife:['Fortaleza','armadura','Aguante'],
- enWill:['Serenidad','armadura','Espíritu'],
- enInsight:['Clarividencia','armadura','Astucia'],
- enAdapt:['Adaptabilidad','armadura','Versatilidad'],
- enSkill:['Habilidad','armadura','Destreza'],
- enLight:['Ligereza','armadura','Agilidad']
-};
-const tech32={
- enRepair:['Robot de reparación','ally',2,2,'Repara la armadura al iniciar el turno del portador.'],
- enShoulder:['Torreta de hombro','ally',2,2,'Consume una arrojadiza. Dispara al terminar el turno del portador.'],
- enIntense:['Disparo de pulsos intensificado','enemy',5,2,'Ignora la mitad de la protección.'],
- enCharged:['Disparo de pulsos cargado','enemy',7,3,'Consume dos acciones.'],
- enSuper:['Superencantamiento','self',0,1,'Potencia el siguiente golpe normal cuerpo a cuerpo sin reemplazar el encantamiento del arma.'],
- enSkate:['Patines propulsores','self',0,1,'Sin acción. Concede un movimiento gratis este turno. Una vez por turno.'],
- enGrenade:['Granada mágica','area',2,2,'Explota al inicio de tu próximo turno. Solo daña enemigos.'],
- enContact:['Mina de contacto','empty',2,1,'Detona al pisarla un enemigo. Solo daña a quien la activa.'],
- enProximity:['Mina de proximidad','empty',2,2,'Detona al acercarse un enemigo y daña a los enemigos en un radio de 1.']
-};
-for(const [k,[label,slot,effect]] of Object.entries(enchants32))tech32[k]=[label,'ally',2,1,'Encanta '+slot+' · '+effect];
-Object.assign(S,tech32);
 
-S.turret=['Torreta automática','empty',2,2,'Inmóvil. Carga una arrojadiza al desplegarla. Dispara una vez por fase enemiga si tiene munición y objetivo.'];
-for(const [k,d] of Object.entries(tech32))RANGE_RULES[k]=d[1]==='self'?{fixed:0}:{move:1,bonus:2,perRank:0};
+
+
+
+
 function weapon32(p,k){return p?.weapon32?.k===k?p.weapon32.n:0}
 function enchantDesc32(k,n){
  const row=enchants32[k];
@@ -3111,7 +2977,7 @@ function ammoReady33(p,k){if(free37(p,k))return false;
  return (k==='pulse'||k==='enIntense')&&echoRank(p,'enAlt')>=(k==='pulse'?1:2)&&!p.altUsed33?.[k]&&!p.auraSpent&&!geniusFree(p,k)&&!p.empower&&p.inventory?.[k==='pulse'?'stone':'knife']>0
 }
 function useAmmo33(p,k){return !!p.ammoChoice33?.[k]&&ammoReady33(p,k)}
-for(const k of ['pulse','enIntense','enCharged'])RANGE_RULES[k]={move:1,bonus:k==='enCharged'?5:3};
+
 const def33=skillDef,use33=canUseSkill,descOld33=skillDescription;
 skillDescription=function(p,k,n){return isShot33(k)?desc33(k,n||rank(p,k)||1):descOld33(p,k,n)};
 skillDef=function(p,k){
@@ -3272,13 +3138,8 @@ render=function(){
 };
 const EN37=['enTime','enSuit','enMaster'];
 
-Object.assign(S,{
- enTime:['Tiempo bala','self',0,3,'3 acciones. Requiere Disparo de pulsos y pistola. Seis disparos normales gratis durante este turno, incluso si agotas el Aura.'],
- enSuit:['Exotraje','self',0,3,'3 acciones. 15 + nivel en PS propios, 3 de protección, +5 Fuerza, +3 al golpe cuerpo a cuerpo y −2 de movimiento (mínimo 1). Permite Eyección.'],
- enMaster:['Obra maestra','ally',3,3,'3 acciones. +5 Agilidad, Versatilidad y Aguante para ti o un compañero hasta el final del combate. Conserva los demás encantamientos.'],
- enEject:['Eyección','empty',4,0,'1 acción. Salta hasta 4 casillas y destruye el exotraje. Daño igual a tu nivel a enemigos adyacentes al punto de partida.']
-});
-Object.assign(RANGE_RULES,{enTime:{fixed:0},enSuit:{fixed:0},enMaster:{move:1,bonus:3},enEject:{fixed:4}});
+
+
 function free37(p,k){return k==='pulse'&&p?.bullets37>0&&weaponFamily(p.weapon)===3}
 const use37=canUseSkill,def37=skillDef;
 canUseSkill=function(p,k){
@@ -3304,10 +3165,10 @@ function cast37(p,k,t,x,y){
  }
 }
 
-S.enHarpoon=['Arpón','enemy',1,1,'Ataque cuerpo a cuerpo. Ambos deben permanecer adyacentes. Patines permite arrastrar. Puedes soltar el cable gratis.'];
-S.enDismantle=['Robot desmantelador','enemy',3,1,'Elimina durabilidad de inmediato y al inicio de cada turno del encantador. No daña los PS.'];
 
-RANGE_RULES.enHarpoon={fixed:1};RANGE_RULES.enDismantle={move:1,bonus:3};
+
+
+
 function gear38(k){return k==='enHarpoon'||k==='enDismantle'}
 function length38(n){return 1+Math.floor((n-1)/2)}
 function hook38(p){return p?.line38&&alive(p)&&state?.phase==='battle'?state.enemies.find(t=>t.id===p.line38.id&&alive(t)):null}
@@ -3463,8 +3324,8 @@ function detonate39(p,due){
 }
 
 
-S.enMissile=['Misil rápido','enemy',3,2,'Sin acción. Explosión inmediata. El daño aumenta según el porcentaje de PS perdido por cada enemigo.'];
-RANGE_RULES.enMissile={move:1,bonus:3};
+
+
 function rounds39(n){return Math.ceil(n/2)}
 function left39(p){return rounds39(rank(p,'enMissile'))+(p.reserve39||0)-(p.shots39||0)}
 function radius39(p){return echoRank(p,'enCluster')?2:1}
@@ -3616,9 +3477,9 @@ function apply41(t,change){
   }else t[k]=Math.min(next[k],(t[k]||0)+added)
  }
 }
-S.enFlare=['Bengala','area',5,1,'Ilumina una zona durante dos turnos.'];
-S.enHeavy=['Encantamiento pesado','enemy',1,5,'Resta una acción por turno hasta terminar el combate. Solo contra rivales con dos o más acciones. Una vez por combate.'];
-RANGE_RULES.enFlare={move:1,bonus:5};RANGE_RULES.enHeavy={fixed:1};
+
+
+
 function wit44(p){
  if(p?.cls!=='encantador')return 0;
  let n=echoRank(p,'enOver'),r=echoRank(p,'enRes');
@@ -3737,8 +3598,8 @@ render=function(){
  const side=document.querySelector('.right');
  if(rows.length&&side){const box=document.createElement('section');box.className='panel';box.innerHTML=rows.map(s=>'<p>'+esc(s)+'</p>').join('');side.prepend(box)}
 };
-S.enImprove=['Mejorar arma','self',0,2,'+1 de daño cuerpo a cuerpo hasta el final del combate. Una vez por turno. Requiere arma cuerpo a cuerpo.'];
-RANGE_RULES.enImprove={fixed:0};
+
+
 function cap45(p){const n=rank(p,'enImprove');return n?n+1:0}
 function power45(p){return (auraLoading||state)?.phase==='battle'?p?.forge45||0:0}
 function reset45(p){
@@ -5465,7 +5326,7 @@ check=function(...args){
  save();return true
 };
 function canUseBeggarCore(p){return state?.phase==='battle'&&hasRelic(p,'beggarCore')&&!p.relicBattle?.beggarCore}
-Object.assign(S,{relicDrain:['Súplica del Núcleo','enemy',3,0,'Roba 1 PS a hasta tres enemigos cercanos y distribuye lo robado entre los aliados heridos. No consume FV ni acciones.']});
+
 const skillsRelicBase=availableSkills;
 availableSkills=function(p){const a=skillsRelicBase(p);if(canUseBeggarCore(p))a.push('relicDrain');return a};
 const canUseRelicBase=canUseSkill;

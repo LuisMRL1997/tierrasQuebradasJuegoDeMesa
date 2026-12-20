@@ -4,8 +4,10 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
  .replace(/^import \{[^}]+\} from '\.\/data\/[^']+';\r?\n/gm,'')
  .replace(/\nexport \{ startApp \};\s*$/,'');
 const assert=require('node:assert').strict;
+const crypto=require('node:crypto');
 async function run(){
  const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies,
+  abilityData,aruspiceAbilities,conjuradorAbilities,evocadorAbilities,arcanistaAbilities,barbaroAbilities,encantadorAbilities,misticoAbilities,
   arcanistaTalents,barbaroTalents,encantadorTalents,evocadorTalents,aruspiceTalents,conjuradorTalents,misticoTalents]=await Promise.all([
   import('./js/data/catalogs.mjs'),
   import('./js/data/attributes.mjs'),
@@ -16,6 +18,14 @@ async function run(){
   import('./js/data/items.mjs'),
   import('./js/data/throwables.mjs'),
   import('./js/data/enemies.mjs'),
+  import('./js/data/abilities.mjs'),
+  import('./js/data/classes/aruspice/abilities.mjs'),
+  import('./js/data/classes/conjurador/abilities.mjs'),
+  import('./js/data/classes/evocador/abilities.mjs'),
+  import('./js/data/classes/arcanista/abilities.mjs'),
+  import('./js/data/classes/barbaro/abilities.mjs'),
+  import('./js/data/classes/encantador/abilities.mjs'),
+  import('./js/data/classes/mistico/abilities.mjs'),
   import('./js/data/classes/arcanista/talents.mjs'),
   import('./js/data/classes/barbaro/talents.mjs'),
   import('./js/data/classes/encantador/talents.mjs'),
@@ -36,6 +46,33 @@ async function run(){
   'the exported catalog must compose the class modules without changing any definition');
  assert.equal(classTalentKeys.length,567,'the seven class modules should contain 567 definitions plus the shared signature');
  assert.deepEqual(classTalentCatalogs.map(catalog=>Object.keys(catalog).length),[54,178,63,56,80,76,60]);
+ const abilityClassCatalogs=[
+  aruspiceAbilities.abilities,conjuradorAbilities.abilities,evocadorAbilities.abilities,
+  arcanistaAbilities.abilities,barbaroAbilities.abilities,encantadorAbilities.abilities,misticoAbilities.abilities
+ ];
+ const abilitySnapshot={keys:Object.keys(catalogs.S),catalog:catalogs.S};
+ assert.equal(crypto.createHash('sha256').update(JSON.stringify(abilitySnapshot)).digest('hex'),
+  '0dcfc414c842d97737157757d0c626fc55f94be109bfd806595fe967e403499f',
+  'the final ability catalog keys, values, properties, and order must match the pre-extraction snapshot');
+ assert.deepEqual(catalogs.S,abilityData.S,'the catalog barrel must expose the same composed production catalog');
+ assert.deepEqual(abilityClassCatalogs.map(catalog=>Object.keys(catalog).length),[28,69,35,37,28,35,8]);
+ assert.equal(Object.keys(abilityData.S).length,253);
+ assert.equal(Object.keys(abilityData.RANGE_RULES).length,204);
+ assert.equal(abilityData.FIXED_WEAPON_SKILLS.size,33);
+ const abilityConfigSnapshot={
+  rangeRules:abilityData.RANGE_RULES,
+  fixedWeaponSkills:[...abilityData.FIXED_WEAPON_SKILLS]
+ };
+ assert.equal(crypto.createHash('sha256').update(JSON.stringify(abilityConfigSnapshot)).digest('hex'),
+  'f16f9a2400fa81509f6b0d6d3fc750782f4c47721c791859d8f07891acfeb3fa',
+  'range rules and fixed-weapon classifications must match the pre-extraction configuration');
+ assert.equal(new Set(abilityClassCatalogs.flatMap(catalog=>Object.keys(catalog))).size,
+  abilityClassCatalogs.reduce((sum,catalog)=>sum+Object.keys(catalog).length,0),
+  'class ability modules must not claim the same ability identifier');
+ for(const catalog of abilityClassCatalogs)assert.deepEqual(catalog,Object.fromEntries(
+  Object.keys(catalog).map(key=>[key,catalogs.S[key]])
+ ));
+ console.log('Habilidades: 253 definiciones, orden, valores, reglas de alcance y clasificaciones OK');
  const base={
   PORTRAITS:structuredClone(catalogs.PORTRAITS),
   C:structuredClone(catalogs.C),
@@ -68,7 +105,13 @@ async function run(){
   THROW_SKILLS:structuredClone(throwables.THROW_SKILLS),
   AMMO_BAGS:structuredClone(throwables.AMMO_BAGS),
   colors50:structuredClone(enemies.ENEMY_COLORS),
-  types50:structuredClone(enemies.ENEMY_ARCHETYPES)
+  types50:structuredClone(enemies.ENEMY_ARCHETYPES),
+  RANGE_RULES:structuredClone(abilityData.RANGE_RULES),
+  FIXED_WEAPON_SKILLS:structuredClone(abilityData.FIXED_WEAPON_SKILLS),
+  EV_SKILLS:structuredClone(evocadorAbilities.EV_SKILLS),
+  ARC:structuredClone(arcanistaAbilities.ARC),
+  enchants32:structuredClone(encantadorAbilities.enchants32),
+  tech32:structuredClone(encantadorAbilities.tech32)
  };
  const production=await import('./js/game.mjs');
  assert.equal(typeof production.startApp,'function','the production ES module should initialize and expose startApp');
@@ -89,6 +132,7 @@ function probar(fn){
   'ADV','ULT',
   'REL','RELIC_CATALOG','REWARD_RELIC_KEYS','STORE_RELIC_KEYS','RELIC_EVENTS','RELIC_EVENT_EFFECTS',
   'BOOKS','TRAITS','REWARD_CHANCES','ITEMS','THROW_ITEMS','THROW_SKILLS','AMMO_BAGS','colors50','types50',
+  'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
    require,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
@@ -97,6 +141,8 @@ function probar(fn){
    fresh.REWARD_RELIC_KEYS,fresh.STORE_RELIC_KEYS,fresh.RELIC_EVENTS,fresh.RELIC_EVENT_EFFECTS,
    fresh.BOOKS,fresh.TRAITS,fresh.REWARD_CHANCES,fresh.ITEMS,fresh.THROW_ITEMS,
    fresh.THROW_SKILLS,fresh.AMMO_BAGS,fresh.colors50,fresh.types50,
+   fresh.RANGE_RULES,fresh.FIXED_WEAPON_SKILLS,
+   fresh.EV_SKILLS,fresh.ARC,fresh.enchants32,fresh.tech32,
    aruspiceTalents,conjuradorTalents
   )
 }
@@ -126,6 +172,157 @@ probar(function catalogCounts() {
  assert.equal(MAPS.length,5);
  assert.equal(Object.keys(types50).length,7);
  console.log('Catálogos: clases, habilidades/talentos por clase, equipo, reliquias, progresión, mapas y arquetipos OK');
+});
+probar(function catalogosModulares22() {
+ const assert=require('node:assert/strict');
+ const arcIds=['acDis','acVoid','acSing','acDrain','acGather','acVolley','acExtract','acEmbed',
+  'acPush','acPull','acCollision','acTeleport','acSlow','acHaste','acZone','acSheep',
+  'acClone','acGravity','acSwap','acCollapse','acHug','acTouch','acVamp','acChrono',
+  'acHyper','acWish','acHole','acOmni','acUbi'];
+ const techIds=['enRepair','enShoulder','enIntense','enCharged','enSuper','enSkate','enGrenade','enContact','enProximity',
+  'enEdge','enCrit','enFocus','enBlunt','enDrive','enChannel','enLife','enWill','enInsight','enAdapt','enSkill','enLight'];
+ const arcExcluded=['acOmniNext','acUbiSwap','acStar'];
+ const techExcluded=['enTime','enSuit','enMaster','enEject','enHarpoon','enDismantle','enMissile','enFlare','enHeavy','enImprove'];
+ assert.equal(arcIds.length,29);
+ assert.equal(techIds.length,21);
+ assert.deepEqual(Object.keys(ARC),arcIds,'ARC debe contener exactamente las 29 habilidades originales');
+ assert.deepEqual(Object.keys(tech32),techIds,'tech32 debe contener exactamente las 21 habilidades originales');
+ assert.deepEqual(ARC,Object.fromEntries(arcIds.map(k=>[k,S[k]])),'ARC debe conservar las definiciones de S');
+ assert.deepEqual(tech32,Object.fromEntries(techIds.map(k=>[k,S[k]])),'tech32 debe conservar las definiciones de S');
+ assert.deepEqual(arcIds,[...C.arcanista.skills],'ARC debe coincidir con el catálogo aprendible del arcanista');
+ for(const k of techIds)assert.ok(C.encantador.skills.includes(k),k+' debe seguir en el catálogo del encantador');
+ for(const k of arcExcluded){
+  assert.ok(Object.hasOwn(S,k),k+' debe permanecer en S');
+  assert.ok(!Object.hasOwn(ARC,k),k+' no debe pertenecer a ARC');
+ }
+ for(const k of techExcluded){
+  assert.ok(Object.hasOwn(S,k),k+' debe permanecer en S');
+  assert.ok(Object.hasOwn(RANGE_RULES,k),k+' debe conservar su regla de alcance');
+  assert.ok(!Object.hasOwn(tech32,k),k+' no debe pertenecer a tech32');
+ }
+ for(const k of ['laser','teleport','chrono','stars','drain'])assert.ok(Object.hasOwn(S,k),k+' debe conservarse en S');
+ assert.equal(Object.keys(S).length,253,'S debe conservar sus 253 entradas');
+ assert.equal(Object.keys(TAL).length,568,'TAL debe conservar sus 568 talentos');
+ console.log('Regresiones 2.2: ARC (29), tech32 (21), S (253) y TAL (568) OK');
+});
+probar(function descripcionesAuxiliares22() {
+ const assert=require('node:assert/strict');
+ render=()=>{};save=()=>true;
+ function world(cls,extra={}){
+  const p={id:'p0',name:'Ada',cls,attrs:zeroAttrs(),level:10,weapon:0,hp:100,fv:20,actions:5,attacks:0,
+   armor:0,armorDur:0,gear:{armor:1,relics:[]},talents:[],learned:{},inventory:{stone:0,knife:0,shuriken:0,disc:0,tomahawk:0},
+   conjured:{},used:{},talTurn:{},pain:{},saves:0,x:1,y:1,...extra};
+  const e={id:'e0',name:'E0',hp:10000,max:10000,x:2,y:1,range:1,armor:0,armorDur:0,stun:0,root:0};
+  const e2={id:'e1',name:'E1',hp:10000,max:10000,x:4,y:1,range:1,armor:0,armorDur:0,stun:0,root:0};
+  state={party:[p],order:['p0'],active:0,phase:'battle',enemies:[e,e2],fam:[],walls:[],log:[],
+   stage:0,round:1,airZones:[],geysers:[],acZones:[]};
+  acOmni=null;selected='move';
+  return {p,e,e2};
+ }
+ const descs={
+  enTime:'3 acciones. Requiere Disparo de pulsos y pistola. Seis disparos normales gratis durante este turno, incluso si agotas el Aura.',
+  enSuit:'3 acciones. 15 + nivel en PS propios, 3 de protección, +5 Fuerza, +3 al golpe cuerpo a cuerpo y −2 de movimiento (mínimo 1). Permite Eyección.',
+  enMaster:'3 acciones. +5 Agilidad, Versatilidad y Aguante para ti o un compañero hasta el final del combate. Conserva los demás encantamientos.',
+  enEject:'1 acción. Salta hasta 4 casillas y destruye el exotraje. Daño igual a tu nivel a enemigos adyacentes al punto de partida.'
+ };
+ {
+  const {p}=world('encantador');
+  for(const [k,text] of Object.entries(descs)){
+   assert.equal(skillDescription(p,k,1),text,k+' debe mostrar su descripción correcta');
+   assert.equal(skillDef(p,k)[4],text,k+' debe conservar su descripción en skillDef');
+  }
+  const arc=world('arcanista').p;
+  assert.equal(skillDescription(arc,'acOmniNext',1),'Elige el siguiente enemigo o termina la secuencia.');
+  assert.equal(skillDescription(arc,'acUbiSwap',1),'Intercambia gratuitamente la posición con una copia.');
+  assert.equal(skillDef(arc,'acOmniNext')[4],'Elige el siguiente enemigo o termina la secuencia.');
+  assert.equal(skillDef(arc,'acUbiSwap')[4],'Intercambia gratuitamente la posición con una copia.');
+ }
+ {
+  const levels={aruspice:5,conjurador:5,evocador:5,arcanista:5,barbaro:10,encantador:10,mistico:5};
+  for(const [cls,level] of Object.entries(levels)){
+   const {p}=world(cls);
+   const html=wisdomUI(p,'p0',false);
+   assert.ok(html.includes('Definitivas: nivel '+level),cls+' debe indicar nivel '+level+' para sus definitivas');
+   const ults=C[cls].skills.filter(k=>ULT.includes(k));
+   for(const k of ults){
+    const base={...p,level:5,learned:cls==='encantador'&&k==='enTime'?{pulse:1}:{}};
+    if(level===10)assert.equal(canRank(base,k),false,cls+' no debe permitir aprender '+k+' en nivel 5');
+    const top={...base,level:10};
+    assert.equal(canRank(top,k),true,cls+' debe permitir aprender '+k+' en nivel 10');
+   }
+  }
+  const {p}=world('encantador',{learned:{enSuit:1},level:5});
+  assert.equal(canUseSkill(p,'enSuit'),false,'las definitivas del encantador no están disponibles en nivel 5');
+  p.level=10;p.actions=3;
+  assert.equal(canUseSkill(p,'enSuit'),true,'las definitivas del encantador están disponibles en nivel 10');
+ }
+ {
+  const {p,e}=world('arcanista',{level:5,learned:{},attrs:zeroAttrs().map((v,i)=>i===8?3:v),actions:2,fv:5});
+  p.acStars=acStarCount(p);
+  assert.equal(p.acStars,1);
+  selected='acStar';
+  assert.ok(valid(p,'acStar',e.x,e.y));
+  const hp=e.hp,actions=p.actions,fv=p.fv;
+  act(e.x,e.y);
+  assert.equal(hp-e.hp,1,'Lluvia de estrellas debe infligir 1 daño fijo');
+  assert.equal(p.acStars,0,'cada estrella se consume al impactar');
+  assert.equal(p.actions,actions,'la estrella no consume acción');
+  assert.equal(p.fv,fv,'la estrella no consume FV');
+ }
+ {
+  const {p,e,e2}=world('arcanista',{level:5,learned:{acOmni:1},actions:3,fv:10});
+  selected='acOmni';
+  assert.ok(valid(p,'acOmni',e.x,e.y));
+  const hp=e.hp;
+  act(e.x,e.y);
+  assert.ok(e.hp<hp,'Omnicorte debe dañar al primer objetivo');
+  assert.equal(selected,'acOmniNext','tras Omnicorte debe quedar seleccionada la continuación auxiliar');
+  assert.equal(acOmni.left,4);
+  const actions=p.actions,fv=p.fv,hp2=e2.hp;
+  assert.ok(valid(p,'acOmniNext',e2.x,e2.y));
+  act(e2.x,e2.y);
+  assert.ok(e2.hp<hp2,'Continuar Omnicorte debe dañar al siguiente objetivo');
+  assert.equal(acOmni.left,3);
+  assert.equal(p.actions,actions,'Continuar Omnicorte no consume acción');
+  assert.equal(p.fv,fv,'Continuar Omnicorte no consume FV');
+ }
+ {
+  const {p,e}=world('arcanista',{level:5,learned:{acUbi:1},actions:3,fv:10});
+  selected='acUbi';
+  assert.ok(valid(p,'acUbi',2,2));
+  act(2,2);
+  const copies=state.fam.filter(f=>f.acUbi&&f.owner===p.id&&alive(f));
+  assert.equal(copies.length,5,'Ubicuidad debe crear cinco reflejos');
+  const copy=copies[0],px=p.x,py=p.y,cx=copy.x,cy=copy.y;
+  selected='acUbiSwap';
+  assert.ok(valid(p,'acUbiSwap',cx,cy));
+  const actions=p.actions,fv=p.fv;
+  act(cx,cy);
+  assert.deepEqual([p.x,p.y,copy.x,copy.y],[cx,cy,px,py],'Intercambiar reflejo debe permutar las posiciones');
+  assert.equal(p.acUsed.ubiSwap,1);
+  assert.equal(p.actions,actions,'Intercambiar reflejo no consume acción');
+  assert.equal(p.fv,fv,'Intercambiar reflejo no consume FV');
+  assert.ok(!valid(p,'acUbiSwap',copy.x,copy.y),'solo se permite un intercambio por turno');
+  assert.ok(Object.hasOwn(S,'acStar')&&Object.hasOwn(S,'acOmniNext')&&Object.hasOwn(S,'acUbiSwap'));
+ }
+ {
+  const {p,e}=world('encantador',{level:10,learned:{enSuit:1,enEject:1},actions:4,fv:20});
+  selected='enSuit';
+  assert.ok(valid(p,'enSuit',p.x,p.y));
+  act(p.x,p.y);
+  assert.deepEqual(p.suit37,{hp:25,max:25});
+  assert.equal(p.ultUsed,true,'Exotraje debe marcar la definitiva como usada');
+  assert.equal(p.actions,1,'Exotraje consume 3 acciones');
+  const hp=e.hp;
+  selected='enEject';
+  assert.ok(valid(p,'enEject',1,4));
+  act(1,4);
+  assert.equal(p.suit37,undefined,'Eyección destruye el exotraje');
+  assert.deepEqual([p.x,p.y],[1,4]);
+  assert.equal(hp-e.hp,10,'Eyección inflige el nivel a los enemigos adyacentes al origen');
+  assert.equal(p.actions,0);
+ }
+ console.log('Descripciones de definitivas, Eyección y acciones auxiliares arcanas OK');
 });
 probar(function talentLearning() {
  const assert=require('node:assert').strict;
