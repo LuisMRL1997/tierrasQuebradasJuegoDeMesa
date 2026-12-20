@@ -1,0 +1,107 @@
+import { buildWeaponsCatalog } from './equipment-generators.mjs';
+
+// Definiciones base de las familias de armas. Los grados Mk y la escala final
+// de requisitos se generan de forma determinista en equipment-generators.mjs.
+export const BASE_WEAP = [
+  [
+    "Machete industrial",
+    2,
+    1,
+    1,
+    "Equilibrado; permite equipo auxiliar."
+  ],
+  [
+    "Bastón conductor",
+    2,
+    2,
+    2,
+    "Ataque a distancia: movimiento +1."
+  ],
+  [
+    "Hacha de demolición",
+    4,
+    1,
+    2,
+    "Mayor daño cuerpo a cuerpo."
+  ],
+  [
+    "Pistola de pulsos",
+    2,
+    4,
+    1,
+    "Alcance movimiento +1; exclusiva de Encantadores."
+  ],
+  [
+    "Foco de canalización",
+    1,
+    2,
+    1,
+    "Alcance movimiento +1; permite equipo auxiliar."
+  ],
+  [
+    "Cuchillo táctico",
+    1,
+    1,
+    1,
+    "+2 daño en críticos básicos."
+  ],
+  [
+    "Porra de acero",
+    2,
+    1,
+    1,
+    "Ataque básico ignora 1 protección enemiga."
+  ],
+  [
+    "Pica industrial",
+    2,
+    1,
+    2,
+    "Ataque básico cuerpo a cuerpo con 1 casilla extra."
+  ],
+  [
+    "Arco compuesto",
+    3,
+    2,
+    2,
+    "Alcance movimiento +3."
+  ],
+  [
+    "Cuchilla vibratoria",
+    2,
+    1,
+    1,
+    "+2 Agilidad; el primer ataque básico del turno inflige +1 daño."
+  ],
+  [
+    "Carabina de resortes",
+    3,
+    2,
+    2,
+    "+2 Suerte; alcance movimiento +2."
+  ],
+  [
+    "Amplificador de campo",
+    2,
+    2,
+    2,
+    "+3 Maestría; alcance movimiento +1."
+  ]
+];
+
+export const BASE_WREQ = [0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 2, 2];
+
+export const BASE_WEAPON_ATTRS = {
+  9: { 1: 2 },
+  10: { 7: 2 },
+  11: { 8: 3 }
+};
+
+const catalog = buildWeaponsCatalog(BASE_WEAP, BASE_WREQ, BASE_WEAPON_ATTRS);
+
+export const WEAP = catalog.WEAP;
+export const WREQ = catalog.WREQ;
+export const WEAPON_ATTRS = catalog.WEAPON_ATTRS;
+export const WEAPON_FAMILY = catalog.WEAPON_FAMILY;
+export const SPELL_ADJUSTMENT_093 = catalog.SPELL_ADJUSTMENT_093;
+export const LEGACY_WEAPON_REQUIREMENTS_55 = catalog.LEGACY_WEAPON_REQUIREMENTS_55;
