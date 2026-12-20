@@ -5,7 +5,8 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
  .replace(/\nexport \{ startApp \};\s*$/,'');
 const assert=require('node:assert').strict;
 async function run(){
- const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies]=await Promise.all([
+ const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies,
+  arcanistaTalents,barbaroTalents,encantadorTalents,evocadorTalents,aruspiceTalents,conjuradorTalents,misticoTalents]=await Promise.all([
   import('./js/data/catalogs.mjs'),
   import('./js/data/attributes.mjs'),
   import('./js/data/talents.mjs'),
@@ -14,8 +15,27 @@ async function run(){
   import('./js/data/progression.mjs'),
   import('./js/data/items.mjs'),
   import('./js/data/throwables.mjs'),
-  import('./js/data/enemies.mjs')
+  import('./js/data/enemies.mjs'),
+  import('./js/data/classes/arcanista/talents.mjs'),
+  import('./js/data/classes/barbaro/talents.mjs'),
+  import('./js/data/classes/encantador/talents.mjs'),
+  import('./js/data/classes/evocador/talents.mjs'),
+  import('./js/data/classes/aruspice/talents.mjs'),
+  import('./js/data/classes/conjurador/talents.mjs'),
+  import('./js/data/classes/mistico/talents.mjs')
  ]);
+ const classTalentCatalogs=[
+  aruspiceTalents.talents,conjuradorTalents.talents,evocadorTalents.talents,
+  arcanistaTalents.talents,barbaroTalents.talents,encantadorTalents.talents,misticoTalents.talents
+ ];
+ const composedTalents={signature:talents.TAL.signature,...Object.assign({},...classTalentCatalogs)};
+ const classTalentKeys=classTalentCatalogs.flatMap(catalog=>Object.keys(catalog));
+ assert.equal(new Set(classTalentKeys).size,classTalentKeys.length,'class talent modules should not duplicate internal IDs');
+ assert.deepEqual(Object.keys(talents.TAL),talents.TAL_ORDER,'the final catalog order must remain stable');
+ assert.deepEqual(talents.TAL,Object.fromEntries(talents.TAL_ORDER.map(key=>[key,composedTalents[key]])),
+  'the exported catalog must compose the class modules without changing any definition');
+ assert.equal(classTalentKeys.length,567,'the seven class modules should contain 567 definitions plus the shared signature');
+ assert.deepEqual(classTalentCatalogs.map(catalog=>Object.keys(catalog).length),[54,178,63,56,80,76,60]);
  const base={
   PORTRAITS:structuredClone(catalogs.PORTRAITS),
   C:structuredClone(catalogs.C),
@@ -30,6 +50,7 @@ async function run(){
   ADESC:structuredClone(attributes.ADESC),
   POINTS:attributes.POINTS,
   TAL:structuredClone(talents.TAL),
+  TALENT_GROUPS:structuredClone(talents.TALENT_GROUPS),
   SIGN:structuredClone(classCatalog.SIGN),
   ADV:structuredClone(classCatalog.ADV),
   ULT:structuredClone(classCatalog.ULT),
@@ -64,17 +85,19 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS','OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','SIGN',
+ new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS','OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
   'ADV','ULT',
   'REL','RELIC_CATALOG','REWARD_RELIC_KEYS','STORE_RELIC_KEYS','RELIC_EVENTS','RELIC_EVENT_EFFECTS',
   'BOOKS','TRAITS','REWARD_CHANCES','ITEMS','THROW_ITEMS','THROW_SKILLS','AMMO_BAGS','colors50','types50',
+  'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
    require,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.OFFHAND,fresh.ARM,fresh.MAPS,
-   fresh.ADESC,fresh.POINTS,fresh.TAL,fresh.SIGN,fresh.ADV,fresh.ULT,fresh.REL,fresh.RELIC_CATALOG,
+   fresh.ADESC,fresh.POINTS,fresh.TAL,fresh.TALENT_GROUPS,fresh.SIGN,fresh.ADV,fresh.ULT,fresh.REL,fresh.RELIC_CATALOG,
    fresh.REWARD_RELIC_KEYS,fresh.STORE_RELIC_KEYS,fresh.RELIC_EVENTS,fresh.RELIC_EVENT_EFFECTS,
    fresh.BOOKS,fresh.TRAITS,fresh.REWARD_CHANCES,fresh.ITEMS,fresh.THROW_ITEMS,
-   fresh.THROW_SKILLS,fresh.AMMO_BAGS,fresh.colors50,fresh.types50
+   fresh.THROW_SKILLS,fresh.AMMO_BAGS,fresh.colors50,fresh.types50,
+   aruspiceTalents,conjuradorTalents
   )
 }
 probar(function catalogCounts() {
@@ -91,7 +114,7 @@ probar(function catalogCounts() {
  assert.deepEqual(talents,{aruspice:54,conjurador:175,evocador:63,arcanista:56,barbaro:80,encantador:76,mistico:60});
  assert.equal(Object.keys(C).length,7);
  assert.equal(Object.keys(S).length,253);
- assert.equal(Object.keys(TAL).length,567);
+ assert.equal(Object.keys(TAL).length,568);
  assert.equal(ULT.length,18);
  assert.equal(WEAP.length,277);
  assert.equal(ARM.length,217);
@@ -103,6 +126,114 @@ probar(function catalogCounts() {
  assert.equal(MAPS.length,5);
  assert.equal(Object.keys(types50).length,7);
  console.log('Catálogos: clases, habilidades/talentos por clase, equipo, reliquias, progresión, mapas y arquetipos OK');
+});
+probar(function talentLearning() {
+ const assert=require('node:assert').strict;
+ const p={id:'p0',cls:'conjurador',level:3,talents:[],learned:{},tp:1};
+ assert.equal(canTalent(p,'fire'),true);
+ p.talents=['fire'];
+ assert.equal(canTalent(p,'water'),false,'a second specialization is unavailable before level 4');
+ p.level=4;
+ assert.equal(canTalent(p,'water'),true);
+ p.talents=['fire','water'];
+ assert.equal(canTalent(p,'air'),false,'a third specialization is unavailable before level 7');
+ p.level=7;
+ assert.equal(canTalent(p,'air'),true);
+ p.talents.push('air');
+ p.level=10;
+ assert.equal(validSpecs(p),true);
+ assert.equal(needsTempest(p),true);
+ assert.deepEqual(talentOptions(p),['tempestSpec']);
+ assert.equal(canTalent(p,'tempestSpec'),true);
+ p.talents.push('tempestSpec');
+ p.level=9;
+ assert.equal(validSpecs(p),false);
+
+ const barbarian={id:'p1',cls:'barbaro',level:20,talents:[],learned:{},tp:1};
+ assert.equal(canTalent(barbarian,'baScavenge4'),false,'Rebuscar IV requires Rebuscar III');
+ barbarian.talents=['baScavenge3'];
+ assert.equal(canTalent(barbarian,'baScavenge4'),true);
+ const engineer={id:'p2',cls:'encantador',level:20,talents:[],learned:{},tp:1};
+ assert.equal(canTalent(engineer,'enFeedback'),false,'Retroalimentación requires Disparo rápido');
+ engineer.talents=['enRapid'];
+ assert.equal(canTalent(engineer,'enFeedback'),true);
+ console.log('Talentos: requisitos de rango, niveles de especialización y Tempestad OK');
+});
+probar(function talentOptionsByLevel() {
+ const assert=require('node:assert').strict;
+ const levels=[1,4,5,7,10,13,16,20];
+ const expected={
+  aruspice:[54,30],conjurador:[[159,84],[160,85],[160,85],[161,85],[175,93],[175,93],[175,93],[175,93]],
+  evocador:[63,32],arcanista:[56,31],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
+ };
+ for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
+  const level=levels[i];
+  const talents=cls==='conjurador'
+   ?['fire','water','air','earth','wild','normality','distortion',...(level>=10?['tempestSpec']:[])]
+   :[];
+  const player={id:'p0',cls,level,talents,learned:{}};
+  const options=talentOptions(player);
+  const learnable=options.filter(key=>canTalent(player,key));
+  const [optionCount,learnableCount]=Array.isArray(baseline[0])?baseline[i]:baseline;
+  assert.equal(options.length,optionCount,`${cls} options at level ${level}`);
+  assert.equal(learnable.length,learnableCount,`${cls} learnable talents at level ${level}`);
+ }
+ console.log('Talentos: opciones y disponibilidad por clase y nivel OK');
+});
+probar(function colisionTalentosWild() {
+ const assert=require('node:assert').strict;
+ assert.deepEqual(TAL.normality,conjuradorTalents.talents.normality);
+ assert.equal((TAL.normality[1].match(/Incompatible con Disformidad\./g)||[]).length,1);
+ assert.deepEqual(TAL.wild,conjuradorTalents.talents.wild);
+ assert.deepEqual(TAL.wildAruspice,aruspiceTalents.talents.wildAruspice);
+ assert.deepEqual(TAL.wildAruspice2,aruspiceTalents.talents.wildAruspice2);
+ assert.equal(Object.hasOwn(TAL,'wild2'),false);
+
+ const aruspice={id:'p0',cls:'aruspice',level:20,talents:[],learned:{}};
+ const conjurador={id:'p1',cls:'conjurador',level:20,talents:[],learned:{}};
+ assert(talentOptions(aruspice).includes('wildAruspice'));
+ assert(!talentOptions(aruspice).includes('wild'));
+ assert(talentOptions(conjurador).includes('wild'));
+ assert.equal(talRank({...aruspice,talents:['wildAruspice']},'wildAruspice'),1);
+ assert.equal(talRank({...aruspice,talents:['wildAruspice2']},'wildAruspice'),2);
+ assert.equal(talRank({...aruspice,talents:['wild']},'wildAruspice'),0);
+ assert.equal(talRank({...aruspice,talents:['wildAruspice']},'wild'),0);
+ assert(talentUI(aruspice,0,false).includes('Instinto salvaje I'));
+ assert(!talentUI(aruspice,0,false).includes('Especialización en Salvaje'));
+ assert(talentUI(conjurador,1,false).includes('Especialización en Salvaje'));
+ assert.equal(validTalentId(aruspice,'wild2'),true);
+ assert.equal(validTalentId(conjurador,'wild2'),false);
+
+ const oldAruspice={cls:'aruspice',talents:['wild','wild2']};
+ migrateLegacyAruspiceWildTalents(oldAruspice);
+ assert.deepEqual(oldAruspice.talents,['wildAruspice','wildAruspice2']);
+ migrateLegacyAruspiceWildTalents(oldAruspice);
+ assert.deepEqual(oldAruspice.talents,['wildAruspice','wildAruspice2'],'legacy migration must be idempotent');
+ const oldConjurador={cls:'conjurador',talents:['wild']};
+ migrateLegacyAruspiceWildTalents(oldConjurador);
+ assert.deepEqual(oldConjurador.talents,['wild'],'conjurador specialization IDs must not be changed');
+
+ draft=[{name:'Ada',cls:'aruspice',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{heal:1},talents:['wildAruspice']}];
+ start();
+ const legacySave=JSON.parse(JSON.stringify(state));
+ legacySave.party[0].talents=['wild','wild2'];
+ assert(validImport(legacySave),'old aruspice talent IDs must pass import validation');
+ const migratedSave=initState(legacySave);
+ assert.deepEqual(migratedSave.party[0].talents,['wildAruspice','wildAruspice2']);
+ assert(validImport(migratedSave),'migrated legacy saves must remain importable');
+
+ const player={id:'p0',name:'Teurgo',cls:'aruspice',attrs:Array(10).fill(0),talents:['wildAruspice'],learned:{},weapon:0,level:1,hp:20,actions:2,attacks:0,fv:0,gear:{armor:1,relics:[]},x:1,y:1,armorDur:1,used:{},talTurn:{},pain:{},saves:0,tiger:true,casting:'hit'};
+ const target={id:'e0',name:'Objetivo',hp:100,max:100,range:1,x:2,y:1,armor:0};
+ const reference={...player,talents:[],talTurn:{}};
+ const referenceTarget={...target};
+ state={party:[player],enemies:[target],fam:[],walls:[],phase:'battle',order:['p0'],active:0,round:1,log:[],stage:0};
+ const without=hurt(reference,referenceTarget,getStats(reference).directBase+1,0,false);
+ const first=hurt(player,target,getStats(player).directBase+1,0,false);
+ assert.equal(first-without,1,'Instinto salvaje I adds one real damage to the first tiger basic hit');
+ target.hp=100;player.attacks=0;
+ const second=hurt(player,target,getStats(player).directBase+1,0,false);
+ assert.equal(second,without,'the same talent cannot add its bonus twice in one turn');
+ console.log('Talentos Wild: descripción, aislamiento por clase, efectos y migración heredada OK');
 });
 probar(function checks58() {
 {

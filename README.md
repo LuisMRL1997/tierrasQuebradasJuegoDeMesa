@@ -181,9 +181,9 @@ Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las p
 - `js/data/catalogs.mjs` agrupa los exports de datos.
 - `js/data/attributes.mjs`, `class-catalog.mjs`, `abilities.mjs`, `weapons.mjs`, `armor.mjs`, `maps.mjs` y `portraits.mjs` separan los catálogos.
 - `js/data/classes/` contiene las habilidades iniciales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
-- `js/data/talents.mjs`, `relics.mjs`, `progression.mjs`, `items.mjs` y `throwables.mjs` contienen esos datos de campaña.
+- `js/data/talents.mjs` compone los talentos finales desde los módulos por clase de `js/data/classes/*/talents.mjs`; `relics.mjs`, `progression.mjs`, `items.mjs` y `throwables.mjs` contienen otros datos de campaña.
 - `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; su selección y lógica continúan en el motor.
-- La extracción de habilidades y talentos finales por clase, y las ampliaciones históricas de equipo, sigue pendiente; consulta [docs/architecture.md](docs/architecture.md).
+- La extracción de las habilidades finales por clase y las ampliaciones históricas de equipo sigue pendiente; consulta [docs/architecture.md](docs/architecture.md).
 - `docs/architecture.md` describe la estructura y las siguientes etapas de modularización.
 - Los retratos están en `assets/portraits/`.
 
