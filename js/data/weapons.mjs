@@ -1,4 +1,8 @@
-export const WEAP = [
+import { buildWeaponsCatalog } from './equipment-generators.mjs';
+
+// Definiciones base de las familias de armas. Los grados Mk y la escala final
+// de requisitos se generan de forma determinista en equipment-generators.mjs.
+export const BASE_WEAP = [
   [
     "Machete industrial",
     2,
@@ -85,37 +89,19 @@ export const WEAP = [
   ]
 ];
 
-export const WREQ = [0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 2, 2];
+export const BASE_WREQ = [0, 1, 1, 0, 0, 0, 0, 1, 1, 1, 2, 2];
 
-export const WEAPON_ATTRS = {
+export const BASE_WEAPON_ATTRS = {
   9: { 1: 2 },
   10: { 7: 2 },
   11: { 8: 3 }
 };
 
-export const OFFHAND = {
-  none: { name: "Libre", desc: "Sin equipo auxiliar." },
-  shield: {
-    name: "Escudo antidisturbios",
-    desc: "Bloquea 1 daño del primer golpe que atraviese la armadura cada ronda."
-  },
-  knife: {
-    name: "Cuchillo auxiliar",
-    desc: "+1 daño de ataques y habilidades."
-  },
-  focus: {
-    name: "Foco portátil",
-    desc: "+2 Astucia.",
-    attrs: { 3: 2 }
-  },
-  manual: {
-    name: "Manual de sellos",
-    desc: "+2 Maestría.",
-    attrs: { 8: 2 }
-  },
-  cell: {
-    name: "Reserva de canalización",
-    desc: "+2 Espíritu.",
-    attrs: { 5: 2 }
-  }
-};
+const catalog = buildWeaponsCatalog(BASE_WEAP, BASE_WREQ, BASE_WEAPON_ATTRS);
+
+export const WEAP = catalog.WEAP;
+export const WREQ = catalog.WREQ;
+export const WEAPON_ATTRS = catalog.WEAPON_ATTRS;
+export const WEAPON_FAMILY = catalog.WEAPON_FAMILY;
+export const SPELL_ADJUSTMENT_093 = catalog.SPELL_ADJUSTMENT_093;
+export const LEGACY_WEAPON_REQUIREMENTS_55 = catalog.LEGACY_WEAPON_REQUIREMENTS_55;

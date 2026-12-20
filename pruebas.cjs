@@ -8,7 +8,8 @@ const crypto=require('node:crypto');
 async function run(){
  const [catalogs,attributes,talents,classCatalog,relics,progression,items,throwables,enemies,
   abilityData,aruspiceAbilities,conjuradorAbilities,evocadorAbilities,arcanistaAbilities,barbaroAbilities,encantadorAbilities,misticoAbilities,
-  arcanistaTalents,barbaroTalents,encantadorTalents,evocadorTalents,aruspiceTalents,conjuradorTalents,misticoTalents]=await Promise.all([
+  arcanistaTalents,barbaroTalents,encantadorTalents,evocadorTalents,aruspiceTalents,conjuradorTalents,misticoTalents,
+  weaponsModule,armorModule,offhandsModule,equipmentGenerators,equipmentProgression]=await Promise.all([
   import('./js/data/catalogs.mjs'),
   import('./js/data/attributes.mjs'),
   import('./js/data/talents.mjs'),
@@ -32,7 +33,12 @@ async function run(){
   import('./js/data/classes/evocador/talents.mjs'),
   import('./js/data/classes/aruspice/talents.mjs'),
   import('./js/data/classes/conjurador/talents.mjs'),
-  import('./js/data/classes/mistico/talents.mjs')
+  import('./js/data/classes/mistico/talents.mjs'),
+  import('./js/data/weapons.mjs'),
+  import('./js/data/armor.mjs'),
+  import('./js/data/offhands.mjs'),
+  import('./js/data/equipment-generators.mjs'),
+  import('./js/data/equipment-progression.mjs')
  ]);
  const classTalentCatalogs=[
   aruspiceTalents.talents,conjuradorTalents.talents,evocadorTalents.talents,
@@ -81,6 +87,13 @@ async function run(){
   WEAP:structuredClone(catalogs.WEAP),
   WREQ:structuredClone(catalogs.WREQ),
   WEAPON_ATTRS:structuredClone(catalogs.WEAPON_ATTRS),
+  WEAPON_FAMILY:structuredClone(catalogs.WEAPON_FAMILY),
+  SPELL_ADJUSTMENT_093:structuredClone(catalogs.SPELL_ADJUSTMENT_093),
+  COSTS_55:structuredClone(equipmentProgression.COSTS_55),
+  LEGACY_WEAPON_REQUIREMENTS_55:structuredClone(catalogs.LEGACY_WEAPON_REQUIREMENTS_55),
+  LEGACY_ARMOR_REQUIREMENTS_55:structuredClone(catalogs.LEGACY_ARMOR_REQUIREMENTS_55),
+  LEGACY_OFFHAND_REQUIREMENTS_55:structuredClone(catalogs.LEGACY_OFFHAND_REQUIREMENTS_55),
+  ARMOR_BUCKETS_55:structuredClone(catalogs.ARMOR_BUCKETS_55),
   OFFHAND:structuredClone(catalogs.OFFHAND),
   ARM:structuredClone(catalogs.ARM),
   MAPS:structuredClone(catalogs.MAPS),
@@ -115,6 +128,102 @@ async function run(){
  };
  const production=await import('./js/game.mjs');
  assert.equal(typeof production.startApp,'function','the production ES module should initialize and expose startApp');
+ const deepSerialize=value=>JSON.stringify(value,(key,item)=>item===undefined?{$undefined:true}:item);
+ const equipmentHash=value=>crypto.createHash('sha256').update(deepSerialize(value)).digest('hex');
+ const expectedEquipmentHashes={
+  WEAP:'52a5b291b98b04ef1aa96634ef3ff5b23084702e3025993060d97e34708d02f5',
+  WREQ:'b7545accfa5fd308c58f2432eef24513c217f0a1be70eba2855afe443085d097',
+  WEAPON_ATTRS:'c1bb46df364fb9e6f93539b931666a3fbde836008e7ad75356de386313dfd64e',
+  OFFHAND:'4a256e9a5e33fe1eb051580eadbaad425eac98c67043cb5b316a5bb2c2ce12b3',
+  ARM:'6bccfafc20df2051b6022cee8e778273be83646dc2b17a4f28cfc4f0344e6af4',
+  WEAPON_FAMILY:'ee69ebcdde166ba803d2a904d3744ae30061b21e6ee77d504b68955a599619f8',
+  SPELL_ADJUSTMENT_093:'35d0ced866498d57697086241074ae0c185d8f887fc9a4c8230a6a89e5426eed',
+  COSTS_55:'f35dae4128bfb127e30d166ada288384737c65568312e1caba391b72c013675a',
+  LEGACY_WEAPON_REQUIREMENTS_55:'f1f76a13d85025b27c0cbee1640d2674902e7d47c474ce440074955d8b4ac93b',
+  LEGACY_ARMOR_REQUIREMENTS_55:'8639e682b75d72f879decc8e3fcf3debdd542b276da8c38b53af7c41c2b14cce',
+  LEGACY_OFFHAND_REQUIREMENTS_55:'128fddfbc208e1eb8a3067850a5a78599cfee449dc3b29f50bd8a3c872f1c737',
+  ARMOR_BUCKETS_55:'d709d6ef5eb896abb09368a2fc1c8e5adfaaba37b1ce74a677eef900aa2b66a3',
+  ITEMS:'cb71c0b451eddbad1afd3c4eac1af8c6ad1210562c1c01c18339da446961d753',
+  THROW_ITEMS:'b0072ccd9c7e205f33c896c2af0178ac4372f316096d16b0b1a51c15397fc00d',
+  THROW_SKILLS:'24e27a0edf8509df5b8c4ebe9c5df1dc54aae358023e5b39a1a24d7655be35db',
+  AMMO_BAGS:'82fa79b5b44f7ed638fc5058a9e9e08e853d58c027b03284645187ba69b5f3a0'
+ };
+ const currentEquipmentSnapshot=()=>({
+  WEAP:catalogs.WEAP,WREQ:catalogs.WREQ,WEAPON_ATTRS:catalogs.WEAPON_ATTRS,
+  OFFHAND:catalogs.OFFHAND,ARM:catalogs.ARM,WEAPON_FAMILY:catalogs.WEAPON_FAMILY,
+  SPELL_ADJUSTMENT_093:catalogs.SPELL_ADJUSTMENT_093,COSTS_55:equipmentProgression.COSTS_55,
+  LEGACY_WEAPON_REQUIREMENTS_55:catalogs.LEGACY_WEAPON_REQUIREMENTS_55,
+  LEGACY_ARMOR_REQUIREMENTS_55:catalogs.LEGACY_ARMOR_REQUIREMENTS_55,
+  LEGACY_OFFHAND_REQUIREMENTS_55:catalogs.LEGACY_OFFHAND_REQUIREMENTS_55,
+  ARMOR_BUCKETS_55:[...catalogs.ARMOR_BUCKETS_55],
+  ITEMS:items.ITEMS,THROW_ITEMS:throwables.THROW_ITEMS,
+  THROW_SKILLS:throwables.THROW_SKILLS,AMMO_BAGS:throwables.AMMO_BAGS
+ });
+ const checkEquipmentHashes=label=>{
+  const snapshot=currentEquipmentSnapshot();
+  for(const [key,expected] of Object.entries(expectedEquipmentHashes)){
+   assert.equal(equipmentHash(snapshot[key]),expected,`${label}: ${key} debe conservar valores, propiedades, índices y orden previos a la extracción`);
+  }
+ };
+ checkEquipmentHashes('módulos importados');
+ assert.deepEqual(Object.keys(catalogs.OFFHAND),Object.keys(offhandsModule.OFFHAND));
+ assert.deepEqual(catalogs.WEAP,weaponsModule.WEAP);
+ assert.deepEqual(catalogs.ARM,armorModule.ARM);
+ assert.deepEqual(Object.keys(catalogs.WEAP),Object.keys(weaponsModule.WEAP));
+ assert.equal(weaponsModule.BASE_WEAP.length,12);
+ assert.equal(weaponsModule.BASE_WREQ.length,12);
+ assert.deepEqual(Object.keys(weaponsModule.BASE_WEAPON_ATTRS),['9','10','11']);
+ assert.equal(armorModule.BASE_ARM.length,11);
+ assert.deepEqual(Object.keys(offhandsModule.BASE_OFFHAND),['none','shield','knife','focus','manual','cell']);
+ const deepFreeze=value=>{
+  if(value&&typeof value==='object'&&!Object.isFrozen(value)){
+   Object.freeze(value);
+   for(const child of Object.values(value))deepFreeze(child);
+  }
+  return value;
+ };
+ const frozenWeapons=[structuredClone(weaponsModule.BASE_WEAP),structuredClone(weaponsModule.BASE_WREQ),structuredClone(weaponsModule.BASE_WEAPON_ATTRS)];
+ const frozenArmor=structuredClone(armorModule.BASE_ARM);
+ const frozenOffhand=structuredClone(offhandsModule.BASE_OFFHAND);
+ frozenWeapons.forEach(deepFreeze);deepFreeze(frozenArmor);deepFreeze(frozenOffhand);
+ const builtWeapons=equipmentGenerators.buildWeaponsCatalog(...frozenWeapons);
+ const builtArmor=equipmentGenerators.buildArmorCatalog(frozenArmor);
+ const builtOffhand=equipmentGenerators.buildOffhandCatalog(frozenOffhand);
+ assert.equal(deepSerialize(builtWeapons.WEAP),deepSerialize(catalogs.WEAP),'las armas finales deben componerse desde sus definiciones base');
+ assert.equal(deepSerialize(builtWeapons.WREQ),deepSerialize(catalogs.WREQ));
+ assert.equal(deepSerialize(builtWeapons.WEAPON_ATTRS),deepSerialize(catalogs.WEAPON_ATTRS));
+ assert.equal(deepSerialize(builtWeapons.WEAPON_FAMILY),deepSerialize(catalogs.WEAPON_FAMILY));
+ assert.equal(deepSerialize(builtWeapons.SPELL_ADJUSTMENT_093),deepSerialize(catalogs.SPELL_ADJUSTMENT_093));
+ assert.equal(deepSerialize(builtWeapons.LEGACY_WEAPON_REQUIREMENTS_55),deepSerialize(catalogs.LEGACY_WEAPON_REQUIREMENTS_55));
+ assert.equal(deepSerialize(builtArmor.ARM),deepSerialize(catalogs.ARM),'las armaduras finales deben componerse desde sus definiciones base');
+ assert.equal(deepSerialize(builtArmor.LEGACY_ARMOR_REQUIREMENTS_55),deepSerialize(catalogs.LEGACY_ARMOR_REQUIREMENTS_55));
+ assert.equal(deepSerialize([...builtArmor.ARMOR_BUCKETS_55]),deepSerialize([...catalogs.ARMOR_BUCKETS_55]));
+ assert.equal(deepSerialize(builtOffhand.OFFHAND),deepSerialize(catalogs.OFFHAND),'el equipo secundario final debe componerse desde sus definiciones base');
+ assert.equal(deepSerialize(builtOffhand.LEGACY_OFFHAND_REQUIREMENTS_55),deepSerialize(catalogs.LEGACY_OFFHAND_REQUIREMENTS_55));
+ const builtWeaponsAgain=equipmentGenerators.buildWeaponsCatalog(...frozenWeapons);
+ const builtArmorAgain=equipmentGenerators.buildArmorCatalog(frozenArmor);
+ const builtOffhandAgain=equipmentGenerators.buildOffhandCatalog(frozenOffhand);
+ builtWeapons.WEAP[0][0]='alterado';builtWeapons.WREQ[0]=999;builtWeapons.WEAPON_ATTRS[9][1]=999;
+ builtWeapons.WEAPON_FAMILY[0]=-1;builtWeapons.SPELL_ADJUSTMENT_093[30]=0;builtWeapons.LEGACY_WEAPON_REQUIREMENTS_55[0]=999;
+ builtArmor.ARM[5].attrs[3]=999;builtArmor.ARM[0].name='alterado';builtArmor.LEGACY_ARMOR_REQUIREMENTS_55[0]=999;
+ builtOffhand.OFFHAND.focus.attrs[3]=999;builtOffhand.OFFHAND.shield.name='alterado';builtOffhand.LEGACY_OFFHAND_REQUIREMENTS_55.none=999;
+ assert.equal(catalogs.WEAP[0][0],'Machete industrial','los catálogos exportados no deben compartir referencias con los generadores');
+ assert.equal(catalogs.WREQ[0],0);
+ assert.equal(catalogs.WEAPON_ATTRS[9][1],2);
+ assert.equal(catalogs.WEAPON_FAMILY[0],0);
+ assert.equal(catalogs.ARM[5].attrs[3],2);
+ assert.equal(catalogs.ARM[0].name,'Ropa de aprendiz');
+ assert.equal(catalogs.OFFHAND.focus.attrs[3],2);
+ assert.equal(catalogs.OFFHAND.shield.name,'Escudo antidisturbios');
+ assert.equal(deepSerialize(builtWeaponsAgain.WEAP),deepSerialize(catalogs.WEAP),'generar de nuevo debe producir un catálogo limpio e independiente');
+ assert.equal(deepSerialize(builtArmorAgain.ARM),deepSerialize(catalogs.ARM));
+ assert.equal(deepSerialize(builtOffhandAgain.OFFHAND),deepSerialize(catalogs.OFFHAND));
+ const baseWeaponsAfter=[weaponsModule.BASE_WEAP,weaponsModule.BASE_WREQ,weaponsModule.BASE_WEAPON_ATTRS];
+ assert.equal(deepSerialize(baseWeaponsAfter),deepSerialize([frozenWeapons[0],frozenWeapons[1],frozenWeapons[2]]),'los generadores no deben mutar las definiciones base');
+ assert.equal(deepSerialize(armorModule.BASE_ARM),deepSerialize(frozenArmor));
+ assert.equal(deepSerialize(offhandsModule.BASE_OFFHAND),deepSerialize(frozenOffhand));
+ checkEquipmentHashes('módulos tras componer catálogos');
+ console.log('Equipamiento 2.3: catálogos finales, hashes, composición base y pureza de generadores OK');
  for(const urls of Object.values(base.PORTRAITS))for(const url of urls){
  assert.ok(url.startsWith('./assets/portraits/'),`portrait path should be relative: ${url}`);
  const file=path.resolve(__dirname,url);
@@ -128,7 +237,10 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS','OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
+ new Function('require','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+  'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
+  'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
+  'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
   'ADV','ULT',
   'REL','RELIC_CATALOG','REWARD_RELIC_KEYS','STORE_RELIC_KEYS','RELIC_EVENTS','RELIC_EVENT_EFFECTS',
   'BOOKS','TRAITS','REWARD_CHANCES','ITEMS','THROW_ITEMS','THROW_SKILLS','AMMO_BAGS','colors50','types50',
@@ -136,7 +248,9 @@ function probar(fn){
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
    require,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
-   fresh.WEAPON_ATTRS,fresh.OFFHAND,fresh.ARM,fresh.MAPS,
+   fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
+   fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
+   fresh.OFFHAND,fresh.ARM,fresh.MAPS,
    fresh.ADESC,fresh.POINTS,fresh.TAL,fresh.TALENT_GROUPS,fresh.SIGN,fresh.ADV,fresh.ULT,fresh.REL,fresh.RELIC_CATALOG,
    fresh.REWARD_RELIC_KEYS,fresh.STORE_RELIC_KEYS,fresh.RELIC_EVENTS,fresh.RELIC_EVENT_EFFECTS,
    fresh.BOOKS,fresh.TRAITS,fresh.REWARD_CHANCES,fresh.ITEMS,fresh.THROW_ITEMS,
@@ -204,6 +318,165 @@ probar(function catalogosModulares22() {
  assert.equal(Object.keys(S).length,253,'S debe conservar sus 253 entradas');
  assert.equal(Object.keys(TAL).length,568,'TAL debe conservar sus 568 talentos');
  console.log('Regresiones 2.2: ARC (29), tech32 (21), S (253) y TAL (568) OK');
+});
+probar(function equipamientoCatalogs23() {
+ const assert=require('node:assert/strict');
+ const crypto=require('node:crypto');
+ const hash=value=>crypto.createHash('sha256').update(JSON.stringify(value,(key,item)=>item===undefined?{$undefined:true}:item)).digest('hex');
+ const expected={
+  WEAP:'52a5b291b98b04ef1aa96634ef3ff5b23084702e3025993060d97e34708d02f5',
+  WREQ:'b7545accfa5fd308c58f2432eef24513c217f0a1be70eba2855afe443085d097',
+  WEAPON_ATTRS:'c1bb46df364fb9e6f93539b931666a3fbde836008e7ad75356de386313dfd64e',
+  OFFHAND:'4a256e9a5e33fe1eb051580eadbaad425eac98c67043cb5b316a5bb2c2ce12b3',
+  ARM:'6bccfafc20df2051b6022cee8e778273be83646dc2b17a4f28cfc4f0344e6af4',
+  WEAPON_FAMILY:'ee69ebcdde166ba803d2a904d3744ae30061b21e6ee77d504b68955a599619f8',
+  SPELL_ADJUSTMENT_093:'35d0ced866498d57697086241074ae0c185d8f887fc9a4c8230a6a89e5426eed',
+  COSTS_55:'f35dae4128bfb127e30d166ada288384737c65568312e1caba391b72c013675a',
+  LEGACY_WEAPON_REQUIREMENTS_55:'f1f76a13d85025b27c0cbee1640d2674902e7d47c474ce440074955d8b4ac93b',
+  LEGACY_ARMOR_REQUIREMENTS_55:'8639e682b75d72f879decc8e3fcf3debdd542b276da8c38b53af7c41c2b14cce',
+  LEGACY_OFFHAND_REQUIREMENTS_55:'128fddfbc208e1eb8a3067850a5a78599cfee449dc3b29f50bd8a3c872f1c737',
+  ARMOR_BUCKETS_55:'d709d6ef5eb896abb09368a2fc1c8e5adfaaba37b1ce74a677eef900aa2b66a3'
+ };
+ const actual={WEAP,WREQ,WEAPON_ATTRS,OFFHAND,ARM,WEAPON_FAMILY,SPELL_ADJUSTMENT_093,COSTS_55,
+  LEGACY_WEAPON_REQUIREMENTS_55,LEGACY_ARMOR_REQUIREMENTS_55,LEGACY_OFFHAND_REQUIREMENTS_55,
+  ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55]};
+ for(const [key,value] of Object.entries(expected))assert.equal(hash(actual[key]),value,`${key} debe coincidir con la referencia previa a la extracción`);
+ assert.equal(WEAP.length,277);assert.equal(WREQ.length,277);assert.equal(WEAPON_FAMILY.length,277);
+ assert.equal(Object.keys(WEAPON_ATTRS).length,61);assert.equal(Object.keys(OFFHAND).length,106);assert.equal(ARM.length,217);
+ assert.equal(LEGACY_WEAPON_REQUIREMENTS_55.length,134);assert.equal(LEGACY_ARMOR_REQUIREMENTS_55.length,107);
+ assert.equal(Object.keys(LEGACY_OFFHAND_REQUIREMENTS_55).length,51);
+ assert.deepEqual(COSTS_55,[0,1,3,5,7,10,12,15,17,20,22,25,27,30,32,35,37,40,42,45,47,50]);
+ assert.deepEqual(SPELL_ADJUSTMENT_093,{1:1,3:1,4:1,30:-2});
+ assert.deepEqual(WEAP[0],['Machete industrial',2,1,1,'Sin efectos adicionales.']);
+ assert.equal(WEAP[11][0],'Amplificador de campo');assert.deepEqual(WEAPON_ATTRS[11],{8:3});
+ assert.equal(WEAP[12][0],'Machete industrial Mk I');
+ assert.equal(WEAP[30][0],'Cuchilla de demolición');assert.equal(WEAP[30][1],3);assert.equal(WREQ[30],0);assert.equal(WEAPON_FAMILY[30],30);
+ assert.equal(WEAP[133][0],'Cuchilla de demolición Mk X');assert.equal(WREQ[133],22);
+ assert.equal(WEAP[276][0],'Cuchilla de demolición Mk XXI');assert.equal(WEAP[276][1],24);
+ assert.equal(WREQ[276],50);assert.equal(WEAPON_FAMILY[276],30);
+ assert.equal(weaponFamily(276),30);assert.equal(weaponFamily(5),5);
+ for(const [weapon,adjustment] of [[0,0],[1,1],[3,1],[4,1],[9,0],[30,-2],[276,-2]])assert.equal(spellAdjustment({weapon}),adjustment);
+ assert.equal(ARM[0].name,'Ropa de aprendiz');assert.equal(Object.hasOwn(ARM[0],'attrs'),false);
+ assert.deepEqual([ARM[4].name,ARM[4].req,ARM[4].armor,ARM[4].dur,ARM[4].price],['Chaleco reforzado',1,1,6,10]);
+ assert.equal(ARM[12].name,'Chaleco estándar Mk II');assert.equal(ARM[12].req,3);
+ assert.equal(ARM[17].name,'Chaleco reforzado Mk I');assert.equal(ARM[17].req,3);
+ assert.equal(ARM[150].name,'Chaleco reforzado Mk XX');assert.equal(ARM[150].req,50);
+ assert.equal(ARM[216].name,'Chaqueta de puntería Mk XXI');assert.equal(ARM[216].req,50);assert.deepEqual(ARM[216].attrs,{7:24});
+ assert.equal(ARM.filter(a=>Object.hasOwn(a,'attrs')).length,212);
+ assert.equal(ARM.filter(a=>Object.hasOwn(a,'attrs')&&a.attrs===undefined).length,83,'la forma histórica con attrs:undefined debe conservarse');
+ assert.equal(Object.hasOwn(ARM[11],'attrs'),true);assert.equal(ARM[11].attrs,undefined);
+ assert.equal(ARMOR_BUCKETS_55 instanceof Map,true);
+ assert.equal(ARMOR_BUCKETS_55.size,COSTS_55.length);
+ const allArmorIndices=[];
+ for(const cost of COSTS_55){
+  const bucket=ARMOR_BUCKETS_55.get(cost);
+  assert.ok(Array.isArray(bucket),`bucket ${cost}`);
+  assert.deepEqual(bucket,ARM.flatMap((a,i)=>a.req===cost?[i]:[]));
+  allArmorIndices.push(...bucket);
+ }
+ assert.equal(allArmorIndices.length,ARM.length);assert.equal(new Set(allArmorIndices).size,ARM.length);
+ assert.deepEqual(Object.keys(OFFHAND).slice(0,17),['none','shield','knife','focus','manual','cell','shield1','knife1','focus1','manual1','cell1','shield2','knife2','focus2','manual2','cell2','shield3']);
+ assert.equal(OFFHAND.none.req,0);assert.equal(OFFHAND.shield.block,1);assert.equal(OFFHAND.knife.knifeBonus,1);
+ assert.deepEqual(OFFHAND.focus.attrs,{3:2});
+ assert.equal(OFFHAND.shield20.name,'Escudo antidisturbios Mk XX');assert.equal(OFFHAND.shield20.req,50);assert.equal(OFFHAND.shield20.block,21);
+ assert.equal(OFFHAND.focus20.name,'Foco portátil Mk XX');assert.equal(OFFHAND.focus20.req,50);assert.deepEqual(OFFHAND.focus20.attrs,{3:22});assert.equal(OFFHAND.focus20.desc,'+22 Astucia.');
+ for(let i=0;i<WEAP.length;i++){
+  assert.ok(Array.isArray(WEAP[i])&&WEAP[i].length===5,`arma ${i}`);
+  assert.ok(Number.isInteger(WREQ[i])&&COSTS_55.includes(WREQ[i]),`requisito de arma ${i}`);
+  assert.ok(Number.isInteger(WEAPON_FAMILY[i])&&WEAPON_FAMILY[i]>=0&&WEAPON_FAMILY[i]<WEAP.length,`familia de arma ${i}`);
+ }
+ for(const [index,attrs] of Object.entries(WEAPON_ATTRS))assert.ok([9,10,11].includes(WEAPON_FAMILY[Number(index)])&&attrs&&typeof attrs==='object',`atributos de arma ${index}`);
+ for(const armor of ARM){
+  assert.equal(typeof armor.name,'string');assert.equal(typeof armor.armor,'number');assert.equal(typeof armor.dur,'number');
+  assert.equal(typeof armor.price,'number');assert.ok(COSTS_55.includes(armor.req),armor.name);
+ }
+ for(const [key,item] of Object.entries(OFFHAND))assert.ok(COSTS_55.includes(item.req),key);
+ assert.deepEqual(LEGACY_ARMOR_REQUIREMENTS_55.slice(12,19),[2,1,2,1,2,2,3]);
+ assert.equal(LEGACY_ARMOR_REQUIREMENTS_55[12],2);assert.equal(ARM[12].req,3);
+ assert.equal(LEGACY_WEAPON_REQUIREMENTS_55[13],2);assert.equal(WREQ[13],3);
+ assert.equal(LEGACY_OFFHAND_REQUIREMENTS_55.shield2,3);assert.equal(OFFHAND.shield2.req,5);
+ assert.deepEqual(Object.keys(THROW_ITEMS),['knife','stone','shuriken','disc','tomahawk']);
+ assert.deepEqual(Object.keys(AMMO_BAGS),['knife','shuriken','disc','stone']);
+ assert.deepEqual(Object.keys(THROW_SKILLS),['throwKnife','throwStone','throwShuriken','throwDisc','throwTomahawk']);
+ for(const [key,item] of Object.entries(THROW_ITEMS)){
+  assert.equal(THROW_SKILLS[item.skill],key);
+  assert.equal(ITEMS[key].name,item.name);
+  assert.equal(ITEMS[key].desc,`Daño del arma principal +${item.bonus}; alcance movimiento${item.range?' +'+item.range:''}. Consume una acción.`);
+ }
+ for(const [key,bag] of Object.entries(AMMO_BAGS)){
+  assert.ok(Object.hasOwn(THROW_ITEMS,key),key);
+  assert.equal(bag.prices.length,bag.counts.length-1,key);
+  assert.ok(bag.counts.every((count,i)=>i===0||count>bag.counts[i-1]),key);
+ }
+ assert.equal(bagLevel({},'knife'),0);
+ assert.equal(bagLevel({ammoBags:{knife:99,shuriken:2}},'knife'),4);
+ assert.equal(bagLevel({ammoBags:{knife:99,shuriken:2}},'shuriken'),2);
+ assert.equal(startingAmmo({},'knife'),5);assert.equal(startingAmmo({},'tomahawk'),0);
+ assert.equal(startingAmmo({ammoBags:{knife:2}},'knife'),15);
+ const shooter={inventory:{},ammoBags:{knife:2,shuriken:4}};
+ refillAmmo(shooter);
+ assert.deepEqual(shooter.inventory,{knife:15,stone:0,shuriken:12,disc:0,tomahawk:0});
+ console.log('Regresiones 2.3: catálogos de equipo, hashes, índices, arrojadizas y munición OK');
+});
+probar(function compatibilidadEquipamiento23() {
+ const assert=require('node:assert/strict');
+ const crypto=require('node:crypto');
+ const oldGame={log:[],party:[
+  {id:'p0',name:'Vieja',weapon:13,gear:{armor:12},offhand:'shield2'},
+  {id:'p1',name:'Nueva',weapon:0,gear:{armor:1},offhand:'none'}
+ ],enemies:[{id:'e0',name:'Antiguo',weapon:13,gear:{armor:12},offhand:'shield2'}]};
+ migrate55(oldGame);
+ assert.equal(oldGame.scale55,true);
+ assert.deepEqual(oldGame.party[0].legacy55,{weapon:13,armor:12,offhand:'shield2'});
+ assert.equal(oldGame.party[1].legacy55,undefined);
+ assert.deepEqual(oldGame.enemies[0].legacy55,{weapon:13,armor:12,offhand:'shield2'});
+ assert.equal(WREQ[13],3);assert.equal(ARM[12].req,3);assert.equal(OFFHAND.shield2.req,5);
+ assert.equal(pieceCost55(oldGame.party[0],'weapon',13),2);
+ assert.equal(pieceCost55(oldGame.party[0],'armor',12),2);
+ assert.equal(pieceCost55(oldGame.party[0],'offhand','shield2'),3);
+ assert.equal(pieceCost55(oldGame.party[0],'weapon',0),WREQ[0]);
+ assert.equal(pieceCost55(oldGame.party[0],'offhand','shield1'),OFFHAND.shield1.req);
+ assert.equal(pieceCost55({legacy55:{offhand:'shield2'}},'offhand','shield1'),OFFHAND.shield1.req);
+ assert.equal(pieceCost55({},'weapon',13),WREQ[13]);
+ const frozenGame=JSON.stringify(oldGame);
+ migrate55(oldGame);
+ assert.equal(JSON.stringify(oldGame),frozenGame,'migrate55 debe ser idempotente');
+ assert.equal(offhandItem(oldGame.party[0]).name,'Escudo antidisturbios Mk II');
+
+ const rand=Math.random;Math.random=()=>0.5;
+ try{
+  draft=[{name:'Ada',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']}];
+  start();newEncounter();
+  const save=JSON.parse(JSON.stringify(state));
+  delete save.scale55;delete save.equip090;
+  const p=save.party[0];
+  p.attrs=[50,0,0,0,0,0,0,0,0,0];
+  p.weapon=13;p.gear.armor=12;p.offhand='shield2';p.armorDur=3;p.armor=ARM[12].armor;
+  assert.ok(validImport(JSON.parse(JSON.stringify(save))),'una partida antigua con equipo avanzado debe seguir siendo importable');
+  const loaded=initState(save);
+  assert.equal(loaded.scale55,true);
+  assert.deepEqual(loaded.party[0].legacy55,{weapon:13,armor:12,offhand:'shield2'});
+  assert.equal(loaded.party[0].weapon,13);assert.equal(loaded.party[0].gear.armor,12);assert.equal(loaded.party[0].offhand,'shield2');
+  assert.equal(pieceCost55(loaded.party[0],'weapon',13),2);
+  assert.equal(pieceCost55(loaded.party[0],'armor',12),2);
+  assert.equal(pieceCost55(loaded.party[0],'offhand','shield2'),3);
+  assert.equal(loaded.party[0].armorDur,3,'la armadura deteriorada debe conservar su durabilidad al cargar');
+  assert.ok(getStats(loaded.party[0]).armor>=ARM[12].armor);
+  assert.ok(validImport(JSON.parse(JSON.stringify(loaded))),'la partida migrada debe seguir siendo importable');
+  const roundTrip=initState(JSON.parse(JSON.stringify(loaded)));
+  assert.deepEqual(roundTrip.party[0].legacy55,loaded.party[0].legacy55);
+  assert.equal(roundTrip.party[0].weapon,13);assert.equal(roundTrip.party[0].gear.armor,12);assert.equal(roundTrip.party[0].offhand,'shield2');
+  assert.equal(roundTrip.party[0].armorDur,3);
+ }finally{Math.random=rand;}
+ const catalogSnapshot={
+  WEAP,WREQ,WEAPON_ATTRS,OFFHAND,ARM,WEAPON_FAMILY,SPELL_ADJUSTMENT_093,COSTS_55,
+  LEGACY_WEAPON_REQUIREMENTS_55,LEGACY_ARMOR_REQUIREMENTS_55,LEGACY_OFFHAND_REQUIREMENTS_55,
+  ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55],ITEMS,THROW_ITEMS,THROW_SKILLS,AMMO_BAGS
+ };
+ const catalogHash=crypto.createHash('sha256').update(JSON.stringify(catalogSnapshot,(key,value)=>value===undefined?{$undefined:true}:value)).digest('hex');
+ assert.equal(catalogHash,'ecc1fdc7856038409cf6b4337631679d390285f0a3c3cfe42cf49ee43bef2928',
+  'importar, iniciar partidas, combatir y cargar guardados no debe duplicar ni mutar los catálogos de equipo');
+ console.log('Regresiones 2.3: costes históricos, guardados antiguos y armadura deteriorada OK');
 });
 probar(function descripcionesAuxiliares22() {
  const assert=require('node:assert/strict');

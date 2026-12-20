@@ -10,8 +10,10 @@ import { REL, RELIC_CATALOG, REWARD_RELIC_KEYS, STORE_RELIC_KEYS, RELIC_EVENTS, 
 import { BOOKS, TRAITS, REWARD_CHANCES } from './data/progression.mjs';
 import { ITEMS } from './data/items.mjs';
 import { THROW_ITEMS, THROW_SKILLS, AMMO_BAGS } from './data/throwables.mjs';
-import { WREQ, WEAPON_ATTRS, OFFHAND } from './data/weapons.mjs';
-import { ARM } from './data/armor.mjs';
+import { WREQ, WEAPON_ATTRS, WEAPON_FAMILY, SPELL_ADJUSTMENT_093, LEGACY_WEAPON_REQUIREMENTS_55 } from './data/weapons.mjs';
+import { OFFHAND, LEGACY_OFFHAND_REQUIREMENTS_55 } from './data/offhands.mjs';
+import { ARM, ARMOR_BUCKETS_55, LEGACY_ARMOR_REQUIREMENTS_55 } from './data/armor.mjs';
+import { COSTS_55 } from './data/equipment-progression.mjs';
 import { ENEMY_COLORS as colors50, ENEMY_ARCHETYPES as types50 } from './data/enemies.mjs';
 
 
@@ -573,7 +575,6 @@ const equipInit090=initState;initState=function(x){x=equipInit090(x);if(!x)retur
 const equipImport090=validImport;validImport=function(x){return equipImport090(x)&&x.party.every(p=>p.offhand===undefined||Object.hasOwn(OFFHAND,p.offhand))};
 
 // 0.9.2 · Fuerza comprometida y equipo Mk I / Mk II.
-const WEAPON_FAMILY=WEAP.map((_,i)=>i);
 const weaponFamily=i=>WEAPON_FAMILY[i]??i;
 const weaponClassOK=(p,i)=>Number.isInteger(i)&&i>=0&&i<WEAP.length&&(p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):weaponFamily(i)!==3);
 const strengthTotal=p=>Math.max(0,(p.attrs?.[0]||0)+(p.bookAttrs?.[0]||0)+traitAttribute(p,0)+partyAura(p,0,!!auraLoading)+equippedRelicDefs(p).reduce((n,r)=>n+Math.max(0,r.attrs?.[0]||0),0));
@@ -582,11 +583,6 @@ const strengthFree=p=>strengthTotal(p)-strengthUsed(p);
 const canArmor=(p,i)=>Number.isInteger(i)&&!!ARM[i]&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=strengthTotal(p);
 const canOffhand=(p,k)=>Object.hasOwn(OFFHAND,k)&&WEAP[p.weapon]?.[3]===1&&strengthUsed({...p,offhand:k})<=strengthTotal(p);
 function normalizeEquipment(p){p.gear??={armor:1,relics:[],weaponLevels:{},armorLevels:{}};if(!weaponClassOK(p,p.weapon)||pieceCost55(p,'weapon',p.weapon)>strengthTotal(p))p.weapon=defaultWeapon(p);if(!Object.hasOwn(OFFHAND,p.offhand)||WEAP[p.weapon][3]===2)p.offhand='none';if(!ARM[p.gear.armor])p.gear.armor=1;if(strengthFree(p)<0)p.offhand='none';if(strengthFree(p)<0)p.gear.armor=1;if(strengthFree(p)<0)p.weapon=defaultWeapon(p);}
-const baseWeapons092=WEAP.length,baseArmors092=ARM.length;
-for(let i=0;i<baseWeapons092;i++){let base=WREQ[i];if(base>(WEAP[i][3]===2?1:0))continue;for(let tier=1;tier<=2;tier++){let w=WEAP[i],j=WEAP.length;WEAP.push([w[0]+' Mk '+(tier===1?'I':'II'),w[1]+tier,w[2],w[3],w[4]+' · Modelo industrial mejorado.']);WREQ.push(base+tier);WEAPON_FAMILY.push(i);if(WEAPON_ATTRS[i])WEAPON_ATTRS[j]={...WEAPON_ATTRS[i]};}}
-for(let i=1;i<baseArmors092;i++){for(let tier=ARM[i].req+1;tier<=2;tier++){let a=ARM[i];ARM.push({...a,name:a.name+' Mk '+(tier===1?'I':'II'),armor:a.armor?a.armor+tier-a.req:0,dur:a.dur+2*(tier-a.req),req:tier,price:Math.max(8,a.price)+8*(tier-a.req),attrs:a.attrs?Object.fromEntries(Object.entries(a.attrs).map(([k,v])=>[k,v+tier-a.req])):undefined});}}
-for(const [k,v] of Object.entries(OFFHAND))v.req=k==='none'?0:1;OFFHAND.shield.block=1;OFFHAND.knife.knifeBonus=1;
-for(let tier=1;tier<=2;tier++){let suffix=tier===1?'I':'II';OFFHAND['shield'+tier]={name:'Escudo antidisturbios Mk '+suffix,req:1+tier,block:1+tier,desc:'Bloquea '+(1+tier)+' daño del primer golpe que atraviese la armadura cada ronda.'};OFFHAND['knife'+tier]={name:'Cuchillo auxiliar Mk '+suffix,req:1+tier,knifeBonus:1+tier,desc:'+'+(1+tier)+' daño de ataques y habilidades.'};for(let k of ['focus','manual','cell']){let a=OFFHAND[k],i=Object.keys(a.attrs)[0];OFFHAND[k+tier]={...a,name:a.name+' Mk '+suffix,req:1+tier,attrs:{[i]:a.attrs[i]+tier},desc:'+'+(a.attrs[i]+tier)+' '+ATTR[i]+'.'};}}
 function weaponPower(p){return (WEAP[p.weapon]?.[1]||0)+(offhandItem(p).knifeBonus||0)+(hasRelic(p,'lens')?1:0)}
 const stats092=getStats;getStats=function(p){let a=stats092(p);a.dmg+=offhandItem(p).knifeBonus||0;return a};
 function strengthBadge(p){return `<div class="campsection"><strong>Fuerza de equipo: ${strengthUsed(p)} / ${strengthTotal(p)}</strong><small> · ${strengthFree(p)} libre(s) · arma ${pieceCost55(p,'weapon',p.weapon)} · armadura ${pieceCost55(p,'armor',p.gear?.armor??1)} · auxiliar ${pieceCost55(p,'offhand',gearValue(p,'offhand'))}. Desequipar devuelve los puntos.</small>${Object.keys(p.legacy55||{}).length?'<small>Las piezas de tu partida anterior conservan su coste hasta que las cambies.</small>':''}</div>`}
@@ -600,15 +596,8 @@ const oldInit092=initState;initState=function(x){if(!x)return x;let first=!x.str
 const oldDescription092=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){let text=oldDescription092(p,k,n);if(FIXED_WEAPON_SKILLS.has(k)||['vortex','windcut','airzone','airblast','tidal','geyser','quake','incinerate','lash','wounds','corona','bloodcorrupt','drain'].includes(k))text+=' · Arma y Fuerza: +'+skillPower(p,k)+' (no aumenta sanación).';return text};
 
 // 0.9.3 · Equipo al final de la ficha; alternativas con costes y ventajas reales.
-const weaponBalance093={
-0:[2,'Sin efectos adicionales.'],1:[2,'A distancia: movimiento +1. +1 daño exclusivo de habilidades.'],2:[4,'Sin efectos adicionales.'],3:[1,'A distancia: movimiento +1. Exclusiva de Encantadores. +1 daño exclusivo de habilidades.'],4:[1,'A distancia: movimiento +1. +1 daño exclusivo de habilidades.'],5:[1,'+2 daño en críticos básicos.'],6:[1,'Ataque básico ignora 1 de protección.'],7:[3,'Alcance cuerpo a cuerpo de 2 casillas.'],8:[3,'Alcance: movimiento +3.'],9:[2,'+2 Agilidad; primer ataque básico del turno +1 daño.'],10:[3,'+2 Suerte; alcance movimiento +2.'],11:[2,'+3 Maestría; alcance movimiento +1.']};
-const spellOnly093={1:1,3:1,4:1};
-for(let i=0;i<WEAP.length;i++){const f=weaponFamily(i),tier=WEAP[i][1]-WEAP[f][1];/* base rows may already be changed; derive tier by name instead */const t=WEAP[i][0].endsWith('Mk II')?2:WEAP[i][0].endsWith('Mk I')?1:0;const b=weaponBalance093[f];if(b){WEAP[i][1]=b[0]+t;WEAP[i][4]=b[1];}}
-// Higher raw damage, but worse magic: a distinct melee build, not a free upgrade.
-for(let t=0;t<=2;t++){let i=WEAP.length;WEAP.push(['Cuchilla de demolición'+(t?' Mk '+(t===1?'I':'II'):''),3+t,1,1,'+1 daño básico frente al machete, pero −2 daño de arma en habilidades.']);WREQ.push(t);WEAPON_FAMILY.push(i-t);}
-spellOnly093[WEAP.length-3]=-2;
 function basicWeaponPower(p){return (WEAP[p.weapon]?.[1]||0)+(offhandItem(p).knifeBonus||0)+(hasRelic(p,'lens')?1:0)}
-function spellAdjustment(p){return spellOnly093[weaponFamily(p.weapon)]||0}
+function spellAdjustment(p){return SPELL_ADJUSTMENT_093[weaponFamily(p.weapon)]||0}
 // El tipo de la técnica determina el aporte, independientemente de la distancia al blanco.
 function strengthHit(p){return Math.floor(effectiveAttr(p,0)/3)}
 function contactSkill(k){return ['enHarpoon','disarm','bladeStorm','baExecute','bindVines','tearFlesh','vine','gold','charge','pummel','knockdown','lowKick','strike','rage','scratch','lash','waterlash','hydraulic','stonehit','eartharmor','crush','stomp','acOmni'].includes(k)||EV_MELEE.includes(k)||AC_MELEE.includes(k)}
@@ -624,48 +613,9 @@ weaponPower=function(p,k=null){return armContribution(p,contactSkill(k),true)};
 function skillPower(p,k){return weaponPower(p,k)+(contactSkill(k)?strengthHit(p):0)}
 function armText(p){return 'Arma en habilidades: +'+weaponPower(p,'strike')+' cuerpo a cuerpo / +'+weaponPower(p)+' a distancia'}
 
-for(const a of ARM){if(a.name.startsWith('Chaleco reforzado')){a.req++;}if(a.name.startsWith('Abrigo de exploración')){a.dur=Math.max(1,a.dur-1);}}
-// Append new grades only. Equipment indices are part of saved campaigns.
-const maxGear54=10,marks54=['','I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII','XIII','XIV','XV','XVI','XVII','XVIII','XIX','XX','XXI'];
-const families54=[...new Set(WEAPON_FAMILY)];
-for(const family of families54){
- const [name,damage,range,hands,description]=WEAP[family];
- const base=WREQ[family];
- const last=Math.max(...WREQ.filter((_,i)=>weaponFamily(i)===family));
- for(let req=last+1;req<=maxGear54;req++){
-  const i=WEAP.length,tier=req-base;
-  WEAP.push([name+' Mk '+marks54[tier],damage+tier,range,hands,description]);
-  WREQ.push(req);WEAPON_FAMILY.push(family);
-  if(WEAPON_ATTRS[family])WEAPON_ATTRS[i]={...WEAPON_ATTRS[family]};
- }
-}
-for(const base of ARM.slice(1,baseArmors092)){
- const models=ARM.filter(a=>a===base||a.name.startsWith(base.name+' Mk '));
- const last=models.reduce((a,b)=>a.req>b.req?a:b);
- for(let req=last.req+1;req<=maxGear54;req++){
-  const extra=req-last.req,tier=2+extra;
-  const attrs=last.attrs?Object.fromEntries(Object.entries(last.attrs).map(([k,v])=>[k,v+extra])):undefined;
-  ARM.push({...last,name:base.name+' Mk '+marks54[tier],req,price:last.price+8*extra,
-    armor:last.armor?last.armor+Math.floor(extra/2):0,dur:last.dur+2*extra,attrs});
- }
-}
-for(const key of ['shield','knife','focus','manual','cell']){
- const original=OFFHAND[key];
- for(let req=4;req<=21;req++){
-  const tier=req-1,item={name:original.name+' Mk '+marks54[tier],req};
-  if(key==='shield'){
-   item.block=req;item.desc='Bloquea '+req+' de daño del primer golpe que atraviese la armadura cada ronda.';
-  }else if(key==='knife'){
-   item.knifeBonus=req;item.desc='+'+req+' daño de ataques y habilidades.';
-  }else{
-   const i=Object.keys(original.attrs)[0];
-   item.attrs={[i]:original.attrs[i]+tier};item.desc=equipmentText(item.attrs)+'.';
-  }
-  OFFHAND[key+tier]=item;
- }
-}
-const costs55=[0,1,3,5,7,10,12,15,17,20,22,25,27,30,32,35,37,40,42,45,47,50];
-const oldCost55={weapon:WREQ.slice(),armor:ARM.map(a=>a.req),offhand:Object.fromEntries(Object.entries(OFFHAND).filter(([,a])=>a.req<=10).map(([k,a])=>[k,a.req]))};
+// Los catálogos finales de equipo, sus familias y sus costes históricos se
+// construyen en js/data/ a partir de las definiciones base.
+const oldCost55={weapon:LEGACY_WEAPON_REQUIREMENTS_55,armor:LEGACY_ARMOR_REQUIREMENTS_55,offhand:LEGACY_OFFHAND_REQUIREMENTS_55};
 function pieceCost55(p,slot,value){
  const old=p?.legacy55?.[slot];
  if(old!==undefined&&String(old)===String(value)&&Object.hasOwn(oldCost55[slot],value))return oldCost55[slot][value];
@@ -678,42 +628,15 @@ function migrate55(game){
   const legacy={};
   for(const [slot,v] of Object.entries({weapon:p.weapon,armor:p.gear?.armor,offhand:p.offhand})){
    const old=oldCost55[slot][v];
-   if(Number.isInteger(old)&&old!==costs55[old])legacy[slot]=v
+   if(Number.isInteger(old)&&old!==COSTS_55[old])legacy[slot]=v
   }
   if(Object.keys(legacy).length)p.legacy55=legacy
  }
  game.scale55=true;return game
 }
-function extend55(){
- for(const family of families54){
-  const [name,damage,range,hands,description]=WEAP[family];
-  for(let grade=11;grade<costs55.length;grade++){
-   const j=WEAP.length,tier=grade-WREQ[family];
-   WEAP.push([name+' Mk '+marks54[tier],damage+tier,range,hands,description]);
-   WREQ.push(grade);WEAPON_FAMILY.push(family);
-   if(WEAPON_ATTRS[family])WEAPON_ATTRS[j]={...WEAPON_ATTRS[family]}
-  }
- }
- for(const base of ARM.slice(1,baseArmors092)){
-  const last=ARM.find(a=>a.req===10&&a.name.startsWith(base.name+' Mk '));
-  const start=marks54.indexOf(last.name.split(' Mk ')[1]);
-  for(let grade=11;grade<costs55.length;grade++){
-   const extra=grade-10;
-   const attrs=last.attrs?Object.fromEntries(Object.entries(last.attrs).map(([k,v])=>[k,v+extra])):undefined;
-   ARM.push({...last,name:base.name+' Mk '+marks54[start+extra],req:grade,price:last.price+8*extra,
-    armor:last.armor?last.armor+Math.floor((extra+(start%2))/2):0,dur:last.dur+2*extra,attrs})
-  }
- }
- for(let i=0;i<WREQ.length;i++)WREQ[i]=costs55[WREQ[i]];
- for(const a of ARM)a.req=costs55[a.req];
- for(const item of Object.values(OFFHAND))item.req=costs55[item.req]
-}
-extend55();
-const armorBuckets55=new Map(costs55.map(n=>[n,ARM.flatMap((a,i)=>a.req===n?[i]:[])]));
-
 let armorPage54=0;
 function armorStore54(card){
- const pages=costs55.map(n=>`<button type="button" data-store54="${n}" class="${armorPage54===n?'selected':''}" aria-pressed="${armorPage54===n}">${n} F</button>`).join('');
+ const pages=COSTS_55.map(n=>`<button type="button" data-store54="${n}" class="${armorPage54===n?'selected':''}" aria-pressed="${armorPage54===n}">${n} F</button>`).join('');
  const rows=ARM.map((a,i)=>i&&a.req===armorPage54?card('armor',i,a.name,
   [`Protección ${a.armor}`,`Durabilidad ${a.dur}`,`Fuerza ${a.req}`,a.actions?'Acciones '+(a.actions>0?'+':'')+a.actions:'',equipmentText(a.attrs)].filter(Boolean).join(' · '),
   a.price,state.stock.armor.includes(i)):'').join('');
@@ -3897,10 +3820,10 @@ function equipment52(e){
   for(const offhand of secondary){
    const spent=WREQ[weapon]+OFFHAND[offhand].req;
    if(spent>e.strength)continue;
-   const budget=costs55.findLast(c=>c<=e.strength-spent),cost=spent+budget;
+   const budget=COSTS_55.findLast(c=>c<=e.strength-spent),cost=spent+budget;
    if(cost<bestCost)continue;
    if(cost>bestCost){bestCost=cost;setups.length=0}
-   for(const i of armorBuckets55.get(budget)){
+   for(const i of ARMOR_BUCKETS_55.get(budget)){
    const kit={weapon,offhand,gear:{armor:i}};
    const defense=ARM[i].armor*2+ARM[i].dur/3+(OFFHAND[offhand].block||0);
    const offense=WEAP[weapon][1]+(OFFHAND[offhand].knifeBonus||0);

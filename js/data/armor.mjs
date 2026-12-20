@@ -1,4 +1,8 @@
-export const ARM = [
+import { buildArmorCatalog } from './equipment-generators.mjs';
+
+// Definiciones base de las armaduras. Los grados Mk y la escala final de
+// requisitos se generan de forma determinista en equipment-generators.mjs.
+export const BASE_ARM = [
   { name: "Ropa de aprendiz", armor: 0, dur: 0, req: 0, price: 0 },
   { name: "Chaleco estándar", armor: 1, dur: 3, req: 0, price: 0 },
   {
@@ -67,3 +71,9 @@ export const ARM = [
     attrs: { 7: 3 }
   }
 ];
+
+const catalog = buildArmorCatalog(BASE_ARM);
+
+export const ARM = catalog.ARM;
+export const ARMOR_BUCKETS_55 = catalog.ARMOR_BUCKETS_55;
+export const LEGACY_ARMOR_REQUIREMENTS_55 = catalog.LEGACY_ARMOR_REQUIREMENTS_55;
