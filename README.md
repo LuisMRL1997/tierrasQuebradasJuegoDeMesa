@@ -138,9 +138,9 @@ Se cuentan bloques completos de puntos efectivos. Los requisitos del equipo, las
 
 | Atributo | Beneficios |
 |---|---|
-| Fuerza | +1 daño cuerpo a cuerpo cada 3. Una ranura de reliquia cada 4, además de las dos iniciales. Se mantiene el presupuesto de equipo. |
+| Fuerza | Cada 3 puntos añade 1 al daño del arma antes de aplicar el coeficiente de alcance. Una ranura de reliquia cada 4, además de las dos iniciales. Se mantiene el presupuesto de equipo. |
 | Agilidad | Orden de iniciativa, +1 movimiento cada 3, +1 durabilidad máxima de armadura cada 5 y +1 acción cada 7. |
-| Intelecto | +1 Sabiduría por punto. |
+| Intelecto | +1 punto de habilidad por punto. |
 | Astucia | +1 daño por cada 2 en técnicas individuales o por cada 3 en área. +1 FV máxima cada 5. |
 | Aguante | +2 PS máximos por punto. Al inicio del turno recuperas 1 PS cada 5, hasta el máximo. |
 | Espíritu | +1 FV máxima por punto y +1 regeneración de FV cada 3. |
@@ -151,6 +151,18 @@ Se cuentan bloques completos de puntos efectivos. Los requisitos del equipo, las
 
 El arma aporta el 100 % en cuerpo a cuerpo y el 50 % redondeado hacia abajo a distancia. El bono general se añade una sola vez al daño base antes de los multiplicadores propios de la técnica. Con 12 de Versatilidad, 12 de Astucia y 12 de Destreza se suman 10 al golpe básico o lanzamiento, 10 a la habilidad individual y 8 por objetivo en área. Los golpes básicos potenciados por Superencantamiento conservan su naturaleza de golpe básico. Sobrecapacidad mantiene su porcentaje explícito de Astucia.
 
+## Progresión, recompensas y reliquias
+
+Cada victoria de campaña concede una recompensa aleatoria: 50 % una reliquia, 40 % un manual de atributo y 10 % un libro de talento. Las prácticas no conceden botín y cada combate solo puede pagarlo una vez. No se generan recompensas retroactivas al cargar partidas antiguas.
+
+El inventario de reliquias es compartido, pero cada unidad solo puede estar equipada por un personaje a la vez. No se pueden equipar dos copias del mismo tipo en un personaje. Hay 25 reliquias de recompensa y cinco reliquias adicionales en la tienda. Cada personaje comienza con dos espacios y obtiene uno más por cada cuatro puntos efectivos de Fuerza. Al retirar una reliquia que aporta Intelecto o Fuerza, el juego bloquea la acción si deja habilidades aprendidas o equipo por encima del presupuesto; indica cuántos puntos liberar y nunca borra habilidades ni equipo automáticamente.
+
+Los manuales de Fuerza, Agilidad, Intelecto, Astucia, Aguante, Espíritu, Versatilidad, Suerte, Maestría y Destreza añaden permanentemente un punto de ese atributo. El Manual de Intelecto también añade su punto de habilidad correspondiente. El Libro de Talentos añade un punto de talento. Los libros se consumen en el refugio y sus mejoras no se convierten en puntos de atributo libres.
+
+Al alcanzar los niveles 3, 6, 9 y siguientes, el grupo obtiene una elección de rasgo entre tres opciones aleatorias. Cada rasgo otorga bonificaciones de atributos compartidas por todo el grupo y sus repeticiones se acumulan. Las elecciones pendientes se conservan en el guardado.
+
+Las activaciones descritas como «una vez por combate» se reinician en cada combate, no al completar una misión de varios encuentros. Las activaciones «una vez por turno» se reinician al comenzar el turno del portador. Los identificadores internos de clase y las partidas guardadas anteriores se mantienen compatibles; las reliquias antiguas se convierten a unidades con identificadores únicos.
+
 El área depende del diseño, aunque solo quede un enemigo. Incluye conos, líneas, barridos, ondas y rebotes. Maniobra calcula el rebote como fracción del impacto inicial. Ráfaga concentra sus proyectiles en el mismo blanco y suma el bono una vez al primer proyectil. Extracción en masa usa área. Las minas de contacto son individuales y las de proximidad son de área.
 
 Cada proyectil de Lluvia de estrellas quita 1 PS, incluso con Adaptación. El daño de Torreta automática equivale a la munición más el nivel de la habilidad más 1. Torreta de hombro añade 0, 1, 1, 2 o 3 según el nivel. Ambas siguen sujetas a las defensas del blanco. Los familiares y los efectos periódicos conservan sus fórmulas propias. Las curaciones directas conservan su escala y los robos de vida siguen dependiendo del daño efectivo.
@@ -159,7 +171,7 @@ Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Super
 
 ## Comprobaciones
 
-Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El archivo usa el código de index.html, sin dependencias externas. Comprueba acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas y configuraciones de arquetipos. No hace falta Node.js para jugar.
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El archivo usa el código de index.html, sin dependencias externas. Comprueba acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
 
 ## Maestrías enemigas
 
@@ -177,7 +189,7 @@ Se activan gratis en los nuevos encuentros de campaña. Los efectos de inicio de
 
 El catálogo conserva los modelos antiguos. Hay 277 armas, 217 prendas y armaduras contando la ropa de aprendiz, y 105 piezas de mano secundaria. La cifra F indica cuánta Fuerza ocupa cada pieza. Las tres ranuras comparten el presupuesto. El número Mk identifica la versión dentro de su familia.
 
-Los requisitos posibles son 0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37, 40, 42, 45, 47 y 50. Una pieza sube un grado por tramo. Un arma de dos manos y una armadura pueden sumar hasta 100 F. Con tres ranuras ocupadas se puede llegar a 150 F. La Fuerza también sigue sumando daño cuerpo a cuerpo cada tres puntos.
+Los requisitos posibles son 0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37, 40, 42, 45, 47 y 50. Una pieza sube un grado por tramo. Un arma de dos manos y una armadura pueden sumar hasta 100 F. Con tres ranuras ocupadas se puede llegar a 150 F. Cada 3 puntos de Fuerza efectiva añaden 1 al daño del arma antes de aplicar el coeficiente cuerpo a cuerpo o a distancia.
 
 Las piezas equipadas en una partida anterior conservan su coste hasta que se sustituyen. Si vuelves a equiparlas, se aplica el requisito actualizado.
 
@@ -194,7 +206,7 @@ Cada enemigo de los siete arquetipos se genera al comenzar el encuentro. N es el
 - FV base de 2 a 2 + N. Fuerza de 0 a N − 2 con mínimo 0. Astucia y Suerte de 0 a N. Agilidad de N − 1 a N + 2.
 - Una acción base y otra por cada 7 de Agilidad. A partir del nivel 5 hay un 15 % de probabilidad por enemigo de obtener una acción adicional por turno durante todo el combate. La Agilidad añade una casilla de movimiento por cada 3 puntos y un punto de durabilidad de armadura cada 5. El desplazamiento sigue siendo independiente.
 - El crítico aporta 1 + Suerte de daño. Se activa cada 7 ataques, uno menos por cada 10 de Suerte hasta un mínimo de 4. Desarmar e Inhibición crítica suspenden el contador.
-- Daño base de 1 + la parte entera de (N − 1) / 2, más el aporte del arma. A distancia se usa la mitad del aporte redondeada hacia abajo. En cuerpo a cuerpo se suma 1 por cada 3 de Fuerza. El ataque mágico suma la mitad de Astucia redondeada hacia abajo. Cada 5 de Astucia otorgan 1 FV máxima.
+- Daño base de 1 + la parte entera de (N − 1) / 2, más el aporte del arma y 1 por cada 3 de Fuerza antes de aplicar el coeficiente de alcance. A distancia se usa la mitad del aporte redondeada hacia abajo. El ataque mágico suma la mitad de Astucia redondeada hacia abajo. Cada 5 de Astucia otorgan 1 FV máxima.
 - El equipo se sortea entre combinaciones compatibles con el arquetipo y la Fuerza, dando prioridad a las mejor valoradas. Con Fuerza 0 se usa un arma de una mano si el equipo típico es demasiado pesado. Los hostigadores usan un tipo fijo de proyectil por combate sin límite de munición. Las piezas aportan daño, bloqueo, protección y durabilidad. Los atributos secundarios del equipo no modifican las tiradas.
 - Consulta Identificar enemigos para ver los valores. Los combates guardados conservan las tiradas y el equipo. Las prácticas guiadas emplean valores controlados.
 
@@ -286,7 +298,7 @@ Una acción, cuerpo a cuerpo, una vez por combate. Cuesta 5, 4, 3, 2 o 1 FV de b
 
 ## Práctica de armaduras
 
-Se retiró Dron de combate. Al cargar una partida anterior se libera la Sabiduría invertida y se retira el dron desplegado. Drones, Torreta automática y Torreta de hombro se conservan.
+Se retiró Dron de combate. Al cargar una partida anterior se liberan los puntos de habilidad invertidos y se retira el dron desplegado. Drones, Torreta automática y Torreta de hombro se conservan.
 
 Extrae el ZIP y abre index.html. En Practica.html, elige «Armaduras y Obra maestra» para probar los seis encantamientos a nivel V.
 
@@ -330,7 +342,7 @@ Extrae el ZIP y abre index.html. En Practica.html elige «Encantamientos de arma
 
 Filo encantado y Contundencia se activan en el primer golpe básico cuerpo a cuerpo de cada turno con el encantamiento. El Desgarro se renueva sin acumularse. Canalización mantiene intactas las curaciones y los escudos.
 
-Al cargar partidas anteriores, Amplificación conserva el mayor nivel entre Amplificación y Proyección. La diferencia de Sabiduría queda disponible automáticamente.
+Al cargar partidas anteriores, Amplificación conserva el mayor nivel entre Amplificación y Proyección. La diferencia de puntos de habilidad queda disponible automáticamente.
 
 ## Práctica de misiles
 
@@ -376,7 +388,7 @@ Extrae el ZIP y abre index.html para jugar. Para probar cada definitiva por sepa
 
 ## Definitivas del encantador
 
-A partir de nivel 10 elige una de las tres por 3 de Sabiduría. Cada una tiene un solo nivel, cuesta de base 3 acciones y 3 FV y puede activarse una vez por combate.
+A partir de nivel 10 elige una de las tres por 3 puntos de habilidad. Cada una tiene un solo nivel, cuesta de base 3 acciones y 3 FV y puede activarse una vez por combate.
 
 - Tiempo bala requiere Disparo de pulsos aprendido y pistola equipada. Durante este turno, los seis siguientes disparos normales usan acciones reservadas y cuestan 0 FV. Se pueden completar aunque la activación agote el Aura. Disparo rápido y Retroalimentación funcionan normalmente.
 - Exotraje dispone de 15 PS más el nivel del encantador. Resta 3 al daño entrante y absorbe el resto hasta romperse. Solo el daño sobrante llega a las defensas personales. Concede +5 Fuerza, +3 al golpe básico cuerpo a cuerpo y resta 2 casillas de movimiento con un mínimo de 1. El robot repara el traje en lugar de la armadura.
@@ -538,7 +550,7 @@ Extrae el ZIP y abre index.html para elegir al arcanista. Practica.html sigue si
 
 Extrae el ZIP y abre index.html. Practica.html ofrece un combate independiente con las tres técnicas nuevas a nivel III y una definitiva a elegir.
 
-Las habilidades normales de las siete clases admiten cinco niveles. Cada mejora cuesta su nivel en Sabiduría. Las definitivas siguen siendo de nivel único. El catálogo incluye 28 habilidades de bárbaro.
+Las habilidades normales de las siete clases admiten cinco niveles. Cada mejora cuesta su nivel en puntos de habilidad. Las definitivas siguen siendo de nivel único. El catálogo incluye 28 habilidades de bárbaro.
 
 Las tres técnicas nuevas se usan una vez por combate.
 
@@ -558,7 +570,7 @@ El radio del aura equivale al movimiento del bárbaro y aumenta dos casillas des
 
 Extrae el ZIP. Abre index.html para jugar la campaña de cinco encuentros o Practica.html para probar las tres definitivas con un grupo de nivel 10. La práctica guarda por separado. Recarga Practica.html para elegir otro ataque.
 
-El bárbaro tiene 25 habilidades y 36 talentos. A nivel 10 puede aprender una única definitiva por 3 de Sabiduría. Cada una cuesta 3 FV y se usa una vez por combate.
+El bárbaro tiene 25 habilidades y 36 talentos. A nivel 10 puede aprender una única definitiva por 3 puntos de habilidad. Cada una cuesta 3 FV y se usa una vez por combate.
 
 - Disparo de francotirador consume 3 acciones. Elige un arma a distancia o una arrojadiza. Suma 4 de alcance y 15 de daño más Astucia. El crítico activa Puntería letal y conserva el progreso natural.
 - Filotormenta consume 2 acciones. Con un arma cuerpo a cuerpo o sin arma, pulsa sobre el bárbaro junto a un enemigo. Tras cada uno de los dos primeros golpes, pulsa una casilla libre adyacente para avanzar o el propio bárbaro para quedarte. Cada giro golpea a todos los enemigos adyacentes y desgasta su armadura.
@@ -707,7 +719,7 @@ Extrae el ZIP y abre index.html. Destreza es el décimo atributo y está disponi
 
 # Tierras Quebradas — v0.12.8 · Combate
 
-Extrae el ZIP y abre index.html. Cada 3 puntos de Fuerza suman 1 de daño cuerpo a cuerpo. Los ataques básicos, habilidades a distancia y arrojadizas reciben la mitad del aporte del arma, redondeado hacia abajo. Se conserva el daño propio del proyectil. El tipo depende de la técnica o del arma básica, incluso en casillas adyacentes. La pica y Embestida cuentan como cuerpo a cuerpo. Sin cambios en la durabilidad.
+Extrae el ZIP y abre index.html. Cada 3 puntos de Fuerza efectiva añaden 1 al daño del arma antes de aplicar el coeficiente: 100 % cuerpo a cuerpo y 50 % a distancia, redondeado hacia abajo. Se conserva el daño propio del proyectil. El tipo depende de la técnica o del arma básica, incluso en casillas adyacentes. La pica y Embestida cuentan como cuerpo a cuerpo. Sin cambios en la durabilidad.
 
 # Tierras Quebradas — v0.12.7 · Místicos
 
@@ -719,7 +731,7 @@ Extrae el ZIP y abre index.html. 25 talentos del místico y 41 niveles.
 
 - Introspección concede una acción física al descansar una vez por turno. La acción caduca al terminar ese turno. En nivel II el primer descanso del combate es gratuito.
 - Individualidad añade 1/2/3 casillas a Mover sin vínculo ni imitación.
-- Autoconocimiento otorga 1 Versatilidad por cada 3/2 puntos libres de Sabiduría.
+- Autoconocimiento otorga 1 Versatilidad por cada 3/2 puntos de habilidad libres.
 - Legado aporta 2 de Agilidad, Aguante y Versatilidad por compañero caído.
 - Alter ego permite seleccionar al propio místico con Vínculo una vez por combate. Compensa la acción gastada y duplica la recuperación del Eco durante el turno. Descansar o cambiar de copia lo cancela.
 - Persistencia convierte cada FV sobrante de la Maestría en 1/2 de daño adicional.

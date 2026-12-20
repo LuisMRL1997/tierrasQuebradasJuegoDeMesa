@@ -26,7 +26,7 @@ for(const cls in C){
  assert.equal(a.dur-b.dur,u(1,5));assert.equal(a.armor,b.armor);assert.equal(p.armorDur,1);
  assert.equal(a.move-b.move,u(1,3)+u(6,4));assert.equal(a.actions-b.actions,u(1,7));assert.equal(a.saves,u(9,10));
  assert.equal(a.crit-b.crit,u(7,1));assert.equal(a.critEvery,Math.max(4,7-u(7,10)));
- if(i!==8){assert.equal(a.dmg-b.dmg,u(6,3)+u(9,2)+(contactBasic(p)?u(0,3):0));assert.equal(ammoDamage(p,'throwStone')-stone,u(6,3)+u(9,2))}
+ if(i!==8){const forceDamage=i===0?scaleArm(basicWeaponPower(p)+F(n/3),contactBasic(p))-scaleArm(basicWeaponPower(p),contactBasic(p)):0,forceAmmo=i===0?scaleArm(WEAP[p.weapon][1]+F(n/3),false)-scaleArm(WEAP[p.weapon][1],false):0;assert.equal(a.dmg-b.dmg,u(6,3)+u(9,2)+forceDamage,`${cls} ${w} ${i} ${n} daño básico`);assert.equal(ammoDamage(p,'throwStone')-stone,u(6,3)+u(9,2)+forceAmmo,`${cls} ${w} ${i} ${n} arrojadiza`)}
  assert.equal(skill58(p,'pulse'),u(3,2)+u(6,3));assert.equal(skill58(p,'shout'),u(3,3)+u(6,3))
  }
  }
@@ -136,7 +136,7 @@ for(const role of Object.keys(types50))for(const cls of Object.keys(colors50)){
    assert.equal(e.protection53,cent?Math.floor(n/4):0);
    if(host)assert.equal(enemyRange(e),3+Math.floor(n/5));
    const close=e.range===1;
-   assert.equal(e.dmg,1+Math.floor((n-1)/2)+scaleArm(WEAP[e.weapon][1]+(offhandItem(e).knifeBonus||0),close)+(close?Math.floor(e.strength/3):0)+(THROW_ITEMS[e.ammo52]?.bonus||0)+((duel?Math.floor(n/3):0)+Math.floor(e.versatility53/3)));
+   assert.equal(e.dmg,1+Math.floor((n-1)/2)+scaleArm(WEAP[e.weapon][1]+(offhandItem(e).knifeBonus||0)+Math.floor(e.strength/3),close)+(THROW_ITEMS[e.ammo52]?.bonus||0)+((duel?Math.floor(n/3):0)+Math.floor(e.versatility53/3)));
    assert.equal(attack57(e)-attack57(e,true),Math.floor(e.dex53/2));assert.equal(e.armorDur,ARM[e.gear.armor].dur?ARM[e.gear.armor].dur+Math.floor(e.agility/5):0);count++
   }
  }
@@ -386,4 +386,233 @@ probar(function nombres64(){
   }
  }
  console.log('Nombres y migración OK')
+});
+
+probar(function progresion65(){
+ const assert=require('node:assert/strict'),rand=Math.random;
+ const label={nodeType:3,nodeValue:'La Sabiduría no gastada se conserva. La Sabiduría (1 + Intelecto) permite comprar por 3 Sabiduría.'};
+ relabelSkillPointText(label);
+ assert.equal(label.nodeValue,'Los puntos de habilidad no gastados se conservan. Los puntos de habilidad (1 + Intelecto) permiten comprar por 3 puntos de habilidad.');
+ Math.random=()=>0;
+ draft=[{name:'Ada',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']}];
+ start();
+ const p=state.party[0];
+ assert.equal(REWARD_RELIC_KEYS.length,25);assert.equal(STORE_RELIC_KEYS.length,5);
+ assert.equal(Object.keys(BOOKS).length,11);assert.equal(Object.keys(TRAITS).length,20);
+ assert.equal(state.books.intellect,0);state.books.intellect=1;assert(addBook(p,'intellect'));
+ assert.equal(p.bookAttrs[2],1);assert.equal(wisdom(p),2);
+ state.books.talent=1;const talents=p.tp;assert(addBook(p,'talent'));assert.equal(p.tp,talents+1);
+
+ const crystal=addRelic('foresightCrystal');assert(crystal);assert(equipRelic(p,crystal.id));
+ assert(hasRelic(p,'foresightCrystal'));assert.equal(effectiveAttr(p,2),3);
+ assert(!equipRelic(p,crystal.id));assert(!equipRelic(p,addRelic('foresightCrystal').id));
+ p.attrs[2]=7;p.learned={charge:4};
+ assert.equal(relicRemovalBlock(p,crystal.id),'Libera 1 punto(s) de habilidad antes de retirar esta reliquia.');
+ assert(!unequipRelic(p,crystal.id));
+
+ p.learned={};p.attrs[0]=1;p.cls='barbaro';
+ const heavy=WEAP.findIndex((_,i)=>WREQ[i]>=3&&weaponClassOK(p,i));assert(heavy>=0);
+ p.weapon=heavy;
+ const gauntlet=addRelic('colossusGauntlet');assert(equipRelic(p,gauntlet.id));
+ assert(strengthUsed(p)<=strengthTotal(p));
+ assert.match(relicRemovalBlock(p,gauntlet.id),/Necesitas 2 punto\(s\) de Fuerza/);
+ assert(!unequipRelic(p,gauntlet.id));
+ p.learned={charge:1};
+
+ state.traits.push('illumination');assert.equal(traitAttribute(p,2),1);assert.equal(traitAttribute({id:'outside'},2),0);
+ assert(attrLabel(p,2).includes('+1 libro'));assert(attrLabel(p,2).includes('+1 rasgo'));
+ Math.random=()=>0;
+ p.level=6;updateTraitChoices();assert.equal(state.traitChoices.length,2);
+ assert(state.traitChoices.every(c=>c.options.length===3&&new Set(c.options).size===3));
+
+ Math.random=()=>0;
+ const before=state.relicInventory.length,reward=awardCombatReward(77);
+ assert.equal(reward.category,'relic');assert.equal(state.relicInventory.length,before+1);
+ assert.equal(awardCombatReward(77),reward);assert.equal(state.relicInventory.length,before+1);
+ const saved=JSON.parse(JSON.stringify(state)),loaded=initState(saved);
+ assert.equal(loaded.progressionVersion,1);assert.equal(loaded.relicInventory.length,before+1);
+ assert(validImport(loaded));
+
+ const legacy=JSON.parse(JSON.stringify(loaded));delete legacy.progressionVersion;delete legacy.relicInventory;
+ legacy.party[0].gear.relics=['heart','colossusGauntlet'];legacy.stock.relic=['heart','colossusGauntlet'];
+ assert(validImport(legacy));
+ const migrated=initState(legacy);
+ assert.equal(migrated.relicInventory.filter(r=>r.key==='heart').length,1,JSON.stringify({inventory:migrated.relicInventory,gear:migrated.party[0].gear.relics,version:migrated.progressionVersion}));
+ state=migrated;
+ assert(hasRelic(migrated.party[0],'heart'));
+ Math.random=rand;
+ console.log('Progresión: libros, reliquias, rasgos, recompensas y migración OK')
+});
+
+probar(function activacionesReliquia65(){
+ const assert=require('node:assert/strict'),rand=Math.random;
+ Math.random=()=>0;
+ draft=[{name:'Ada',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']}];
+ start();
+ const p=state.party[0];p.x=1;p.y=1;p.attrs[5]=5;p.fv=0;
+ const star=addRelic('starFragment');assert(equipRelic(p,star.id));
+ const heart=addRelic('heart');assert(equipRelic(p,heart.id));
+ const core=addRelic('beggarCore');assert(equipRelic(p,core.id));
+ state.phase='battle';
+ const target={id:'e0',name:'Objetivo',hp:5,max:5,x:2,y:1};
+ state.enemies=[target];p.relicBattle={};emitRelicEvent('start_turn',{p});
+ assert.equal(target.hp,4);
+
+ p.hp=Math.floor(getStats(p).hp/2)+1;p.fv=0;
+ damage(p,2);assert.equal(p.fv,2);damage(p,1);assert.equal(p.fv,2);
+
+ target.hp=5;p.hp=getStats(p).hp-2;p.relicBattle={};
+ const actions=p.actions,fv=p.fv;assert(canUseBeggarCore(p));spend(p,'relicDrain');advancedAct(p,'relicDrain',target,target.x,target.y);
+ assert.equal(target.hp,4);assert.equal(p.hp,getStats(p).hp-1);assert(!canUseBeggarCore(p));
+ assert.equal(p.actions,actions);assert.equal(p.fv,fv);
+ Math.random=rand;
+ console.log('Activaciones de turno, combate y robo de PS OK')
+});
+probar(function regresionesReliquias2026(){
+ const assert=require('node:assert/strict');
+ render=()=>{};save=()=>true;
+ function game(keys=[],options={}){
+  const p={id:'p0',name:'Ada',cls:options.cls||'barbaro',attrs:options.attrs||zeroAttrs(),level:2,hp:6,fv:12,actions:4,attacks:0,weapon:0,armor:0,armorDur:0,gear:{armor:0,relics:[]},talents:[],learned:{charge:1,baShock:1,shout:1,prepare:1},inventory:{stone:1,knife:1},used:{},talTurn:{},pain:{},saves:0,x:1,y:1,relicBattle:{},relicTurn:{}};
+  const relicInventory=keys.map((key,i)=>({id:'test-relic-'+i,key}));
+  p.gear.relics=relicInventory.map(r=>r.id);
+  const target={id:'e0',name:'Objetivo',hp:10000,max:10000,range:1,x:2,y:1,armor:0};
+  state={party:[p],order:['p0'],active:0,phase:'battle',practice:true,enemies:[target],fam:[],walls:[],airZones:[],geysers:[],log:[],stage:0,round:1,relicInventory,progressionVersion:1,traits:[]};
+  return {p,target}
+ }
+ {
+  const {p,target}=game(['starFragment','predatorFang','crackedHourglass']);
+  const before=target.hp;
+  emitRelicEvent('start_turn',{p});
+  assert.equal(before-target.hp,1,'tres reliquias asociadas a inicio de turno no deben triplicar el efecto');
+  assert.equal(p.relicBattle.hourglassMove,1);
+ }
+ {
+  const {p,target}=game(['boneDagger','predatorFang','raiderClaw']);
+  p.hp=1;
+  const firstBase=getStats(p).directBase,beforeFirst=target.hp,hpBefore=p.hp;
+  selected='hit';assert(valid(p,'hit',target.x,target.y));act(target.x,target.y);
+  assert.equal(beforeFirst-target.hp,firstBase+3,'cada efecto de ataque debe aplicarse una sola vez aunque compartan evento');
+  assert.equal(p.hp,hpBefore+2,'los dos efectos de robo/sanación consumen sus activaciones una vez');
+  assert.equal(p.actions,3,'el ataque consume una acción');
+  const secondBase=getStats(p).directBase,beforeSecond=target.hp;
+  selected='hit';assert(valid(p,'hit',target.x,target.y));act(target.x,target.y);
+  assert.equal(beforeSecond-target.hp,secondBase,'los efectos limitados por turno o combate no se duplican en el siguiente golpe');
+ }
+ {
+  const {p}=game(['heart']);
+  assert.equal(getStats(p).hp,6);
+  p.hp=4;p.fv=0;
+  damage(p,1);assert.equal(p.hp,3);assert.equal(p.fv,0,'estar exactamente al 50 % no activa el corazón');
+  damage(p,1);assert.equal(p.hp,2);assert.equal(p.fv,2,'cruzar estrictamente bajo el 50 % recupera 2 FV');
+  damage(p,1);assert.equal(p.hp,1);assert.equal(p.fv,2,'solo se activa una vez por combate');
+  const legacy=game(['heart']).p;legacy.hp=4;legacy.fv=0;legacy.heartUsed=true;
+  damage(legacy,2);assert.equal(legacy.hp,2);assert.equal(legacy.fv,0,'se respeta heartUsed de partidas antiguas');
+ }
+ {
+  const {p,target}=game(['heart','heartShadow']);
+  const attacker={id:'e9',name:'Atacante',hp:10,max:10,armor:0};
+  p.hp=4;p.fv=0;
+  normEnemyDamage(attacker,p,2,false);
+  assert.equal(attacker.hp,9,'Corazón de la Penumbra drena solo 1 PS');
+  assert.equal(p.fv,2,'Corazón Estancado se activa al cruzar el umbral incluso si la otra reliquia sana');
+  assert.equal(p.hp,3,'la curación de Penumbra se aplica una sola vez');
+ }
+ {
+  const {p}=game(['serenityStone']);
+  p.attrs[5]=6;p.fv=0;p.actions=4;
+  const baseRest=restValue(p);
+  restAction();assert.equal(p.fv,baseRest+2,'el descanso concede el bono adicional una vez');
+  restAction();assert.equal(p.fv,baseRest*2+2,'el segundo descanso no duplica el efecto limitado');
+  assert(p.relicBattle.serenityStone);
+ }
+ {
+  const {p,target}=game(['persistenceRing']);
+  p.hp=1;damage(p,1);assert.equal(p.hp,1,'el daño letal consume la salvación y deja 1 PS');
+  p.hp=1;damage(p,1);assert.equal(p.hp,0,'la salvación letal no se repite en el mismo combate');
+  assert(p.relicBattle.persistenceRing);
+  const duel=game(['duelistBracer']);duel.target.hp=1;duel.p.actions=4;
+  selected='hit';assert(valid(duel.p,'hit',duel.target.x,duel.target.y));act(duel.target.x,duel.target.y);
+  assert.equal(duel.target.hp,0);assert.equal(duel.p.physical59,1,'la derrota concede una sola acción física');
+  emitRelicEvent('enemy_defeated',{p:duel.p,target:duel.target});
+  assert.equal(duel.p.physical59,1);
+ }
+ {
+  const {p,target}=game(['ancientBlood']);
+  assert.equal(getStats(p).hp,12);
+  p.hp=3;
+  const above=getStats(p),aboveAmmo=ammoDamage(p,'throwStone'),aboveSkill=skill58(p,'baShock');
+  assert.equal(above.general,0,'el 25 % exacto no activa el vial');
+  p.hp=2;
+  const low=getStats(p);
+  assert.equal(low.general,above.general+1);
+  assert.equal(low.dmg,above.dmg+1);
+  assert.equal(low.directBase,above.directBase+1);
+  assert.equal(general58(p),1);
+  assert.equal(skill58(p,'baShock'),aboveSkill+1);
+  assert.equal(ammoDamage(p,'throwStone'),aboveAmmo+1);
+
+  function attack(key,x=target.x,y=target.y){
+   p.actions=4;p.attacks=0;selected=key;
+   const before=target.hp;assert(valid(p,key,x,y),key+' debe ser válido');
+   act(x,y);return before-target.hp
+  }
+  p.hp=2;p.weapon=0;target.x=2;target.y=1;
+  const melee=getStats(p).directBase;
+  assert.equal(attack('hit'),melee,'el golpe cuerpo a cuerpo inflige el daño general del vial');
+  p.weapon=WEAP.findIndex(w=>w[2]!==1&&canWeapon(p,WEAP.indexOf(w)));
+  assert(p.weapon>=0);
+  const ranged=getStats(p).directBase;
+  assert.equal(attack('hit'),ranged,'el golpe básico a distancia incorpora el vial');
+  p.weapon=0;p.inventory.stone=1;
+  const thrown=ammoDamage(p,'throwStone');
+  assert.equal(attack('throwStone'),thrown,'la arrojadiza normal inflige el bono y consume munición');
+  assert.equal(p.inventory.stone,0);
+  p.fv=12;p.learned={baShock:1,shout:1};p.actions=4;target.x=2;target.y=1;
+  const single=2+skill58(p,'baShock');
+  assert.equal(attack('baShock'),single,'la habilidad individual aplica el daño general efectivo');
+  p.learned.shout=1;p.actions=4;target.x=3;target.y=1;
+  const area=2+skill58(p,'shout');
+  assert.equal(attack('shout',2,1),area,'la habilidad de área aplica el daño general efectivo');
+
+  p.hp=3;assert.equal(getStats(p).general,0,'el 25 % exacto no recibe el bono');
+  damage(p,1);assert.equal(p.hp,2);assert.equal(getStats(p).general,1,'perder PS bajo el umbral activa el bono');
+  restore(p,1);assert.equal(p.hp,3);assert.equal(getStats(p).general,0,'recuperar PS por encima del umbral elimina el bono');
+  damage(p,1);assert.equal(p.hp,2);assert.equal(getStats(p).general,1,'el bono vuelve al perder PS durante el combate');
+  const fixedShot=ammoDamage(p,'throwStone',false)+2;
+  let turretBefore=target.hp;turret58(p,target,fixedShot);const turretLow=turretBefore-target.hp;
+  p.hp=3;turretBefore=target.hp;turret58(p,target,fixedShot);const turretHigh=turretBefore-target.hp;
+  assert.equal(turretLow,turretHigh,'el daño real de torreta no recibe el bono del vial');
+  const desc=skillDef(p,'hit')[4];
+  assert(desc.includes('arma (incluye Fuerza)')&&!desc.includes('Fuerza +0'),desc);
+ }
+ {
+  const {p,target}=game(['destinyFeather']);
+  p.actions=2;p.inventory.stone=0;selected='hit';
+  act(8,8);
+  assert.equal(p.attacks,0);assert(!p.relicBattle.firstAttack,'una casilla inválida no avanza críticos');
+  selected='prepare';assert(valid(p,'prepare',p.x,p.y));act(p.x,p.y);
+  assert.equal(p.attacks,0);assert(!p.relicBattle.firstAttack,'una habilidad de apoyo no activa la pluma');
+  p.actions=0;selected='throwStone';assert(!valid(p,'throwStone',target.x,target.y));
+  act(target.x,target.y);assert.equal(p.attacks,0);assert(!p.relicBattle.firstAttack,'sin acciones y munición no se consume la pluma');
+  p.actions=2;p.inventory.stone=1;selected='throwStone';
+  const before=target.hp;assert(valid(p,'throwStone',target.x,target.y));act(target.x,target.y);
+  assert.equal(p.inventory.stone,0);assert(target.hp<before);
+  assert.equal(p.attacks,1);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido sí activa la pluma');
+ }
+ {
+  let {p}=game(['crackedHourglass']);
+  p.actions=0;emitRelicEvent('start_turn',{p});
+  assert(valid(p,'move',1,2));act(1,2);
+  assert.deepEqual([p.x,p.y,p.actions,p.relicBattle.hourglassMove],[1,2,0,0],'el movimiento reservado no consume acciones normales');
+
+  ({p}=game(['crackedHourglass']));
+  const ally={...p,id:'p1',name:'Aliado',x:1,y:3,gear:{armor:0,relics:[]},relicBattle:{},relicTurn:{}};
+  state.party.push(ally);state.order.push('p1');
+  emitRelicEvent('start_turn',{p});assert.equal(p.relicBattle.hourglassMove,1);
+  endTurn();
+  assert.equal(p.relicBattle.hourglassMove,0,'la reserva no usada caduca al terminar el primer turno');
+  state.active=0;p.actions=0;
+  assert(!valid(p,'move',1,2),'el movimiento adicional no se conserva para el siguiente turno');
+ }
+ console.log('Regresiones 2026: eventos, corazón, vial, pluma, reloj y Fuerza OK');
 });
