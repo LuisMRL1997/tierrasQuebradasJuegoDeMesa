@@ -1,5 +1,33 @@
 # Tierras Quebradas · Catálogo 0.60.3
 
+## Progresión y recompensas
+
+Las victorias de campaña conceden una sola recompensa aleatoria: 50 % una reliquia, 40 % un manual de atributo o 10 % un libro de talento. Las prácticas no dan recompensas. Los resultados se registran por identificador de combate para impedir que cargar o resolver el mismo encuentro otra vez duplique el botín. Las partidas anteriores conservan sus identificadores de clase y sus objetos; las reliquias antiguas se migran a unidades identificadas individualmente.
+
+El inventario de reliquias es compartido. Cada unidad solo puede pertenecer a un personaje equipado a la vez y un personaje no puede llevar dos reliquias del mismo tipo. Hay dos espacios iniciales y se añade uno por cada cuatro puntos efectivos de Fuerza. Al retirar una reliquia, si sus bonificaciones de Intelecto o Fuerza dejarían habilidades aprendidas o equipo fuera del presupuesto, la acción se bloquea y se indica cuántos puntos de habilidad o de Fuerza deben liberarse.
+
+### Reliquias de recompensa
+
+Corazón de la Penumbra · Corazón Estancado · Daga de Hueso Translúcido · Ojo de la Negrura Silenciosa · Collar Mortis · Núcleo del Pedigüeño · Colmillo del Depredador · Botas del Errante · Fragmento de Estrella · Anillo de la Persistencia · Pluma del Destino · Guantelete del Coloso · Máscara del Embaucador · Piedra de la Serenidad · Brújula del Infinito · Brazalete del Duelista · Moneda del Mercenario · Escama del Guardián · Cristal de la Clarividencia · Garra del Saqueador · Reloj de Arena Agrietado · Vial de Sangre Antigua · Insignia del Veterano · Medallón de la Trascendencia · Carcaj del Cazador.
+
+### Reliquias de tienda
+
+| Reliquia | Precio | Efecto |
+|---|---:|---|
+| Medallón de la Adaptación | 12 | +1 Versatilidad. |
+| Piedra de Afilar | 14 | +1 daño con armas antes del coeficiente de alcance. |
+| Amuleto de la Voluntad | 12 | +1 FV máxima; no aporta Espíritu ni regeneración. |
+| Lente de Precisión | 12 | +1 alcance a habilidades a distancia, no a áreas ni habilidades cuerpo a cuerpo. |
+| Guante de Cuero | 10 | +1 Destreza. |
+
+### Libros y rasgos
+
+El refugio permite consumir manuales de Fuerza, Agilidad, Intelecto, Astucia, Aguante, Espíritu, Versatilidad, Suerte, Maestría y Destreza. Cada uno añade permanentemente +1 a su atributo; el Manual de Intelecto también aumenta en uno los puntos de habilidad. El Libro de Talentos añade un punto de talento. Los libros no otorgan puntos de atributo libres.
+
+Al alcanzar niveles 3, 6, 9 y sucesivos, el grupo elige un rasgo entre tres opciones aleatorias. Hay 20 rasgos; sus atributos se aplican a todo el grupo y se acumulan al repetir una opción. Las elecciones pendientes se guardan.
+
+Las limitaciones «una vez por combate» se reinician en cada combate, incluso cuando varios encuentros forman una misión provisional. Las limitaciones «una vez por turno» se reinician al comenzar el turno del portador. Intelecto se presenta como puntos de habilidad en la interfaz, las descripciones y las reglas.
+
 ## Enemigos de campaña
 
 **Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.
