@@ -1,19 +1,125 @@
-# Tierras Quebradas · Catálogo 0.38.0
+# Tierras Quebradas · Catálogo 0.60.3
 
-Cada talento cuenta una vez. Los niveles se suman por separado. Se incluyen las especializaciones del Conjurador y todas sus ramas, aunque sean incompatibles. Invocar dragón cuenta como habilidad y las variantes de Conjurar familiar se agrupan en una. Se excluyen las acciones comunes, las habilidades copiadas y las técnicas antiguas que solo se conservan al cargar partidas anteriores.
+## Enemigos de campaña
+
+**Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.
+
+En **Identificar enemigos** puedes consultar las habilidades sorteadas y el talento activo. Ningún enemigo utiliza definitivas. El repertorio tiene una técnica en nivel 1 y suma otra en los niveles 4, 7, 10 y 13. El taumaturgo encantador empieza siempre con Disparo de pulsos. Las técnicas de los enemigos son adaptaciones propias de la IA y no cambian las habilidades del jugador.
+
+Las cuatro escuelas siguientes reciben su talento en nivel 5. Cada cinco niveles gana un rango hasta alcanzar el máximo indicado. Sus Maestrías se conservan. Al cargar una batalla anterior se asignan las técnicas que faltan y se retiran las definitivas enemigas.
+
+### Enemigos de la escuela del hechicero
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Escudo, Golpe protector, Santuario, Muro de cristal, Escudo divino | Refuerzo de escudos | 2 |
+| Devastador | Impacto resonante, Choque etéreo, Toque gélido, Desgarro espiritual, Golpe protector | Resonancia mejorada | 2 |
+| Duelista | Senda espectral, Toque gélido, Impacto resonante, Aprisionar, Choque etéreo | Aparición | 1 |
+| Hostigador | Misil de cristal, Cristalización forzada, Lanza de cristal, Senda espectral, Muro de cristal | Proyectiles de cristal | 1 |
+| Taumaturgo | Misil de niebla, Marchitamiento espiritual, Mortificar, Ruptura espiritual, Aprisionar | Potenciación espiritual | 2 |
+| Auxiliar | Escudo, Égida, Santuario, Levantar muerto, Hibernación | Osamenta | 2 |
+
+### Enemigos de la escuela del arcanista
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Atracción, Gravedad, Ralentizar, Intercambio, Drenar vida | Bloqueo temporal | 3 |
+| Devastador | Corte de vacío, Toque del vacío, Vampirismo, Atracción, Colisión | Segar | 1 |
+| Duelista | Teletransporte, Aceleración, Corte de vacío, Vampirismo, Intercambio | Segar | 1 |
+| Hostigador | Empuje, Teletransporte, Ralentizar, Incrustar, Aceleración | Firmamento | 2 |
+| Taumaturgo | Ráfaga, Colapso, Desintegrar, Distorsión, Singularidad | Forzar el destino | 3 |
+| Auxiliar | Aceleración, Intercambio, Ralentizar, Polimorfia, Empuje | Firmamento | 2 |
+
+### Enemigos de la escuela del encantador
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Arpón, Robot de reparación, Encantamiento pesado, Fortaleza, Mina de contacto | Revestimiento | 2 |
+| Devastador | Superencantamiento, Mejorar arma, Contundencia, Arpón, Robot desmantelador | Acero encantado | 2 |
+| Duelista | Patines propulsores, Filo encantado, Precisión, Mejorar arma, Superencantamiento | Combustión | 3 |
+| Hostigador | Torreta automática, Torreta de hombro, Granada mágica, Mina de proximidad, Bengala | Granadas de plasma | 3 |
+| Taumaturgo | Disparo de pulsos, Disparo de pulsos intensificado, Disparo de pulsos cargado, Misil rápido, Amplificación | Disparo rápido | 3 |
+| Auxiliar | Robot de reparación, Torreta de hombro, Adaptabilidad, Serenidad, Ligereza | Artífice | 3 |
+
+### Enemigos de la escuela del bárbaro
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Provocar, Intervención, Preparación, Aura de protección, Desarmar | Guardaespaldas | 2 |
+| Devastador | Carga, Zurrar, Derribar, Ejecutar, Berserker | Hendidura | 1 |
+| Duelista | Carga, Adrenalina, Patada, Berserker, Zurrar | Ímpetu | 2 |
+| Hostigador | Rebanacabezas, Maniobra, Separación, Disparo concentrado, Disparo potente | Acrobacia | 2 |
+| Taumaturgo | Conmocionar, Fuerza implacable, Furia, Grito de guerra, Provocar | Ira | 3 |
+| Auxiliar | Himno, Grito de guerra, Aura de protección, Intervención, Grito desafiante | Orquesta | 2 |
+
+### Reglas de las versiones enemigas
+
+- Los hechizos consumen FV y se usan como máximo una vez por turno. El enemigo recurre al ataque normal cuando no puede lanzar una técnica. El agotamiento del Aura impide que bárbaros y encantadores vuelvan a lanzar habilidades en ese combate.
+- Los hechiceroes acumulan cristales y entumecimiento sobre los jugadores. Tres cristales detonan y cinco cargas de entumecimiento reducen las acciones. Aparición activa Senda espectral al empezar. Osamenta devuelve FV al levantar un esqueleto y en rango II también devuelve la acción.
+- Los arcanistas pueden cambiar de posición con un aliado. El taumaturgo dispone de Singularidad en lugar de Agujero negro. Los proyectiles de Lluvia de estrellas siguen causando 1 punto cada uno.
+- Los encantadores colocan minas, granadas y torretas. El tablero marca el centro de los peligros. Cada torreta recibe tres proyectiles con el daño de la munición y la bonificación de la técnica de rango I. La torreta fija dispara al comenzar el turno del dueño, la de hombro al terminar el del portador.
+- El bárbaro que provoca restringe la selección de enemigos cuando es posible atacarlo. El taumaturgo con Ira puede repetir Furia al acumular cinco cargas. Ejecutar exige menos de la mitad de los PS.
+- Las zonas se resuelven sobre la cuadrícula. Distorsión reduce el movimiento si el personaje parte de la zona. Las minas comprueban la casilla de llegada y el inicio de turno. La granada explota al comenzar el siguiente turno del lanzador.
+
+### Zahoríes enemigos
+
+El primer hechizo está garantizado. Los otros cuatro se sortean sin repetición en los niveles 4, 7, 10 y 13. El familiar aparece al comienzo del combate con 1 PS y 1 de daño de base, más 1 PS por nivel impar y 1 de daño por nivel par. Actúa después de su dueño. Ninguno usa definitivas.
+
+| Arquetipo | Escuela y familiar | Inicial | Otras habilidades | Talento |
+|---|---|---|---|---|
+| Centinela | Tierra · Oso | Armadura terrestre | Golpe terrenal, Pisotón, Aplastar, Terremoto | Guardián pétreo II |
+| Devastador | Agua · Hidra | Latigazo acuático | Impacto hidráulico, Surf, Cabeza de hidra, Géiser | Brazo acuático I |
+| Duelista | Aire · Halcón | Corte de viento | Explosión de aire, Ciclón, Vórtice, Golpe de arraibo | Corriente favorable II |
+| Hostigador | Salvaje · Escarabajo | Arma envenenada | Filo corrosivo, Toxina paralizante, Parásito, Aracnobomba | Toxicidad II |
+| Taumaturgo | Fuego · León | Bola de fuego | Incinerar, Combustión, Inmolación, Purgar | Ignición II |
+| Auxiliar | Deformidad · Bestia del caos | Invocar demonio | Deformar, Corrupción progresiva, Corrupción, Mutación inestable | Legión III |
+
+Los rangos indicados son máximos. Los talentos se activan al nivel 5 y mejoran cada cinco niveles. Las adaptaciones para la IA funcionan así.
+
+- El oso y el halcón priorizan al objetivo del dueño. Guardián pétreo reduce el daño recibido por el centinela y su oso en 1 por rango mientras ambos vivan.
+- Brazo acuático añade un ataque adyacente al terminar el turno. El devastador mantiene hasta dos cabezas adicionales inmóviles. El géiser estalla al inicio de su próximo turno.
+- Corriente favorable permite avanzar hasta una casilla por rango después de lanzar una habilidad. El Vórtice reduce el movimiento en su zona.
+- Toxicidad añade 1 de daño por rango al veneno. El escarabajo envenena al atacar y al recibir un ataque directo adyacente. Si muere un héroe parasitado, puede aparecer una criatura junto al hostigador.
+- Ignición potencia las quemaduras. El león incendia a sus víctimas. El taumaturgo prioriza jugadores en llamas y puede consumir el fuego restante con Combustión.
+- Cada demonio exige reservar 1 FV. El auxiliar mantiene uno de base, dos con Legión I y tres con Legión II. Legión III añade 2 PS y 1 de daño a cada nuevo demonio. Mutación inestable añade 2 PS y 2 de daño durante tres turnos de la criatura, incluso si pertenece a otro zahorí.
+
+## Teurgos enemigos
+
+En campaña, abre **Identificar enemigos** para ver las técnicas de cada teurgo. Se sortean sin repetición al crearlo. Obtiene una técnica en cada umbral de nivel (1, 4, 7, 10 y 13). Al cargar un combate antiguo se completa el repertorio si falta.
+
+| Arquetipo | Repertorio |
+|---|---|
+| Centinela | Forma de oso, Espinas, Parras estranguladoras, Rejuvenecimiento, Enredadera |
+| Devastador | Sacrificio, Latigazo de dolor, Desgarro, Parras estranguladoras, Enredadera |
+| Duelista | Forma de tigre, Arañazo doliente, Forma de ciervo, Desgarro, Latigazo de dolor |
+| Hostigador | Explosión de heridas, Agonía, Calma, Rejuvenecimiento, Forma de ciervo |
+| Taumaturgo | Espiral sagrada, Expiación, Penitencia, Explosión de heridas, Furia |
+| Auxiliar | Curación, Rejuvenecimiento, Semilla vital, Herbal, Espinas |
+
+La curación gratuita de inicio de turno sigue recuperando tantos PS como nivel tenga el teurgo, incluso a 0 FV. Las técnicas enemigas usan versiones simplificadas. Consumen FV y se usan como máximo una vez por turno. Sacrificio y Forma de tigre permiten preparar el ataque sin gastar acción.
+
+- El oso reduce en 2 el daño y puede interceptar un ataque normal contra un aliado adyacente si está al alcance.
+- El devastador tiene además Carne viva. Con la mitad de PS o menos suma su nivel al daño. Desgarro castiga el movimiento durante dos turnos.
+- El duelista prioriza objetivos vulnerables. Arañazo requiere haber aprendido Forma de tigre. Forma de ciervo aporta 2 casillas pasivamente.
+- El hostigador cuenta además con Cuchillos de sacrificio. Gasta 1 PS y 1 FV de base para lanzar un cuchillo con daño adicional y causar Sufrimiento.
+- El taumaturgo puede usar Penitencia para sanar a un aliado grave. Furia desvía el próximo golpe o lanzamiento normal hacia un compañero.
+- El auxiliar prioriza heridos. Herbal crea una planta de 3 PS que cura 1 PS a un aliado a dos casillas o menos al inicio del turno del auxiliar. Desaparece al morir su dueño.
+
+
+Cada talento cuenta una vez. Los niveles se suman por separado. Se incluyen las especializaciones del Zahorí y todas sus ramas, aunque sean incompatibles. Invocar dragón cuenta como habilidad y las variantes de Conjurar familiar se agrupan en una. Se excluyen las acciones comunes, las habilidades copiadas y las técnicas antiguas que solo se conservan al cargar partidas anteriores.
 
 | Clase | Talentos | Niveles de talento | Habilidades |
 |---|---:|---:|---:|
-| Conjurador | 101 | 178 | 47 |
+| Zahorí | 101 | 178 | 47 |
 | Bárbaro | 36 | 80 | 28 |
-| Evocador | 32 | 63 | 30 |
+| Encantador | 34 | 76 | 34 |
+| Hechicero | 32 | 63 | 30 |
 | Arcanista | 31 | 56 | 29 |
-| Arúspice | 30 | 54 | 26 |
+| Teurgo | 30 | 54 | 26 |
 | Místico | 29 | 60 | 2 |
-| Encantador | 15 | 32 | 25 |
-| **Total** | 274 | 523 | 187 |
+| **Total** | 293 | 567 | 196 |
 
-## Conjurador
+## Zahorí
 
 ### Habilidades
 
@@ -172,7 +278,52 @@ Adrenalina · Aura de protección · Berserker · Carga · Conmocionar · Derrib
 | Verdugo | 2 |
 | Voz atronadora | 2 |
 
-## Evocador
+## Encantador
+
+### Habilidades
+
+Adaptabilidad · Amplificación · Arpón · Bengala · Canalización · Clarividencia · Contundencia · Disparo de pulsos · Disparo de pulsos cargado · Disparo de pulsos intensificado · Encantamiento pesado · Exotraje · Filo encantado · Fortaleza · Granada mágica · Habilidad · Ligereza · Mejorar arma · Mina de contacto · Mina de proximidad · Misil rápido · Obra maestra · Patines propulsores · Precisión · Propulsión · Propulsor · Robot de reparación · Robot desmantelador · Serenidad · Sobrecarga · Superencantamiento · Tiempo bala · Torreta automática · Torreta de hombro
+
+### Talentos
+
+| Talento | Niveles |
+|---|---:|
+| Acero encantado | 2 |
+| Arrastre | 2 |
+| Artífice | 3 |
+| Artillería portátil | 2 |
+| Autodestrucción | 2 |
+| Bengala incendiaria | 3 |
+| Bombardeo | 1 |
+| Cable de acero | 2 |
+| Combustión | 3 |
+| Desmantelamiento avanzado | 2 |
+| Disparo rápido | 3 |
+| Drones | 2 |
+| Forja en caliente | 2 |
+| Fuego de cobertura | 2 |
+| Granadas de plasma | 3 |
+| Herrero | 3 |
+| Imbuir | 2 |
+| Ingenio | 3 |
+| Inhibición crítica | 3 |
+| Lastre | 3 |
+| Mantenimiento automatizado | 2 |
+| Minas aturdidoras | 2 |
+| Misil de racimo | 2 |
+| Misiles luminosos | 2 |
+| Munición alternativa | 2 |
+| Perfeccionamiento | 2 |
+| Recolector | 2 |
+| Reserva de emergencia | 2 |
+| Resonancia de Aura | 2 |
+| Retroalimentación | 2 |
+| Revestimiento | 2 |
+| Robótica | 1 |
+| Sabotaje | 2 |
+| Sobrecapacidad | 3 |
+
+## Hechicero
 
 ### Habilidades
 
@@ -257,7 +408,7 @@ Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · C
 | Tallado psíquico | 1 |
 | Vacío profundo | 2 |
 
-## Arúspice
+## Teurgo
 
 ### Habilidades
 
@@ -337,29 +488,3 @@ Imitar · Vínculo
 | Unísono | 3 |
 | Usurpación | 1 |
 | Versatilidad innata | 2 |
-
-## Encantador
-
-### Habilidades
-
-Amplificación · Arpón · Disparo de pulsos · Disparo de pulsos cargado · Disparo de pulsos intensificado · Dron de combate · Exotraje · Filo encantado · Granada mágica · Mina de contacto · Mina de proximidad · Obra maestra · Patines propulsores · Precisión · Propulsor · Proyección · Reserva de Aura · Robot de reparación · Robot desmantelador · Sobrecarga · Superencantamiento · Tiempo bala · Torreta automática · Torreta de hombro · Vitalidad
-
-### Talentos
-
-| Talento | Niveles |
-|---|---:|
-| Arrastre | 2 |
-| Artillería portátil | 2 |
-| Autodestrucción | 2 |
-| Cable de acero | 2 |
-| Desmantelamiento avanzado | 2 |
-| Disparo rápido | 3 |
-| Drones | 2 |
-| Granadas de plasma | 3 |
-| Ingenio | 3 |
-| Mantenimiento automatizado | 2 |
-| Munición alternativa | 2 |
-| Recolector | 2 |
-| Retroalimentación | 2 |
-| Robótica | 1 |
-| Sabotaje | 2 |

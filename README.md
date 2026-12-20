@@ -1,4 +1,352 @@
-# Tierras Quebradas · 0.38.0
+# Tierras Quebradas · 0.60.3
+
+## Enemigos de campaña
+
+**Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.
+
+En **Identificar enemigos** puedes consultar las habilidades sorteadas y el talento activo. Ningún enemigo utiliza definitivas. El repertorio tiene una técnica en nivel 1 y suma otra en los niveles 4, 7, 10 y 13. El taumaturgo encantador empieza siempre con Disparo de pulsos. Las técnicas de los enemigos son adaptaciones propias de la IA y no cambian las habilidades del jugador.
+
+Las cuatro escuelas siguientes reciben su talento en nivel 5. Cada cinco niveles gana un rango hasta alcanzar el máximo indicado. Sus Maestrías se conservan. Al cargar una batalla anterior se asignan las técnicas que faltan y se retiran las definitivas enemigas.
+
+### Enemigos de la escuela del hechicero
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Escudo, Golpe protector, Santuario, Muro de cristal, Escudo divino | Refuerzo de escudos | 2 |
+| Devastador | Impacto resonante, Choque etéreo, Toque gélido, Desgarro espiritual, Golpe protector | Resonancia mejorada | 2 |
+| Duelista | Senda espectral, Toque gélido, Impacto resonante, Aprisionar, Choque etéreo | Aparición | 1 |
+| Hostigador | Misil de cristal, Cristalización forzada, Lanza de cristal, Senda espectral, Muro de cristal | Proyectiles de cristal | 1 |
+| Taumaturgo | Misil de niebla, Marchitamiento espiritual, Mortificar, Ruptura espiritual, Aprisionar | Potenciación espiritual | 2 |
+| Auxiliar | Escudo, Égida, Santuario, Levantar muerto, Hibernación | Osamenta | 2 |
+
+### Enemigos de la escuela del arcanista
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Atracción, Gravedad, Ralentizar, Intercambio, Drenar vida | Bloqueo temporal | 3 |
+| Devastador | Corte de vacío, Toque del vacío, Vampirismo, Atracción, Colisión | Segar | 1 |
+| Duelista | Teletransporte, Aceleración, Corte de vacío, Vampirismo, Intercambio | Segar | 1 |
+| Hostigador | Empuje, Teletransporte, Ralentizar, Incrustar, Aceleración | Firmamento | 2 |
+| Taumaturgo | Ráfaga, Colapso, Desintegrar, Distorsión, Singularidad | Forzar el destino | 3 |
+| Auxiliar | Aceleración, Intercambio, Ralentizar, Polimorfia, Empuje | Firmamento | 2 |
+
+### Enemigos de la escuela del encantador
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Arpón, Robot de reparación, Encantamiento pesado, Fortaleza, Mina de contacto | Revestimiento | 2 |
+| Devastador | Superencantamiento, Mejorar arma, Contundencia, Arpón, Robot desmantelador | Acero encantado | 2 |
+| Duelista | Patines propulsores, Filo encantado, Precisión, Mejorar arma, Superencantamiento | Combustión | 3 |
+| Hostigador | Torreta automática, Torreta de hombro, Granada mágica, Mina de proximidad, Bengala | Granadas de plasma | 3 |
+| Taumaturgo | Disparo de pulsos, Disparo de pulsos intensificado, Disparo de pulsos cargado, Misil rápido, Amplificación | Disparo rápido | 3 |
+| Auxiliar | Robot de reparación, Torreta de hombro, Adaptabilidad, Serenidad, Ligereza | Artífice | 3 |
+
+### Enemigos de la escuela del bárbaro
+
+| Arquetipo | Habilidades posibles | Talento | Rangos |
+|---|---|---|---:|
+| Centinela | Provocar, Intervención, Preparación, Aura de protección, Desarmar | Guardaespaldas | 2 |
+| Devastador | Carga, Zurrar, Derribar, Ejecutar, Berserker | Hendidura | 1 |
+| Duelista | Carga, Adrenalina, Patada, Berserker, Zurrar | Ímpetu | 2 |
+| Hostigador | Rebanacabezas, Maniobra, Separación, Disparo concentrado, Disparo potente | Acrobacia | 2 |
+| Taumaturgo | Conmocionar, Fuerza implacable, Furia, Grito de guerra, Provocar | Ira | 3 |
+| Auxiliar | Himno, Grito de guerra, Aura de protección, Intervención, Grito desafiante | Orquesta | 2 |
+
+### Reglas de las versiones enemigas
+
+- Los hechizos consumen FV y se usan como máximo una vez por turno. El enemigo recurre al ataque normal cuando no puede lanzar una técnica. El agotamiento del Aura impide que bárbaros y encantadores vuelvan a lanzar habilidades en ese combate.
+- Los hechiceroes acumulan cristales y entumecimiento sobre los jugadores. Tres cristales detonan y cinco cargas de entumecimiento reducen las acciones. Aparición activa Senda espectral al empezar. Osamenta devuelve FV al levantar un esqueleto y en rango II también devuelve la acción.
+- Los arcanistas pueden cambiar de posición con un aliado. El taumaturgo dispone de Singularidad en lugar de Agujero negro. Los proyectiles de Lluvia de estrellas siguen causando 1 punto cada uno.
+- Los encantadores colocan minas, granadas y torretas. El tablero marca el centro de los peligros. Cada torreta recibe tres proyectiles con el daño de la munición y la bonificación de la técnica de rango I. La torreta fija dispara al comenzar el turno del dueño, la de hombro al terminar el del portador.
+- El bárbaro que provoca restringe la selección de enemigos cuando es posible atacarlo. El taumaturgo con Ira puede repetir Furia al acumular cinco cargas. Ejecutar exige menos de la mitad de los PS.
+- Las zonas se resuelven sobre la cuadrícula. Distorsión reduce el movimiento si el personaje parte de la zona. Las minas comprueban la casilla de llegada y el inicio de turno. La granada explota al comenzar el siguiente turno del lanzador.
+
+### Zahoríes enemigos
+
+El primer hechizo está garantizado. Los otros cuatro se sortean sin repetición en los niveles 4, 7, 10 y 13. El familiar aparece al comienzo del combate con 1 PS y 1 de daño de base, más 1 PS por nivel impar y 1 de daño por nivel par. Actúa después de su dueño. Ninguno usa definitivas.
+
+| Arquetipo | Escuela y familiar | Inicial | Otras habilidades | Talento |
+|---|---|---|---|---|
+| Centinela | Tierra · Oso | Armadura terrestre | Golpe terrenal, Pisotón, Aplastar, Terremoto | Guardián pétreo II |
+| Devastador | Agua · Hidra | Latigazo acuático | Impacto hidráulico, Surf, Cabeza de hidra, Géiser | Brazo acuático I |
+| Duelista | Aire · Halcón | Corte de viento | Explosión de aire, Ciclón, Vórtice, Golpe de arraibo | Corriente favorable II |
+| Hostigador | Salvaje · Escarabajo | Arma envenenada | Filo corrosivo, Toxina paralizante, Parásito, Aracnobomba | Toxicidad II |
+| Taumaturgo | Fuego · León | Bola de fuego | Incinerar, Combustión, Inmolación, Purgar | Ignición II |
+| Auxiliar | Deformidad · Bestia del caos | Invocar demonio | Deformar, Corrupción progresiva, Corrupción, Mutación inestable | Legión III |
+
+Los rangos indicados son máximos. Los talentos se activan al nivel 5 y mejoran cada cinco niveles. Las adaptaciones para la IA funcionan así.
+
+- El oso y el halcón priorizan al objetivo del dueño. Guardián pétreo reduce el daño recibido por el centinela y su oso en 1 por rango mientras ambos vivan.
+- Brazo acuático añade un ataque adyacente al terminar el turno. El devastador mantiene hasta dos cabezas adicionales inmóviles. El géiser estalla al inicio de su próximo turno.
+- Corriente favorable permite avanzar hasta una casilla por rango después de lanzar una habilidad. El Vórtice reduce el movimiento en su zona.
+- Toxicidad añade 1 de daño por rango al veneno. El escarabajo envenena al atacar y al recibir un ataque directo adyacente. Si muere un héroe parasitado, puede aparecer una criatura junto al hostigador.
+- Ignición potencia las quemaduras. El león incendia a sus víctimas. El taumaturgo prioriza jugadores en llamas y puede consumir el fuego restante con Combustión.
+- Cada demonio exige reservar 1 FV. El auxiliar mantiene uno de base, dos con Legión I y tres con Legión II. Legión III añade 2 PS y 1 de daño a cada nuevo demonio. Mutación inestable añade 2 PS y 2 de daño durante tres turnos de la criatura, incluso si pertenece a otro zahorí.
+
+## Teurgos enemigos
+
+En campaña, abre **Identificar enemigos** para ver las técnicas de cada teurgo. Se sortean sin repetición al crearlo. Obtiene una técnica en cada umbral de nivel (1, 4, 7, 10 y 13). Al cargar un combate antiguo se completa el repertorio si falta.
+
+| Arquetipo | Repertorio |
+|---|---|
+| Centinela | Forma de oso, Espinas, Parras estranguladoras, Rejuvenecimiento, Enredadera |
+| Devastador | Sacrificio, Latigazo de dolor, Desgarro, Parras estranguladoras, Enredadera |
+| Duelista | Forma de tigre, Arañazo doliente, Forma de ciervo, Desgarro, Latigazo de dolor |
+| Hostigador | Explosión de heridas, Agonía, Calma, Rejuvenecimiento, Forma de ciervo |
+| Taumaturgo | Espiral sagrada, Expiación, Penitencia, Explosión de heridas, Furia |
+| Auxiliar | Curación, Rejuvenecimiento, Semilla vital, Herbal, Espinas |
+
+La curación gratuita de inicio de turno sigue recuperando tantos PS como nivel tenga el teurgo, incluso a 0 FV. Las técnicas enemigas usan versiones simplificadas. Consumen FV y se usan como máximo una vez por turno. Sacrificio y Forma de tigre permiten preparar el ataque sin gastar acción.
+
+- El oso reduce en 2 el daño y puede interceptar un ataque normal contra un aliado adyacente si está al alcance.
+- El devastador tiene además Carne viva. Con la mitad de PS o menos suma su nivel al daño. Desgarro castiga el movimiento durante dos turnos.
+- El duelista prioriza objetivos vulnerables. Arañazo requiere haber aprendido Forma de tigre. Forma de ciervo aporta 2 casillas pasivamente.
+- El hostigador cuenta además con Cuchillos de sacrificio. Gasta 1 PS y 1 FV de base para lanzar un cuchillo con daño adicional y causar Sufrimiento.
+- El taumaturgo puede usar Penitencia para sanar a un aliado grave. Furia desvía el próximo golpe o lanzamiento normal hacia un compañero.
+- El auxiliar prioriza heridos. Herbal crea una planta de 3 PS que cura 1 PS a un aliado a dos casillas o menos al inicio del turno del auxiliar. Desaparece al morir su dueño.
+
+
+## Acciones físicas
+
+La reserva **Físicas** se muestra junto a las acciones normales. Se gasta primero al dar un golpe básico cuerpo a cuerpo, lanzar una arrojadiza normal o recoger piedras. Si no quedan acciones normales ni hay enemigos cerca, todavía puedes recoger piedras. Las acciones físicas sobrantes caducan al terminar el turno.
+
+El coste de munición, el alcance y el daño se calculan igual que antes. Recoger piedras no es un ataque. Los arcos, las habilidades, el movimiento, las reparaciones y el descanso no pueden consumir esta reserva. Los descuentos de habilidades y las acciones exclusivas de movimiento siguen funcionando por separado.
+
+| Fuente | Cuándo se añaden acciones físicas |
+|---|---|
+| Ofensiva | Al inicio del turno, una por rango. |
+| Introspección | Al descansar, una vez por turno. |
+| Potencia física III | Tras el tercer golpe básico o lanzamiento normal del turno. |
+| Rebuscar | Al recoger piedras por primera vez en el combate. |
+| Acorralado | Una por cada umbral de salud activo al comenzar el turno. |
+| Berserker | Dos al activar la habilidad. |
+| Drones | Al comenzar el turno, una por rango. |
+| Sobremarcha | Una por cada tres cargas acumuladas. |
+
+Cuando hay varias fuentes, los golpes cuerpo a cuerpo gastan primero las acciones de Berserker para conservar su bonificación y la interacción con Frenesí II. Al recoger o lanzar se gastan primero las demás acciones físicas. Solo los golpes cuerpo a cuerpo activan esos dos beneficios de Berserker.
+
+Sobremarcha suma una carga por cada tres puntos de Maestría al empezar el turno. Aplicar o renovar encantamientos no genera cargas. El excedente se conserva dentro del combate. Con 8 cargas consigues 2 acciones físicas y quedan 2 cargas. Si gastas solo una acción física y terminas el turno, la otra caduca y sigues teniendo las 2 cargas. Los beneficios sobre el equipo encantado se mantienen.
+
+Al importar una partida anterior se recuperan las acciones restringidas pendientes del turno activo. Si había 3 o 4 cargas guardadas se convierten al nuevo umbral al reanudar el turno del personaje. Las acciones normales ya concedidas permanecen disponibles.
+
+
+Extrae el ZIP y abre **index.html** para jugar o **Practica.html** para entrenar. Conserva una copia de tu partida exportada antes de importarla. Si cambias de carpeta o navegador, puede que tengas que importar el archivo de guardado.
+
+## Atributos y combate
+
+Se cuentan bloques completos de puntos efectivos. Los requisitos del equipo, las ranuras y el aprendizaje conservan sus reglas de inversión. Esta sección sustituye las fórmulas anteriores del historial.
+
+| Atributo | Beneficios |
+|---|---|
+| Fuerza | +1 daño cuerpo a cuerpo cada 3. Una ranura de reliquia cada 4, además de las dos iniciales. Se mantiene el presupuesto de equipo. |
+| Agilidad | Orden de iniciativa, +1 movimiento cada 3, +1 durabilidad máxima de armadura cada 5 y +1 acción cada 7. |
+| Intelecto | +1 Sabiduría por punto. |
+| Astucia | +1 daño por cada 2 en técnicas individuales o por cada 3 en área. +1 FV máxima cada 5. |
+| Aguante | +2 PS máximos por punto. Al inicio del turno recuperas 1 PS cada 5, hasta el máximo. |
+| Espíritu | +1 FV máxima por punto y +1 regeneración de FV cada 3. |
+| Versatilidad | +1 PS máximo y +1 daño general cada 3. +1 movimiento cada 4. |
+| Suerte | Daño crítico adicional de 1 + Suerte. Frecuencia de 7 menos un golpe por cada 10, con un mínimo de 4. |
+| Maestría | Cada 3 puntos se activa el beneficio correspondiente a la clase. |
+| Destreza | +1 daño cada 2 en golpes normales de cualquier alcance y lanzamientos normales. +1 salvamento cada 10. |
+
+El arma aporta el 100 % en cuerpo a cuerpo y el 50 % redondeado hacia abajo a distancia. El bono general se añade una sola vez al daño base antes de los multiplicadores propios de la técnica. Con 12 de Versatilidad, 12 de Astucia y 12 de Destreza se suman 10 al golpe básico o lanzamiento, 10 a la habilidad individual y 8 por objetivo en área. Los golpes básicos potenciados por Superencantamiento conservan su naturaleza de golpe básico. Sobrecapacidad mantiene su porcentaje explícito de Astucia.
+
+El área depende del diseño, aunque solo quede un enemigo. Incluye conos, líneas, barridos, ondas y rebotes. Maniobra calcula el rebote como fracción del impacto inicial. Ráfaga concentra sus proyectiles en el mismo blanco y suma el bono una vez al primer proyectil. Extracción en masa usa área. Las minas de contacto son individuales y las de proximidad son de área.
+
+Cada proyectil de Lluvia de estrellas quita 1 PS, incluso con Adaptación. El daño de Torreta automática equivale a la munición más el nivel de la habilidad más 1. Torreta de hombro añade 0, 1, 1, 2 o 3 según el nivel. Ambas siguen sujetas a las defensas del blanco. Los familiares y los efectos periódicos conservan sus fórmulas propias. Las curaciones directas conservan su escala y los robos de vida siguen dependiendo del daño efectivo.
+
+Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Superreflejos mantiene su carga independiente. Recalcular la durabilidad máxima no repara la armadura. Acorralado evalúa los PS después de la regeneración inicial, que puede sacar al bárbaro del umbral. El guardado mantiene la iniciativa en curso, las cargas ya consumidas y la durabilidad restante.
+
+## Comprobaciones
+
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El archivo usa el código de index.html, sin dependencias externas. Comprueba acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas y configuraciones de arquetipos. No hace falta Node.js para jugar.
+
+## Maestrías enemigas
+
+Se activan gratis en los nuevos encuentros de campaña. Los efectos de inicio de turno se resuelven antes de comprobar el aturdimiento. Los ejercicios guiados conservan su composición anterior. Los combates guardados conservan las tiradas y el equipo.
+
+- Teurgo. Cura tantos PS como su nivel al aliado vivo con menor porcentaje de salud, incluido él mismo. Se aplican las reglas de curación y Parasitación.
+- Arcanista. Lanza un misil por nivel a personajes elegibles al azar. Cada impacto quita exactamente 1 PS sin modificadores, críticos, absorción ni salvamentos. La invulnerabilidad, el estado subterráneo y las ilusiones que impiden elegir al personaje lo excluyen del sorteo. Cada objetivo pierde como máximo 1 de durabilidad por lluvia.
+- Bárbaro. Los ataques del equipo suman 1 de daño en los niveles 1 a 3 y otro punto por cada tres niveles posteriores. Las auras se acumulan hasta que muere el bárbaro o agota su Aura.
+- Hechicero. Cada nivel impar suma 1 de reducción de daño y cada nivel par añade 1 a la durabilidad de armadura.
+- Encantador. Encanta una pieza al azar entre las que aún están libres, incluidas las propias. El arma gana 2 de daño y otro punto cada tres niveles. La armadura gana 1 de protección y 1 de durabilidad incluso si está rota. A partir del nivel 4 se suma un punto cada tres niveles alternando durabilidad y protección. Cuando todas las piezas tienen encantamiento, repara armaduras dañadas. Agotar el Aura impide aplicar más encantamientos.
+- Zahorí. El Centinela inicia con Tierra y Oso, el Devastador con Agua e Hidra, el Duelista con Aire y Halcón, el Hostigador con Salvaje y Escarabajo, el Taumaturgo con Fuego y León y el Auxiliar con Deformidad y Bestia del caos. Cada familiar empieza con 1 PS y 1 de daño antes de sumar 1 PS por nivel impar y 1 de daño por nivel par. Tiene una acción tras su dueño y desaparece si este cae. La escuela identifica el ataque mágico del zahorí, que conserva las reglas del ataque mágico común.
+- Místico. Sin Maestría enemiga por ahora.
+
+## Equipamiento hasta 50 de Fuerza por pieza
+
+El catálogo conserva los modelos antiguos. Hay 277 armas, 217 prendas y armaduras contando la ropa de aprendiz, y 105 piezas de mano secundaria. La cifra F indica cuánta Fuerza ocupa cada pieza. Las tres ranuras comparten el presupuesto. El número Mk identifica la versión dentro de su familia.
+
+Los requisitos posibles son 0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37, 40, 42, 45, 47 y 50. Una pieza sube un grado por tramo. Un arma de dos manos y una armadura pueden sumar hasta 100 F. Con tres ranuras ocupadas se puede llegar a 150 F. La Fuerza también sigue sumando daño cuerpo a cuerpo cada tres puntos.
+
+Las piezas equipadas en una partida anterior conservan su coste hasta que se sustituyen. Si vuelves a equiparlas, se aplica el requisito actualizado.
+
+- Armas. Cada grado adicional suma 1 al daño del arma antes de las reglas de alcance y redondeo. Conservan los requisitos de clase, las manos ocupadas y las propiedades de la familia.
+- Armaduras. A partir del Mk II, cada grado suma 2 de durabilidad, 1 por atributo propio y 8 monedas al precio. Cada dos grados añade 1 de protección a las familias que ya tenían protección. Se conservan las bonificaciones y penalizaciones de acciones.
+- Mano secundaria. Cada grado añade 1 al bloqueo, daño o atributo de la pieza.
+- Mercader. Elige la Fuerza de la armadura para comparar modelos y desbloquéala para el grupo. El equipo nuevo está disponible para los enemigos en encuentros nuevos. Cada enemigo elige entre los conjuntos compatibles de mayor coste que permite su Fuerza. Cada punto sobrante equipa un Medallón de Versatilidad sin ocupar una ranura. Cada medallón aporta 1 de Versatilidad. Por cada 3 puntos totales, incluido el aporte del arquetipo, el enemigo obtiene +1 PS y +1 daño. Se aplica al generar enemigos nuevos.
+
+## Estadísticas enemigas
+
+Cada enemigo de los siete arquetipos se genera al comenzar el encuentro. N es el nivel más alto del grupo. Las tiradas son enteras, uniformes e independientes, y se conservan al guardar.
+
+- PS base de 4 + 2N a 8 + 2N. Centinela +2 PS por nivel en lugar del antiguo porcentaje. Devastador +15 %, Hostigador y Auxiliar −10 %, Taumaturgo −20 %. Se redondea al entero más próximo. Los jefes conservan 5 PS adicionales.
+- FV base de 2 a 2 + N. Fuerza de 0 a N − 2 con mínimo 0. Astucia y Suerte de 0 a N. Agilidad de N − 1 a N + 2.
+- Una acción base y otra por cada 7 de Agilidad. A partir del nivel 5 hay un 15 % de probabilidad por enemigo de obtener una acción adicional por turno durante todo el combate. La Agilidad añade una casilla de movimiento por cada 3 puntos y un punto de durabilidad de armadura cada 5. El desplazamiento sigue siendo independiente.
+- El crítico aporta 1 + Suerte de daño. Se activa cada 7 ataques, uno menos por cada 10 de Suerte hasta un mínimo de 4. Desarmar e Inhibición crítica suspenden el contador.
+- Daño base de 1 + la parte entera de (N − 1) / 2, más el aporte del arma. A distancia se usa la mitad del aporte redondeada hacia abajo. En cuerpo a cuerpo se suma 1 por cada 3 de Fuerza. El ataque mágico suma la mitad de Astucia redondeada hacia abajo. Cada 5 de Astucia otorgan 1 FV máxima.
+- El equipo se sortea entre combinaciones compatibles con el arquetipo y la Fuerza, dando prioridad a las mejor valoradas. Con Fuerza 0 se usa un arma de una mano si el equipo típico es demasiado pesado. Los hostigadores usan un tipo fijo de proyectil por combate sin límite de munición. Las piezas aportan daño, bloqueo, protección y durabilidad. Los atributos secundarios del equipo no modifican las tiradas.
+- Consulta Identificar enemigos para ver los valores. Los combates guardados conservan las tiradas y el equipo. Las prácticas guiadas emplean valores controlados.
+
+## Bonificaciones de arquetipo
+
+Cada intervalo cuenta solo los grupos completos de niveles. Los modificadores se aplican antes del primer turno.
+
+- Centinela. +2 PS por nivel y +1 Protección cada 4 niveles. La protección propia se conserva al romperse la armadura.
+- Devastador. +1 Fuerza por nivel antes de elegir equipo y +1 Versatilidad cada 2 niveles. Cada 3 de Versatilidad aportan 1 PS y 1 de daño. Cada 4 aportan 1 de movimiento.
+- Duelista. +1 Agilidad cada 2 niveles y +1 daño cuerpo a cuerpo cada 3.
+- Hostigador. +1 Destreza por nivel y +1 alcance cada 5. Cada 2 de Destreza suman 1 de daño normal. Cada 10 otorgan un salvamento.
+- Taumaturgo. +1 Astucia por nivel y +1 FV al inicio de su turno cada 4 niveles.
+- Auxiliar. +1 Espíritu por nivel (+1 FV por turno cada 3), que añade 1 FV máxima por punto, y +1 daño con habilidades cada 4 niveles.
+- Místico. Solo recibe los beneficios comunes.
+
+## Iniciativa por Agilidad
+
+Cada enemigo tira de 0 a 3 al aparecer y suma el nivel del grupo menos uno. En grupos de niveles distintos se toma el mayor. La tirada se conserva. Cada ronda se ordena de mayor a menor Agilidad, con prioridad para los aliados en caso de empate. Las incorporaciones durante la ronda entran en la siguiente. Las partidas antiguas completan la ronda en curso con su orden original.
+
+La barra superior marca el turno activo con ▶ y los ya jugados con ✓. Consulta las estadísticas enemigas en Identificar enemigos.
+
+## Enemigos
+
+En cada encuentro nuevo el símbolo indica el arquetipo y el borde la clase. Despliega «Identificar enemigos» bajo el contador para consultar nombre, casilla, PS y alcance. Los combates guardados en versiones anteriores conservan sus enemigos hasta el siguiente encuentro.
+
+Centinela (+2 PS), Devastador (+1 daño), Duelista (3 casillas), Hostigador y Taumaturgo (alcance 3), Auxiliar (alcance 2). El Místico aparece como tipo independiente. Las técnicas de clase, el apoyo especializado y la imitación quedan pendientes.
+
+## Menú de combate
+
+Abre Habilidades o Arrojadizos desde Acciones. Cada página muestra hasta seis opciones. Volver regresa a las acciones básicas. Recoger piedras permanece en el menú principal.
+
+## Fichas de personaje
+
+En la creación y el refugio, selecciona un personaje y abre Estadísticas, Habilidades, Talentos o Equipamiento. Los números indican los puntos disponibles. Cada ficha recuerda su página y sus filtros mientras sigues en el menú. Puedes buscar por nombre o descripción sin escribir tildes.
+
+## Sobremarcha
+
+Con Adaptación, el místico obtiene las cargas al iniciar su turno si mantiene el vínculo con un encantador vivo hasta ese momento. Establecer el vínculo no genera cargas.
+
+Por cada 3 puntos de Maestría del encantador, las armas que encanta conceden +1 de daño y las armaduras con durabilidad obtienen +1 de durabilidad máxima. Se calcula al aplicar el encantamiento. La durabilidad adicional se concede una sola vez por cada nuevo máximo alcanzado.
+
+El encantador gana una carga por cada 3 puntos de Maestría al iniciar su turno. Aplicar o renovar encantamientos no genera cargas. Cada 3 cargas recibe una acción física. Conserva el excedente hasta el final del combate. Sustituye las bonificaciones genéricas de daño y reducción de daño.
+
+Extrae el ZIP y abre index.html. En Practica.html elige «Mejorar arma y Forja». Comienzas con tres mejoras y el siguiente golpe será crítico. Golpea al enemigo adyacente y usa Mejorar arma para probar la activación gratuita.
+
+## Mejorar arma
+
+Requiere un arma cuerpo a cuerpo. Cuesta 1 acción y 2 FV de base. Una vez por turno, añade +1 al daño cuerpo a cuerpo hasta que termina el combate. Los límites de los niveles I a V son +2, +3, +4, +5 y +6. Se combina con los encantamientos de arma y Superencantamiento.
+
+- Herrero concede 1, 2 o 3 mejoras al empezar cada combate si conoces la habilidad y llevas un arma compatible. Respeta el máximo aprendido.
+- Perfeccionamiento concede +2 Destreza al llegar al máximo. En nivel II también añade +2 Agilidad y +2 Versatilidad.
+- Forja en caliente prepara la próxima mejora sin coste de acción tras un crítico cuerpo a cuerpo. En nivel II también evita gastar FV. Solo se puede guardar una activación. Se conserva entre turnos, sin permitir dos mejoras en el mismo turno.
+- Acero encantado añade 1 de daño de habilidades por cada dos mejoras en nivel I y por cada mejora en nivel II.
+
+## Práctica de Bengala y Lastre
+
+Extrae el ZIP y abre index.html. En Practica.html elige «Bengala y Lastre». El primer rival tiene tres acciones y está a un ataque de conseguir un crítico. Prueba Encantamiento pesado, Superencantamiento y Golpear. La campaña conserva sus enemigos de una acción sin críticos naturales.
+
+## Bengala
+
+Cuesta una acción y 1 FV de base. Se lanza a movimiento + 5. Cada encantador mantiene una zona durante dos turnos. El borde amarillo señala la zona. La bonificación depende de la posición actual del enemigo y no se acumula al superponer bengalas.
+
+| Nivel | Radio | Alcance adicional contra enemigos iluminados |
+|---|---:|---:|
+| I | 1 | 2 |
+| II | 2 | 2 |
+| III | 2 | 3 |
+| IV | 3 | 3 |
+| V | 3 | 4 |
+
+- Misiles luminosos requiere conocer Bengala para producir su efecto. Misil rápido genera Bengala I o, en nivel II, una del nivel aprendido.
+- Bengala incendiaria inflige 2, 4 o 6 de daño al desplegar la zona, sin sumar Astucia.
+- Fuego de cobertura duplica el avance hacia el crítico en el primer ataque o los dos primeros por enemigo iluminado. El equipo comparte esas oportunidades. Salir y regresar no las repone.
+
+## Encantamiento pesado
+
+Una acción, cuerpo a cuerpo, una vez por combate. Cuesta 5, 4, 3, 2 o 1 FV de base. Resta una acción por turno durante el resto del combate. Requiere al menos dos acciones disponibles en el objetivo. No se acumula. Lastre resta además 1, 2 o 3 casillas de movimiento, mínimo una.
+
+## Otros talentos
+
+- Artífice evita el coste de acción de los primeros 1, 2 o 3 encantamientos normales por combate. Conserva el coste de FV.
+- Resonancia de Aura concede 1 de Astucia por personaje encantado y en nivel II por pieza encantada por el propio encantador.
+- Imbuir I y II permiten al primer ataque del portador en cada turno ignorar 1 o 2 puntos de protección, respectivamente.
+- Revestimiento I y II evitan la primera o las dos primeras pérdidas de durabilidad en cada turno del portador.
+- Sobrecapacidad aporta 1, 2 o 3 de Astucia permanente y suma el 50 %, 75 % o 100 % de la Astucia al golpe superencantado.
+- Inhibición crítica bloquea los críticos del enemigo durante 1, 2 o 3 turnos tras un golpe superencantado.
+- Combustión quema en el origen al activar Patines propulsores. Daño de 1, 2 o 2 durante 2, 2 o 3 turnos. En nivel III el radio pasa de 1 a 2.
+- Minas aturdidoras aturde por un turno a quien active la primera mina del combate. En II cuenta cada tipo de mina por separado.
+
+## Práctica de armaduras
+
+Se retiró Dron de combate. Al cargar una partida anterior se libera la Sabiduría invertida y se retira el dron desplegado. Drones, Torreta automática y Torreta de hombro se conservan.
+
+Extrae el ZIP y abre index.html. En Practica.html, elige «Armaduras y Obra maestra» para probar los seis encantamientos a nivel V.
+
+## Encantamientos de armadura
+
+Los niveles I a V otorgan respectivamente +2, +3, +4, +5 y +7 hasta el fin del combate.
+
+| Encantamiento | Estadística |
+|---|---|
+| Serenidad | Espíritu |
+| Clarividencia | Astucia |
+| Adaptabilidad | Versatilidad |
+| Fortaleza | Aguante |
+| Habilidad | Destreza |
+| Ligereza | Agilidad |
+
+El nuevo encantamiento reemplaza el de la armadura y conserva el del arma. Vitalidad pasa a llamarse Fortaleza y Reserva de Aura pasa a ser Serenidad. Ambas conservan su nivel aprendido. Cambiar repetidamente de encantamiento no repone PS ni FV gastados.
+
+Obra maestra añade 5 puntos de Agilidad, Versatilidad y Aguante a su objetivo hasta el final del combate. Se acumula con ambas piezas encantadas. Fortaleza V y Obra maestra suman 12 de Aguante. Serenidad V y Canalización V suman 14 de Espíritu y mantienen la penalización de 7 al daño infligido por Canalización.
+
+## Práctica de armas
+
+Extrae el ZIP y abre index.html. En Practica.html elige «Encantamientos de arma V» para probarlos sobre el encantador o un compañero. Cada arma admite un solo encantamiento. La armadura conserva el suyo.
+
+## Encantamientos de arma
+
+| Efecto por nivel | I | II | III | IV | V |
+|---|---:|---:|---:|---:|---:|
+| Filo encantado · daño por turno | 1 | 2 | 2 | 3 | 4 |
+| Duración de Desgarro | 2 | 2 | 3 | 3 | 3 |
+| Amplificación · daño adicional de habilidades | 1 | 2 | 3 | 4 | 5 |
+| Alcance adicional de habilidades a distancia | 0 | 0 | 1 | 1 | 2 |
+| Precisión · daño crítico adicional | 1 | 2 | 3 | 4 | 5 |
+| Primeros golpes básicos con avance doble por turno | 0 | 0 | 1 | 1 | 2 |
+| Contundencia · desgaste adicional | 1 | 2 | 2 | 3 | 4 |
+| Turnos de provocación | 1 | 1 | 2 | 2 | 3 |
+| Propulsión · daño adicional de arrojadizas | 1 | 2 | 3 | 4 | 5 |
+| Alcance adicional de arrojadizas | 0 | 0 | 1 | 1 | 2 |
+| Canalización · Espíritu adicional | 3 | 4 | 5 | 6 | 7 |
+| Canalización · daño sacrificado | 3 | 4 | 5 | 6 | 7 |
+
+Filo encantado y Contundencia se activan en el primer golpe básico cuerpo a cuerpo de cada turno con el encantamiento. El Desgarro se renueva sin acumularse. Canalización mantiene intactas las curaciones y los escudos.
+
+Al cargar partidas anteriores, Amplificación conserva el mayor nivel entre Amplificación y Proyección. La diferencia de Sabiduría queda disponible automáticamente.
+
+## Práctica de misiles
+
+Extrae el ZIP y abre index.html. En Practica.html elige «Misil rápido y Bombardeo». Empiezas con una acción. Lanza una granada y luego dispara los misiles con cero acciones.
+
+## Misil rápido
+
+Elige un enemigo a distancia de movimiento + 3. La explosión inmediata afecta solo a enemigos en radio 1. Cada disparo cuesta 0 acciones y 2 FV de base. A niveles I a V el daño base es 4, 6, 8, 10 o 12 más Astucia y la munición inicial es 1, 1, 2, 2 o 3. Se repone al iniciar cada combate.
+
+El daño aumenta en el porcentaje de PS perdido por cada enemigo al impactar. El daño adicional se redondea hacia abajo antes de aplicar protección.
+
+- Misil de racimo I amplía el radio a 2. El nivel II añade dos casillas al alcance.
+- Reserva de emergencia I aporta un misil al caer al 50 % de PS o menos. El nivel II añade otro al 25 % o menos. Cada umbral se activa una vez por combate. Es posible superar la munición inicial.
+- Bombardeo detona únicamente las granadas propias cuyo centro esté dentro del radio del misil, incluida la posición actual de las granadas de plasma. Primero se resuelve el daño del misil. Cada granada conserva su radio sin iniciar una reacción en cadena.
+
+## Práctica de Arpón y sabotaje
 
 Extrae el ZIP y abre index.html para jugar. En Practica.html elige «Arpón y sabotaje» para probar las dos habilidades y los cinco talentos a nivel máximo de talento.
 
@@ -33,7 +381,7 @@ A partir de nivel 10 elige una de las tres por 3 de Sabiduría. Cada una tiene u
 - Tiempo bala requiere Disparo de pulsos aprendido y pistola equipada. Durante este turno, los seis siguientes disparos normales usan acciones reservadas y cuestan 0 FV. Se pueden completar aunque la activación agote el Aura. Disparo rápido y Retroalimentación funcionan normalmente.
 - Exotraje dispone de 15 PS más el nivel del encantador. Resta 3 al daño entrante y absorbe el resto hasta romperse. Solo el daño sobrante llega a las defensas personales. Concede +5 Fuerza, +3 al golpe básico cuerpo a cuerpo y resta 2 casillas de movimiento con un mínimo de 1. El robot repara el traje en lugar de la armadura.
 - Eyección está disponible dentro del traje. Por 1 acción y 0 FV, selecciona una casilla libre hasta 4 casillas de distancia. El traje explota en el origen e inflige daño base igual al nivel del encantador a los enemigos adyacentes.
-- Obra maestra otorga +5 Versatilidad al portador hasta el fin del combate sin reemplazar otros encantamientos. Se puede aplicar a uno mismo o a un compañero a distancia de movimiento + 3.
+- Obra maestra otorga +5 de Agilidad, +5 de Versatilidad y +5 de Aguante al portador hasta el fin del combate sin reemplazar otros encantamientos. Se puede aplicar a uno mismo o a un compañero a distancia de movimiento + 3.
 
 ## Robótica y Recolector
 
@@ -103,45 +451,40 @@ Extrae el ZIP y abre index.html. Para probar al encantador sin modificar la camp
 
 Elige a un compañero o al propio encantador. Cada personaje admite un encantamiento de arma y uno de armadura hasta el fin del combate. Un nuevo efecto sustituye al anterior de la misma pieza.
 
-- Filo encantado aumenta el daño cuerpo a cuerpo en 1 por nivel.
-- Precisión hace avanzar dos pasos hacia el crítico el primer golpe normal del turno. Mejorarla amplía el alcance de aplicación.
-- Amplificación aumenta el daño directo de las habilidades en 1 por nivel.
-- Proyección aumenta el alcance de habilidades a distancia en 1 por nivel.
-- Vitalidad aumenta los PS máximos en 3 por nivel. Reserva de Aura aumenta la FV máxima en 1 por nivel. Al cambiar de efecto se respeta el nuevo máximo. Reaplicar la misma mejora no repone los recursos consumidos.
 
 ## Combate y artilugios
 
-- El encantador puede equipar pistolas o armas cuerpo a cuerpo. Para Superencantamiento equipa un arma cuerpo a cuerpo, usa la habilidad (1 acción y 1 FV) y después Golpear. El daño total del golpe antes de defensas pasa al 250/260/275/290/300 %. Conserva el encantamiento del arma.
+- El encantador puede equipar pistolas o armas cuerpo a cuerpo. Para Superencantamiento equipa un arma cuerpo a cuerpo, usa la habilidad (1 acción y 1 FV) y después Golpear. El golpe se multiplica por 250/260/275/290/300 %. Solo Sobrecapacidad añade Astucia después del multiplicador. Conserva el encantamiento del arma.
 - Patines propulsores cuestan 1 FV y ninguna acción. El siguiente movimiento de ese turno es gratis y gana 5 a 9 casillas según el nivel. Una vez por turno.
 - Granada mágica tiene radio base 1. La mina de contacto (✹) se activa al pisarla. La de proximidad (◎) se activa si hay un enemigo en radio 1 y afecta a todos los enemigos de ese radio.
 - La Torreta automática reemplaza a la de pulsos. Elige la primera arrojadiza al desplegarla y usa los botones de carga para añadir otras, hasta cinco en nivel I y nueve en nivel V. La carga no consume acciones. La torreta permanece fija y dispara al enemigo más cercano en alcance antes de cada fase enemiga. No gasta munición si no hay objetivo. Las arrojadizas transferidas se quedan en la torreta.
-- Drones I y II conceden uno o dos lanzamientos normales adicionales por turno. Cada uno consume munición. El dron invocado sigue siendo una habilidad independiente.
+- Drones I y II conceden una o dos acciones físicas adicionales por turno.
 
-## Corrección del evocador
+## Corrección del hechicero
 
 Sacrificio final protege durante dos fases enemigas en todos los niveles. Su coste baja de 5 FV a 1 FV.
 
 ## Historial
 # Tierras Quebradas · 0.31.0
 
-Extrae el ZIP. Abre index.html para jugar o Practica.html para probar al evocador o al bárbaro. La práctica usa un guardado independiente. Recarga la página para reiniciar.
+Extrae el ZIP. Abre index.html para jugar o Practica.html para probar al hechicero o al bárbaro. La práctica usa un guardado independiente. Recarga la página para reiniciar.
 
-La práctica del evocador empieza con 12 acciones, dos esqueletos, Osamenta II y las nueve habilidades en nivel III. El segundo evocador tiene Reanimar para comprobar la restricción de Sacrificio final.
+La práctica del hechicero empieza con 12 acciones, dos esqueletos, Osamenta II y las nueve habilidades en nivel III. El segundo hechicero tiene Reanimar para comprobar la restricción de Sacrificio final.
 
-## Evocador · 30 habilidades y 32 talentos
+## Hechicero · 30 habilidades y 32 talentos
 
 Las nueve habilidades normales tienen cinco niveles y cuestan una acción. Salvo Escudo divino y Sacrificio final, el coste base aumenta en 1 FV en los niveles III y V, como en el resto de la clase.
 
 - Égida (3 FV base) otorga escudos en radio movimiento +2. Protección 1/1/2/2/3 y durabilidad 2/3/3/4/4. Repara los escudos activos. Una vez por combate.
-- Santuario (2 FV base) marca una zona turquesa de radio 2 durante dos turnos. Protección igual al nivel de habilidad y una casilla menos de movimiento enemigo. Un santuario por evocador. Al superponerse se aplica la protección mayor.
+- Santuario (2 FV base) marca una zona turquesa de radio 2 durante dos turnos. Protección igual al nivel de habilidad y una casilla menos de movimiento enemigo. Un santuario por hechicero. Al superponerse se aplica la protección mayor.
 - Explosión cadavérica (1 FV base) sacrifica un esqueleto aliado. Inflige 3/5/7/9/11 + Astucia a enemigos en radio 2.
-- Armadura ósea (1 FV base) requiere elegir primero un esqueleto aliado y después un personaje aliado o al propio evocador. Protección igual al nivel de habilidad hasta finalizar el combate. Una por personaje.
+- Armadura ósea (1 FV base) requiere elegir primero un esqueleto aliado y después un personaje aliado o al propio hechicero. Protección igual al nivel de habilidad hasta finalizar el combate. Una por personaje.
 - Osamenta I recupera 1 FV por sacrificar un esqueleto. Osamenta II permite un sacrificio sin gastar acción por turno, compartido entre ambas habilidades.
 - Marchitamiento espiritual (2 FV base) aplica 1/1/2/2/3 cargas de Entumecimiento espiritual por acción ofensiva durante dos turnos enemigos. Una vez por combate.
-- Cristalización forzada (2 FV base) incrusta 1/1/2/2/2 cristales y genera 1/1/1/1/2 al comenzar los siguientes 2/3/3/4/4 turnos del evocador. Respeta el límite de cristales. Una vez por combate.
+- Cristalización forzada (2 FV base) incrusta 1/1/2/2/2 cristales y genera 1/1/1/1/2 al comenzar los siguientes 2/3/3/4/4 turnos del hechicero. Respeta el límite de cristales. Una vez por combate.
 - Hibernación (2 FV base) evita el daño hasta el comienzo del siguiente turno del objetivo. Usarla sobre ti termina tu turno. Alcance de movimiento +1 a +5. Una vez por combate.
 - Escudo divino (5/4/3/2/1 FV) evita daño y nuevos efectos hostiles hasta tu próximo turno. Permite seguir actuando. Una vez por combate.
-- Sacrificio final (5/4/3/2/1 FV) elimina efectos negativos de un compañero y le otorga invulnerabilidad durante 1/2/3/4/5 fases enemigas. El evocador muere sin posibilidad de preservación ni reanimación en ese combate. Vuelve en el siguiente encuentro.
+- Sacrificio final (5/4/3/2/1 FV) elimina efectos negativos de un compañero y le otorga invulnerabilidad durante 1/2/3/4/5 fases enemigas. El hechicero muere sin posibilidad de preservación ni reanimación en ese combate. Vuelve en el siguiente encuentro.
 
 ## Historial
 # Tierras Quebradas · 0.30.0
@@ -239,8 +582,8 @@ Extrae el ZIP y abre index.html. Catalogo.md incluye el recuento actualizado. El
 - Ambos disparos gastan 3 acciones. Puedes elegir un arma a distancia equipada o consumir una arrojadiza. Al daño del ataque se suman Astucia y el bono de nivel.
 - Disparo concentrado cuesta 1 FV, añade 2/4/6 de daño y recupera 3 FV al terminar. Gastar la última FV agota el Aura. Concentración I elimina el coste de acciones tras 4 lanzamientos normales. En nivel II requiere 3 y elimina también el coste de FV.
 - Disparo potente cuesta 3 FV y añade 10/15/20 de daño. Puntería letal permite disparar sin gastar acciones tras un crítico una vez por turno. En nivel II ese disparo cuesta 1 FV.
-- Berserker requiere un arma cuerpo a cuerpo y cuesta 1 acción y 1 FV. Una vez por combate concede dos golpes básicos cuerpo a cuerpo en ese turno y 2 cargas si tienes Ira. Frenesí duplica la Ira por daño recibido hasta tu turno siguiente. En nivel II cada golpe de Berserker también da 1 de Ira.
-- Acorralado concede lanzamientos normales adicionales al comenzar el turno. Sus niveles añaden un lanzamiento si tienes como máximo 50 %, 25 % y 75 % de PS respectivamente. Los umbrales se acumulan.
+- Berserker requiere un arma cuerpo a cuerpo y cuesta 1 acción y 1 FV. Una vez por combate concede dos acciones físicas en ese turno y 2 cargas si tienes Ira. Frenesí duplica la Ira por daño recibido hasta tu turno siguiente. En nivel II cada golpe básico cuerpo a cuerpo de Berserker también da 1 de Ira.
+- Acorralado concede acciones físicas adicionales al comenzar el turno. Sus niveles añaden una acción física si tienes como máximo 50 %, 25 % y 75 % de PS respectivamente. Los umbrales se acumulan.
 
 # Tierras Quebradas — v0.22.0 · Talentos del bárbaro
 
@@ -259,14 +602,14 @@ Extrae el ZIP y abre index.html. Catalogo.md contiene el recuento y los nombres 
 
 Las diez auras del bárbaro dan +1 a todo el grupo en nivel I. En nivel II dan +3 al propio bárbaro y +2 a cada aliado. Los aportes de distintos bárbaros se suman.
 
-- Potencia física. Ganas 1 de Destreza por cada 3 de Fuerza en nivel I y por cada 2 en nivel II. En nivel III, tras tres golpes básicos o lanzamientos normales en el mismo turno, obtienes una acción para otro de esos ataques. Se activa una vez por turno.
+- Potencia física. Ganas 1 de Destreza por cada 3 de Fuerza en nivel I y por cada 2 en nivel II. En nivel III, tras tres golpes básicos o lanzamientos normales en el mismo turno, obtienes una acción física. Se activa una vez por turno.
 - Ingenio. Ganas 1 de Astucia por cada 3 de Intelecto en nivel I y por cada 2 en nivel II. En nivel III la primera habilidad de cada combate cuesta 0 FV y sigue consumiendo su acción.
 
 Ambos talentos cuentan las auras activas al calcular los atributos.
 
 # Tierras Quebradas — v0.20.3 · Rebuscar IV
 
-Extrae el ZIP y abre index.html. Recoger piedras cuesta una acción. Rebuscar I da 7 piedras y Rebuscar II da 10 piedras y 2 cuchillos. Rebuscar III da 5 piedras, 5 cuchillos y 2 shurikens. Rebuscar IV da 5 piedras, 5 cuchillos, 3 shurikens y 1 tomahawk (+8 de daño, alcance movimiento +1). La primera recolección de cada combate concede un lanzamiento normal de arrojadiza durante ese turno.
+Extrae el ZIP y abre index.html. Recoger piedras cuesta una acción. Rebuscar I da 7 piedras y Rebuscar II da 10 piedras y 2 cuchillos. Rebuscar III da 5 piedras, 5 cuchillos y 2 shurikens. Rebuscar IV da 5 piedras, 5 cuchillos, 3 shurikens y 1 tomahawk (+8 de daño, alcance movimiento +1). La primera recolección de cada combate concede una acción física durante ese turno.
 
 # Tierras Quebradas — v0.20.0 · Ira
 
@@ -340,7 +683,7 @@ Extrae la carpeta y abre index.html. Aprende Surf con Agua o Excavar con Tierra.
 
 Surf cuesta 1 FV y una acción. Elige hasta tres casillas en línea recta. Contracorriente reduce el movimiento de los enemigos arrastrados y Tsunami ensancha la ola.
 
-Excavar cuesta 2 FV y una acción. Selecciona al conjurador para terminar el turno bajo tierra. Al comenzar el siguiente, elige una casilla iluminada para emerger gratis. Dos usos por combate. Derrumbe aturde, Subterráneo recupera 2 FV y Emboscada garantiza un crítico en el primer impacto cuerpo a cuerpo de ese turno.
+Excavar cuesta 2 FV y una acción. Selecciona al zahorí para terminar el turno bajo tierra. Al comenzar el siguiente, elige una casilla iluminada para emerger gratis. Dos usos por combate. Derrumbe aturde, Subterráneo recupera 2 FV y Emboscada garantiza un crítico en el primer impacto cuerpo a cuerpo de ese turno.
 
 # Tierras Quebradas — v0.13.1 · Senda espectral
 
@@ -348,7 +691,7 @@ Extrae el ZIP y abre index.html. La Senda reduce la amenaza sin dar inmunidad. M
 
 Tránsito espectral añade otra casilla y en rango II ahorra FV en el primer lanzamiento. Aparición activa la Senda al inicio del combate y en rango II permite el primer lanzamiento sin acción, incluso sobre aliados. Escalofrío aplica 1 o 2 cargas de Entumecimiento. Pavor resta 1 al siguiente ataque y en rango II también 1 al próximo movimiento enemigo. Materialización marca enemigos atravesados hasta terminar el turno. Un ataque cuerpo a cuerpo posterior suma 3 o 3 + nivel del lanzador una sola vez por enemigo y combate.
 
-# Tierras Quebradas — v0.13.0 · Arúspice
+# Tierras Quebradas — v0.13.0 · Teurgo
 
 Extrae el ZIP y abre index.html. Parras estranguladoras y Desgarro cuestan 1 acción y 1 FV e infligen 2 + arma completa + Astucia + bonificación de Fuerza. Las parras inmovilizan dos turnos enemigos y tus golpes básicos cuerpo a cuerpo suman 2. Desgarro causa 1 de daño por casilla durante dos turnos enemigos, incluidos desplazamientos forzados. Sacrificio cuesta 3 PS y 1 FV, sin acción, una vez por turno. Requiere 4 PS y otorga +2/+3/+4 de daño cuerpo a cuerpo hasta transformarse o acabar el turno.
 
@@ -356,11 +699,11 @@ Carne viva suma el nivel al daño directo con la mitad de PS o menos. Zarza ardi
 
 # Tierras Quebradas — v0.12.10 · Enredadera
 
-Extrae el ZIP y abre index.html. Enredadera es una habilidad de Virtud de nivel único del arúspice. Cuesta 1 acción y 1 FV, una vez por turno. Alcance de movimiento + 3. Ambos avanzan hasta quedar adyacentes, con la casilla sobrante a cargo del arúspice. Si uno está inmovilizado, el otro cubre el trayecto. Cada uno se detiene ante obstáculos y criaturas. El daño se aplica incluso si el camino queda bloqueado: 2 + Astucia + arma completa + 1 por cada 3 de Fuerza. Sin talentos nuevos.
+Extrae el ZIP y abre index.html. Enredadera es una habilidad de Virtud de nivel único del teurgo. Cuesta 1 acción y 1 FV, una vez por turno. Alcance de movimiento + 3. Ambos avanzan hasta quedar adyacentes, con la casilla sobrante a cargo del teurgo. Si uno está inmovilizado, el otro cubre el trayecto. Cada uno se detiene ante obstáculos y criaturas. El daño se aplica incluso si el camino queda bloqueado: 2 + Astucia + arma completa + 1 por cada 3 de Fuerza. Sin talentos nuevos.
 
 # Tierras Quebradas — v0.12.9 · Destreza
 
-Extrae el ZIP y abre index.html. Destreza es el décimo atributo y está disponible para las siete clases. Cada 3 puntos añade 1 de daño a los golpes básicos de cualquier alcance y a las arrojadizas lanzadas directamente. Se suma después de calcular la contribución del arma. No mejora habilidades ni concede acciones adicionales. Las partidas anteriores reciben 0 de Destreza.
+Extrae el ZIP y abre index.html. Destreza es el décimo atributo y está disponible para las siete clases. Cada 2 puntos añade 1 de daño a los golpes básicos de cualquier alcance y a las arrojadizas lanzadas directamente. Se suma después de calcular la contribución del arma. No mejora habilidades ni concede acciones adicionales. Las partidas anteriores reciben 0 de Destreza.
 
 # Tierras Quebradas — v0.12.8 · Combate
 
@@ -374,7 +717,7 @@ Extrae el ZIP y abre index.html. Simbiosis III otorga +3 de protección a ambos 
 
 Extrae el ZIP y abre index.html. 25 talentos del místico y 41 niveles.
 
-- Introspección concede un ataque básico o una arrojadiza al descansar una vez por turno. La acción caduca al terminar ese turno. En nivel II el primer descanso del combate es gratuito.
+- Introspección concede una acción física al descansar una vez por turno. La acción caduca al terminar ese turno. En nivel II el primer descanso del combate es gratuito.
 - Individualidad añade 1/2/3 casillas a Mover sin vínculo ni imitación.
 - Autoconocimiento otorga 1 Versatilidad por cada 3/2 puntos libres de Sabiduría.
 - Legado aporta 2 de Agilidad, Aguante y Versatilidad por compañero caído.
@@ -418,17 +761,20 @@ Extrae el ZIP y abre index.html. Aprende Vínculo o Imitar. Cada técnica cuesta
 
 Cada 3 de Maestría recuperas 1 FV por golpe básico o arrojadiza. Afinidad I comparte toda tu Maestría mientras dure Vínculo. Afinidad II te suma 3 y añade 1 más al valor compartido.
 
-# Tierras Quebradas — v0.11.2 (Evocador)
+# Tierras Quebradas — v0.11.2 (Hechicero)
 
-Liderar mejora Mover en una casilla y concede una acción de movimiento en rango II. Ofensiva concede una acción de golpe cuerpo a cuerpo o arrojadiza por rango. Cada rango de ambos talentos suma 1 Agilidad. Las acciones restringidas se gastan primero.
+Liderar mejora Mover en una casilla y concede una acción de movimiento en rango II. Ofensiva concede una acción física por rango. Cada rango de ambos talentos suma 1 Agilidad. Las acciones restringidas se gastan primero.
 
 # Tierras Quebradas — v0.11.1 (Afinidades)
 
 Base: v0.11.0 Arcano. Abrir index.html en el navegador.
 
-- Devoción (Arúspice): tres rangos. +2/+4/+6 Espíritu total y +1/+1/+2 FV al descansar. Se suma a Luz interior II sin incrementar su sanación. Agua y pociones sin cambios.
-- Adaptabilidad (Conjurador): rango único. +2/+5/+9/+14 Versatilidad total con primera, segunda, tercera especialización y Tempestad. La primera especialización sigue siendo obligatoria al crear el personaje.
-- Evocadores sin cambios, incluidos sus talentos y estadísticas. No se han añadido los talentos de combate básico ni Levedad. Se conservan Lluvia de estrellas y Desvanecimiento de v0.11.0.
+- Devoción (Teurgo): tres rangos. +2/+4/+6 Espíritu total y +1/+1/+2 FV al descansar. Se suma a Luz interior II sin incrementar su sanación. Agua y pociones sin cambios.
+- Adaptabilidad (Zahorí): rango único. +2/+5/+9/+14 Versatilidad total con primera, segunda, tercera especialización y Tempestad. La primera especialización sigue siendo obligatoria al crear el personaje.
+- Hechiceroes sin cambios, incluidos sus talentos y estadísticas. No se han añadido los talentos de combate básico ni Levedad. Se conservan Lluvia de estrellas y Desvanecimiento de v0.11.0.
 
 ## Verificación
 Sintaxis JavaScript válida y 57 comprobaciones directas en Chromium cargando el HTML en una página de prueba (navegación directa bloqueada). Sin errores JavaScript. No se ha jugado una campaña completa.
+
+
+En la práctica de Misil rápido, el personaje empieza con 18 de Agilidad para actuar antes que los enemigos y evitar que Reserva de emergencia altere la munición inicial.
