@@ -10,6 +10,10 @@ module.exports = async function loadCampViews() {
     import('../../js/ui/combat-tiles.mjs'),
     import('../../js/ui/combat-overlays.mjs'),
     import('../../js/ui/combat-markers.mjs'),
+    import('../../js/ui/manual.mjs'),
+    import('../../js/ui/unit-card.mjs'),
+    import('../../js/ui/combat-info.mjs'),
+    import('../../js/ui/combat-panels.mjs'),
   ]);
   return Object.assign({}, ...modules);
 };

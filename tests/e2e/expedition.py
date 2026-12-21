@@ -196,6 +196,9 @@ def run(page, url):
     assert page.locator("#addHero").is_disabled()
     assert page.locator("[data-hero]").count()==4
     page.click("#rulesBtn")
+    manual = page.locator(".rules").inner_text()
+    for chapter in ["Cómo jugar", "Teurgos enemigos", "Acciones físicas", "Tempestad.", "Guardado."]:
+        assert chapter in manual, chapter
     fit(page)
     page.click("#rulesBtn")
     assert page.locator('[data-hero="3"][aria-pressed="true"]').count()==1
