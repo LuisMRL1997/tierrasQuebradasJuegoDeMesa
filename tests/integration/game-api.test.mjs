@@ -1,5 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
+const EXPECTED_ACTION_EQUIVALENCE = {
+  entries:37,randomCalls:26,
+  stateHash:'775aa8be3a7a6752b6267b43d98114c81f2ce7e8520a7d77fde6e0de93118b58',
+  randomHash:'6413eeff220b172971c357e90850772f3b58edd94b6dbfc23e2a32b819c86675',
+  saveHash:'8b96799fe81ea5d53050f98c5e1c800ed386a6e597c5903e9954ecc732cbe0d5'
+};
 import {createGame, startApp} from '../../js/game.mjs';
 
 function fixture() {
@@ -121,4 +128,76 @@ test('la API real selecciona movimiento válido y rechaza coordenadas ajenas al 
   const after=game.snapshot();
   assert.deepEqual([after.party[0].x,after.party[0].y],target);
   assert.ok(after.party[0].actions<before.party[0].actions);
+});
+
+// Huella tomada ejecutando esta misma secuencia sobre el motor de la fase 4.6.
+test('equivalencia 5.1: objetivos, estados, guardados y azar del combate real', () => {
+  const f=fixture();
+  const originalRandom=Math.random;
+  let seed=891733;
+  const rolls=[],trace=[];
+  Math.random=()=>{
+    seed=seed*16807%2147483647;
+    const value=seed/2147483647;
+    rolls.push(value);
+    return value;
+  };
+  try {
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{
+      name:'Ada',attrs:[5,0,0,0,0,0,0,0,0,0],
+      learned:{charge:1},talents:['baIra']
+    });
+    f.creator.add();
+    Object.assign(f.creator.party[1],{
+      name:'Luz',cls:'aruspice',attrs:[0,0,5,0,0,0,0,0,0,0],
+      learned:{heal:1},talents:['wildAruspice']
+    });
+    f.creator.refresh();
+    f.creator.start();
+    assert.equal(game.snapshot().party.length,2);
+    f.document.querySelector('#go').onclick();
+    const acted=[];
+    for(let i=0;i<18&&game.status().mode==='battle';i++){
+      const state=game.snapshot();
+      const p=state.party.find(p=>p.id===state.order[state.active]);
+      let action=false;
+      const actions=i===0?['move']:['hit','charge','throwStone','move','heal'];
+      for(const key of actions){
+        if(!game.selectAction(key)){
+          trace.push([key,false]);
+          continue;
+        }
+        const targets=[];
+        for(let y=0;y<10;y++)for(let x=0;x<10;x++){
+          if(game.canTarget(x,y))targets.push({x,y});
+        }
+        trace.push([key,targets,game.snapshot()]);
+        if(!targets.length)continue;
+        if(key==='move'){
+          const enemy=state.enemies.find(e=>e.hp>0);
+          const range=c=>Math.max(Math.abs(c.x-enemy.x),Math.abs(c.y-enemy.y));
+          targets.sort((a,b)=>range(a)-range(b));
+          if(range(targets[0])>=range(p))continue;
+        }
+        const {x,y}=targets[0];
+        game.act(x,y);
+        acted.push(key);
+        trace.push([key,x,y,game.snapshot()]);
+        action=true;
+        break;
+      }
+      if(!action){
+        game.endTurn();
+        trace.push(['end',game.snapshot()]);
+      }
+    }
+    assert.ok(acted.includes('move'));
+    assert.ok(acted.some(k=>k==='hit'||k==='charge'||k==='throwStone'));
+    const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const result={entries:trace.length,randomCalls:rolls.length,
+      stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+    assert.deepEqual(result,EXPECTED_ACTION_EQUIVALENCE);
+  } finally {Math.random=originalRandom}
 });

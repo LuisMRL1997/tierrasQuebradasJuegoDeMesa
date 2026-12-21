@@ -702,3 +702,44 @@ refactorizaciones posteriores. El azar conserva su fuente histórica.
 
 No se modifican intencionadamente reglas, balance, catálogos, formato
 de guardado, estilo ni consumo de azar.
+
+## Fase 5.1 - Validación y resolución de acciones de combate
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-geometry.mjs` | Consultas del tablero y búsqueda de rutas normales, con santuarios y enlaces. |
+| `js/systems/combat-targeting.mjs` | Validación base, restricciones enemigas y objetivos de reliquias. |
+| `js/systems/combat-action-cost.mjs` | Preparación y gasto de FV/acciones, sobreesfuerzo y reservas de reliquias. |
+| `js/systems/combat-action-resolution.mjs` | Secuencia de validación, gasto, despacho de acción, efectos posteriores, guardado y actualización. |
+| `js/systems/combat-actions.mjs` | Punto de entrada de los cuatro módulos anteriores. |
+
+Las consultas del tablero leen la campaña vigente a través de un getter.
+La búsqueda de rutas preserva el orden de exploración, las diagonales,
+la ocupación y el coste extra de atravesar un santuario, separado de la
+distancia física. Las reglas reciben dependencias por parámetro, sin
+acceder al DOM ni al almacenamiento del navegador.
+
+La resolución base conserva el orden histórico: comprobar objetivo,
+preparar y gastar recursos, despachar la acción, aplicar sus consecuencias,
+comprobar el resultado y guardar/actualizar o delegar al ciclo de turno.
+Los callbacks de habilidades siguen en el motor heredado; su extracción
+por clase, así como las capas especializadas de validación, gasto y
+ejecución, corresponden a las siguientes entregas. No se han impuesto
+reglas nuevas ni normalizado los valores históricos de retorno.
+
+### Verificación
+
+- 20 pruebas unitarias nuevas para geometría, requisitos, gasto,
+  resolución, restricciones enemigas y restauración de contextos.
+- Una prueba de equivalencia adicional ejecutada en la fase 4.6 y en
+  la 5.1: 37 entradas de objetivos/acciones/estados, 26 tiradas y
+  huellas SHA-256 idénticas del recorrido, azar y registros de guardado.
+- 184 pruebas unitarias y de integración aprobadas.
+- Regresiones históricas y equivalencias 3.1–3.5 conservadas.
+- `game.mjs`: 3943 líneas; `pruebas.cjs`: 2066 líneas.
+- La fase 4.6 pasó E2E en Windows según el registro del usuario.
+  La fase 5.1 todavía requiere esa validación local; el entorno de
+  desarrollo no dispone de Chromium de Playwright.
+
+No se modifican intencionadamente reglas, balance, catálogos, formato
+de guardado, estilo ni consumo de azar.

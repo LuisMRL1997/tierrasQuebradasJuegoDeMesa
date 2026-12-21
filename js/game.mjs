@@ -1,3 +1,4 @@
+import * as combatActions from './systems/combat-actions.mjs';
 import { composeBattleRenderer } from './ui/battle-render-pipeline.mjs';
 import { renderBattleScene } from './ui/battle-scene.mjs';
 import { renderLegacyCreatorView, addLegacyImportView } from './ui/legacy-creator-view.mjs';
@@ -92,20 +93,19 @@ function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.l
 function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
 function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
 function newEncounter(){state.grenades34=[];state.mines32=[];for(const p of state.party)for(const key of Object.keys(p))if(key.endsWith('62')||key.endsWith('63'))delete p[key];for(const p of state.party)for(const k of ['pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38','bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33','altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32','physical59','berserk59','ammo32','speed32','crit32'])delete p[k];state.party.forEach(p=>{p.hp=Math.max(1,p.hp);for(const k of ['guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus','baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed','baPendingAction','baOpening','baCleaveHits','baCounterUsed'])delete p[k];delete p.geniusUsed;delete p.baScavenged;delete p.baIraPoints;delete p.baFurySpent;delete p.baFuryBoost;delete p.baIraCrit;delete p.baFinishers;delete p.baReady;delete p.baGuard;delete p.baTarget;delete p.baCry;delete p.baInactive;delete p.auraSpent;delete p.digs;delete p.burrow;delete p.digCritReady});state.party.forEach(p=>p.conjured={});state.conjured={};state.airZones=[];state.geysers=[];state.headSerial=0;state.party.forEach(p=>{p.bloodPower=0;p.conjuredUsed={};p.armorBroken=false;p.shieldRound=-1;resetEarth(p);p.waterArmUsed=false;p.headActed=false;p.headChosen=null;p.waterLashes=0;p.combustionUsed=false;p.windRepeated=false;p.windPending=false;p.airZoneFreeUsed=false;p.airMoveBonus=0});let map=MAPS[state.stage];state.phase='battle';state.round=1;state.party.forEach(reset45);state.fam=[];state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));state.party.forEach((p,i)=>{Object.assign(p,{x:1,y:2+i*2,hp:getStats(p).hp,fv:getStats(p).fv,actions:getStats(p).actions,boost:0,physBoost:0,shield:0,root:0,tach:0,attacks:0,armor:getStats(p).armor,armorDur:getStats(p).dur,focusUsed:false,heartUsed:false,slow:0,taunt:0,saves:getStats(p).saves,empower:0,tiger:false,bear:false,wolf:false,wolfTurns:0,ultUsed:false,furyUsed:false,birdUsed:false,subtle:false,seed:null,thorns:{},used:{},pain:{},burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,chaosDue:false,distortionMarks:0,adapted:[],judgmentUsed:false,territoryRound:0,territoryCount:0,renew:[],rejuv:[],talTurn:{}})});let n=Math.max(1,map.count+state.party.length-3);state.enemies=Array.from({length:n},(_,i)=>({id:'e'+i,name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0}));assignEnemies50(state.enemies,state.stage);for(const e of state.enemies)normInitEnemy(e,state.stage);init57();order51();state.active=0;selected='move';log(map.title+' — comienza el encuentro.');spectralStart();advance51(0)}
-const alive=p=>!!p&&p.hp>0, allUnits=()=>[...state.party,...state.enemies,...state.fam].filter(t=>alive(t)&&!t.burrow), current=()=>state.party.find(p=>p.id===state.order[state.active]);const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));const wall=(x,y)=>state.walls.some(w=>w.x===x&&w.y===y);const at=(x,y)=>allUnits().find(p=>p.x===x&&p.y===y);const free=(x,y)=>x>=0&&x<10&&y>=0&&y<10&&!wall(x,y)&&!at(x,y);
-function reachable(p,max){if(p.id?.startsWith('e')&&havens31().length)return zoneReach31(p,max);let q=[{x:p.x,y:p.y,d:0}],seen=new Set([p.x+','+p.y]),r=[];while(q.length){let a=q.shift();if(a.d===max)continue;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let x=a.x+dx,y=a.y+dy,k=x+','+y;if((dx||dy)&&!seen.has(k)&&free(x,y)){seen.add(k);let b={x,y,d:a.d+1};q.push(b);r.push(b)}}}return r}
+const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>state);
+function reachable(p,max){
+ return combatActions.findReachable({
+  havens31, zoneReach31, free
+ }, p, max);
+}
 function skillDef(p,k){if(k==='echo'){let a=S[p.echo]||S.laser;return ['Eco: '+a[0],'enemy',a[2],1,'Imita un ataque a potencia reducida.']}if(k==='move')return ['Mover','empty',getStats(p).move,0,'Avanza hasta '+getStats(p).move+' casilla(s) por una ruta libre.'];if(k==='hit')return [p.tiger?'Zarpazo':S.hit[0],'enemy',p.tiger?1:WEAP[p.weapon][2],0,p.tiger?'Golpe cuerpo a cuerpo en forma de tigre.':S.hit[4]];return S[k]}
-function valid(p,k,x,y){if(!p||!alive(p)||(p.actions<1&&!evBonus(p,k)&&!quickFree(p,k))||state.phase!=='battle'||!canUseSkill(p,k))return false;let s=skillDef(p,k),t=at(x,y),d=distance(p,{x,y});if(!s||d>s[2])return false;
-if(k==='bladeStorm'&&!state.enemies.some(e=>alive(e)&&distance(e,p)===1))return false;
-if(k==='disarm')return d===1&&state.enemies.includes(t)&&alive(t);
-if(k==='baExecute')return d===1&&state.enemies.includes(t)&&alive(t)&&2*t.hp<t.max;
-if(k==='separate')return state.enemies.includes(t)&&!!separationLanding(p,t);
-if(k==='shout')return d>0&&!wall(x,y)&&coneEnemies(p,x,y).length>0;
-if(k==='charge')return d>=2&&state.enemies.includes(t)&&!!rushCell(p,t,k);
-if(k==='intervene')return t!==p&&state.party.includes(t)&&!!rushCell(p,t,k);
-if(k==='knockdown'||k==='lowKick')return d===1&&state.enemies.includes(t);
-if(k==='pummel')return d===1&&state.enemies.includes(t)&&(p.actions>0||comboReady(p,t)&&comboFree(p,k));
-if(k==='move')return !p.root&&reachable(p,s[2]).some(a=>a.x===x&&a.y===y);if(s[1]==='herb')return !!t&&t.herbal&&t.owner===p.id&&alive(t);if(s[1]==='enemy')return t&&t.id.startsWith('e')&&(k!=='charge'||distance(p,t)===1||reachable(p,getStats(p).move).some(a=>distance(a,t)===1));if(s[1]==='ally')return t&&t.id.startsWith('p')&&(k!=='link'||t!==p&&t.cls!=='mistico');if(s[1]==='empty')return free(x,y);if(s[1]==='any')return t&&(t.id.startsWith('e')||t.id.startsWith('p'));if(s[1]==='area')return !wall(x,y);return s[1]==='self'&&t===p;}
+function valid(p,k,x,y){
+ return combatActions.validateBase({
+  alive, evBonus, quickFree, get state(){return state}, canUseSkill, skillDef, at, distance,
+  separationLanding, wall, coneEnemies, rushCell, comboReady, comboFree, reachable, getStats, free
+ }, p, k, x, y);
+}
 function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!ability&&p.copyEnemy?.range===1))base+=spectralStrike(p,t,p.casting);
  if(p.cls==='aruspice'){
  const close=p.casting==='hit'?contactBasic(p):contactSkill(p.casting);
@@ -129,12 +129,25 @@ function applyChaos(p){if(p.cls!=='conjurador'||!p.chaosDue)return;for(const cha
 function failedSummon(p,x,y){if(!p.chaosDue)return false;const checks=chaosChecks(p).map(chance=>Math.random()*100<chance);if(!checks.some(Boolean))return false;let i=0;while(state.enemies.some(e=>e.id==='eDemon'+i))i++;let hp=2+Math.max(1,p.level||1);state.enemies.push({...summon53(),id:'eDemon'+i,name:'Demonio invocado',x,y,hp,max:hp,dmg:1+Math.max(1,p.level||1),armor:0,range:1,stun:0,root:0,corrupt:0,aberration:true,demon:true,maxFV:0,fv:0});log(p.name+' pierde el control de la invocación: aparece un demonio HOSTIL.');return true;}
 
 function usesAura(p){return p.cls==='barbaro'||p.cls==='encantador'}
-function spend(p,k){delete p.baExtra26;let cost=skillDef(p,k)[3];if(k==='enCharged')p.actions--;if(useAmmo33(p,k)){wildConsume(p,k==='pulse'?'throwStone':'throwKnife');(p.altUsed33??={})[k]=true;delete p.ammoChoice33[k]}if(geniusFree(p,k)){p.geniusUsed=true;log(p.name+' · Ingenio: habilidad sin coste de FV.')} p.chaosDue=0;p.casting=k;p.castBonus=0;p.burnDue=0;p.burnUnits=0;p.castOver=false;p.castMagic=cost>0;if(adaptationFree(p,k)){p.adapted??=[];p.adapted.push(k);cost=0;log(p.name+' · Adaptación: transformación gratuita.');}else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45===2)){cost=0;p.castBonus=p.empower;p.empower=0;log(p.name+' consume Potenciación.');}if(action24){action24.cost=cost;action24.skill=skillPool(p).includes(k)}
-if(isShout24(k))p.baSongs=(p.baSongs||0)+1;
-if(action24&&k==='turret')action24.skill=true;if(EN37.includes(k)){p.ultUsed=true;p.actions-=2}if(BA25.includes(k))p.ultUsed=true;if(k==='bladeStorm')p.actions-=2;else if(isShot(k))payShot(p,k);else if(k==='pummel'&&p.baFreeCast){delete p.baFreeCast;log(p.name+' · Paliza sin gastar acción.')}else if(freePath(p,k)){log(p.name+' · Aparición: Senda sin gastar acción.')}else if(evBonus(p,k))evPay(p,k);else if(k==='arrival'&&quickFree(p,k)){p.talTurn.quickFire=true;log(p.name+' · Magia rápida: sin gastar acción.');}else if(!['tiger','bear','wolf','bloodPrice'].includes(k))p.actions--;if(['tiger','bear','wolf'].includes(k))p.bloodPower=0;if(p.cls==='aruspice'&&cost>p.fv){p.burnUnits=cost-p.fv;p.burnDue=burnPenalty(p);p.castOver=true;p.fv=0;return;}if(usesAura(p)&&cost>0&&p.fv===cost){p.fv=0;p.auraSpent=true;syncPartyAura();log(p.name+' gasta su última FV al usar '+S[k][0]+'. Aura agotada hasta el próximo combate.');return}if(cost>0&&p.fv<cost){let deficit=cost-p.fv;p.fv=0;let n=3*deficit;if(p.cls==='arcanista'){acFadeGain(p,deficit);p.castOver=true;}else if(p.cls==='evocador'){evOverexert(p,deficit);p.castOver=true;}else if(p.cls==='conjurador'){p.chaosLoads=chaosCount(p)+deficit;p.chaosDue=deficit;p.castOver=true;log(p.name+' acumula '+deficit+' carga(s) de inestabilidad · Total ×'+p.chaosLoads+'.')}else if(!immune31(p)){p.hp=Math.max(0,p.hp-n);log(p.name+' sufre '+n+' de daño por sobreesfuerzo.')}}else p.fv-=cost;if(p.cls==='arcanista'&&cost>0)p.tach++;if(cost>0&&hasTalent(p,'focus')&&p.fv===0&&!p.focusUsed){p.fv=1;p.focusUsed=true;log(p.name+' recupera voluntad por Concentración.');}}
-function act(x,y){let p=current(),k=selected;if(!valid(p,k,x,y))return;let dragging38=k==='move'&&p.rollers32&&hook38(p)?towPath38(p,x,y):null;let t=at(x,y),st=getStats(p);if(k==="pummel")p.baFreeCast=comboReady(p,t)&&comboFree(p,k);spend(p,k);if(alive(p)&&!(p.cls==='conjurador'&&k.startsWith('familiar_')&&failedSummon(p,x,y))){switch(k){case'enMissile':missile39(p,t);break;case'enImprove':improve45(p);break;case'enFlare':light44(p,{x,y},rank(p,k));break;case'enHeavy':heavy44(p,t);break;case'enHarpoon':case'enDismantle':gearAct38(p,t,k);break;case'enTime':case'enSuit':case'enMaster':case'enEject':cast37(p,k,t,x,y);break;case'corona':case'bloodcorrupt':case'wolf':ultimateAct(p,k);break;case'bindVines':case'tearFlesh':case'bloodPrice':case'vine':case'thorns':case'seed':case'flower':case'bird':case'tiger':case'bear':case'agony':case'fury':case'scratch':case'spiral':case'heal':case'boost':case'calm':case'herbal':case'lash':case'wounds':case'rejuvenate':case'expiation':case'penance':radiantAct(p,k,t,x,y);break;case'move':case'teleport':case'jet':{const steps=k==='move'&&p.bleed61?(reachable(p,skillDef(p,k)[2]).find(a=>a.x===x&&a.y===y)?.d||distance(p,{x,y})):0;if(k==='move')spectralMove(p,x,y);if(dragging38)tow38(p,dragging38);p.x=x;p.y=y;bleed61(p,steps);if(p.gravity62)damage(p,steps);mine62(p);}if(k==='move')p.airMoveBonus=0;log(p.name+' se desplaza.');break;case'hit':powerProgress(p,k);let mirrorBonus=(p.baExtra26||0)+(p.ecoNext||0)+ecoRecover(p);p.ecoNext=0;hurt(p,t,st.directBase+mirrorBonus+(p.wolf?4:p.tiger?1+rank(p,'tiger'):0),0,false);break;case'gold':case'viridian':hurt(p,t,st.unarmed+1);break;case'pulse':case'enIntense':case'enCharged':shoot33(p,t,k);break;case'laser':hurt(p,t,st.unarmed+2,1);break;case'strike':hurt(p,t,st.unarmed+2,0,false,true);break;case'sniper':fireShot(p,t,k);break;case'stampede':stampede25(p);break;case'bladeStorm':p.spin25=3;spin25(p);break;case'adrenaline':case'guardAura':case'disarm':cast26(p,k,t);break;case'enEdge':case'enCrit':case'enFocus':case'enBlunt':case'enDrive':case'enChannel':case'enLife':case'enWill':case'enInsight':case'enAdapt':case'enSkill':case'enLight':case'enSuper':case'enRepair':case'enShoulder':case'enSkate':case'enGrenade':case'enContact':case'enProximity':cast32(p,k,t,x,y);break;case'baHymn':hymn(p);break;case'baExecute':executeEnemy(p,t);break;case'baProvoke':provoke(p,t);break;case'berserk':berserk(p);break;case'focusShot':case'heavyShot':fireShot(p,t,k);break;case'baFury':castFury(p);break;case'baShock':case'maneuver':case'prepare':case'shout':barbTechnique(p,k,t,x,y);break;case'separate':separation(p,t);break;case'knockdown':case'lowKick':case'charge':case'intervene':case'headhunter':case'pummel':case'cry':barbAct(p,k,t,st);break;case'bomb':hurt(p,t,st.unarmed,1);t.armor=Math.max(0,t.armor-1);break;case'beetle':state.fam=state.fam.filter(f=>f.owner!==p.id||f.turret32);state.fam.push({id:'f'+p.id,owner:p.id,name:'Escarabajo',x,y,hp:6+(hasTalent(p,'signature')?3:0),max:6+(hasTalent(p,'signature')?3:0),dmg:3+Math.floor(effectiveAttr(p,8)/3)+(hasTalent(p,'signature')?2:0),armor:0,taunt:1});log(p.name+' despliega su familiar.');break;case'normal':if(t.id.startsWith('e')&&t.aberration&&t.hp<=6){t.hp=0;log(p.name+' destierra a '+t.name+'.')}else{t.root=0;t.stun=0;t.slow=0;t.shield=0;t.boost=0;t.empower=0;t.renew=[];t.rejuv=[];t.seed=null;t.thorns={};t.subtle=false;t.calm={};t.tiger=false;t.bear=false;t.wolf=false;t.wolfTurns=0;t.fury=false;state.party.forEach(a=>{if(a.pain)delete a.pain[t.id]});t.physBoost=0;t.corrupt=0;t.distortionMarks=0;log(p.name+' disipa los efectos de '+t.name+'.')}break;case'barrier':state.walls.push({x,y,ttl:2});log(p.name+' levanta una barrera de Éter.');break;case'liberate':t.root=0;t.slow=0;t.shield=4+(hasTalent(p,'signature')?3:0);log(p.name+' libera y protege a '+t.name+'.');break;case'chrono':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=(hasTalent(p,'signature')?2:1)).forEach(e=>e.stun=1);log(p.name+' detiene el tiempo en una cronosfera.');break;case'echo':hurt(p,t,Math.ceil((st.unarmed)*(hasTalent(p,'signature')?1:.75))+weaponPower(p),0);break;case'link':p.echo=echoSource(t);log(p.name+' reproduce la técnica de '+t.name+'.');break;case'echoGuard':p.shield=3;log(p.name+' activa una protección imitada.');break;default:advancedAct(p,k,t,x,y,st);break;}}if(alive(p))boilingBlood(p);applyRadiantBurn(p);applyChaos(p);p.castBonus=0;p.casting=null;selected='move';if(k==='evFinal'||(k==='evSleep'&&p===t)){
- if(!check())endTurn();else{save();render()}return
-}if((k==='bird'||k==='dig')&&!check()){endTurn();return}if(k!=='bird')check();save();render()}
+function spend(p,k){
+ return combatActions.spendBase({
+  skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree, fireRank,
+  get action24(){return action24}, skillPool, isShout24, EN37, BA25, isShot, payShot, freePath, evBonus,
+  evPay, burnPenalty, usesAura, syncPartyAura, S, acFadeGain, evOverexert, chaosCount, immune31,
+  hasTalent
+ }, p, k);
+}
+function act(x,y){
+ return combatActions.resolveBase({
+  current, get selected(){return selected}, set selected(value){selected=value}, valid, hook38,
+  towPath38, at, getStats, comboReady, comboFree, spend, alive, failedSummon, missile39, improve45,
+  light44, rank, heavy44, gearAct38, cast37, ultimateAct, radiantAct, reachable, skillDef, distance,
+  spectralMove, tow38, bleed61, damage, mine62, log, powerProgress, ecoRecover, hurt, shoot33, fireShot,
+  stampede25, spin25, cast26, cast32, hymn, executeEnemy, provoke, berserk, castFury, barbTechnique,
+  separation, barbAct, get state(){return state}, hasTalent, effectiveAttr, weaponPower, echoSource,
+  advancedAct, boilingBlood, applyRadiantBurn, applyChaos, check, endTurn, save, render
+ }, x, y);
+}
 function check(){release57();enforceHerbalLinks();if(!state.party.some(alive)){state.phase='lost';log('El grupo ha caído.');return true}if(!state.enemies.some(alive)){state.phase=state.stage===MAPS.length-1?'won':'victory';playerProgression.advancePartyLevel(state.party);state.gold+=MAPS[state.stage].reward;log('Encuentro superado. El grupo sube de nivel y recibe '+MAPS[state.stage].reward+' monedas.');return true}return false}
 function collect36(p){
  if(!alive(p)||p.cls!=='encantador'||state.phase!=='battle')return;
@@ -2102,18 +2115,9 @@ function havens31(){return state?.phase==='battle'?state.party.map(p=>p.haven31)
 function zone31(t){return Math.max(0,...havens31().map(h=>distance(t,h)<=2?h.n:0))}
 // Track entry into the zone separately from physical distance for bleeding.
 function zoneReach31(p,max){
- const start={x:p.x,y:p.y,d:0,inside:!!zone31(p)},seen=new Set(),cells=new Map(),q=[start];
- while(q.length){
-  const a=q.shift();
-  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-   const x=a.x+dx,y=a.y+dy;
-   if(!(dx||dy)||!free(x,y))continue;
-   const inside=a.inside||!!zone31({x,y}),d=a.d+1,id=x+','+y,key=id+':'+inside;
-   if(d+Number(inside)>max||seen.has(key))continue;
-   seen.add(key);q.push({x,y,d,inside});if(!cells.has(id))cells.set(id,{x,y,d})
-  }
- }
- return [...cells.values()]
+ return combatActions.findZoneReach({
+  zone31, free
+ }, p, max);
 }
 function immune31(p){return combatStatus.immune31(p)}
 function skeleton31(t){return alive(t)&&t.evSkeleton&&state.fam.includes(t)&&!t.distHostile}
@@ -2547,16 +2551,9 @@ valid=function(p,k,x,y){
 const reach38=reachable;
 function anchored38(u){return u?.root||u?.stationary||evAnchor(u)||evImmobile(u)}
 function routes38(p,max,other,drag){
- const q=[{x:p.x,y:p.y,d:0,path:[]}],seen=new Set([p.x+','+p.y]);
- for(const u of q){
-  if(u.d>=max)continue;
-  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-   const x=u.x+dx,y=u.y+dy,key=x+','+y;
-   if(seen.has(key)||!free(x,y)||(!drag&&distance({x,y},other)!==1))continue;
-   seen.add(key);q.push({x,y,d:u.d+1,path:[...u.path,{x,y}]})
-  }
- }
- return q.slice(1)
+ return combatActions.findAttachedRoutes({
+  free, distance
+ }, p, max, other, drag);
 }
 reachable=function(p,max){
  const t=hook38(p)||bound38(p)[0];
@@ -3158,18 +3155,9 @@ skillDef=function(p,k,...args){
  const v=s.slice();v[2]=Math.max(0,Math.floor((v[2]-(p.daze62||0))/(zone62(p)?2:1)));return v
 };
 valid=function(p,k,x,y,...args){
- if(!p||p.stunned62)return false;
- const basic=k==='hit'||normalThrow(k);
- if(p.disarm62&&basic||p.mute62&&!basic&&!['move','rest','collectStones','repair'].includes(k))return false;
- if(k==='move'){
-  if(p.prison62)return false;
-  const owner=state.enemies.find(a=>a.id===p.lock62&&alive(a));if(owner&&!near62(owner,{x,y},1))return false
- }
- if(p.taunt62&&at(x,y)?.id?.startsWith('e')&&at(x,y).id!==p.taunt62){
-  const u=state.enemies.find(a=>a.id===p.taunt62&&alive(a));
-  if(u&&check62(p,k,u.x,u.y,...args))return false
- }
- return check62(p,k,x,y,...args)
+ return combatActions.validateEnemyRestrictions({
+  normalThrow, get state(){return state}, alive, near62, at
+ }, check62, p, k, x, y, ...args);
 };
 
 const child63=(e,k)=>state.enemies.filter(a=>alive(a)&&a.owner57===e.id&&a.kind63===k);
@@ -3386,15 +3374,15 @@ const canUseRelicBase=canUseSkill;
 canUseSkill=function(p,k){if(k==='relicDrain')return canUseBeggarCore(p);return canUseRelicBase(p,k)};
 const validRelicBase=valid;
 valid=function(p,k,x,y){
- if(k==='relicDrain')return canUseBeggarCore(p)&&state.enemies.some(e=>alive(e)&&distance(p,{x,y})<=3&&e.x===x&&e.y===y);
- if(k==='move'&&effectSystem.hasPendingHourglassMove(p)&&p.actions<1){const actions=p.actions;p.actions=1;try{return validRelicBase(p,k,x,y)}finally{p.actions=actions}}
- return validRelicBase(p,k,x,y)
+ return combatActions.validateRelicAction({
+  canUseBeggarCore, get state(){return state}, alive, distance, effectSystem
+ }, validRelicBase, p, k, x, y);
 };
 const spendRelicBase=spend;
 spend=function(p,k,...args){
- if(k==='relicDrain'){p.casting=k;p.castBonus=0;p.relicBattle.beggarCore=true;return}
- if(k==='move'&&effectSystem.consumeHourglassMove(p)){p.casting=k;return}
- return spendRelicBase(p,k,...args)
+ return combatActions.spendRelicAction({
+  effectSystem
+ }, spendRelicBase, p, k, ...args);
 };
 const advancedRelicBase=advancedAct;
 advancedAct=function(p,k,t,x,y,st){
@@ -3406,11 +3394,11 @@ advancedAct=function(p,k,t,x,y,st){
 };
 const actRelicBase=act;
 act=function(x,y,...args){
- const p=current(),key=selected,previous=relicAttackContext;
- if(p&&key&&valid(p,key,x,y)&&!['move','teleport','jet','rest','repair','collectStones','relicDrain'].includes(key)){
-  relicAttackContext={p,attackKey:key,melee:key==='hit'?contactBasic(p):contactSkill(key)}
- }
- try{return actRelicBase(x,y,...args)}finally{relicAttackContext=previous}
+ return combatActions.resolveRelicAction({
+  current, get selected(){return selected},
+  get relicAttackContext(){return relicAttackContext}, set relicAttackContext(value){relicAttackContext=value},
+  valid, contactBasic, contactSkill
+ }, actRelicBase, x, y, ...args);
 };
 function endRelicTurn(...args){
  const p=current();
