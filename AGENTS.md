@@ -27,6 +27,8 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Validar importaciones, héroes, inventario e iniciativa | `js/systems/save-validation.mjs` | `tests/unit/save-validation.test.mjs` y equivalencia 3.5 |
 | Migrar habilidades, talentos y estados propios de clase | `js/systems/save-class-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Migrar equipo, encantamientos y estadísticas históricas de enemigos | `js/systems/save-equipment-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
+| Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
+| Preparar el motor heredado para las pruebas | `tests/helpers/engine-source.cjs` | `pruebas.cjs` |
 | Archivo de campañas (inicio, importar) | `js/ui/library.mjs` | `tests/e2e/expedition.py` |
 | Creación de héroes por pasos | `js/ui/creator.mjs` | `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
@@ -67,7 +69,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4304 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4273 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -79,7 +81,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 
 ## Trampas del código heredado
 
-- **`pruebas.cjs` importa los módulos y evalúa el motor heredado como texto.** Elimina las declaraciones `import { … } from './data/…';`, los imports de espacio de nombres `import * as … from './systems/…';` y la exportación final `export { startApp };`. Mantener esos formatos mientras exista este mecanismo. Al incorporar módulos o catálogos al motor, actualizar también sus imports y los parámetros del entorno simulado de `pruebas.cjs`.
+- **`pruebas.cjs` importa los módulos y evalúa el motor heredado como texto.** `tests/helpers/engine-source.cjs` prepara la fuente eliminando los imports nombrados de `js/data/` y `js/ui/`, los imports de espacio de nombres de `js/systems/` y la exportación final `export { startApp };`. Al incorporar módulos al motor, actualizar también los imports y los parámetros del entorno simulado de `pruebas.cjs`.
 - **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services)`** desde `js/main.mjs`. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
 - **`pruebas.cjs` usa un DOM simulado.** Que pase no demuestra que el navegador cargue los módulos: tras cambiar imports o `index.html`, ejecutar también el recorrido en navegador.
 - **No añadir redefiniciones encadenadas** (`const anterior = render; render = function () { anterior(); … }`) a `setup`, `render`, `endTurn`, `damage` ni similares. El motor ya acumula cientos y el orden en que se aplican es parte de su comportamiento. Tampoco añadir identificadores con sufijo de versión (`algo51`, `algo62`).
@@ -95,6 +97,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 3.3: 2980 estados y 40 tiradas idénticas a la fase 3.2.
 - Fase 3.4: 1193 estados idénticos a la fase 3.3, sin tiradas en los escenarios específicos de efectos.
 - Fase 3.5: 1522 estados y 692 tiradas idénticas a la fase 3.4.
+- Fase 4.1: navegación y coordinación de vistas separadas; 26 pruebas de módulos aprobadas, recorrido E2E correcto y huellas de equivalencia anteriores sin cambios.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 

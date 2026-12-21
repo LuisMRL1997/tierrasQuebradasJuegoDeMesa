@@ -1,3 +1,11 @@
+import * as characterActions from './systems/character-actions.mjs';
+import { createCharacterEvents } from './ui/character-events.mjs';
+import { createLegacyNavigation } from './ui/legacy-navigation.mjs';
+import { createEquipmentViews } from './ui/equipment.mjs';
+import { createTalentViews } from './ui/talents.mjs';
+import { createSkillViews } from './ui/skills.mjs';
+import { createAttributeViews } from './ui/attributes.mjs';
+import { initializeNavigation, renderCampContext, renderLibrary, renderCreator, relabelSkillPointText, createViewRenderer } from './ui/navigation.mjs';
 import * as saveSession from './systems/save-session.mjs';
 import * as saveValidation from './systems/save-validation.mjs';
 import * as saveClassMigrations from './systems/save-class-migrations.mjs';
@@ -53,8 +61,6 @@ const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
-function equipmentText(attrs){return Object.entries(attrs||{}).filter(([i,n])=>+i!==0&&+i!==2&&n>0).map(([i,n])=>'+'+n+' '+ATTR[+i]).join(' · ')}
-function attrLabel(p,i){let b=equipmentBonus(p,i),book=p.bookAttrs?.[i]||0,trait=traitAttribute(p,i);return `${p.attrs[i]}${b?` <small class="gear-bonus">+${b} equipo</small>`:''}${book?` <small class="gear-bonus">+${book} libro</small>`:''}${trait?` <small class="gear-bonus">+${trait} rasgo</small>`:''}`}
 
 const canWeapon=(p,i)=>weaponClassOK(p,i)&&strengthUsed({...p,weapon:i})<=strengthTotal(p);
 const defaultWeapon=p=>p.cls==='encantador'?3:0;
@@ -66,16 +72,13 @@ const equipLv=(p,k)=>0; // Sustituido por variantes de equipo de coste fijo.
 draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
 function masteryHeal(p){return (p.cls==='aruspice'||adapted(p)==='aruspice')?2*Math.floor(effectiveAttr(p,8)/3):0}
 function masteryRange(p){return getStats({...p,tiger:false,bear:false,wolf:false}).move+1}
-function masteryDesc(p){if(p.cls==='encantador')return 'Sobremarcha · Al comenzar tu turno ganas una carga por cada 3 de Maestría. Encantar no genera cargas. Cada 3 cargas ganas una acción física para golpear cuerpo a cuerpo, lanzar una arrojadiza normal o recoger piedras. Conservas el sobrante. Cada 3 puntos de Maestría también añaden 1 de daño a las armas que encantas y 1 de durabilidad a las armaduras que encantas.';if(p.cls==='barbaro')return 'Presencia bélica · Cada 3 puntos de Maestría aportas +1 de daño directo a todo el grupo, incluido tú. Se acumula entre bárbaros y cesa si caes o agotas el Aura.';return p.cls==='aruspice'?'Cada 3: cura 2 PS al aliado vivo más herido dentro del alcance (movimiento +1), incluido tú, al comenzar tu turno. Sin coste.':p.cls==='conjurador'?'Cada 3: +1 PS máximo para ti; +1 PS máximo y +1 daño básico para cada familiar o cabeza de hidra. También +1 al Latigazo de las cabezas.':ADESC[8]}
 function masteryStart(p){const n=masteryHeal(p);if(!n||!alive(p))return 0;const range=masteryRange(p);const t=state.party.filter(a=>alive(a)&&distance(p,a)<=range&&a.hp<getStats(a).hp).sort((a,b)=>(getStats(b).hp-b.hp)-(getStats(a).hp-a.hp)||a.id.localeCompare(b.id))[0];if(!t)return 0;const h=restore(t,n);log(p.name+' · Maestría de Radiancia: restaura '+h+' PS a '+t.name+'.');return h}
-function previewStats(p){let t=getStats(p);return `<div class="stats live-stats"><span>❤️ PS ${t.hp}</span><span>FV ${t.fv}</span><span>Mov. ${t.move}</span><span>Alc. distancia ${t.move+1}</span><span>Acciones ${t.actions}</span><span>Salvamentos ${t.saves}</span><span>Durabilidad máx. ${t.dur}</span><span>Daño básico ${t.dmg}</span><span>Regen. PS +${t.hpRegen}</span><span>Daño general +${t.general}</span><span>Astucia individual +${t.single} · área +${t.area}</span><span>Regen. FV +${t.regen}</span><span>Crítico cada ${t.critEvery} · +${t.crit}</span><span>Reliquias ${t.relicSlots}</span>${p.cls==='aruspice'?`<span>Maestría: ${masteryHeal(p)} PS/turno</span>`:p.cls==='conjurador'?`<span>Maestría: +${conjMastery(p)} PS propios · +${conjMastery(p)} PS y daño de invocaciones</span>`:''}</div>`}
 function allocate(p,i,delta){playerProgression.adjustInitialAttribute(p,i,delta);normalizeEquipment(p);trimWisdom(p)}
 function allocateUpgradePoint(p,i,refresh){if(!playerProgression.allocateAttribute(p,i))return false;save();refresh();return true}
-function allocationUI(p,i){return `<div class="campsection alloc"><div class="flex between"><h3>Atributos iniciales</h3><span class="badge ${remaining(p)?'notice':''}">${remaining(p)} / 5 disponibles</span></div><div class="point-track">${Array.from({length:5},(_,j)=>`<i class="${j<5-remaining(p)?'filled':''}"></i>`).join('')}</div>${ATTR.map((a,j)=>`<div class="alloc-row"><div><strong>${a}</strong><small>${j===8?masteryDesc(p):ADESC[j]}</small></div><button data-alloc="${i},${j},-1" aria-label="Reducir ${a}" ${p.attrs[j]?'':'disabled'}>−</button><b>${attrLabel(p,j)}</b><button data-alloc="${i},${j},1" aria-label="Aumentar ${a}" ${remaining(p)?'':'disabled'}>+</button></div>`).join('')}<button class="smallbtn" data-reset="${i}">Reiniciar puntos</button><h3 style="margin-top:12px">Estadísticas resultantes</h3>${previewStats(p)}</div>`}
 function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';let pic=PORTRAITS[p.cls]?.[(p.portrait||1)-1];return pic?`<img alt="" src="${pic}">`:C[p.cls]?.mark||'✦'}
 let desktop=null,slot=null,expedition='',creating=false;
 function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.log=state.log.slice(0,70)}
-function setup(){draft.forEach(p=>{p.learned??={};p.talents??=[]});mode='setup';let saved=load();$('#app').innerHTML=`<section class="hero"><div class="eyebrow">Campaña de prueba</div><h1>La oscuridad bajo Cazal</h1><p class="muted">Una ciudad de fábricas, sombras y corrupción. Alveric reúne a sus aprendices para investigar la desaparición de un niño.</p><div class="flex"><button class="primary" id="start" ${draft.some(p=>remaining(p)!==0||!hasLearned(p)||!initialTalent(p))?'disabled':''}>Iniciar aventura</button><button id="continue" ${saved?'':'disabled'}>Continuar partida</button><button id="add" ${draft.length>=4?'disabled':''}>+ Personaje</button></div><p style="margin-top:10px" class="muted">Reparte 5 atributos, elige un talento si tu clase dispone de ellos y aprende al menos una habilidad por personaje. La Sabiduría no gastada se conserva. Controla hasta cuatro personajes.</p></section><div class="setupgrid">${draft.map((p,i)=>{let c=C[p.cls];return `<section class="panel creator" style="--class:${c.color}"><div class="sheet48"><div><div class="flex between"><div class="flex"><div class="portrait">${portrait(p)}</div><div><strong style="color:${c.color}">${c.name}</strong><br><small>${c.energy}</small></div></div><button data-remove="${i}" ${draft.length===1?'disabled':''} aria-label="Quitar personaje">×</button></div><label>Nombre<input data-name="${i}" maxlength="28" value="${esc(p.name)}"></label><label>Clase<select data-class="${i}">${Object.entries(C).map(([k,v])=>`<option value="${k}" ${p.cls===k?'selected':''}>${v.name}</option>`).join('')}</select></label>${PORTRAITS[p.cls]?`<div class="portrait-picker"><small>Retrato</small><div class="portrait-grid">${PORTRAITS[p.cls].map((src,j)=>`<button type="button" class="portrait-choice ${p.portrait===j+1?'active':''}" data-portrait="${i},${j+1}" title="Retrato ${j+1}"><img src="${src}" alt="Retrato ${j+1} de ${c.name}"></button>`).join('')}</div></div>`:''}<small>${c.role}</small></div>${allocationUI(p,i)}</div><div>${wisdomUI(p,i,true)}</div><div>${talentUI(p,i,true)}</div><div>${equipmentPicker(p,i,true)}</div></section>`}).join('')}</div>`;$('#start').onclick=start;$('#continue').onclick=()=>{state=load();selected='move';render()};$('#add').onclick=()=>{draft.push({name:'Aprendiz',cls:'aruspice',portrait:1,weapon:0,level:1,attrs:zeroAttrs()});setup()};document.querySelectorAll('[data-name]').forEach(e=>e.oninput=()=>draft[e.dataset.name].name=e.value);document.querySelectorAll('[data-class]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.class];p.cls=e.value;p.learned={};p.talents=[];p.portrait=1;p.weapon=defaultWeapon(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-portrait]').forEach(e=>e.onclick=()=>{let [i,n]=e.dataset.portrait.split(',');draft[+i].portrait=+n;setup()});document.querySelectorAll('[data-weapon]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.weapon];if(canWeapon(p,+e.value)){p.weapon=+e.value;if(WEAP[p.weapon][3]===2)p.offhand='none';}setup()});document.querySelectorAll('[data-alloc]').forEach(e=>e.onclick=()=>{let [i,j,d]=e.dataset.alloc.split(',').map(Number);allocate(draft[i],j,d);setup();document.querySelector(`[data-alloc="${i},${j},${d}"]`)?.focus({preventScroll:true})});document.querySelectorAll('[data-reset]').forEach(e=>e.onclick=()=>{let p=draft[+e.dataset.reset];p.attrs=zeroAttrs();trimWisdom(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-remove]').forEach(e=>e.onclick=()=>{draft.splice(+e.dataset.remove,1);setup()});bindWisdom(true);bindTalents(true);bindEquipmentExtra(true);}
+function renderLegacyCreator(){draft.forEach(p=>{p.learned??={};p.talents??=[]});mode='setup';let saved=load();$('#app').innerHTML=`<section class="hero"><div class="eyebrow">Campaña de prueba</div><h1>La oscuridad bajo Cazal</h1><p class="muted">Una ciudad de fábricas, sombras y corrupción. Alveric reúne a sus aprendices para investigar la desaparición de un niño.</p><div class="flex"><button class="primary" id="start" ${draft.some(p=>remaining(p)!==0||!hasLearned(p)||!initialTalent(p))?'disabled':''}>Iniciar aventura</button><button id="continue" ${saved?'':'disabled'}>Continuar partida</button><button id="add" ${draft.length>=4?'disabled':''}>+ Personaje</button></div><p style="margin-top:10px" class="muted">Reparte 5 atributos, elige un talento si tu clase dispone de ellos y aprende al menos una habilidad por personaje. La Sabiduría no gastada se conserva. Controla hasta cuatro personajes.</p></section><div class="setupgrid">${draft.map((p,i)=>{let c=C[p.cls];return `<section class="panel creator" style="--class:${c.color}"><div class="sheet48"><div><div class="flex between"><div class="flex"><div class="portrait">${portrait(p)}</div><div><strong style="color:${c.color}">${c.name}</strong><br><small>${c.energy}</small></div></div><button data-remove="${i}" ${draft.length===1?'disabled':''} aria-label="Quitar personaje">×</button></div><label>Nombre<input data-name="${i}" maxlength="28" value="${esc(p.name)}"></label><label>Clase<select data-class="${i}">${Object.entries(C).map(([k,v])=>`<option value="${k}" ${p.cls===k?'selected':''}>${v.name}</option>`).join('')}</select></label>${PORTRAITS[p.cls]?`<div class="portrait-picker"><small>Retrato</small><div class="portrait-grid">${PORTRAITS[p.cls].map((src,j)=>`<button type="button" class="portrait-choice ${p.portrait===j+1?'active':''}" data-portrait="${i},${j+1}" title="Retrato ${j+1}"><img src="${src}" alt="Retrato ${j+1} de ${c.name}"></button>`).join('')}</div></div>`:''}<small>${c.role}</small></div>${allocationUI(p,i)}</div><div>${wisdomUI(p,i,true)}</div><div>${talentUI(p,i,true)}</div><div>${equipmentPicker(p,i,true)}</div></section>`}).join('')}</div>`;$('#start').onclick=start;$('#continue').onclick=()=>{state=load();selected='move';render()};$('#add').onclick=()=>{draft.push({name:'Aprendiz',cls:'aruspice',portrait:1,weapon:0,level:1,attrs:zeroAttrs()});setup()};document.querySelectorAll('[data-name]').forEach(e=>e.oninput=()=>draft[e.dataset.name].name=e.value);document.querySelectorAll('[data-class]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.class];p.cls=e.value;p.learned={};p.talents=[];p.portrait=1;p.weapon=defaultWeapon(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-portrait]').forEach(e=>e.onclick=()=>{let [i,n]=e.dataset.portrait.split(',');draft[+i].portrait=+n;setup()});document.querySelectorAll('[data-weapon]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.weapon];if(canWeapon(p,+e.value)){p.weapon=+e.value;if(WEAP[p.weapon][3]===2)p.offhand='none';}setup()});document.querySelectorAll('[data-alloc]').forEach(e=>e.onclick=()=>{let [i,j,d]=e.dataset.alloc.split(',').map(Number);allocate(draft[i],j,d);setup();document.querySelector(`[data-alloc="${i},${j},${d}"]`)?.focus({preventScroll:true})});document.querySelectorAll('[data-reset]').forEach(e=>e.onclick=()=>{let p=draft[+e.dataset.reset];p.attrs=zeroAttrs();trimWisdom(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-remove]').forEach(e=>e.onclick=()=>{draft.splice(+e.dataset.remove,1);setup()});bindWisdom(true);bindTalents(true);bindEquipmentExtra(true);}
 function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
 function newEncounter(){state.grenades34=[];state.mines32=[];for(const p of state.party)for(const key of Object.keys(p))if(key.endsWith('62')||key.endsWith('63'))delete p[key];for(const p of state.party)for(const k of ['pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38','bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33','altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32','physical59','berserk59','ammo32','speed32','crit32'])delete p[k];state.party.forEach(p=>{p.hp=Math.max(1,p.hp);for(const k of ['guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus','baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed','baPendingAction','baOpening','baCleaveHits','baCounterUsed'])delete p[k];delete p.geniusUsed;delete p.baScavenged;delete p.baIraPoints;delete p.baFurySpent;delete p.baFuryBoost;delete p.baIraCrit;delete p.baFinishers;delete p.baReady;delete p.baGuard;delete p.baTarget;delete p.baCry;delete p.baInactive;delete p.auraSpent;delete p.digs;delete p.burrow;delete p.digCritReady});state.party.forEach(p=>p.conjured={});state.conjured={};state.airZones=[];state.geysers=[];state.headSerial=0;state.party.forEach(p=>{p.bloodPower=0;p.conjuredUsed={};p.armorBroken=false;p.shieldRound=-1;resetEarth(p);p.waterArmUsed=false;p.headActed=false;p.headChosen=null;p.waterLashes=0;p.combustionUsed=false;p.windRepeated=false;p.windPending=false;p.airZoneFreeUsed=false;p.airMoveBonus=0});let map=MAPS[state.stage];state.phase='battle';state.round=1;state.party.forEach(reset45);state.fam=[];state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));state.party.forEach((p,i)=>{Object.assign(p,{x:1,y:2+i*2,hp:getStats(p).hp,fv:getStats(p).fv,actions:getStats(p).actions,boost:0,physBoost:0,shield:0,root:0,tach:0,attacks:0,armor:getStats(p).armor,armorDur:getStats(p).dur,focusUsed:false,heartUsed:false,slow:0,taunt:0,saves:getStats(p).saves,empower:0,tiger:false,bear:false,wolf:false,wolfTurns:0,ultUsed:false,furyUsed:false,birdUsed:false,subtle:false,seed:null,thorns:{},used:{},pain:{},burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,chaosDue:false,distortionMarks:0,adapted:[],judgmentUsed:false,territoryRound:0,territoryCount:0,renew:[],rejuv:[],talTurn:{}})});let n=Math.max(1,map.count+state.party.length-3);state.enemies=Array.from({length:n},(_,i)=>({id:'e'+i,name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0}));assignEnemies50(state.enemies,state.stage);for(const e of state.enemies)normInitEnemy(e,state.stage);init57();order51();state.active=0;selected='move';log(map.title+' — comienza el encuentro.');spectralStart();advance51(0)}
 const alive=p=>!!p&&p.hp>0, allUnits=()=>[...state.party,...state.enemies,...state.fam].filter(t=>alive(t)&&!t.burrow), current=()=>state.party.find(p=>p.id===state.order[state.active]);const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));const wall=(x,y)=>state.walls.some(w=>w.x===x&&w.y===y);const at=(x,y)=>allUnits().find(p=>p.x===x&&p.y===y);const free=(x,y)=>x>=0&&x<10&&y>=0&&y<10&&!wall(x,y)&&!at(x,y);
@@ -203,7 +206,7 @@ function shopCamp(){let card=(kind,k,name,desc,price,owned)=>`<div class="shopit
 });$('#buyFor').onchange=e=>{state.buyFor=e.target.value;save();shopCamp()};document.querySelectorAll('[data-bag]').forEach(b=>b.onclick=()=>buyAmmoBag(b.dataset.bag));document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=()=>{let [kind,k]=b.dataset.buy.split(','),v=kind==='item'?ITEMS[k]:kind==='armor'?ARM[+k]:REL[k];if(state.gold<v.price)return;if(kind==='item')purchaseTarget().inventory[k]=(purchaseTarget().inventory[k]||0)+1;else{let key=kind==='armor'?+k:k;if(state.stock[kind].includes(key))return;state.stock[kind].push(key)}state.gold-=v.price;save();camp()})}
 result=camp;
 function exportSave(){const blob=new Blob([saveSession.serializeCampaign(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tierras-quebradas-partida.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-const baseSetup=setup;setup=function(){baseSetup();let section=$('#app .hero .flex');let b=document.createElement('button');b.textContent='Importar partida';section.append(b);let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;section.append(input);b.onclick=()=>input.click();input.onchange=async()=>{try{let x=JSON.parse(await input.files[0].text());if(!validImport(x))throw Error('Formato inválido o partida incompatible');let prev=state;try{state=initState(x);selected='move';render();save()}catch(e){state=prev;setup();throw e}}catch(e){alert('No se pudo importar la partida: '+e.message)}}};
+function addLegacyImportControl(){let section=$('#app .hero .flex');let b=document.createElement('button');b.textContent='Importar partida';section.append(b);let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;section.append(input);b.onclick=()=>input.click();input.onchange=async()=>{try{let x=JSON.parse(await input.files[0].text());if(!validImport(x))throw Error('Formato inválido o partida incompatible');let prev=state;try{state=initState(x);selected='move';render();save()}catch(e){state=prev;setup();throw e}}catch(e){alert('No se pudo importar la partida: '+e.message)}}};
 const baseRender=render;render=function(){baseRender();if(mode!=='battle')return;let p=current(),st=getStats(p);if(!p)return;let right=$('.right');let section=document.createElement('section');section.className='panel';section.innerHTML=`<div class="flex between"><div class="eyebrow">Mochila de ${esc(p.name)}</div><small class="gold">◈ ${state.gold}</small></div><small>${ARM[p.gear?.armor||0].name} · protección ${p.armor} · durabilidad ${Math.min(p.armorDur,st.dur)}/${st.dur}${p.armorDur>st.dur?' + '+(p.armorDur-st.dur)+' temporal':''}${p.armorBroken?' · ROTA':''}${hasOffShield(p)?' · Escudo '+(p.shieldRound===state.round?'gastado':'listo'):''}</small>${Object.entries(ITEMS).filter(([k])=>!Object.hasOwn(THROW_ITEMS,k)).map(([k,v])=>`<div class="itemrow"><span>${v.name} ×${p.inventory?.[k]||0}</span><button data-item="${k}" ${itemAllowed(p,k,false)?'':'disabled'}>${Object.hasOwn(THROW_ITEMS,k)||k==='gel'?'Lanzar':'Usar'}</button></div>`).join('')}`;right.insertBefore(section,right.lastElementChild);document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>itemUse(b.dataset.item));document.querySelectorAll('[data-skill]').forEach(b=>{if(['blood','deform','dominate','drain','lash','wounds','agony','fury','scratch'].includes(b.dataset.skill))b.classList.add('dark')});};
 rules=function(){lastMode=mode;mode='rules';$('#app').innerHTML=`<section class="panel rules"><div class="eyebrow">Manual · versión 0.60.3</div><h1>Cómo jugar</h1><p><strong>Tempestad.</strong> Nuevas especializaciones a nivel 4 y 7. La primera técnica estándar de cada turno combina los elementos aprendidos. Conserva el alcance de la técnica seleccionada (Ciclón permite elegir un objetivo dentro de su área); suma el daño de arma y Astucia una vez por enemigo. Salvaje necesita una arrojadiza con filo. Vínculo múltiple permite dos o tres familiares principales. La Hidra dispone de dos ataques independientes; el halcón conserva su daño secundario. Tempestad (nivel 10, tres elementos) desbloquea el dragón. El modo de entrenamiento tras la campaña permite seguir subiendo de nivel.</p><p><strong>Disformidad.</strong> Incompatible con Normalidad. Las marcas son acumulativas: −1 daño, −1 movimiento, −1 FV máximo, −1 acción y transformación. Los jefes conservan una acción y no se transforman. Corrupción progresiva aplica dos marcas al final de cada turno del afectado mientras el autor esté vivo; no se acumula por autor. Los demonios y mutantes necesitan 1 FV disponible por criatura al comenzar el turno.</p><p><strong>Refugio.</strong> Compra equipo y consumibles, distribuye atributos y elige talentos. Las compras de armaduras y reliquias desbloquean modelos para todo el equipo; los consumibles pertenecen a cada personaje; elige el destinatario de tus compras. Cada encuentro restaura salud, voluntad y armadura. El equipo industrial puede aportar Agilidad, Astucia, Aguante, Espíritu, Versatilidad, Suerte o Maestría, nunca Fuerza ni Intelecto. Las bonificaciones de atributo permanecen mientras la pieza esté equipada, aunque su protección se haya agotado. Las armas de una mano admiten equipo auxiliar; las de dos manos no. Armas y auxiliares disponibles según presupuesto de Fuerza, sin coste en monedas. Cada pieza equipada compromete su coste; al retirarla recuperas esos puntos. Las armas básicas de dos manos y todo auxiliar cuestan al menos 1 de Fuerza; las familias tienen versiones de hasta 50 de Fuerza. Los costes progresan por tramos de 1, 3, 5, 7, 10 y después 12, 15, 17, 20 y así hasta 50. Elige el coste en la ficha para comparar modelos. La Fuerza se reparte entre todas las piezas. Los modelos adicionales de armadura y las reliquias se compran.</p><p><strong>Combate.</strong> Selecciona una acción y una casilla resaltada. Cada acción cuesta 1; los hechizos además cuestan FV. El coste base de cada habilidad aumenta en 1 FV al alcanzar su nivel 3 y en otro punto al alcanzar su nivel 5 (no depende del nivel del personaje). Los talentos que conceden lanzamientos gratuitos siguen anulando todo el coste. Los aliados actúan primero por agilidad. Los familiares elementales tienen 1 PS y 1 daño base (oso: 3 PS y 1 daño); sus mejoras, Maestría y habilidades propias se conservan. Al inicio del turno del Zahorí, tras regenerar FV por Espíritu, cada familiar y cabeza de hidra necesita 1 FV disponible para seguir vivo. No consume esa FV. Si falta voluntad, desaparecen las criaturas sobrantes; se conserva primero el familiar principal y después las cabezas más antiguas. Las criaturas desaparecidas deben volver a invocarse. La Herbal del Teurgo también se marchita si, tras regenerar por Espíritu y Fotosíntesis, comienza el turno sin 1 FV disponible. No consume FV; mantiene su límite de distancia y activa Última flor al morir. Actúan automáticamente al terminar el turno de su invocador si no los has controlado; después del grupo actúan los enemigos. El turno finaliza automáticamente al agotar las acciones normales y adicionales utilizables; puedes desactivarlo o terminarlo antes. Descansar cuesta una acción y recupera 1 FV en niveles 1–3, 2 en 4–6, etc. Cada combate repone las arrojadizas: 5 cuchillos de base, más las bolsas individuales compradas después de la primera victoria. Recoger piedras cuesta 1 acción y da 5 piedras. Con Rebuscar I da 7 piedras y con Rebuscar II da 10 piedras y 2 cuchillos. Rebuscar III da 5 piedras, 5 cuchillos y 2 shurikens. Rebuscar IV da 5 piedras, 5 cuchillos, 3 shurikens y 1 tomahawk. En todos los niveles, la primera recolección de cada combate concede un lanzamiento normal adicional durante ese turno. Lanzar cuesta 1 acción y 1 unidad; daño del arma principal (sin Astucia, nivel ni auxiliar) +0 piedra, +2 cuchillo, +4 shuriken, +6 disco cortante. Alcances respectivos: movimiento, movimiento +1, +2 y +3. Los sobrantes no se acumulan entre combates. Las creaciones de cuchillos del Zahorí siguen siendo temporales. Las casillas grises bloquean el movimiento; los ataques a distancia no requieren línea de visión en esta versión.</p><p><strong>Voluntad.</strong> Puedes lanzar hechizos con FV insuficiente. Los Teurgos acumulan sufrimiento propio y sufren quemaduras. Cada FV faltante provoca una penalización sucesiva. Los Zahoríes acumulan una carga de inestabilidad y hacen una comprobación independiente por cada FV faltante: cada carga añade 10 puntos porcentuales al riesgo (máximo 100 % por comprobación). Al invocar un familiar (2 FV de base), cualquier reacción invoca en su lugar un demonio hostil, sin daño accidental adicional. En los demás hechizos, si ocurre una reacción, un integrante vivo del grupo al azar (incluido el lanzador) recibe daño base igual al nivel del Zahorí; si pierde PS, gana una marca de Disformidad. Las marcas todavía no tienen otro efecto y Purga puede eliminarlas. La inestabilidad persiste durante el encuentro incluso si recuperas FV. Las demás penalizaciones siguen siendo provisionales. Cada punto de Espíritu aumenta 1 FV máxima; cada 3, recuperas 1 FV al iniciar tu turno. Los arcanistas generan taquiones y pueden gastar 3 para recuperar 1 FV.</p><p><strong>Progresión.</strong> Elige un talento al crear cada personaje. Cada victoria sube un nivel y concede monedas, un punto de atributo (dos en múltiplos de cinco) y un punto de talento. En el refugio, gasta el punto antes del siguiente encuentro si hay talentos disponibles. Los talentos de Teurgo tienen dos niveles, salvo Arañazo (tres) y Gran zarpa, A la yugular, Forma de ciervo, Sutileza y Fotosíntesis, Convicción (nivel único). Fotosíntesis recupera 1 FV al iniciar el turno exactamente a una casilla de tu Herbal viva. Última flor cura nivel del Teurgo a los aliados a una casilla al morir Herbal (nivel II: nivel +1, radio 2); incluye Floración, destrucción y vínculo roto. Adaptación vuelve gratuita la primera transformación del combate (II: la primera de cada tipo), sin consumir Potenciación ni generar quemaduras. Forma de cuervo: vuelo de movimiento +3, una vez por combate, termina el turno. Espinas, Semilla vital y Floración son habilidades vegetales; Floración sacrifica Herbal. Gran zarpa: cada crítico cuerpo a cuerpo acertado en forma animal aplica Zarpazo; cada carga inflige el doble del nivel del Teurgo al final del turno del enemigo y se consume. A la yugular: si antes del ataque animal cuerpo a cuerpo el enemigo tiene como máximo nivel del Teurgo +2 PS, añade esa cantidad de daño al golpe. Cada mejora requiere el nivel anterior. Arañazo: un ataque cuerpo a cuerpo acertado en forma animal aplica una carga (máximo 2/3/4 por Teurgo y objetivo); al acabar el turno del enemigo, todas las cargas infligen daño igual al nivel de su autor por carga, sujeto a armadura, y se consumen. Renovar se consume al final del turno de quien lo recibe. Con el talento Renovar I, Curación y Rejuvenecimiento aplican una carga; con Renovar II, también Potenciación. Rejuvenecimiento aumenta cada sanación recibida hasta el inicio del siguiente turno del Teurgo que lo aplicó. Expiación solo una vez por enemigo por combate y una vez por turno por Teurgo; Penitencia una vez por turno. Purificación permite una Expiación gratuita por combate mediante Espiral sagrada si ambas están aprendidas y Expiación está disponible. En nivel II también aplica Calma si está aprendida y disponible. Luz abrasadora añade nivel de personaje al daño de la primera Espiral por turno (II: +1 PS de sanación y +1 alcance a todas las Espirales). Redención aplica Renovar al beneficiario de la sanación si Espiral o su Expiación gratuita mata al enemigo (II: también Rejuvenecimiento). Convicción sana 1 PS al lanzador con cada Espiral. Territorio salvaje protege Herbal en forma animal; Polinización aplica Rejuvenecimiento (II también Renovar) al sanar con Herbal; Regeneración silvestre sana 1 PS a Herbal al recuperar salud en forma animal. Masoquismo II mata al tercer sobreesfuerzo del combate. Las definitivas de Teurgo se desbloquean al nivel 5, cuestan 3 Sabiduría, son exclusivas (solo una), no se mejoran y se usan una vez por combate por 3 FV. Licantropía combina tigre y oso durante dos turnos propios y las rondas enemigas correspondientes. La Sabiduría (1 + Intelecto) permite aprender habilidades normales por 1 punto y mejorar las de Radiancia pagando el nivel nuevo en puntos adicionales. Las habilidades normales llegan a nivel 5 y las definitivas tienen un único nivel. Ascua (talento de Fuego, nivel único): Golpe de arraibo acertado aplica una quemadura de 1 daño al final del turno enemigo, independiente y renovable, incluida en Combustión. Las técnicas no representan la totalidad del canon.</p><p><strong>Daño y defensa.</strong> Todos empiezan en nivel 1 con 5 PS, 1 FV, 1 casilla de movimiento y 2 acciones antes de repartir 5 atributos. Fuerza es un presupuesto compartido por arma, armadura y auxiliar. Cada pieza compromete puntos mientras está equipada. Las ranuras de reliquias mantienen la base de 2 y +1 cada 4 puntos de Fuerza total. Agilidad: +1 casilla cada 3, +1 durabilidad de armadura cada 5 y +1 acción cada 7. Destreza otorga un salvamento cada 10. Los salvamentos esquivan automáticamente los primeros golpes de cada combate, no se regeneran en cada turno. Astucia: +1 daño individual cada 2 o de área cada 3 y +1 FV máxima cada 5. El daño del arma también aumenta el daño de las habilidades ofensivas, incluidas las de alcance y área; las quemaduras de Incinerar y el Vórtice también escalan con el arma. No aumenta la sanación ni los efectos fijos de talentos y familiares. Cada 7 golpes computables (ataques básicos o habilidades ofensivas con daño escalable) se produce un crítico que suma Suerte + 1 al daño. Cada 10 puntos de Suerte reducen el intervalo en 1, hasta un mínimo de 4 (tres golpes normales y el cuarto crítico). Los efectos de daño fijo, consumibles y ataques de familiares no cuentan. Maestría de Teurgo: al empezar su turno cura automáticamente 2 PS por cada 3 puntos de Maestría a un único aliado vivo con más PS perdidos dentro de movimiento base +1, incluido él mismo. No cuesta acción ni FV, no revive ni acumula sanación, ni elimina sufrimiento propio. Los encantadores y místicos sin Adaptación mantienen provisionalmente +1 daño cada 3 y −1 daño recibido cada 5 (mínimo 1 si no hay escudo o salvamento), hasta definir sus propias maestrías. Aguante: +2 PS por punto y +1 regeneración cada 5. Versatilidad: +1 PS y +1 daño general cada 3, +1 movimiento cada 4. Intelecto aumenta la Sabiduría. El alcance se define por habilidad. En Radiancia, las técnicas a distancia comienzan con movimiento +1 y ganan 1 casilla por nivel adicional si admiten mejoras. Furia gana una casilla de alcance por nivel adicional. Cuerpo a cuerpo: 1 casilla; transformaciones: sobre uno mismo. Herbal se marchita inmediatamente si su Teurgo cae o supera la distancia de vínculo: movimiento base +2 +1 por nivel adicional de Herbal. Las diagonales cuentan igual que en el resto del tablero. La Forma de tigre no amplía el vínculo. Las otras clases mantienen sus alcances provisionales y podrán tener fórmulas propias. Los consumibles conservan su propio alcance. Las formas de tigre y oso cuestan 1 FV de base y no gastan acción; el oso dura hasta tu próximo turno y atrae enemigos. El sufrimiento no mata por sí solo y las cargas de cada Teurgo se reinician al acabar su turno. Agonía añade cargas; Furia redirige el próximo ataque a su propio bando una vez por combate. Si un Teurgo utiliza una habilidad sin FV suficiente, la ejecuta y después sufre daño directo de quemadura igual a su nivel × (1 + sus cargas de sufrimiento propio anteriores). Gana una carga de sufrimiento propio por lanzamiento, aunque le falten varios puntos de FV. Las cargas propias duran todo el combate y no desaparecen al recuperar FV, curarse o terminar un turno; se reinician al comenzar otro encuentro. La quemadura puede ser mortal e ignora armadura, escudos, salvamentos y reducción de daño. Las habilidades gratuitas por Potenciación no generan quemadura. El sufrimiento aplicado a los enemigos es independiente y mantiene sus reglas anteriores. La armadura absorbe su protección por golpe, incluso todo el daño, y pierde 1 de durabilidad por impacto no esquivado, aunque absorba todo o tenga protección 0. Al romperse pierde protección y bonificaciones positivas. Reparar cuesta 1 acción y restaura 3 de durabilidad; la acción adicional de la túnica se recupera en el siguiente turno. La armadura pesada resta una acción incluso rota. Las armas de una mano permiten llevar escudo: reduce 1 daño del primer impacto que supere la armadura por ronda. Las armas de dos manos no permiten escudo. Las armas no tienen desgaste. Los requisitos nuevos de Fuerza quedan pendientes; se mantienen las mejoras por Fuerza existentes. Las barreras y la Cronosfera permiten control táctico.</p><p><strong>Guardado.</strong> Se guarda automáticamente en localStorage si el navegador lo permite. Exporta una copia JSON desde el refugio e impórtala desde Inicio. No hay servidor ni multijugador remoto. Las partidas de 0.4.1 y anteriores conservan su almacenamiento separado; comienza una aventura nueva para elegir habilidades.</p><p>Prototipo basado en el juego original y las reglas de mesa, con estadísticas y encuentros provisionales.</p><button class="primary" id="closeRules">Volver</button></section>`;$('#closeRules').onclick=()=>{if(lastMode==='setup')setup();else render()}};
 
@@ -221,8 +224,6 @@ const canRank=(p,k)=>(k!=='enTime'||rank(p,'pulse')>0)&&skillPool(p).includes(k)
 function trimWisdom(p){p.learned??={};if(!rank(p,'tiger'))delete p.learned.scratch;while(wisdomFree(p)<0){let k=Object.keys(p.learned).filter(k=>rank(p,k)>0).pop();if(!k)break;if(--p.learned[k]<=(p.cls==='conjurador'&&freeElement(p,k)?1:0))delete p.learned[k]}}
 function skillDescription(p,k,n=rank(p,k)||1){if(k==='bloodPrice')return S[k][4]+' +'+(1+n)+' de daño. Requiere al menos 4 PS.';if(p.cls!=='aruspice')return S[k][4];switch(k){case'tiger':return `+3 movimiento, +${n+1} daño básico cuerpo a cuerpo. Hasta final del turno; solo movimiento, ataques básicos y Arañazo doliente. No gasta acción.`;case'bear':return `Reduce ${n+1} el daño recibido (mín. 1), atrae enemigos hasta iniciar tu próximo turno. Solo movimiento y ataque básico; no gasta acción.`;case'spiral':return `${n+1} daño sagrado base (+ Astucia) y ${n+(talRank(p,'blazing')>=2?1:0)} PS al aliado más herido.${talRank(p,'blazing')?' Primera Espiral del turno: +'+p.level+' daño.':''} Purificación puede activar Expiación y Calma; Luz abrasadora, Redención y Convicción modifican esta habilidad.`;case'heal':return `Restaura ${n+2+(hasTalent(p,'signature')?1:0)} PS.`;case'boost':return `Siguiente habilidad gratis y +${n+1} daño si es ofensiva. No se acumula.`;case'calm':return `−${n} daño infligido hasta el inicio de tu siguiente turno. Una vez por turno.`;case'herbal':return `Planta con ${n+2} PS: cura ${n} PS a un aliado al final de tu turno. Una activa. Vínculo: ${herbalLimit(p,n)} casillas (Nv. ${n+1}: ${herbalLimit(p,n+1)}); muere si te alejas más. Movimiento base + 2 + nivel adicional. Requiere 1 FV disponible al inicio de tu turno, después de Espíritu y Fotosíntesis; no la consume.`;case'lash':return `1 daño real + cargas de sufrimiento actuales (no letal) + ${n-1} por nivel. Añade 1 carga después del golpe. Cuerpo a cuerpo.`;case'wounds':return `Objetivo herido: 1 sufrimiento por cada 2 PS perdidos (mínimo 1), más sus cargas de sufrimiento y ${n-1} por nivel. Todo no letal; no consume cargas.`;case'agony':return `Añade ${n+2} cargas de sufrimiento al objetivo sin hacer daño. Una vez por turno.`;case'fury':return 'El próximo ataque del enemigo se dirige a un aliado suyo. Una vez por combate, sin azar. Requiere otro enemigo vivo.';case'scratch':return `Solo en forma de tigre (requiere aprenderla): ataque básico de tigre + ${n-1} daño; aplica el sufrimiento previo sin matar y añade 2 cargas.`;default:return S[k][4]}}
 
-function wisdomUI(p,id,creation){let keys=skillPool(p);return `<div class="campsection spellbook"><div class="flex between"><h3>Puntos de habilidad · Habilidades</h3><span class="badge wisdom">${wisdomFree(p)} / ${wisdom(p)} disponibles</span></div><small>Cada nivel cuesta su número en puntos de habilidad, del 1 al 5. Definitivas: nivel ${p.cls==="barbaro"||p.cls==="encantador"?10:5}, 3 PA, elige solo una. ${creation?'Elige al menos una habilidad.':'Puedes aprender o mejorar en el refugio.'}</small>${keys.map(k=>{let n=rank(p,k),cost=skillCost(p,k),ok=canRank(p,k)&&wisdomFree(p)>=cost,tag=isUlt(k)?'Definitiva':p.cls==='aruspice'?(['lash','wounds','agony','fury','scratch','tearFlesh','bloodPrice'].includes(k)?'Pecado':'Virtud'):'Técnica';return `<div class="spell-card ${n?'learned':''} ${tag==='Pecado'?'dark-spell':''}"><div class="flex between"><strong>${S[k][0]}</strong><span class="badge">${tag} · ${rankedFVCost(p,k)} FV</span></div><small>${skillDescription(p,k)}${rangePreview(p,k)}</small><div class="flex between"><span class="muted">${isUlt(k)?(n?'Definitiva elegida':p.level<((BA25.includes(k)||EN37.includes(k))?10:5)?'Requiere nivel '+((BA25.includes(k)||EN37.includes(k))?10:5)+' · 3 PA':ULT.some(u=>rank(p,u))?'Ya elegiste otra definitiva':'No aprendida · 3 PA'):n?'Nivel '+n+' / 5':'No aprendida'}</span><div class="flex">${(creation||wisdomFree(p)<0)&&n&&!(p.cls==='conjurador'&&freeElement(p,k)&&n===1)?`<button class="smallbtn" data-wisdom="${id},${k},-1" aria-label="Liberar nivel de ${S[k][0]}">−</button>`:''}${canRank(p,k)?`<button class="smallbtn" data-wisdom="${id},${k},1" ${ok?'':'disabled'}>${n?'Mejorar a '+cost:'Aprender'} · ${cost} PA${rankedFVCost(p,k,n+1)>rankedFVCost(p,k,n)?' · +1 FV':n&&rankedFVCost(p,k,n+1)<rankedFVCost(p,k,n)?' · −1 FV':''}</button>`:''}</div></div></div>`}).join('')}</div>`}
-function bindWisdom(creation){document.querySelectorAll('[data-wisdom]').forEach(b=>b.onclick=()=>{let [id,k,d]=b.dataset.wisdom.split(','),p=creation?draft[+id]:state.party.find(p=>p.id===id);if(!p)return;p.learned??={};let n=rank(p,k);if(d==='1'&&canRank(p,k)&&wisdomFree(p)>=skillCost(p,k))p.learned[k]=n+1;else if(d==='-1'&&(creation||wisdomFree(p)<0)&&n>(p.cls==='conjurador'&&freeElement(p,k)?1:0)){if(n<=2&&p.cls==='conjurador'&&freeElement(p,k)||n===1)delete p.learned[k];else p.learned[k]--}if(creation){trimWisdom(p);setup();document.querySelector(`[data-wisdom="${id},${k},${d}"]`)?.focus({preventScroll:true})}else{save();camp()}})}
 function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
 // Individual range rules. Each ability can define a fixed distance, a movement
 // multiplier, a bonus, and its own range gain per skill level. Other classes
@@ -275,8 +276,6 @@ function talentOptions(p){
 function talRank(p,k){return p.cls==='aruspice'?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 function canTalent(p,k){if(k.startsWith('enFeedback')&&!hasTalent(p,'enRapid'))return false;if(k==='ecoSwap'&&!ready29(p))return false;if(k==='baScavenge4'&&!hasTalent(p,'baScavenge3'))return false;return talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,k.slice(0,-1)))&&(!k.endsWith('3')||hasTalent(p,k.slice(0,-1)+'2'))}
 function initialTalent(p){return p.talents?.[0]!=='enFeedback'&&p.talents?.[0]!=='ecoSwap'&&p.talents?.length===1&&talentOptions(p).includes(p.talents[0])&&!/[234]$/.test(p.talents[0])}
-function talentUI(p,id,creation){const ks=talentOptions(p);if(!ks.length)return '';return `<div class="campsection"><div class="flex between"><h3>Talentos</h3><span class="badge">${creation?(initialTalent(p)?'1 / 1 elegido':'0 / 1 elegido'):p.tp+' disponibles'}</span></div><small>${creation?'Elige uno. Puedes cambiarlo antes de comenzar.':'Cada nivel concede un punto. Cada mejora requiere el nivel anterior y un punto.'}</small>${ks.filter(k=>!creation||k!=='enFeedback'&&k!=='ecoSwap'&&!/[234]$/.test(k)).map(k=>{const v=TAL[k],owned=hasTalent(p,k),ok=creation||(!owned&&p.tp>0&&canTalent(p,k));return `<div class="talent ${owned?'learned':''}" style="${/[234]$/.test(k)?'margin-left:16px':''}"><div><strong>${v[0]}${RT[k]?.[2]?' I':''}</strong><small>${k==='signature'?SIGN[p.cls]:v[1]}</small>${creation&&RT[k]?.[2]?`<small>II: ${RT[k][2]}</small>${RT[k][3]?`<small>III: ${RT[k][3]}</small>`:''}`:''}</div><button data-talent="${id},${k}" ${ok?'':'disabled'}>${owned?'✓':creation?'Elegir':'+'}</button></div>`}).join('')}</div>`}
-function bindTalents(creation){document.querySelectorAll('[data-talent]').forEach(b=>b.onclick=()=>{const [id,k]=b.dataset.talent.split(','),p=creation?draft[+id]:state.party.find(a=>a.id===id);if(!p)return;if(creation){if(k!=='enFeedback'&&k!=='ecoSwap'&&talentOptions(p).includes(k)&&!/[234]$/.test(k)){if(p.cls==='conjurador'){if(k!=='fire')for(const f of FIRE_SKILLS)delete p.learned[f];if(k!=='air')for(const f of AIR_SKILLS)delete p.learned[f];if(k!=='water')for(const f of WATER_SKILLS)delete p.learned[f];if(k!=='earth')for(const f of EARTH_SKILLS)delete p.learned[f];if(k!=='wild')for(const f of WILD_SKILLS)delete p.learned[f];if(k!=='normality')for(const f of NORMAL_SKILLS)delete p.learned[f];if(k!=='distortion')for(const f of DIST_SKILLS)delete p.learned[f];for(const s of Object.values(CJ_SPEC))if(s.skill!==CJ_SPEC[k]?.skill)delete p.learned[s.skill]}p.talents=[k];}setup();document.querySelector(`[data-talent="${id},${k}"]`)?.focus({preventScroll:true})}else if(playerProgression.spendTalentPoint(p,k,canTalent)){save();camp()}})}
 
 
 
@@ -369,11 +368,9 @@ function validSpecs(p){return specs(p).length<=specLimit(p)&&(!hasTalent(p,'temp
 const prevTalentOptionsCJ=talentOptions;talentOptions=function(p){if(p.cls!=='conjurador')return prevTalentOptionsCJ(p);if(p.level===1&&!p.id)return Object.keys(CJ_SPEC);if(needsTempest(p))return ['tempestSpec'];return Object.keys(CJ_SPEC)};
 const prevCanTalentCJ=canTalent;canTalent=function(p,k){if(p.cls!=='conjurador')return prevCanTalentCJ(p,k);if(needsTempest(p))return k==='tempestSpec';if(k==='tempestSpec')return false;if(CJ_SPEC[k])return !hasTalent(p,k)&&specs(p).length<specLimit(p);return prevCanTalentCJ(p,k)};
 const prevInitialCJ=initialTalent;initialTalent=function(p){return p.cls==='conjurador'?p.talents?.length===1&&specs(p).length===1:prevInitialCJ(p)};
-const prevTalentUICJ=talentUI;talentUI=function(p,id,creation){let h=prevTalentUICJ(p,id,creation);if(p.cls==='conjurador')h=h.replace('<h3>Talentos</h3>',`<h3>Talentos y especializaciones</h3><span class="badge">${specs(p).length}/${specLimit(p)} elementos</span>`).replace('</small>',' · Nuevas plazas en niveles 4 y 7; Tempestad obligatoria en 10.</small>');return h};
 
 const CJ_ITEMS={conjbread:{name:'Pan conjurado',kind:'hp',value:3},conjwater:{name:'Agua conjurada',kind:'fv',value:1},conjpotion:{name:'Poción conjurada',kind:'hp',value:5},conjwill:{name:'Calmante conjurado',kind:'fv',value:2},conjknives:{name:'Cuchillo conjurado',kind:'attack',value:2}};
 const prevDescCJ=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='immolate')return `2 daño inmediato (+Astucia y mejora), ${n+1} daño al final del turno enemigo. No acumula la quemadura de un mismo zahorí.`;if(k==='waterlash')return '3 daño base (+Astucia y mejora); empuja una casilla si está libre.';if(k==='vortex')return `1 daño base (+Astucia y mejora) a enemigos en ${getStats(p).move+2+n-1} casillas. No genera críticos.`;if(k==='stonehit')return '2 daño base (+Astucia y mejora) y provoca al objetivo hasta finalizar su próximo turno.';if(k==='purge')return 'Elimina efectos negativos temporales de aliados. En enemigos elimina mejoras mágicas y bloquea los efectos mágicos especiales de su próximo turno.';if(k==='curse')return `Reduce ${n+1} daño del próximo ataque del objetivo.`;if(CJ_ITEMS[k])return `Crea 1 ${CJ_ITEMS[k].name.toLowerCase()} de ${CJ_ITEMS[k].kind==='fv'?'recuperación igual al descanso base del destinatario +'+(CJ_ITEMS[k].value+n):'potencia '+(CJ_ITEMS[k].value+n-1)}. Una vez por combate; desaparece al comenzar otro encuentro. ${['conjpotion','conjwill'].includes(k)?'Usarlo no consume acción.':'Usarlo consume una acción.'}`;if(k==='summon')return `Invoca un familiar según una especialización aprendida. Nivel ${n}: +${n-1+conjMastery(p)} PS y daño respecto a base (incluye Maestría). Uno activo; movimiento y ataque propios. ${specs(p).map(e=>CJ_SPEC[e].familiar+': '+CJ_FAMILIAR_PASSIVE[e]).join(' ')}`;return prevDescCJ(p,k,n)};
-const prevWisdomUICJ=wisdomUI;wisdomUI=function(p,id,creation){if(p.cls!=='conjurador')return prevWisdomUICJ(p,id,creation);if(creation&&!specs(p).length)return '<div class="campsection"><h3>Sabiduría · Habilidades</h3><small>Elige primero tu especialización para desbloquear su técnica gratuita.</small></div>';return prevWisdomUICJ(p,id,creation).replace('Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.','La técnica de cada especialización se aprende gratis. Mejorarla cuesta Sabiduría. Aprende al menos una habilidad de Sabiduría (común o elemental).').replace(/· Sobre ti mismo/g,' · Personal')};
 const familiarOf=p=>stormSelectedPet(p);
 const prevCanUseCJ=canUseSkill;canUseSkill=function(p,k){if(k==='famMove'||k==='famHit'){let f=familiarOf(p);return !!f&&!f.acted&&(k==='famHit'||!f.moved)}if(k==='throwConj')return (state.conjured?.conjknives||[]).length>0&&!p.tiger&&!p.bear;if(CJ_ITEMS[k]&&p.conjuredUsed?.[k])return false;if(k.startsWith('familiar_')&&familiarOf(p))return false;return prevCanUseCJ(p,k)};
 const prevValidCJ=valid;valid=function(p,k,x,y){if(k==='famMove'||k==='famHit'){if(!p||!alive(p)||state.phase!=='battle'||!canUseSkill(p,k))return false;let f=familiarOf(p),t=at(x,y);return k==='famMove'?(f.element==='air'?free(x,y)&&distance(f,{x,y})<=f.move:reachable(f,f.move).some(c=>c.x===x&&c.y===y)):!!t&&t.id.startsWith('e')&&distance(f,t)<=f.range}return prevValidCJ(p,k,x,y)};
@@ -554,8 +551,6 @@ const personalRender=render;render=function(){if(autoTimer!==null){clearTimeout(
 
 // 0.9 · Equipamiento: protección por golpe, durabilidad y manos.
 function hasOffShield(p){return !!offhandItem(p).block&&WEAP[p.weapon]?.[3]===1&&!p.tiger&&!p.bear&&!p.wolf}
-function equipmentExtra(p,id,creation){const w=WEAP[p.weapon],off=offhandItem(p);return `<small>${esc(w[4])}</small><label>Mano secundaria<select data-offhand="${id}" ${w[3]===2?'disabled':''}>${Object.entries(OFFHAND).map(([k,v])=>`<option value="${k}" ${off===v?'selected':''}>${v.name}${equipmentText(v.attrs)?' · '+equipmentText(v.attrs):''}</option>`).join('')}</select></label><small>${w[3]===2?'Esta arma ocupa ambas manos.':esc(off.desc)}</small>`}
-function bindEquipmentExtra(creation){document.querySelectorAll('[data-offhand]').forEach(e=>e.onchange=()=>{let p=creation?draft[+e.dataset.offhand]:state.party.find(a=>a.id===e.dataset.offhand);if(p&&WEAP[p.weapon][3]===1)p.offhand=Object.hasOwn(OFFHAND,e.value)?e.value:'none';if(creation)setup();else{save();camp()}})}
 const equipRange090=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){let r=equipRange090(p,k,n);if(k==='hit'&&!p.tiger&&!p.bear&&!p.wolf){if(weaponFamily(p.weapon)===7)r+=1;if(weaponFamily(p.weapon)===8)r+=2;if(weaponFamily(p.weapon)===10)r+=1;}return r};
 
 function repairAllowed(p){return state?.phase==='battle'&&alive(p)&&p.actions>0&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf&&p.armorDur<getStats(p).dur}
@@ -573,13 +568,8 @@ const canArmor=(p,i)=>Number.isInteger(i)&&!!ARM[i]&&strengthUsed({...p,gear:{..
 const canOffhand=(p,k)=>Object.hasOwn(OFFHAND,k)&&WEAP[p.weapon]?.[3]===1&&strengthUsed({...p,offhand:k})<=strengthTotal(p);
 function normalizeEquipment(p){p.gear??={armor:1,relics:[],weaponLevels:{},armorLevels:{}};if(!weaponClassOK(p,p.weapon)||pieceCost55(p,'weapon',p.weapon)>strengthTotal(p))p.weapon=defaultWeapon(p);if(!Object.hasOwn(OFFHAND,p.offhand)||WEAP[p.weapon][3]===2)p.offhand='none';if(!ARM[p.gear.armor])p.gear.armor=1;if(strengthFree(p)<0)p.offhand='none';if(strengthFree(p)<0)p.gear.armor=1;if(strengthFree(p)<0)p.weapon=defaultWeapon(p);}
 function weaponPower(p){return (WEAP[p.weapon]?.[1]||0)+(offhandItem(p).knifeBonus||0)+(hasRelic(p,'lens')?1:0)}
-function strengthBadge(p){return `<div class="campsection"><strong>Fuerza de equipo: ${strengthUsed(p)} / ${strengthTotal(p)}</strong><small> · ${strengthFree(p)} libre(s) · arma ${pieceCost55(p,'weapon',p.weapon)} · armadura ${pieceCost55(p,'armor',p.gear?.armor??1)} · auxiliar ${pieceCost55(p,'offhand',gearValue(p,'offhand'))}. Desequipar devuelve los puntos.</small>${Object.keys(p.legacy55||{}).length?'<small>Las piezas de tu partida anterior conservan su coste hasta que las cambies.</small>':''}</div>`}
 
-const oldGearControls092=gearControls;gearControls=function(p){return oldGearControls092(p).replace(/^.*?(?=<h3 style="margin-top:10px">Reliquias)/s,'');};
 canUpgrade=function(){return false};
-const oldExtra092=equipmentExtra;equipmentExtra=function(p,id,creation){let w=WEAP[p.weapon],off=offhandItem(p);return `<small>${esc(w[4])} · ${armText(p)}</small><label>Mano secundaria<select data-offhand="${id}" ${w[3]===2?'disabled':''}>${Object.entries(OFFHAND).map(([k,v])=>`<option value="${k}" ${off===v?'selected':''} ${!canOffhand(p,k)?'disabled':''}>${v.name} · F ${v.req||0}${equipmentText(v.attrs)?' · '+equipmentText(v.attrs):''}</option>`).join('')}</select></label><small>${w[3]===2?'Esta arma ocupa ambas manos.':esc(off.desc)}</small>${strengthBadge(p)}`};
-bindEquipmentExtra=function(creation){document.querySelectorAll('[data-offhand]').forEach(e=>e.onchange=()=>{let p=creation?draft[+e.dataset.offhand]:state.party.find(a=>a.id===e.dataset.offhand);if(p&&canOffhand(p,e.value))p.offhand=e.value;if(creation)setup();else{save();camp()}})};
-const oldSetup092=setup;setup=function(){draft.forEach(p=>{normalizeEquipment(p);trimWisdom(p)});oldSetup092()};
 const oldDescription092=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){let text=oldDescription092(p,k,n);if(FIXED_WEAPON_SKILLS.has(k)||['vortex','windcut','airzone','airblast','tidal','geyser','quake','incinerate','lash','wounds','corona','bloodcorrupt','drain'].includes(k))text+=' · Arma y Fuerza: +'+skillPower(p,k)+' (no aumenta sanación).';return text};
 
 // 0.9.3 · Equipo al final de la ficha; alternativas con costes y ventajas reales.
@@ -590,7 +580,6 @@ function scaleArm(n,close){return close?n:Math.floor(n/2)}
 function physicalBase(p,close){return getStats(p).unarmed+armContribution(p,close)}
 weaponPower=function(p,k=null){return armContribution(p,contactSkill(k),true)};
 function skillPower(p,k){return weaponPower(p,k)}
-function armText(p){return 'Arma en habilidades: +'+weaponPower(p,'strike')+' cuerpo a cuerpo / +'+weaponPower(p)+' a distancia'}
 
 // Los catálogos finales de equipo, sus familias y sus costes históricos se
 // construyen en js/data/ a partir de las definiciones base.
@@ -610,11 +599,8 @@ function armorStore54(card){
 }
 
 const gearPickerState={};
-function gearSlotInfo(p,slot,value){if(slot==='weapon'){let w=WEAP[value],q={...p,weapon:+value,offhand:'none',gear:{...p.gear,relics:[]}};return {name:w[0],cost:WREQ[value]||0,detail:`+${scaleArm(w[1],w[2]===1)} básico · ${armText(q)} · ${w[3]} mano(s)`,extra:[w[4],equipmentText(WEAPON_ATTRS[value])].filter(Boolean).join(' · ')}}if(slot==='armor'){let a=ARM[value];return {name:a.name,cost:a.req,detail:`Protección ${a.armor} · Durabilidad ${a.dur}`,extra:[a.actions?(a.actions>0?'+':'')+a.actions+' acción por turno':'',equipmentText(a.attrs)].filter(Boolean).join(' · ')||'Sin efectos adicionales.'}}let o=OFFHAND[value];return {name:o.name,cost:o.req||0,detail:o.desc,extra:''}}
 function gearValue(p,slot){return slot==='weapon'?p.weapon:slot==='armor'?p.gear.armor:(WEAP[p.weapon][3]===2?'none':p.offhand||'none')}
 function gearLegal(p,slot,v,creation){if(slot==='weapon')return canWeapon(p,+v);if(slot==='armor')return canArmor(p,+v)&&(creation||state.stock.armor.includes(+v));return canOffhand(p,v)}
-function equipmentPicker(p,id,creation){const key=(creation?'s':'c')+id,ui=gearPickerState[key]||{},slot=ui.slot;let html=`<div class="campsection gear-picker"><h3>${creation?'Último paso · Equipamiento':'Equipamiento'}</h3>${strengthBadge(p)}<small>Selecciona una pieza para cambiarla. El coste de Fuerza se comparte entre las tres ranuras.</small>`;for(let k of ['armor','weapon','offhand']){let v=gearValue(p,k),a=gearSlotInfo(p,k,v),locked=k==='offhand'&&WEAP[p.weapon][3]===2;html+=`<button type="button" class="gear-summary ${slot===k?'selected':''}" data-gear-open="${key},${k}" ${locked?'disabled':''} aria-expanded="${slot===k}"><span><small>${{armor:'Armadura',weapon:'Arma principal',offhand:'Mano secundaria'}[k]}</small><strong>${esc(locked?'Ocupada por arma de dos manos':a.name)}</strong><small>${esc(a.detail)}</small></span><b>${pieceCost55(p,k,v)} F ${slot===k?'▴':'▾'}</b></button>`;if(slot!==k||locked)continue;let hands=ui.hands??(k==='weapon'?WEAP[p.weapon][3]:1),cost=ui.cost??a.cost;let entries=k==='weapon'?WEAP.map((_,i)=>i).filter(i=>weaponClassOK(p,i)&&WEAP[i][3]===hands):k==='armor'?ARM.map((_,i)=>i):Object.keys(OFFHAND);const costOf=i=>k==='weapon'?WREQ[i]:k==='armor'?ARM[i].req:OFFHAND[i].req;let costs=[...new Set(entries.map(costOf))].sort((a,b)=>a-b);if(!costs.includes(cost))cost=costs[0];html+=`<div class="gear-options">${k==='weapon'?`<div class="gear-filters">${[1,2].map(n=>`<button type="button" data-gear-hands="${key},${n}" class="${hands===n?'selected':''}">${n===1?'Una mano':'Dos manos'}</button>`).join('')}</div>`:''}<div class="gear-filters">${costs.map(n=>`<button type="button" data-gear-cost="${key},${n}" class="${cost===n?'selected':''}">${n} F</button>`).join('')}</div><div class="gear-list">${entries.filter(i=>costOf(i)===cost).map(i=>{let o=gearSlotInfo(p,k,i),allowed=gearLegal(p,k,i,creation),owned=k!=='armor'||creation||state.stock.armor.includes(+i);return `<button type="button" data-gear-pick="${key},${k},${i}" class="gear-choice ${String(i)===String(v)?'selected':''}" ${allowed?'':'disabled'}><strong>${esc(o.name)}${String(i)===String(v)?' ✓':''}</strong><small>${esc(o.detail)}</small>${o.extra?`<small>${esc(o.extra)}</small>`:''}${!owned?'<small>Disponible en el mercader</small>':!allowed?'<small>Fuerza insuficiente</small>':''}</button>`}).join('')||'<small>No hay modelos de esta categoría.</small>'}</div></div>`;}return html+`<div class="stats" style="margin-top:8px"><span>Daño básico ${getStats(p).dmg}</span><span>${armText(p)}</span><span>P/D ${getStats(p).armor}/${getStats(p).dur}</span></div></div>`}
-const oldBind093=bindEquipmentExtra;bindEquipmentExtra=function(creation){oldBind093(creation);const rerender=()=>{if(creation)setup();else{save();camp()}};const find=k=>creation?draft[+k.slice(1)]:state.party.find(p=>p.id===k.slice(1));function bind(attr,fn){document.querySelectorAll('[data-gear-'+attr+']').forEach(e=>e.onclick=()=>fn(e.getAttribute('data-gear-'+attr).split(',')))}bind('open',([key,slot])=>{let p=find(key),old=gearPickerState[key];gearPickerState[key]=old?.slot===slot?{}:{slot,cost:gearSlotInfo(p,slot,gearValue(p,slot)).cost,hands:WEAP[p.weapon][3]};rerender()});bind('hands',([key,n])=>{let u=gearPickerState[key];u.hands=+n;u.cost=+n-1;rerender()});bind('cost',([key,n])=>{gearPickerState[key].cost=+n;rerender()});bind('pick',([key,slot,v])=>{let p=find(key);if(!p||!gearLegal(p,slot,v,creation))return;if(slot==='weapon'){p.weapon=+v;if(WEAP[p.weapon][3]===2)p.offhand='none'}else if(slot==='armor')p.gear.armor=+v;else p.offhand=v;if(p.legacy55)for(const k of Object.keys(p.legacy55))if(gearValue(p,k)!==p.legacy55[k])delete p.legacy55[k];gearPickerState[key]={};rerender()})};
 
 // 0.9.4 · Familiares frágiles y sobreesfuerzo por FV faltante.
 const oldDef094=skillDef;skillDef=function(p,k){const v=oldDef094(p,k);if(!v||p.cls!=='conjurador'||!k.startsWith('familiar_'))return v;const f=CJ_SPEC[k.slice(9)];if(!f)return v;const bonus=Math.max(0,rank(p,k)-1)+conjMastery(p),guard=k==='familiar_earth'&&earthRank(p,'earthGuardian')?p.level:0;return [v[0],v[1],v[2],2,CJ_FAMILIAR_PASSIVE[k.slice(9)]+' · '+(f.hp+bonus+guard)+' PS · '+(f.dmg+bonus)+' daño. Sin FV suficiente puede invocar un demonio hostil. Al inicio de cada turno necesita 1 FV disponible para mantenerse.'];};
@@ -873,7 +859,6 @@ function stormRank(p,k){return p?.cls==='conjurador'?(hasTalent(p,k+'2')?2:hasTa
 const stormTalentOptions=talentOptions;talentOptions=function(p){let a=stormTalentOptions(p);if(p.cls!=='conjurador'||(p.level===1&&!p.id))return a;if(needsTempest(p)){return specs(p).length<3?Object.keys(CJ_SPEC).filter(k=>!hasTalent(p,k)&&!distOpposed(p,k)):['tempestSpec'];}if(p.level>=4)a.push('multiBond');if(p.level>=7)a.push('multiBond2');if(p.level>=10&&hasTalent(p,'tempestSpec'))for(const [k,v] of Object.entries(TEMPEST_TAL))if(k!=='multiBond'){a.push(k);if(v[2])a.push(k+'2');}return [...new Set(a)]};
 const stormCanTalent=canTalent;canTalent=function(p,k){if(p.cls!=='conjurador')return stormCanTalent(p,k);if(k==='tempestSpec')return p.level>=10&&specs(p).length===3&&!hasTalent(p,k);if(needsTempest(p))return !!CJ_SPEC[k]&&specs(p).length<3&&!hasTalent(p,k)&&!distOpposed(p,k);let b=k.replace(/2$/,'');if(Object.hasOwn(TEMPEST_TAL,b)){return talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,b));}return stormCanTalent(p,k)};
 const stormSpecs=validSpecs;validSpecs=function(p){return stormSpecs(p)&&(!hasTalent(p,'tempestSpec')||specs(p).length===3)};
-const stormCampTalentUI=talentUI;talentUI=function(p,id,creation){let h=stormCampTalentUI(p,id,creation);if(p.cls==='conjurador')h+=`<small>Confluencia: ${specs(p).length>=2?1+stormRank(p,'stormFlow')+' combinación(es) por turno':'se desbloquea con el segundo elemento'}. Vínculos principales: ${1+stormRank(p,'multiBond')}. ${hasTalent(p,'tempestSpec')?'Dragón desbloqueado.':p.level>=10?'Completa tres elementos para elegir Tempestad.':'Tempestad: nivel 10.'}</small>`;return h};
 
 // Se mantiene la Hydra como criatura de dos ataques, no de daño colateral.
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
@@ -963,8 +948,6 @@ const EV_TAL=talentFamily(TALENT_GROUPS.evocador.entries);
 
 function evRank(p,k){return p?.cls==='evocador'?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const evTalOptions=talentOptions;talentOptions=function(p){return p.cls==='evocador'?Object.entries(EV_TAL).flatMap(([k,v])=>v[2]?[k,k+'2']:[k]):evTalOptions(p)};
-const evTalentUI=talentUI;talentUI=function(p,id,creation){if(p.cls!=='evocador')return evTalentUI(p,id,creation);let h=evTalentUI(p,id,creation);if(creation)for(const [k,v] of Object.entries(EV_TAL))if(v[2])h=h.replace(`<small>${v[1]}</small>`,`<small>${v[1]}</small><small>II: ${v[2]}</small>`);return h};
-const evWisdom=wisdomUI;wisdomUI=function(p,id,creation){return evWisdom(p,id,creation).replace(p.cls==='evocador'?'Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.':'\u0000','Éter · protección, resonancia, cristalización y espíritus.');};
 
 function evOwner(id){return state.party.find(p=>p.id===id)}
 function evN(p,k){return rank(p,k)||1}
@@ -1077,8 +1060,6 @@ const ev107EnemyDamage=normEnemyDamage;normEnemyDamage=function(e,t,n,magic){
 const ev107Personal=personalUsable;personalUsable=function(p){return !p?.evFrozenTurn&&ev107Personal(p);};
 const ev107Can=canUseSkill;canUseSkill=function(p,k){return !p?.evFrozenTurn&&ev107Can(p,k);};
 const ev107Valid=valid;valid=function(p,k,x,y){return !p?.evFrozenTurn&&ev107Valid(p,k,x,y);};
-const ev107Desc=masteryDesc;masteryDesc=function(p){return p.cls==='evocador'?'Cada 3: reduce 1 daño recibido y refleja 1 daño por golpe cuerpo a cuerpo recibido (aunque lo bloquees); no refleja golpes esquivados ni ataques a distancia.':ev107Desc(p);};
-const ev107Preview=previewStats;previewStats=function(p){let html=ev107Preview(p);return p.cls==='evocador'?html.slice(0,-6)+'<span>Maestría: −'+evMastery(p)+' daño recibido · +'+evMastery(p)+' reflejo cuerpo a cuerpo</span></div>':html;};
 const ev107Show=showUnit;showUnit=function(p,active){let html=ev107Show(p,active);if(p.cls!=='evocador')return html;return html.slice(0,-6)+' <span class="badge" title="Maestría de Éter">Maestría: −'+evMastery(p)+' daño · reflejo '+evMastery(p)+'</span> <span class="badge" title="Cada 5 cargas propias pierdes 5 acciones; cada FV faltante añade una carga">Entumecimiento '+evNumb(p)+'/5</span>'+(evDebt(p)||p.evFrozenTurn?' <span class="badge burn-pain">Congelado · '+evDebt(p)+' acciones pendientes'+(p.evFrozenTurn?' · sin acciones este turno':'')+'</span>':'')+'</div>';};
 const ev107New=newEncounter;newEncounter=function(){for(const p of state.party){delete p.evNumbLoads;delete p.evActionDebt;delete p.evFrozenTurn;}return ev107New();};
 
@@ -1107,7 +1088,6 @@ const AC_TAL=talentFamily(TALENT_GROUPS.arcanista.entries);
 
 function acR(p,k){return p?.cls==='arcanista'?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:Number(hasTalent(p,k))):0}
 const acTO=talentOptions;talentOptions=function(p){return p.cls==='arcanista'?Object.entries(AC_TAL).flatMap(([k,v])=>v[3]?[k,k+'2',k+'3']:v[2]?[k,k+'2']:[k]):acTO(p)};
-const acWis=wisdomUI;wisdomUI=function(p,id,c){return acWis(p,id,c).replace(p.cls==='arcanista'?'Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.':'\u0000','Arcano · destrucción, espacio-tiempo, telequinesis y Abismo.');};
 const AC_AMMO=['throwStone',...WILD_AMMO];
 let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
 function acN(p,k){return rank(p,k)||1}function acCount(p){return Math.min(5,3+Number(acN(p,'acVolley')>=3)+Number(acN(p,'acVolley')>=5))}function acUse(p,k){return p.acUsed?.[k]||0}function acOnce(p,k){return p.acCombat?.[k]||0}function acActions(p,k){return k==='acWish'?4:k==='acGather'||k==='acVamp'||k==='acTeleport'&&!acUse(p,k)?0:1}
@@ -1226,8 +1206,6 @@ const ac110Repair=repairAllowed;repairAllowed=function(p){return !(p?.cls==='arc
 const ac110Collect=collectStones;collectStones=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Collect()};
 const ac110Tach=useTach;useTach=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Tach()};
 const ac110Rest=restAction;restAction=function(){if(acStarReady(current()))return;return ac110Rest()};
-const ac110Desc=masteryDesc;masteryDesc=function(p){return p.cls==='arcanista'?'Cada 3 de Maestría: un proyectil de 1 daño fijo al inicio de tu turno (movimiento +2), sin acción ni FV. Elige a quién alcanza cada uno.':ac110Desc(p)};
-const ac110Preview=previewStats;previewStats=function(p){let html=ac110Preview(p);return p.cls==='arcanista'?html.slice(0,-6)+'<span>Maestría: '+acStarCount(p)+' estrellas de 1 daño fijo/turno</span></div>':html};
 const ac110Show=showUnit;showUnit=function(p,a){let html=ac110Show(p,a);if(p.cls==='arcanista')html=html.replace('Alc. '+(getStats(p).move+1),'Alc. '+acVisionRange(p,acRawMove(p)+1));return p.cls==='arcanista'?html.slice(0,-6)+' <span class="badge">Lluvia de estrellas: '+acStarCount(p)+' × 1</span> <span class="badge" title="−1 movimiento y alcance por carga; cada dos descansos o dos turnos sin sobreesfuerzo recuperas una">Desvanecimiento ×'+acFade(p)+'</span></div>':html};
 const ac110Render=render;render=function(){let p=state?.phase==='battle'?current():null;if(acStarReady(p))selected='acStar';else if(selected==='acStar')selected='move';ac110Render();if(mode!=='battle'||state?.phase!=='battle'||p?.cls!=='arcanista')return;let right=$('.right');if(!right)return;let b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Maestría · Desvanecimiento</div><small>Lluvia de estrellas: ${acStarCount(p)} × 1 · alcance ${acStarRange(p)}</small><small>Desvanecimiento ×${acFade(p)} · Movimiento y alcance −${acFade(p)} · Descansos ${p.acFadeRestCount||0}/2 · Turnos sin sobreesfuerzo ${p.acFadeQuiet||0}/2</small>`;if(acStarReady(p)){b.innerHTML+=`<p>Selecciona un enemigo resaltado por cada estrella (${p.acStars} restantes). Puedes repetir objetivo.</p><button id="acSkipStars">Descartar estrellas restantes</button>`;}if(acBlind(p))b.innerHTML+='<p class="notice">Sin sentidos: solo puedes descansar o terminar el turno.</p>';right.prepend(b);if($('#acSkipStars'))$('#acSkipStars').onclick=()=>{p.acStars=0;selected='move';save();render()};if(acStarReady(p)||acBlind(p)){for(let a of document.querySelectorAll('[data-skill],[data-item],#tach,#acUSwap'))if(acStarReady(p)||a.dataset.skill!=='rest')a.disabled=true;}};
 const ac110Rules=rules;rules=function(){ac110Rules();let el=$('.rules h1');if(el)el.insertAdjacentHTML('afterend','<p><strong>Arcano.</strong> Por cada 3 de Maestría, Lluvia de estrellas genera al inicio del turno un proyectil de 1 daño fijo (alcance movimiento +2). Selecciona cada objetivo o descarta los restantes. Sin FV, acción ni crítico. Por cada FV faltante, Desvanecimiento reduce movimiento y alcance en 1, incluso a cero. Cada dos descansos o dos turnos completos consecutivos sin sobreesfuerzo eliminan una carga. No se cura con Purgar, agua ni pociones. Se reinicia al comenzar otro encuentro.</p>')};
@@ -1237,7 +1215,6 @@ RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu
 const affOptions=talentOptions;talentOptions=function(p){let a=affOptions(p);if(p.cls==='conjurador'&&specs(p).length&&!(p.level===1&&!p.id)&&!needsTempest(p))a.push('cjAdapt');return [...new Set(a)]};
 function devotionRest(p){let r=talRank(p,'devotion');return Number(r>=1)+Number(r>=3)}
 function cjAdaptBonus(p){return p.cls==='conjurador'&&hasTalent(p,'cjAdapt')?[0,2,5,9][Math.min(3,specs(p).length)]+(hasTalent(p,'tempestSpec')?5:0):0}
-const affPreview=previewStats;previewStats=function(p){let h=affPreview(p),extra=[];if(talRank(p,'devotion'))extra.push('Devoción: +'+devotionRest(p)+' FV al descansar');if(cjAdaptBonus(p))extra.push('Adaptabilidad: +'+cjAdaptBonus(p)+' Versatilidad');return extra.length?h.slice(0,-6)+extra.map(x=>'<span>'+x+'</span>').join('')+'</div>':h};
 const affRules=rules;rules=function(){affRules();let el=$('.rules h1');if(el)el.insertAdjacentHTML('afterend','<p><strong>Afinidades.</strong> Devoción otorga +2 Espíritu por rango y +1/+1/+2 FV al descansar. Adaptabilidad concede +2/+5/+9/+14 Versatilidad según las especializaciones desbloqueadas y Tempestad.</p>')};
 
 function evStrikeRank(p){return p?.cls==='evocador'&&hasTalent(p,'evStrike3')?3:evRank(p,'evStrike')}
@@ -1272,7 +1249,6 @@ const leadPending=pendingReserved;pendingReserved=function(p){
  }
  return leadPending(p)
 };
-const leadUI=talentUI;talentUI=function(p,id,c){let h=leadUI(p,id,c);return c&&p.cls==='evocador'?h.replace(EV_TAL.evStrike[2],EV_TAL.evStrike[2]+' III: '+TAL.evStrike3[1]):h};
 // 0.60.3 · Eco
 
 
@@ -1281,8 +1257,6 @@ const leadUI=talentUI;talentUI=function(p,id,c){let h=leadUI(p,id,c);return c&&p
 
 
 const ecoOptions=talentOptions;talentOptions=p=>p.cls==='mistico'?['echoBond','echoBond2',...ecoKeys,...ECHO_PASSIVES]:ecoOptions(p);
-const ecoDesc=masteryDesc;masteryDesc=p=>p.cls==='mistico'?'Cada 3 de Maestría recuperas 1 FV por ataque básico o lanzamiento de arrojadiza.':ecoDesc(p);
-const ecoWis=wisdomUI;wisdomUI=function(p,...args){let h=ecoWis(p,...args);return p.cls==='mistico'?h.replace('Catálogo provisional. Las mejoras de nivel de esta clase se desarrollarán después.','Reserva puntos sin gastar para Vínculo. Ambas técnicas requieren FV suficiente. Vínculo dura hasta el inicio de tu próximo turno. Imitar también dura hasta el inicio del próximo turno. Una copia sustituye a la otra.'):h};
 function ecoRecover(p){if(p.cls!=='mistico')return 0;let total=Math.floor(effectiveAttr(p,8)/3)*(p.ecoSelfActive?2:1),n=Math.min(Math.max(0,getStats(p).fv-p.fv),total);if(n>0){p.fv+=n;log(p.name+' · Eco recupera '+n+' FV.')}let bonus=(total-n)*echoRank(p,'ecoOverflow');if(bonus)log(p.name+' · Persistencia +'+bonus+' de daño.');return bonus}
 function ecoClear(p){
  if(!p)return;
@@ -1679,8 +1653,6 @@ function auraContext(x,fn){
  const prev=auraLoading;auraLoading=x;
  try{return fn(x)}finally{auraLoading=prev}
 }
-const baLabel=attrLabel;
-attrLabel=function(p,i){let b=partyAura(p,i);const extra=synergy(p,i);return baLabel(p,i)+(extra?' <small class="gear-bonus">+'+extra+(i===9?' Potencia física':' Ingenio')+'</small>':'')+(b?' <small class="gear-bonus">+'+b+' Aura</small>':'')};
 const baUnit=showUnit;
 showUnit=function(p,a){
  const h=baUnit(p,a),bonus=battlePresence(p),tags=partyAuraKeys.map((k,i)=>{const n=partyAura(p,i);return n?'+'+n+' '+ATTR[i]:''}).filter(Boolean);
@@ -3213,58 +3185,8 @@ function beginOverdriveTurn(p){
  if((p.cls==='encantador'||linked)&&alive(p))charge46(p,Math.floor(effectiveAttr(p,8)/3));
  if(p.drive46>=3&&alive(p))convert46(p,0);return result
 };
-const oldSetup48=setup,oldParty48=partyCamp,books48=new WeakMap(),views48=[{},{}];
-setup=function(){oldSetup48();menu48(true)};
-partyCamp=function(){oldParty48();menu48(false)};
-function menu48(create){
- const grid=document.querySelector(create?'.setupgrid':'#campbody .campgrid');
- if(!grid?.children?.length)return;
- const people=create?draft:state.party,panels=[...grid.children],view=views48[+create];
- if(!people.includes(view.person)||people.length>view.size)view.person=people[people.length>view.size?people.length-1:0];
- view.size=people.length;
- const nav=document.createElement('div');
- nav.className='nav48';
- grid.before(nav);
- const names=['Estadísticas','Habilidades','Talentos','Equipamiento'];
- function show(){
- const p=view.person,i=people.indexOf(p),panel=panels[i];
- if(books48.get(p)?.cls!==p.cls)books48.set(p,{cls:p.cls,page:0,lists:[{},{},{}]});
- const book=books48.get(p);
- const badgeCounts=[create?remaining(p):playerProgression.getAvailableAttributePoints(p),wisdomFree(p),create?+!initialTalent(p):playerProgression.getAvailableTalentPoints(p),0];
- nav.innerHTML='<div class="team48">'+people.map((q,j)=>`<button aria-pressed="${i===j}" style="--class:${C[q.cls].color}"><span class="portrait">${portrait(q)}</span><span><strong>${esc(q.name||'Aprendiz')}</strong><small>${C[q.cls].name} · ${create?(remaining(q)||!hasLearned(q)||!initialTalent(q)?'Pendiente':'Listo'):'Nivel '+q.level}</small></span></button>`).join('')+'</div><nav aria-label="Ficha del personaje">'+names.map((n,k)=>`<button aria-pressed="${k===book.page}">${n}${badgeCounts[k]?'<b> '+badgeCounts[k]+'</b>':''}</button>`).join('')+'</nav>';
- nav.querySelectorAll('.team48 button').forEach((el,j)=>el.onclick=()=>{view.person=people[j];show()});
- nav.querySelectorAll('nav button').forEach((el,j)=>el.onclick=()=>{book.page=j;show();nav.querySelector('nav [aria-pressed=true]').focus({preventScroll:true})});
- panels.forEach((v,j)=>v.hidden=j!==i);
- [...panel.children].forEach((v,j)=>v.hidden=j!==book.page);
- if(create)panel.querySelector('[data-name]').addEventListener('input',updateName);
- if(book.page===1||book.page===2)list48(panel.children[book.page],book.lists[book.page],names[book.page]);
- }
- function updateName(e){nav.querySelector('[aria-pressed=true] strong').textContent=e.target.value||'Aprendiz'}
- show();
-}
-function list48(root,ui,name){
- const cards=[...root.querySelectorAll('.talent,.spell-card')];
- if(!cards.length||root.querySelector('.tools48'))return;
- const controls=document.createElement('div'),list=document.createElement('div');
- controls.className='tools48';list.className='cards48';
- cards[0].before(controls,list);list.append(...cards);
- controls.innerHTML=`<input type="search" aria-label="Buscar en ${name}" placeholder="Buscar en ${name.toLowerCase()}…"><select aria-label="Filtrar por aprendizaje"><option>Todo</option><option>Aprendidos</option><option>Sin aprender</option></select><div class="flex"><button aria-label="Página anterior">‹</button><span aria-live="polite"></span><button aria-label="Página siguiente">›</button></div>`;
- const [input,filter,prev,label,next]=controls.querySelectorAll('input,select,button,span');
- input.value=ui.q||'';filter.selectedIndex=ui.f||0;
- const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
- function refresh(delta=0){
- const size=window.innerWidth<700?4:6;
- const found=cards.filter(c=>(!ui.f||c.classList.contains('learned')===(ui.f===1))&&norm(c.textContent).includes(norm(input.value.trim())));
- const pages=Math.ceil(found.length/size);
- ui.page=Math.max(0,Math.min(pages-1,(ui.page||0)+delta));
- cards.forEach(c=>c.hidden=true);
- found.slice(ui.page*size,(ui.page+1)*size).forEach(c=>c.hidden=false);
- label.textContent=pages?(ui.page+1)+' / '+pages+' · '+found.length:'Sin resultados';
- prev.disabled=!ui.page;next.disabled=ui.page+1>=pages;
- }
- input.oninput=filter.onchange=()=>{Object.assign(ui,{q:input.value,f:filter.selectedIndex,page:0});refresh()};
- prev.onclick=()=>refresh(-1);next.onclick=()=>refresh(1);refresh();
-}
+const oldParty48=partyCamp;
+partyCamp=function(){oldParty48();renderCharacterNavigation(false)};
 const renderBase49=render;
 let menuTurn49=null;
 function group49(k){
@@ -4082,29 +4004,25 @@ camp=function(){
  relabelSkillPointText($('#app'));campContext()
 };
 result=camp;
-function gearControls(p){
- const equipped=equippedRelicDefs(p);
- return `<small>Fuerza: mejoras hasta +${equipCap(p)} por pieza.</small>${['weapon','armor'].map(k=>`<div class="itemrow"><span>${k==='weapon'?'Arma':'Armadura'} +${equipLv(p,k)}</span><button data-gearup="${p.id},${k}" ${canUpgrade(p,k)?'':'disabled'}>Mejorar · ${gearPrice(p,k)} ◈</button></div>`).join('')}<h3 class="campsection">Reliquias (${equipped.length}/${relicCap(p)})</h3><small>${equipped.map(r=>r.icon+' '+r.name).join(' · ')||'Ninguna equipada'}</small><button class="smallbtn" data-open-relics>Administrar reliquias</button>`
-}
 const partyCampProgression=partyCamp;
 partyCamp=function(...args){partyCampProgression(...args);document.querySelectorAll('[data-open-relics]').forEach(b=>b.onclick=()=>{campTab='relics';camp()})};
-const setupProgressionBase=setup;
-function relabelSkillPointText(root){
- if(!root)return;
- if(root.nodeType===3){root.nodeValue=root.nodeValue.replace(/Sabiduría/g,'Puntos de habilidad').replace(/sabiduría/g,'puntos de habilidad').replace(/La Puntos de habilidad no gastada se conserva/g,'Los puntos de habilidad no gastados se conservan').replace(/La Puntos de habilidad \(([^)]+)\) permite/g,'Los puntos de habilidad ($1) permiten').replace(/(\d+) Puntos de habilidad/g,'$1 puntos de habilidad').replace(/ · (\d+) S\b/g,' · $1 PA');return}
- for(const child of Array.from(root.childNodes||[]))relabelSkillPointText(child)
-}
-setup=function(...args){if(desktop){if(creating)showCreator();else showLibrary();return}setupProgressionBase(...args);relabelSkillPointText($('#app'))};
-const renderProgressionBase=render;
-render=function(...args){
- renderProgressionBase(...args);
- relabelSkillPointText($('#app'));
- if(mode==='battle'){
-  const p=current(),button=$('[data-skill="relicDrain"]');
-  if(button&&p){button.disabled=!canUseBeggarCore(p);button.title=button.disabled?'Ya se usó en este combate':''}
-  if(desktop&&p)desktop.battle.show({state,p,stats:getStats(p),skill:skillDef(p,selected),currentSkill:selected,refresh:render,at,valid,exportSave});
+function setup(){
+ if(desktop){
+  if(creating)showCreator();
+  else showLibrary();
+  return;
  }
-};
+ draft.forEach(p=>{normalizeEquipment(p);trimWisdom(p)});
+ renderLegacyCreator();
+ addLegacyImportControl();
+ renderCharacterNavigation(true);
+ relabelSkillPointText($('#app'));
+}
+const renderProgressionBase=render;
+render=createViewRenderer(renderProgressionBase,()=>({
+ $,mode,desktop,state,selected,current,canUseBeggarCore,
+ getStats,skillDef,render,at,valid,exportSave
+}));
 const rulesProgressionBase=rules;
 rules=function(...args){rulesProgressionBase(...args);relabelSkillPointText($('#app'))};
 
@@ -4246,31 +4164,27 @@ const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
 });
 
 function campContext(){
- if(!desktop)return;
- const label={camp:'Preparación',lost:'Derrota',won:'Campaña completada',victory:'Encuentro superado'}[state.phase];
- const root=$('#app'),hero=root.querySelector('.hero'),nav=root.querySelector('.campnav'),body=$('#campbody');
- const sections=[['party','Grupo'],['shop','Tienda'],['journal','Diario'],['relics','Reliquias'],['books','Libros'],['traits','Rasgos']];
- const overview=desktop.overview!==false;
- if(hero)hero.hidden=!overview;if(body)body.hidden=overview;if(nav)nav.hidden=true;
- desktop.shell.show('camp:'+(overview?'mission':campTab)+state.phase,`${label} · ${expedition} · ${state.gold} monedas`,
- [['Misión',()=>{desktop.overview=true;camp()},overview]]);
- const select=document.createElement('select');select.setAttribute('aria-label','Sección del refugio');select.style.width='auto';
- select.add(new Option('Explorar refugio',''));for(const [key,text] of sections)select.add(new Option(text,key));
- select.value=overview?'':campTab;select.onchange=()=>{if(select.value){desktop.overview=false;campTab=select.value;camp()}};
- desktop.shell.tools.append(select);
- const go=$('#go');if(go?.disabled)go.textContent='Pendiente: elige talentos en Grupo';
- if(go&&state.phase!=='won'){
-  const fn=go.onclick;go.onclick=()=>{
-   desktop.overview=true;
-   desktop.battle.run(state,null,'Inicio del encuentro',fn,()=>render());
-  }
- }
+ return renderCampContext({
+  $,
+  desktop,
+  state,
+  getState:()=>state,
+  expedition,
+  campTab,
+  setCampTab:value=>{campTab=value},
+  camp,
+  render
+ });
 }
 function showLibrary(){
  mode='setup';creating=false;state=null;slot=null;desktop.overview=true;desktop.battle.reset();
- desktop.shell.show('archive','Archivo de campañas');
- desktop.library({root:$('#app'),repo:desktop.repo,maps:MAPS,portraits:PORTRAITS,escape:esc,
- report:t=>desktop.shell.report(t),create:()=>{
+ renderLibrary({
+  $,
+  desktop,
+  maps:MAPS,
+  portraits:PORTRAITS,
+  escape:esc,
+  create:()=>{
   desktop.shell.report('');creating=true;slot=crypto.randomUUID();expedition='Expedición de Cazal';
   draft=[makeApprentice()];desktop.creator.reset();showCreator()
  },open:c=>{
@@ -4285,20 +4199,75 @@ function showLibrary(){
 function makeApprentice(){return {name:'Aprendiz',cls:'barbaro',portrait:1,level:1,weapon:0,attrs:zeroAttrs(),learned:{},talents:[]}}
 function showCreator(){
  mode='setup';for(const p of draft){normalizeEquipment(p);trimWisdom(p)}
- desktop.creator.show({root:$('#app'),party:draft,classes:C,portraits:PORTRAITS,escape:esc,title:expedition,
- navigation:(name,prev,next)=>desktop.shell.show('creator:'+desktop.creator.hero+name,`Creación · ${name}`,[...(prev?[['← Paso',prev]]:[]),...(next?[['Siguiente paso →',next]]:[])]),
+ renderCreator({$,desktop,party:draft,classes:C,portraits:PORTRAITS,escape:esc,title:expedition,
  refresh:setup,rename:v=>{expedition=v},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
  allocate,resetAttrs:p=>{p.attrs=zeroAttrs()},changeClass:(p,cls)=>{p.cls=cls;p.portrait=1;p.learned={};p.talents=[];p.weapon=defaultWeapon(p)},
  missing:p=>[...(remaining(p)?[[1,'Repartir '+remaining(p)+' puntos']]:[]),...(!hasLearned(p)?[[2,'Aprender habilidad']]:[]),...(!initialTalent(p)?[[3,'Elegir talento']]:[]),...(!canWeapon(p,p.weapon)?[[4,'Revisar equipo']]:[])],
  bind:()=>{bindWisdom(true);bindTalents(true);bindEquipmentExtra(true)},add:()=>draft.push(makeApprentice()),start:()=>{expedition=expedition.trim()||'Expedición de Cazal';desktop.battle.reset();start();if(state)creating=false}});
 }
-function startApp(services){
- desktop=services;
- let returnPage=0;
- const closeRules=()=>{if(lastMode==='setup')setup();else render();desktop?.shell.go(returnPage)};
- $('#rulesBtn').onclick=()=>{if(mode==='rules'){closeRules()}else{returnPage=desktop?.shell.page||0;rules();desktop?.shell.show('rules','Manual de campaña',[['Volver',closeRules]]);if($('#closeRules'))$('#closeRules').onclick=closeRules}};
- $('#homeBtn').onclick=()=>{if(creating&&!confirm('¿Salir sin crear esta expedición?'))return;if(state&&!save())return;creating=false;setup()};
- setup()
+const {attrLabel,masteryDesc,previewStats,allocationUI}=createAttributeViews({
+ ATTR,ADESC,equipmentBonus:(...a)=>equipmentBonus(...a),traitAttribute:(...a)=>traitAttribute(...a),
+ getStats:p=>getStats(p),masteryHeal:p=>masteryHeal(p),conjMastery:p=>conjMastery(p),remaining:p=>remaining(p),
+ evMastery:p=>evMastery(p),acStarCount:p=>acStarCount(p),talRank:(...a)=>talRank(...a),devotionRest:p=>devotionRest(p),
+ cjAdaptBonus:p=>cjAdaptBonus(p),partyAura:(...a)=>partyAura(...a),synergy:(...a)=>synergy(...a)
+});
+
+const {wisdomUI}=createSkillViews({
+ S,BA25,EN37,ULT,
+ skillPool:p=>skillPool(p),wisdomFree:p=>wisdomFree(p),wisdom:p=>wisdom(p),
+ rank:(...a)=>rank(...a),skillCost:(...a)=>skillCost(...a),canRank:(...a)=>canRank(...a),isUlt:k=>isUlt(k),
+ rankedFVCost:(...a)=>rankedFVCost(...a),skillDescription:(...a)=>skillDescription(...a),
+ rangePreview:(...a)=>rangePreview(...a),freeElement:(...a)=>freeElement(...a),specs:p=>specs(p)
+});
+
+const {talentUI}=createTalentViews({TAL,RT,SIGN,EV_TAL,talentOptions:(...a)=>talentOptions(...a),initialTalent:(...a)=>initialTalent(...a),hasTalent:(...a)=>hasTalent(...a),canTalent:(...a)=>canTalent(...a),specs:(...a)=>specs(...a),specLimit:(...a)=>specLimit(...a),stormRank:(...a)=>stormRank(...a)});
+const {equipmentText,strengthBadge,armText,gearSlotInfo,equipmentPicker,equipmentExtra,gearControls}=createEquipmentViews({
+ ATTR,WEAP,ARM,OFFHAND,WREQ,WEAPON_ATTRS,getPickerState:()=>gearPickerState,getState:()=>state,
+ strengthUsed:(...a)=>strengthUsed(...a),strengthTotal:(...a)=>strengthTotal(...a),strengthFree:(...a)=>strengthFree(...a),
+ gearValue,pieceCost55,weaponPower:(...a)=>weaponPower(...a),scaleArm,esc,weaponClassOK,gearLegal,getStats:p=>getStats(p),
+ offhandItem:(...a)=>offhandItem(...a),canOffhand,equippedRelicDefs:(...a)=>equippedRelicDefs(...a),
+ equipCap:(...a)=>equipCap(...a),equipLv:(...a)=>equipLv(...a),canUpgrade:(...a)=>canUpgrade(...a),gearPrice:(...a)=>gearPrice(...a),relicCap:(...a)=>relicCap(...a)
+});
+const {renderCharacterNavigation}=createLegacyNavigation({
+ C,playerProgression,getDocument:()=>document,getDraft:()=>draft,getState:()=>state,
+ remaining:(...a)=>remaining(...a),wisdomFree:(...a)=>wisdomFree(...a),
+ initialTalent:(...a)=>initialTalent(...a),portrait:(...a)=>portrait(...a),
+ esc,hasLearned:(...a)=>hasLearned(...a),getWindow:()=>window
+});
+const characterOperations = characterActions.createCharacterActions({
+  WEAP, FIRE_SKILLS, AIR_SKILLS, WATER_SKILLS, EARTH_SKILLS,
+  WILD_SKILLS, NORMAL_SKILLS, DIST_SKILLS, CJ_SPEC,
+  rank:(...a)=>rank(...a), canRank:(...a)=>canRank(...a),
+  wisdomFree:(...a)=>wisdomFree(...a), skillCost:(...a)=>skillCost(...a),
+  freeElement:(...a)=>freeElement(...a), trimWisdom, talentOptions:(...a)=>talentOptions(...a),
+  canOffhand, gearLegal, gearValue,
+  spendTalentPoint:(p,k)=>playerProgression.spendTalentPoint(p,k,canTalent)
+});
+const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
+  picker:gearPickerState, actions:characterOperations,
+  getDocument:()=>document, getDraft:()=>draft, getState:()=>state,
+  setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
+  gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
+});
+function startApp(services) {
+  desktop = services;
+
+  initializeNavigation({
+    $,
+    desktop,
+    getMode: () => mode,
+    getLastMode: () => lastMode,
+    isCreating: () => creating,
+    getState: () => state,
+    setCreating: value => {
+      creating = value;
+    },
+    setup,
+    render,
+    rules,
+    save,
+    confirm: message => confirm(message)
+  });
 }
 
 export { startApp };
