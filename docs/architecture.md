@@ -137,6 +137,36 @@ La Fuerza disponible para equipar objetos y el atributo efectivo de combate tien
 
 `node pruebas.cjs` prueba directamente `baseStats` y reproduce 567 combinaciones de la fase 2.6. La referencia incluye los diez atributos, la ficha, los presupuestos y las contribuciones al daño. Cubre siete clases, ocho niveles, dos armas, cinco contextos y siete préstamos del Eco. Las pruebas de umbrales y combate siguen activas. Al cambiar una regla de balance, revisar el efecto esperado y las descripciones antes de actualizar la referencia.
 
+## Progresión de personajes (fase 2.8)
+
+La progresión de nivel y la gestión de puntos se separan en dos módulos nativos sin acceso al DOM, `window`, `localStorage`, estado global ni `game.mjs`:
+
+- `js/data/player-progression.mjs`: exporta `PLAYER_PROGRESSION_RULES` (congelado), reutilizando `POINTS` de `js/data/attributes.mjs` como fuente única para los 5 puntos iniciales. Define `attributePointsPerLevel` (1), `attributeBonusInterval` (5), `attributeBonusPoints` (2), `talentPointsPerLevel` (1), `traitChoiceInterval` (3) y `legacyDefaultTalentPoints` (1). `js/systems/traits.mjs` reutiliza también `traitChoiceInterval` para evitar duplicar el umbral.
+- `js/systems/player-progression.mjs`:
+  - Cálculos puros: `getAttributePointsForLevel`, `getTalentPointsForLevel`, `getLevelRewards`, `getAvailableAttributePoints`, `getAvailableTalentPoints`, `getRemainingInitialAttributePoints` y `canAllocateAttribute`.
+  - Mutaciones explícitas: `grantAttributePoints`, `grantTalentPoints`, `levelUp`, `advancePartyLevel`, `allocateAttribute`, `adjustInitialAttribute` y `spendTalentPoint`.
+
+### Flujo de subida de nivel y reparto de puntos
+
+1. Al resolver una victoria, la definición base de `check()` llama a `playerProgression.advancePartyLevel(state.party)` después de fijar `state.phase` (`victory` o `won`). Cada personaje recibe +1 nivel, +1 punto de talento y +1 punto de atributo (+2 en total cuando el nuevo nivel es múltiplo de 5).
+2. La cadena de envoltorios de `check()` (`distCheck`, `baCheck` y el envoltorio de progresión/reliquias) conserva la protección por `encounterId` y `resolvedEncounters`, evitando dobles subidas de nivel o recompensas al reevaluar o recargar un encuentro ya resuelto.
+3. En victoria, `updateTraitChoices()` genera las elecciones grupales de tres opciones distintas cada `traitChoiceInterval` niveles según el nivel máximo del grupo. Los rasgos pueden repetirse en elecciones posteriores.
+4. La distribución manual de puntos tras el combate y en el refugio se centraliza en el ayudante `allocateUpgradePoint(p, i, refresh)` de `game.mjs`, que delega en `playerProgression.allocateAttribute(p, i)` antes de guardar y volver a renderizar.
+5. En la creación de personajes, `remaining()` y `allocate()` delegan en `getRemainingInitialAttributePoints` y `adjustInitialAttribute`; `game.mjs` conserva `normalizeEquipment(p)` y `trimWisdom(p)`. En el refugio, `bindTalents(false)` delega el gasto de `tp` en `spendTalentPoint(p, k, canTalent)`.
+6. Los manuales de atributos continúan modificando `p.bookAttrs` a través de `js/systems/books.mjs`, separados de `p.attrs` y `p.upgrade`. Las reliquias equipadas y los efectos temporales de combate se aplican únicamente en `effectiveAttr`/`getStats`.
+
+### Separación entre victoria y progresión (experiencia futura)
+
+`advancePartyLevel(party)` no decide *cuándo* ocurre una subida de nivel ni conoce condiciones de combate, recompensas o experiencia. En esta fase **no** existe sistema de experiencia (ni propiedades `xp`/`experience`, curvas, barras ni límites nuevos). Para introducir experiencia grupal en una fase futura bastará añadir un módulo dedicado que acumule el progreso y decida en qué momento invocar `advancePartyLevel(party)` desde el flujo de resolución, manteniendo intactas las fórmulas de `player-progression.mjs`.
+
+### Particularidades heredadas preservadas
+
+- **Personajes derrotados**: `advancePartyLevel(state.party)` sube de nivel a todos los integrantes del grupo si al menos uno sobrevive al combate, incluidos los caídos (`hp === 0`).
+- **Prácticas y entrenamiento**: los indicadores `practice`, `isPractice` y `training` excluyen únicamente el botín de `awardCombatReward`, el oro extra de Moneda del Mercenario y el evento `combat_end`. La subida de nivel en `check()` y `updateTraitChoices()` se siguen ejecutando al vencer, incluido el modo «Entrenamiento adicional · subir de nivel» al completar la campaña.
+- **Límite de nivel 100**: `levelUp()` no impone un nivel máximo; el límite de nivel 100 permanece solo en la habilitación del botón de entrenamiento (`stormCamp`) y en `validImport()`.
+- **Puntos de talento iniciales en guardados antiguos**: los personajes creados en `start()` inician con `tp: 0` tras elegir un talento inicial; `initState()` conserva el valor por defecto `1` (`legacyDefaultTalentPoints`) para guardados anteriores sin `tp`.
+- **Texto heredado en `result()`**: la función `result()` original (sobrescrita inmediatamente por `result = camp`) conserva su texto antiguo sobre un único punto de atributo por nivel, pero ya comparte `allocateUpgradePoint`.
+
 ## Responsabilidades que siguen en `game.mjs`
 
 `js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, coordinación de la progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La IA de combate sigue en el motor.
@@ -168,7 +198,7 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 ## Etapas pendientes
 
-1. Separar en la fase 2.8 la experiencia, la subida de nivel y el reparto de puntos de los personajes.
-2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento con sus módulos.
+1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
+2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
 3. En fases posteriores, modularizar por separado el motor de combate, la interfaz, la IA y la persistencia, sin mezclar esos cambios con la extracción de datos.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.

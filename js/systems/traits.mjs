@@ -1,4 +1,7 @@
 import { TRAITS } from '../data/traits.mjs';
+import { PLAYER_PROGRESSION_RULES } from '../data/player-progression.mjs';
+
+const TRAIT_INTERVAL = PLAYER_PROGRESSION_RULES.traitChoiceInterval;
 
 export function traitAttribute(p, i, party, traits, catalog = TRAITS) {
   if (!party?.some(q => q === p || (p?.id && q.id === p.id))) return 0;
@@ -28,12 +31,12 @@ export function makeTraitChoice(level, { catalog = TRAITS, random = Math.random 
   return { level, options: options.slice(0, 3) };
 }
 
-export function updateTraitChoices(state, { catalog = TRAITS, random = Math.random } = {}) {
+export function updateTraitChoices(state, { catalog = TRAITS, random = Math.random, interval = TRAIT_INTERVAL } = {}) {
   const level = Math.max(1, ...(state.party || []).map(p => p.level || 1));
-  const earned = Math.floor(level / 3);
+  const earned = Math.floor(level / interval);
   while (state.traitChoicesGranted < earned) {
     const count = ++state.traitChoicesGranted;
-    state.traitChoices.push(makeTraitChoice(count * 3, { catalog, random }));
+    state.traitChoices.push(makeTraitChoice(count * interval, { catalog, random }));
   }
 }
 
@@ -45,11 +48,11 @@ export function chooseTraitOption(state, index, key) {
   return true;
 }
 
-export function initializeTraitState(x, catalog = TRAITS) {
+export function initializeTraitState(x, catalog = TRAITS, interval = TRAIT_INTERVAL) {
   x.traits = Array.isArray(x.traits) ? x.traits.filter(k => Object.hasOwn(catalog, k)) : [];
   x.traitChoices = Array.isArray(x.traitChoices) ? x.traitChoices : [];
   const maxLevel = Math.max(1, ...(x.party || []).map(p => p.level || 1));
-  if (!Number.isInteger(x.traitChoicesGranted)) x.traitChoicesGranted = Math.floor(maxLevel / 3);
+  if (!Number.isInteger(x.traitChoicesGranted)) x.traitChoicesGranted = Math.floor(maxLevel / interval);
 }
 
 export function validateTraitIds(traits, catalog = TRAITS) {

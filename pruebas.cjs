@@ -7,10 +7,13 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
- const [playerAttributes,playerStats]=await Promise.all([
+ const [playerProgression,playerProgressionData,playerAttributes,playerStats]=await Promise.all([
+  import('./js/systems/player-progression.mjs'),
+  import('./js/data/player-progression.mjs'),
   import('./js/systems/player-attributes.mjs'),
   import('./js/systems/player-stats.mjs')
  ]);
+ const {PLAYER_PROGRESSION_RULES}=playerProgressionData;
  // Fórmulas base sin estado global, equipo ni efectos de combate.
  {
   const values=Object.freeze([6,5,4,10,5,6,12,10,9,10]);
@@ -356,7 +359,7 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -366,7 +369,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,
@@ -1600,6 +1603,252 @@ probar(function regresionesReliquias2026(){
   assert(!valid(p,'move',1,2),'el movimiento adicional no se conserva para el siguiente turno');
  }
  console.log('Regresiones 2026: eventos, corazón, vial, pluma, reloj y Fuerza OK');
+});
+
+// Fase 2.8: pruebas directas del módulo de progresión (sin DOM ni estado global).
+{
+ for(const file of ['js/data/player-progression.mjs','js/systems/player-progression.mjs']){
+  const source=fs.readFileSync(path.join(__dirname,file),'utf8');
+  for(const forbidden of ['document','window','localStorage','game.mjs','\\bxp\\b','\\bexperience\\b']){
+   assert(!new RegExp(forbidden).test(source),`${file} no debe referenciar ${forbidden}`);
+  }
+ }
+ assert(Object.isFrozen(PLAYER_PROGRESSION_RULES));
+ assert.equal(PLAYER_PROGRESSION_RULES.initialAttributePoints,attributes.POINTS);
+ assert.deepEqual(PLAYER_PROGRESSION_RULES,{
+  initialAttributePoints:5,
+  attributePointsPerLevel:1,
+  attributeBonusInterval:5,
+  attributeBonusPoints:2,
+  talentPointsPerLevel:1,
+  traitChoiceInterval:3,
+  legacyDefaultTalentPoints:1
+ });
+ const expectedTransitions=[
+  [1,{level:2,attributePoints:1,talentPoints:1,grantsTraitChoice:false}],
+  [2,{level:3,attributePoints:1,talentPoints:1,grantsTraitChoice:true}],
+  [4,{level:5,attributePoints:2,talentPoints:1,grantsTraitChoice:false}],
+  [5,{level:6,attributePoints:1,talentPoints:1,grantsTraitChoice:true}],
+  [9,{level:10,attributePoints:2,talentPoints:1,grantsTraitChoice:false}],
+  [14,{level:15,attributePoints:2,talentPoints:1,grantsTraitChoice:true}],
+  [29,{level:30,attributePoints:2,talentPoints:1,grantsTraitChoice:true}]
+ ];
+ for(const [from,expected] of expectedTransitions){
+  const hero={cls:'barbaro',level:from,upgrade:0,tp:0,attrs:Array(10).fill(0),talents:[]};
+  const reward=playerProgression.levelUp(hero);
+  assert.deepEqual(reward,expected);
+  assert.equal(hero.level,expected.level);
+  assert.equal(hero.upgrade,expected.attributePoints);
+  assert.equal(hero.tp,expected.talentPoints);
+  assert(!Object.hasOwn(hero,'xp')&&!Object.hasOwn(hero,'experience'));
+ }
+ assert.equal(playerProgression.getAttributePointsForLevel(0),0);
+ assert.equal(playerProgression.getTalentPointsForLevel(-1),0);
+ // Referencia matemática registrada antes de la extracción (nivel 1 -> 100).
+ const reference=new Map([
+  [2,{du:1,upgrade:1,tp:1,traits:0}],
+  [3,{du:1,upgrade:2,tp:2,traits:1}],
+  [5,{du:2,upgrade:5,tp:4,traits:1}],
+  [6,{du:1,upgrade:6,tp:5,traits:2}],
+  [10,{du:2,upgrade:11,tp:9,traits:3}],
+  [15,{du:2,upgrade:17,tp:14,traits:5}],
+  [30,{du:2,upgrade:35,tp:29,traits:10}],
+  [100,{du:2,upgrade:119,tp:99,traits:33}]
+ ]);
+ const mathHero={level:1,upgrade:0,tp:0,attrs:Array(10).fill(0)};
+ let traitHits=0;
+ for(let step=0;step<99;step++){
+  const r=playerProgression.levelUp(mathHero);
+  if(r.grantsTraitChoice)traitHits++;
+  if(reference.has(mathHero.level)){
+   assert.deepEqual({du:r.attributePoints,upgrade:mathHero.upgrade,tp:mathHero.tp,traits:traitHits},reference.get(mathHero.level));
+  }
+ }
+ // Sin límite artificial en levelUp().
+ const over=playerProgression.levelUp(mathHero);
+ assert.equal(mathHero.level,101);
+ assert.equal(over.attributePoints,1);
+ assert.equal(mathHero.upgrade,120);
+ assert.equal(mathHero.tp,100);
+ // Distribución de atributos, índices inválidos y puntos inexistentes.
+ const hero={attrs:Array(10).fill(0),upgrade:2,tp:1,talents:[]};
+ assert.equal(playerProgression.getAvailableAttributePoints(hero),2);
+ assert.equal(playerProgression.getAvailableTalentPoints(hero),1);
+ assert.equal(playerProgression.canAllocateAttribute(hero,-1),false);
+ assert.equal(playerProgression.canAllocateAttribute(hero,10),false);
+ assert.equal(playerProgression.canAllocateAttribute(hero,1.5),false);
+ assert.equal(playerProgression.canAllocateAttribute(hero,'0'),false);
+ assert.equal(playerProgression.canAllocateAttribute(hero,Number.NaN),false);
+ assert.equal(playerProgression.allocateAttribute(hero,10),false);
+ assert(playerProgression.allocateAttribute(hero,0));
+ assert(playerProgression.allocateAttribute(hero,4));
+ assert.deepEqual([hero.attrs[0],hero.attrs[4],hero.upgrade],[1,1,0]);
+ assert.equal(playerProgression.allocateAttribute(hero,0),false);
+ assert.equal(playerProgression.grantAttributePoints(hero,0),0);
+ assert.equal(playerProgression.grantAttributePoints(hero,-2),0);
+ assert.equal(playerProgression.grantTalentPoints(hero,0),1);
+ assert.equal(playerProgression.spendTalentPoint(hero,'t1',(_,k)=>k==='t1'),true);
+ assert.equal(playerProgression.spendTalentPoint(hero,'t2',()=>true),false);
+ assert.deepEqual([hero.talents,hero.tp],[['t1'],0]);
+ // Puntos iniciales de creación.
+ const rookie={attrs:Array(10).fill(0)};
+ assert.equal(playerProgression.getRemainingInitialAttributePoints(rookie),5);
+ assert.equal(playerProgression.adjustInitialAttribute(rookie,0,-1),false);
+ for(let i=0;i<5;i++)assert(playerProgression.adjustInitialAttribute(rookie,2,1));
+ assert.equal(playerProgression.adjustInitialAttribute(rookie,0,1),false);
+ assert.equal(playerProgression.getRemainingInitialAttributePoints(rookie),0);
+ assert(playerProgression.adjustInitialAttribute(rookie,2,-1));
+ assert.equal(playerProgression.getRemainingInitialAttributePoints(rookie),1);
+ // Grupos de 1 a 4 personajes con niveles distintos.
+ for(let size=1;size<=4;size++){
+  const party=Array.from({length:size},(_,i)=>({id:'p'+i,level:i===0?4:i===1?9:i===2?2:14,upgrade:1,tp:2}));
+  const before=party.map(p=>({level:p.level,upgrade:p.upgrade,tp:p.tp}));
+  const results=playerProgression.advancePartyLevel(party);
+  assert.equal(results.length,size);
+  party.forEach((p,i)=>{
+   const expectedUpgrade=before[i].upgrade+((before[i].level+1)%5===0?2:1);
+   assert.equal(p.level,before[i].level+1);
+   assert.equal(p.upgrade,expectedUpgrade);
+   assert.equal(p.tp,before[i].tp+1);
+  });
+ }
+ console.log('Fase 2.8: módulo player-progression, umbrales, 1..100, validaciones y grupos OK');
+}
+
+probar(function progresionIntegrada28(){
+ const assert=require('node:assert/strict'),rand=Math.random;
+ render=()=>{};save=()=>true;
+ const starter={
+  aruspice:{skill:'heal',talent:'wildAruspice'},
+  conjurador:{skill:'bolt',talent:'fire'},
+  evocador:{skill:'evshield',talent:'evEcho'},
+  arcanista:{skill:'acDis',talent:'acDeep'},
+  barbaro:{skill:'charge',talent:'baIra'},
+  encantador:{skill:'pulse',talent:'enRapid'},
+  mistico:{skill:'echo',talent:'echoBond'}
+ };
+ // Las siete clases suben de nivel y conservan sus puntos sin gastar.
+ {
+  const allClasses=Object.keys(C);
+  assert.equal(allClasses.length,7);
+  for(const cls of allClasses){
+   const info=starter[cls];
+   const attrs=Array(ATTR.length).fill(0);attrs[0]=5;
+   const p={id:'p0',name:cls,cls,attrs,level:1,upgrade:0,tp:0,portrait:1,weapon:0,gear:{armor:1,relics:[],weaponLevels:{},armorLevels:{}},talents:[info.talent],learned:{[info.skill]:1},hp:5,fv:1,actions:2,attacks:0,tach:0,boost:0,shield:0,root:0,saves:0};
+   playerProgression.levelUp(p);
+   assert.deepEqual([p.level,p.upgrade,p.tp],[2,1,1]);
+   playerProgression.levelUp(p);
+   assert.deepEqual([p.level,p.upgrade,p.tp],[3,2,2]);
+   assert.equal(playerProgression.levelUp(p).attributePoints,1);
+   assert.equal(playerProgression.levelUp(p).attributePoints,2);
+   assert.deepEqual([p.level,p.upgrade,p.tp],[5,5,4]);
+   assert.equal(playerProgression.allocateAttribute(p,0),true);
+   assert.deepEqual([p.attrs[0],p.upgrade],[6,4]);
+  }
+ }
+ // Victoria normal, derrota, victoria final, personaje caído y combate repetido.
+ {
+  Math.random=()=>0;
+  draft=[
+   {name:'Uno',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']},
+   {name:'Dos',cls:'aruspice',attrs:[0,0,5,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{heal:1},talents:['wildAruspice']}
+  ];
+  start();
+  // Derrota: no sube de nivel ni concede recompensas.
+  newEncounter();
+  state.party.forEach(p=>p.hp=0);
+  const goldLost=state.gold,encounterLost=state.encounterId;
+  assert.equal(check(),true);
+  assert.equal(state.phase,'lost');
+  assert.deepEqual(state.party.map(p=>[p.level,p.upgrade,p.tp]),[[1,0,0],[1,0,0]]);
+  assert.equal(state.gold,goldLost);
+  assert(!state.rewardedEncounters?.[encounterLost]);
+  // Victoria normal con un personaje derrotado: ambos suben de nivel.
+  newEncounter();
+  state.party[1].hp=0;
+  state.enemies.forEach(e=>e.hp=0);
+  const goldBefore=state.gold,id1=state.encounterId,relicsBefore=state.relicInventory.length;
+  assert.equal(check(),true);
+  assert.equal(state.phase,'victory');
+  assert.deepEqual(state.party.map(p=>[p.level,p.upgrade,p.tp]),[[2,1,1],[2,1,1]]);
+  assert.equal(state.gold,goldBefore+MAPS[0].reward);
+  assert.equal(state.relicInventory.length,relicsBefore+1);
+  // Resolución repetida del mismo encuentro no vuelve a subir nivel ni pagar botín.
+  const snap=JSON.stringify(state);
+  assert.equal(check(),true);
+  state.phase='battle';
+  assert.equal(check(),true);
+  state.phase='victory';
+  assert.equal(JSON.stringify(state),snap);
+  // Práctica: no entrega botín de recompensas; mantiene la conducta actual de subida de nivel.
+  newEncounter();
+  state.practice=true;
+  const relicsPractice=state.relicInventory.length;
+  state.enemies.forEach(e=>e.hp=0);
+  assert.equal(check(),true);
+  assert.equal(state.relicInventory.length,relicsPractice,'una práctica no concede reliquias/libros');
+  assert.deepEqual(state.party.map(p=>p.level),[3,3]);
+  assert.equal(state.traitChoices.length,1,'mantiene la elección de rasgo actual al llegar a nivel 3');
+  delete state.practice;
+  // Rasgo repetible en elecciones posteriores (nivel 6).
+  assert(traitSystem.chooseTraitOption(state,0,state.traitChoices[0].options[0]));
+  const picked=state.traits[0];
+  state.party.forEach(p=>p.level=5);
+  state.stage=MAPS.length-1;
+  newEncounter();
+  state.enemies.forEach(e=>e.hp=0);
+  const finalId=state.encounterId,goldFinal=state.gold;
+  assert.equal(check(),true);
+  assert.equal(state.phase,'won');
+  assert.deepEqual(state.party.map(p=>p.level),[6,6]);
+  assert.equal(state.gold,goldFinal+MAPS[state.stage].reward);
+  assert(state.rewardedEncounters[finalId]);
+  assert.equal(state.traitChoices.length,1);
+  assert.equal(state.traitChoices[0].options[0],picked,'un rasgo ya elegido puede volver a aparecer');
+  // Puntos de libro separados de atributos manuales y reliquia temporal solo al equipar.
+  const hero=state.party[0];
+  const baseAttr0=hero.attrs[0];
+  state.books.strength=1;assert(addBook(hero,'strength'));
+  assert.equal(hero.attrs[0],baseAttr0);
+  assert.equal(hero.bookAttrs[0],1);
+  const gauntlet=addRelic('colossusGauntlet');assert(equipRelic(hero,gauntlet.id));
+  const withRelic=effectiveAttr(hero,0);
+  assert(allocateUpgradePoint(hero,0,()=>{}));
+  assert.equal(hero.attrs[0],baseAttr0+1);
+  assert.equal(hero.bookAttrs[0],1);
+  assert.equal(effectiveAttr(hero,0),withRelic+1);
+  // Guardar, exportar, importar y recargar no repiten recompensas ni pierden puntos pendientes.
+  const serialized=JSON.stringify(state);
+  const imported=JSON.parse(serialized);
+  assert(validImport(imported));
+  const reloaded=initState(imported);
+  assert.deepEqual(reloaded.party.map(p=>[p.level,p.upgrade,p.tp]),state.party.map(p=>[p.level,p.upgrade,p.tp]));
+  assert.deepEqual(reloaded.party[0].bookAttrs,hero.bookAttrs);
+  assert.deepEqual(reloaded.traitChoices,state.traitChoices);
+  assert.deepEqual(reloaded.resolvedEncounters,state.resolvedEncounters);
+  assert.deepEqual(reloaded.rewardedEncounters,state.rewardedEncounters);
+  state=reloaded;
+  const rewardAgain=awardCombatReward(finalId);
+  assert.deepEqual(rewardAgain,reloaded.rewardedEncounters[finalId]);
+  // Compatibilidad con guardado antiguo sin progressionVersion, tp ni resolvedEncounters.
+  const legacy=JSON.parse(JSON.stringify(reloaded));
+  delete legacy.progressionVersion;delete legacy.relicInventory;delete legacy.books;
+  delete legacy.traits;delete legacy.traitChoices;delete legacy.traitChoicesGranted;
+  delete legacy.resolvedEncounters;delete legacy.rewardedEncounters;delete legacy.encounterId;delete legacy.nextEncounterId;
+  for(const p of legacy.party){delete p.tp;delete p.bookAttrs;p.gear.relics=[]}
+  assert(validImport(legacy));
+  const migrated=initState(legacy);
+  assert.equal(migrated.progressionVersion,1);
+  assert.equal(migrated.party[0].tp,PLAYER_PROGRESSION_RULES.legacyDefaultTalentPoints);
+  assert.equal(migrated.traitChoicesGranted,2,'no genera elecciones retroactivas al cargar nivel 6');
+  assert.deepEqual(migrated.party[0].bookAttrs,Array(ATTR.length).fill(0));
+  // Asignación de creación via playerProgression.
+  const cHero={cls:'barbaro',attrs:Array(ATTR.length).fill(0),learned:{},talents:[],weapon:0,gear:{armor:0}};
+  allocate(cHero,0,1);assert.equal(remaining(cHero),4);
+  allocate(cHero,0,-1);assert.equal(remaining(cHero),5);
+  Math.random=rand;
+ }
+ console.log('Fase 2.8: integración de progresión, victorias, prácticas, persistencia y compatibilidad OK');
 });
 
 }
