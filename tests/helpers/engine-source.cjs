@@ -1,0 +1,11 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+function readEngineSource(root) {
+  return fs.readFileSync(path.join(root, 'js', 'game.mjs'), 'utf8')
+    .replace(/^import \* as \w+ from '\.\/systems\/[^']+';\r?\n/gm, '')
+    .replace(/^import \{[^}]+\} from '\.\/(?:data|ui)\/[^']+';\r?\n/gm, '')
+    .replace(/\nexport \{ startApp \};\s*$/, '');
+}
+
+module.exports = { readEngineSource };

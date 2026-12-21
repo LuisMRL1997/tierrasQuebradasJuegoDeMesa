@@ -1,3 +1,4 @@
+import { initializeNavigation, renderCampContext, renderLibrary, renderCreator, relabelSkillPointText, createViewRenderer } from './ui/navigation.mjs';
 import * as saveSession from './systems/save-session.mjs';
 import * as saveValidation from './systems/save-validation.mjs';
 import * as saveClassMigrations from './systems/save-class-migrations.mjs';
@@ -4089,22 +4090,12 @@ function gearControls(p){
 const partyCampProgression=partyCamp;
 partyCamp=function(...args){partyCampProgression(...args);document.querySelectorAll('[data-open-relics]').forEach(b=>b.onclick=()=>{campTab='relics';camp()})};
 const setupProgressionBase=setup;
-function relabelSkillPointText(root){
- if(!root)return;
- if(root.nodeType===3){root.nodeValue=root.nodeValue.replace(/Sabiduría/g,'Puntos de habilidad').replace(/sabiduría/g,'puntos de habilidad').replace(/La Puntos de habilidad no gastada se conserva/g,'Los puntos de habilidad no gastados se conservan').replace(/La Puntos de habilidad \(([^)]+)\) permite/g,'Los puntos de habilidad ($1) permiten').replace(/(\d+) Puntos de habilidad/g,'$1 puntos de habilidad').replace(/ · (\d+) S\b/g,' · $1 PA');return}
- for(const child of Array.from(root.childNodes||[]))relabelSkillPointText(child)
-}
 setup=function(...args){if(desktop){if(creating)showCreator();else showLibrary();return}setupProgressionBase(...args);relabelSkillPointText($('#app'))};
 const renderProgressionBase=render;
-render=function(...args){
- renderProgressionBase(...args);
- relabelSkillPointText($('#app'));
- if(mode==='battle'){
-  const p=current(),button=$('[data-skill="relicDrain"]');
-  if(button&&p){button.disabled=!canUseBeggarCore(p);button.title=button.disabled?'Ya se usó en este combate':''}
-  if(desktop&&p)desktop.battle.show({state,p,stats:getStats(p),skill:skillDef(p,selected),currentSkill:selected,refresh:render,at,valid,exportSave});
- }
-};
+render=createViewRenderer(renderProgressionBase,()=>({
+ $,mode,desktop,state,selected,current,canUseBeggarCore,
+ getStats,skillDef,render,at,valid,exportSave
+}));
 const rulesProgressionBase=rules;
 rules=function(...args){rulesProgressionBase(...args);relabelSkillPointText($('#app'))};
 
@@ -4246,31 +4237,27 @@ const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
 });
 
 function campContext(){
- if(!desktop)return;
- const label={camp:'Preparación',lost:'Derrota',won:'Campaña completada',victory:'Encuentro superado'}[state.phase];
- const root=$('#app'),hero=root.querySelector('.hero'),nav=root.querySelector('.campnav'),body=$('#campbody');
- const sections=[['party','Grupo'],['shop','Tienda'],['journal','Diario'],['relics','Reliquias'],['books','Libros'],['traits','Rasgos']];
- const overview=desktop.overview!==false;
- if(hero)hero.hidden=!overview;if(body)body.hidden=overview;if(nav)nav.hidden=true;
- desktop.shell.show('camp:'+(overview?'mission':campTab)+state.phase,`${label} · ${expedition} · ${state.gold} monedas`,
- [['Misión',()=>{desktop.overview=true;camp()},overview]]);
- const select=document.createElement('select');select.setAttribute('aria-label','Sección del refugio');select.style.width='auto';
- select.add(new Option('Explorar refugio',''));for(const [key,text] of sections)select.add(new Option(text,key));
- select.value=overview?'':campTab;select.onchange=()=>{if(select.value){desktop.overview=false;campTab=select.value;camp()}};
- desktop.shell.tools.append(select);
- const go=$('#go');if(go?.disabled)go.textContent='Pendiente: elige talentos en Grupo';
- if(go&&state.phase!=='won'){
-  const fn=go.onclick;go.onclick=()=>{
-   desktop.overview=true;
-   desktop.battle.run(state,null,'Inicio del encuentro',fn,()=>render());
-  }
- }
+ return renderCampContext({
+  $,
+  desktop,
+  state,
+  getState:()=>state,
+  expedition,
+  campTab,
+  setCampTab:value=>{campTab=value},
+  camp,
+  render
+ });
 }
 function showLibrary(){
  mode='setup';creating=false;state=null;slot=null;desktop.overview=true;desktop.battle.reset();
- desktop.shell.show('archive','Archivo de campañas');
- desktop.library({root:$('#app'),repo:desktop.repo,maps:MAPS,portraits:PORTRAITS,escape:esc,
- report:t=>desktop.shell.report(t),create:()=>{
+ renderLibrary({
+  $,
+  desktop,
+  maps:MAPS,
+  portraits:PORTRAITS,
+  escape:esc,
+  create:()=>{
   desktop.shell.report('');creating=true;slot=crypto.randomUUID();expedition='Expedición de Cazal';
   draft=[makeApprentice()];desktop.creator.reset();showCreator()
  },open:c=>{
@@ -4285,20 +4272,31 @@ function showLibrary(){
 function makeApprentice(){return {name:'Aprendiz',cls:'barbaro',portrait:1,level:1,weapon:0,attrs:zeroAttrs(),learned:{},talents:[]}}
 function showCreator(){
  mode='setup';for(const p of draft){normalizeEquipment(p);trimWisdom(p)}
- desktop.creator.show({root:$('#app'),party:draft,classes:C,portraits:PORTRAITS,escape:esc,title:expedition,
- navigation:(name,prev,next)=>desktop.shell.show('creator:'+desktop.creator.hero+name,`Creación · ${name}`,[...(prev?[['← Paso',prev]]:[]),...(next?[['Siguiente paso →',next]]:[])]),
+ renderCreator({$,desktop,party:draft,classes:C,portraits:PORTRAITS,escape:esc,title:expedition,
  refresh:setup,rename:v=>{expedition=v},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
  allocate,resetAttrs:p=>{p.attrs=zeroAttrs()},changeClass:(p,cls)=>{p.cls=cls;p.portrait=1;p.learned={};p.talents=[];p.weapon=defaultWeapon(p)},
  missing:p=>[...(remaining(p)?[[1,'Repartir '+remaining(p)+' puntos']]:[]),...(!hasLearned(p)?[[2,'Aprender habilidad']]:[]),...(!initialTalent(p)?[[3,'Elegir talento']]:[]),...(!canWeapon(p,p.weapon)?[[4,'Revisar equipo']]:[])],
  bind:()=>{bindWisdom(true);bindTalents(true);bindEquipmentExtra(true)},add:()=>draft.push(makeApprentice()),start:()=>{expedition=expedition.trim()||'Expedición de Cazal';desktop.battle.reset();start();if(state)creating=false}});
 }
-function startApp(services){
- desktop=services;
- let returnPage=0;
- const closeRules=()=>{if(lastMode==='setup')setup();else render();desktop?.shell.go(returnPage)};
- $('#rulesBtn').onclick=()=>{if(mode==='rules'){closeRules()}else{returnPage=desktop?.shell.page||0;rules();desktop?.shell.show('rules','Manual de campaña',[['Volver',closeRules]]);if($('#closeRules'))$('#closeRules').onclick=closeRules}};
- $('#homeBtn').onclick=()=>{if(creating&&!confirm('¿Salir sin crear esta expedición?'))return;if(state&&!save())return;creating=false;setup()};
- setup()
+function startApp(services) {
+  desktop = services;
+
+  initializeNavigation({
+    $,
+    desktop,
+    getMode: () => mode,
+    getLastMode: () => lastMode,
+    isCreating: () => creating,
+    getState: () => state,
+    setCreating: value => {
+      creating = value;
+    },
+    setup,
+    render,
+    rules,
+    save,
+    confirm: message => confirm(message)
+  });
 }
 
 export { startApp };

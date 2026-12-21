@@ -406,6 +406,59 @@ Las cinco pruebas de `tests/integration/save-session.test.mjs` comprueban el gua
 
 La fase termina con 4304 líneas en `game.mjs` y 2075 en `pruebas.cjs`. No introduce un servicio remoto ni modifica el esquema de campaña.
 
+## Navegación y coordinación de vistas (fase 4.1)
+
+`js/ui/navigation.mjs` concentra la coordinación de la interfaz
+que antes residía directamente en `game.mjs`:
+
+- `bindNavigation`: apertura y cierre del manual, restauración
+  de la página anterior y retorno al Archivo respetando
+  la confirmación y el resultado del guardado.
+- `initializeNavigation`: conexión de la navegación
+  y llamada inicial a `setup`.
+- `renderCampContext`: cabecera, secciones del refugio y
+  coordinación visual del inicio de encuentros.
+- `renderLibrary`: conexión del Archivo de campañas
+  con las operaciones proporcionadas por el motor.
+- `renderCreator`: conexión del creador y navegación
+  entre sus pasos.
+- `relabelSkillPointText`: adaptación de los textos
+  heredados de puntos de habilidad.
+- `createViewRenderer`: coordinación visual posterior
+  al render base y presentación del combate.
+
+El motor conserva la propiedad del estado de campaña,
+las operaciones de dominio y las transiciones de estado.
+El módulo de navegación recibe dependencias explícitas
+y no importa `game.mjs`. La partida vigente se consulta
+al iniciar un encuentro y el contexto del render se obtiene
+después de ejecutar el render base.
+
+La preparación de la fuente utilizada por las pruebas
+heredadas se traslada a `tests/helpers/engine-source.cjs`.
+El adaptador de evaluación de texto sigue existiendo.
+
+### Validación
+
+- Regresiones completas de `node pruebas.cjs` aprobadas.
+- 26 pruebas unitarias y de integración aprobadas.
+- Tres pruebas específicas de navegación en
+  `tests/unit/navigation.test.mjs`.
+- Recorrido E2E de expedición, biblioteca y cinco ventanas correcto.
+- Huellas deterministas de las fases anteriores sin cambios.
+- `git diff --check` sin incidencias.
+
+La fase reduce `game.mjs` a 4302 líneas y `pruebas.cjs`
+a 2073. `navigation.mjs` tiene 180 líneas y
+`engine-source.cjs`, 11.
+
+No se modifican las reglas, el balance, el esquema de
+guardado ni intencionalmente el diseño visual.
+
+Quedan pendientes las comprobaciones visuales manuales
+exigidas por `AGENTS.md` y ampliar la cobertura unitaria
+directa de la coordinación del refugio y del render.
+
 ## Responsabilidades que siguen en `game.mjs`
 
 `js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, conexión de los servicios de persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema. La coordinación base de turnos e iniciativa se delega en `js/systems/combat-turns.mjs`.
@@ -440,5 +493,10 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
 3. Las fases 3.1 a 3.5 han separado la inteligencia artificial enemiga, la coordinación base de turnos, los sistemas de daño, protección y curación, parte del ciclo de estados y efectos temporales, y la persistencia y migraciones. La siguiente etapa del refactor del motor es:
-   - Fase 4: separación de la interfaz y la lógica del motor.
+   - Fase 4.1: navegación y coordinación de vistas (extracción y validación automatizada completadas).
+   - Fase 4.2: interfaz del creador de personajes.
+   - Fase 4.3: refugio, tienda, inventario y equipamiento.
+   - Fase 4.4: tablero de combate y selección de objetivos.
+   - Fase 4.5: fichas, manual y paneles informativos.
+   - Fase 4.6: consolidación de la API del motor y aislamiento del DOM.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.
