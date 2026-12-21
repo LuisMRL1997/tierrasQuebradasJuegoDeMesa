@@ -218,7 +218,8 @@ export function createEnemyAI(context, deps) {
     burn63, venom63, spawn63, bonus35, aura57,
     interceptAttack, territoryIntercept, preparedCounter, earthRetaliate,
     wildSpinesAttack, evOffense, setAttackShieldOwner,
-    airEnemyTick, start57, clawEnd, evPossessedTurn, furyTurn, device62, log
+    airEnemyTick, start57, clawEnd, evPossessedTurn, furyTurn, device62, log,
+    onCombatActor, onCombatLabel
   } = deps;
 
   function chooseBaseTarget(e, targets) {
@@ -265,6 +266,7 @@ export function createEnemyAI(context, deps) {
     if (k === 'herbal' && (!cell || state.enemies.some(a => a.plant61 === e.id && alive(a)))) return false;
     if ((k === 'bloodPrice' && e.hp <= 3) || (k === 'knives61' && (e.hp <= 1 || e.disarmed26))) return false;
     if (k === 'expiation') (r.expiated ??= []).push(t.id);
+    onCombatLabel?.(state, e, name61(k));
     e.fv -= cost;
     r.used.push(k);
     if (once) r.spent.push(k);
@@ -448,6 +450,7 @@ export function createEnemyAI(context, deps) {
       shout: d > 3
     })[k]) return false;
     if (['evraise', 'turret'].includes(k) && state.enemies.length >= MAX_ENEMY_COUNT) return false;
+    onCombatLabel?.(state, e, abilities[k][0]);
     e.fv -= cost;
     b.left -= actions;
     r.used.push(k);
@@ -739,6 +742,7 @@ export function createEnemyAI(context, deps) {
       airzone: r.zone
     })[k]) return false;
     if (['hydrahead', 'summondemon'].includes(k) && (!herbalCell61(e) || state.enemies.length >= MAX_ENEMY_COUNT)) return false;
+    onCombatLabel?.(state, e, abilities[k][0]);
     e.fv -= cost;
     b.left--;
     r.used.push(k);
@@ -802,6 +806,7 @@ export function createEnemyAI(context, deps) {
     const state = context.state;
     for (let e of enemies) {
       if (!alive(e) || e.plant61 || e.stationary62) continue;
+      onCombatActor?.(state, e, 'Turno enemigo');
       if (e.sleep62) delete e.sleep62;
       let budget33 = enemyBudget33(e) + (e.haste62 || 0);
       delete e.haste62;
@@ -874,6 +879,7 @@ export function createEnemyAI(context, deps) {
         if (rad && alive(e) && radiance61(e, t)) continue;
         if (alive(e) && !skip && distance(e, t) <= enemyRange(e) && !(distCount(e) >= 4 && !distBoss(e))) {
           const magic = !e.rad61 && !e.ai62 && !e.skeleton62 && normEnemyCast(e);
+          onCombatLabel?.(state, e, magic ? 'Ataque mágico' : 'Ataque básico');
           if (e.disarmed26 && !magic) {
             log(e.name + ' no puede atacar por Desarmar.');
             break;

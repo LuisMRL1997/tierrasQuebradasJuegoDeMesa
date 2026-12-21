@@ -13,13 +13,13 @@ export function order51(state,{effectiveAttr,hasTalent,roll51}){
 
 export function finish51(state,{alive,getStats}){state.round++;for(const m of state.party){delete m.ecoAfter29;if(m.final31&&--m.final31<=0)delete m.final31;}[...state.party,...state.fam].forEach(a=>{if(a.taunt)a.taunt--;});state.walls=state.walls.filter(w=>--w.ttl>0);state.party.filter(alive).forEach(p=>{let st=getStats(p.copyEnemy?{...p,copyEnemy:null}:p);p.actions=Math.max(1,st.actions-(p.slow?1:0));if(p.root)p.root--;if(p.slow)p.slow--;});}
 
-export function advance51(state,index,{setSelected,check,allies51,finish51,order51,log,alive,beginTurn,beginHero62,syncPartyAura,prepare51,setWildEnemyPhase,enemies51,save,render}){
+export function advance51(state,index,{setSelected,check,allies51,finish51,order51,log,alive,beginTurn,beginHero62,syncPartyAura,prepare51,setWildEnemyPhase,enemies51,save,render,onActor=()=>{}}){
  setSelected('move');
  while(state.phase==='battle'){
   state.active=state.order.length;
   if(check())break;
   if(index>=state.timeline51.length){
-   allies51();if(check())break;
+   onActor(null,'Familiares');allies51();if(check())break;
    finish51();order51();index=0;log('Ronda '+state.round+'.');continue
   }
   const entry=state.timeline51[index++];
@@ -27,7 +27,7 @@ export function advance51(state,index,{setSelected,check,allies51,finish51,order
   if(hero){
    if(!alive(hero))continue;
    state.active=state.order.indexOf(hero.id);
-   setSelected('move');beginTurn(hero);if(alive(hero))beginHero62(hero);
+   onActor(hero,'Inicio de turno');setSelected('move');beginTurn(hero);if(alive(hero))beginHero62(hero);
    if(check()||alive(hero))break;
    continue
   }
@@ -40,8 +40,8 @@ export function advance51(state,index,{setSelected,check,allies51,finish51,order
  save();render()
 }
 
-export function enemyRound(state,{allies51,check,save,render,enemies51,alive,finish51,beginTurn,current,setSelected,log}){
- allies51();if(check()){save();render();return}
+export function enemyRound(state,{allies51,check,save,render,enemies51,alive,finish51,beginTurn,current,setSelected,log,onActor=()=>{}}){
+ onActor(null,'Familiares');allies51();if(check()){save();render();return}
  enemies51(state.enemies.filter(alive));if(check()){save();render();return}
  finish51();state.active=state.order.findIndex(id=>alive(state.party.find(p=>p.id===id)));beginTurn(current());setSelected('move');check();log('Ronda '+state.round+'.');save();render()
 }
