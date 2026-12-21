@@ -614,3 +614,38 @@ la consolidación de la API se mantiene en la 4.6.
 
 No se introduce ningún cambio intencional de reglas, balance, esquema
 de guardado, diseño visual ni consumo de azar.
+
+## Fase 4.5 - Fichas, manual y paneles informativos
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/ui/manual.mjs` | Texto histórico del manual, capítulos añadidos y control de retorno. |
+| `js/ui/unit-card.mjs` | Fichas de aliados, barras y estados por clase. |
+| `js/ui/combat-info.mjs` | Orden de iniciativa, listado de enemigos y sus detalles. |
+| `js/ui/combat-panels.mjs` | Paneles de Eco, Tierra, Disformidad, Maestría arcana y estados del encuentro. |
+
+El motor conserva los datos y las consultas de reglas, el cambio de modo,
+la ejecución de acciones, el guardado y la selección. Los paneles leen los
+valores que reciben y delegan el descarte de estrellas en el motor.
+Se eliminan las redefiniciones históricas del manual y la ficha de aliado:
+se conserva el orden de los capítulos y de los indicadores. Los controles
+de acciones especializados y la consolidación de la API quedan para la fase 4.6.
+
+El manual todavía contiene reglas históricas de distintas versiones; corregir
+o actualizar su contenido queda fuera de esta extracción. Se elimina el bytecode
+de Python versionado y se ignoran `__pycache__/` y `*.pyc`.
+
+### Verificación
+
+- Ocho pruebas nuevas; 155 pruebas unitarias y de integración aprobadas.
+- Comparación directa con la versión anterior: manual completo y 14 fichas
+  (siete clases, activa e inactiva) con HTML idéntico.
+- Regresiones del motor y huellas deterministas 3.1–3.5 conservadas.
+- La prueba E2E incluye la comprobación de capítulos del manual al abrirlo
+  desde el creador. Pendiente de ejecutar en Windows; no hay Chromium
+  funcional en el entorno de desarrollo.
+- `game.mjs`: 3999 líneas; `pruebas.cjs`: 2066 líneas.
+- Pendiente revisión visual, foco y dispositivos reales.
+
+No se modifican intencionadamente reglas, balance, texto del manual, formato
+de guardado ni diseño visual.
