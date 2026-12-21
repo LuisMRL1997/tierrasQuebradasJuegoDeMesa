@@ -72,6 +72,33 @@ def compare_playback(page, fixture):
     assert outcomes[0]==outcomes[1]==outcomes[2], "La reproducción alteró el resultado"
 
 
+def check_camp_purchases(page):
+    def game():
+        return page.evaluate("""() => JSON.parse(localStorage[
+          Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
+
+    page.select_option("select[aria-label='Sección del refugio']", "shop")
+    before = game()
+    assert page.locator('[data-bag="knife"]').is_disabled()
+    reach(page, '[data-buy="item,bread"]').click()
+    bought = game()
+    assert bought["gold"] == before["gold"] - 3
+    assert bought["party"][0]["inventory"]["bread"] == before["party"][0]["inventory"].get("bread", 0) + 1
+    reach(page, '[data-progression-buy="adaptMedal"]').click()
+    bought = game()
+    assert bought["gold"] == before["gold"] - 15
+    relic = next(r for r in bought["relicInventory"] if r["key"] == "adaptMedal")
+
+    page.select_option("select[aria-label='Sección del refugio']", "relics")
+    reach(page, f'[data-relic-add="{relic["id"]}"]').click()
+    assert relic["id"] in game()["party"][0]["gear"]["relics"]
+    reach(page, f'[data-relic-remove="{relic["id"]}"]').click()
+    after = game()
+    assert relic["id"] not in after["party"][0]["gear"]["relics"]
+    assert relic in after["relicInventory"]
+    assert after["gold"] == bought["gold"]
+
+
 def run(page, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -96,6 +123,7 @@ def run(page, url):
         page.select_option("select[aria-label='Sección del refugio']",section)
         fit(page)
         assert page.locator("#campbody").is_visible()
+    check_camp_purchases(page)
     page.get_by_role("button",name="Misión",exact=True).click()
     reach(page, "#go").click()
     if page.locator("#duel").is_visible():
