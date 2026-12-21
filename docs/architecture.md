@@ -100,7 +100,7 @@ La fuente aleatoria se recibe como último argumento opcional y se resuelve en c
 
 La prueba `regression25` reproduce la secuencia registrada antes de la extracción. Compara una huella de los objetos completos y el contador de tiradas tras cada caso. Incluye las 37 combinaciones válidas en seis niveles, los cruces inválidos y 12 grupos. Si cambia la huella, revisar la primera divergencia antes de modificar la referencia.
 
-La ejecución de críticos (`critical52`), la presentación, la coordinación de turnos y la persistencia se mantienen en `game.mjs`. La IA enemiga se separó posteriormente en la fase 3.1.
+La ejecución de críticos (`critical52`), la presentación, la coordinación de turnos y la persistencia se mantienen en `game.mjs`. La IA enemiga se separó posteriormente en la fase 3.1 y la coordinación base de turnos en la fase 3.2.
 
 ## Repertorios enemigos (fase 2.6)
 
@@ -110,7 +110,7 @@ Para editar un perfil, buscar la clase y el arquetipo por sus claves internas. C
 
 `js/systems/enemy-repertoires.mjs` recibe el enemigo, el catálogo de habilidades, el filtro de definitivas y una fuente aleatoria opcional. Al iniciar un encuentro o restaurar una batalla, `game.mjs` llama a `learnEnemySkills`. Si el perfil ya existe, se filtran las entradas incompatibles sin volver a tirar ni sumar de nuevo las bonificaciones. El estado de uso pertenece a cada enemigo. Radiancia conserva la condición de aprender `tiger` antes de `scratch` y la técnica adicional del hostigador.
 
-El motor mantiene la aparición inicial de familiares, la coordinación general de turnos y la presentación. Desde la fase 3.1, la actuación enemiga se delega en `enemy-ai.mjs`. El formato de guardado conserva `rad61` y `ai62`.
+El motor mantiene la aparición inicial de familiares y la presentación. La coordinación base de turnos se delega en combat-turns.mjs desde la fase 3.2. Desde la fase 3.1, la actuación enemiga se delega en `enemy-ai.mjs`. El formato de guardado conserva `rad61` y `ai62`.
 
 `node pruebas.cjs` compara la huella de las tablas con la fase 2.5 y reproduce 37 combinaciones en 13 niveles. Verifica las tiradas acumuladas, las recargas, el aislamiento de cada repertorio y la migración de definitivas antiguas.
 
@@ -213,9 +213,79 @@ La equivalencia queda verificada para los escenarios automatizados evaluados. No
 El archivo `game.mjs` pasa de 4.947 a 4.621 líneas, una reducción neta de 326 líneas durante esta fase.
 
 
+## Turnos e iniciativa (fase 3.2)
+
+La coordinación base de los turnos se encuentra en `js/systems/combat-turns.mjs`.
+
+### Responsabilidades del módulo
+
+| Función | Responsabilidad |
+|---|---|
+| `order51` | Construcción del orden de iniciativa y línea temporal. |
+| `finish51` | Finalización de ronda, renovación de acciones y expiraciones existentes. |
+| `advance51` | Avance de la línea temporal y selección del siguiente participante. |
+| `enemyRound` | Coordinación base del flujo heredado de rondas enemigas. |
+| `beginBaseTurn` | Operaciones generales de inicio del turno de un personaje. |
+| `endBaseTurn` | Operaciones generales de finalización del turno de un personaje. |
+
+### Integración con el motor
+
+El módulo recibe el estado y sus dependencias explícitamente desde `game.mjs`. No importa el motor principal ni accede directamente al DOM o a localStorage.
+
+Las operaciones de presentación, guardado y selección se reciben mediante funciones proporcionadas por el motor.
+
+La ejecución enemiga continúa delegándose en `enemy-ai.mjs`.
+
+### Consolidación de redefiniciones
+
+Se han eliminado 29 reasignaciones dinámicas:
+
+- 19 redefiniciones de `beginTurn`.
+- 8 redefiniciones de `endTurn`.
+- 2 redefiniciones de `enemyRound`.
+
+Los tres puntos de entrada conservan sus nombres. Las implementaciones específicas se convierten en funciones nombradas que mantienen el encadenamiento original.
+
+Se preservan las condiciones de salida anticipada, el orden de los efectos anteriores y posteriores a cada llamada y los bloques try/finally de las fases enemigas.
+
+Las mecánicas específicas de clases, talentos, reliquias y estados todavía permanecen parcialmente en `game.mjs`. Su separación corresponde a fases posteriores.
+
+### Equivalencia y pruebas
+
+La referencia se obtuvo del commit `f1e9dc3`, anterior a la fase 3.2.
+
+La prueba permanente `equivalenciaTurnos32` compara:
+
+- 1101 estados completos de combate.
+- 5331 tiradas aleatorias y su secuencia.
+- Grupos de uno a cuatro personajes.
+- Niveles 1, 5, 10 y 20.
+- Escenarios normales, de iniciativa modificada, personajes caídos y flujo heredado.
+
+SHA-256 de los estados:
+
+`047b5bcb05867a37262281aaa8ea91367ea3fa56c3f88572eee80030e3225a6b`
+
+SHA-256 de las tiradas:
+
+`25a98f9a9b8771635873cae661d5e08b07def07f007ffe76627a3969124c0d33`
+
+La prueba restaura Math.random al finalizar, incluso si se produce un error.
+
+Los escenarios son sintéticos y no constituyen una cobertura exhaustiva de todas las habilidades, talentos o combinaciones posibles. La interfaz se prueba mediante simulación; esta prueba no sustituye la comprobación en un navegador real.
+
+### Alcance
+
+No se modifican intencionadamente las reglas de iniciativa, los costes, las fórmulas de combate, el balance ni el formato de guardado.
+
+No se incorporan dependencias externas.
+
+La reducción de `game.mjs` es de 4621 a 4617 líneas. El beneficio principal es la separación de responsabilidades y la eliminación de redefiniciones dinámicas.
+
+
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema. La coordinación base de turnos e iniciativa se delega en `js/systems/combat-turns.mjs`.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
@@ -246,8 +316,7 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
-3. La fase 3.1 ha separado la inteligencia artificial enemiga. Las siguientes etapas del refactor del motor son:
-   - Fase 3.2: turnos e iniciativa.
+3. Las fases 3.1 y 3.2 han separado la inteligencia artificial enemiga y la coordinación base de turnos. Las siguientes etapas del refactor del motor son:
    - Fase 3.3: daño, curación y protección.
    - Fase 3.4: estados y efectos temporales.
    - Fase 3.5: persistencia y migraciones.
