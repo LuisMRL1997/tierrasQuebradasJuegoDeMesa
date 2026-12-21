@@ -1,5 +1,7 @@
 # Tierras Quebradas · 0.60.3
 
+**Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](AGENTS.md).
+
 ## Enemigos de campaña
 
 **Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.
@@ -130,7 +132,7 @@ Sobremarcha suma una carga por cada tres puntos de Maestría al empezar el turno
 Al importar una partida anterior se recuperan las acciones restringidas pendientes del turno activo. Si había 3 o 4 cargas guardadas se convierten al nuevo umbral al reanudar el turno del personaje. Las acciones normales ya concedidas permanecen disponibles.
 
 
-Extrae el ZIP y sirve la carpeta con un servidor HTTP local (por ejemplo, `python -m http.server 8000`); después abre `http://localhost:8000`. Los módulos ES no se cargan al abrir `index.html` directamente como archivo. En GitHub Pages, abre la URL publicada. Conserva una copia de tu partida exportada antes de importarla. Si cambias de carpeta o navegador, puede que tengas que importar el archivo de guardado.
+Los módulos ES no se cargan abriendo `index.html` directamente como archivo. En GitHub Pages, abre la URL publicada. Los guardados locales pertenecen al navegador y al origen (incluido el puerto); si cambias de origen o dispositivo, exporta primero la campaña y luego importa el JSON.
 
 ## Atributos y combate
 

@@ -1,0 +1,53 @@
+@import url("./tokens.css");
+*{box-sizing:border-box}
+body{margin:0;background:repeating-linear-gradient(120deg,#17201f 0 2px,#192321 2px 5px);font-family:"Trebuchet MS",sans-serif;color:#f2e9d7}
+#console{width:min(100%,1150px);height:var(--visible-height,100dvh);min-height:0;margin:auto;padding:max(6px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
+#console header,#console footer{flex:none;margin:0;padding:5px 0;display:flex;align-items:center;justify-content:space-between;border-color:#796448}
+.brand,.archive h1,.save-card h2,.card-id h2{font-family:Georgia,serif}
+.brand{font-size:clamp(16px,2.5vw,28px);letter-spacing:.02em}
+#console header>div{min-width:0}#console header nav,#controls,#duelKeys{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+#console button,#duel button{padding:6px 10px;font-size:14px}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #65badf;outline-offset:-3px}
+#context,#folio,.card-id b,#duel{font-variant-numeric:tabular-nums}
+#context{letter-spacing:.04em;color:var(--signal);overflow-wrap:anywhere}
+#window{flex:1;min-height:0;position:relative;overflow:clip;container-type:size}
+#app{position:relative;left:var(--offset,0px);height:100%;width:100%;column-width:100cqw;column-gap:var(--gap);column-fill:auto;overflow-wrap:anywhere}
+#app :is(.setupgrid,.campgrid,.shopgrid,.battlegrid,.left,.right,.cards48,.team48,.sheet48,.gear-list,.gear-options,.gear-picker,.combat49,.log,.rules,.spellbook,.panel,.campsection,.alloc,.stats,.initiative51,.expedition-card,.rules-grid){display:block;overflow:visible;max-height:none;min-width:0}
+#app [hidden],#console [hidden]{display:none!important}
+#app :is(.gear-choice,.gear-summary,.attr-row,.spell-card,.talent,.shopitem,.itemrow,.unit,.skill,.party-faces span,button,label){break-inside:avoid}
+#app :is(.card-id,.unit,.spell-card,.shopitem,.talent,.save-card,.archive){margin:0 0 8px;padding:clamp(8px,2.5cqh,24px)}
+.archive,.save-card,.card-id{background:linear-gradient(110deg,#f4e7cb,#ded0ac);border-left:5px solid var(--copper);color:var(--ink)}
+.archive h1{font-size:clamp(24px,7cqh,60px);line-height:1.04;margin:8px 0}.archive .eyebrow,.save-card .eyebrow,.card-id .eyebrow{color:#685235}
+.archive{position:relative;isolation:isolate}.archive-art{display:flex;justify-content:flex-end;margin:4px 18px 16px 0}
+.archive-art img{height:clamp(48px,20cqh,144px);aspect-ratio:3/4;object-fit:cover;border:4px double #a68658;box-shadow:0 3px 0 #746b51;transform:rotate(4deg)}
+.archive-art img:first-child{transform:rotate(-9deg) translateY(5px)}.archive-art img+img{margin-left:-10px}.archive-art img:last-child{transform:rotate(11deg) translateY(5px)}
+.card-browse{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
+@media(min-width:760px) and (min-height:520px){.archive{min-height:240px;display:grid;align-content:center;padding-right:38%!important}.archive-art{position:absolute;right:3%;top:18%}.card-id img{width:110px}}
+@media(max-height:450px){.archive-art{float:right}.archive-art img{height:48px}}
+.party-faces,.card-id{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.party-faces span{display:inline-flex;align-items:center;gap:4px}.party-faces img,.card-id img{width:clamp(36px,10cqh,85px);aspect-ratio:1;object-fit:cover;border:2px solid #896442}
+#app label{display:block;font-size:14px;margin:4px 0}#app input,#app select{max-width:100%;font-size:16px}
+#app .expedition-card{max-width:740px;margin:auto}#app .expedition-card>h3{color:var(--copper)}
+#controls{border-bottom:1px solid #63583e;padding-bottom:4px}#controls button[aria-pressed=true]{background:var(--paper);color:var(--ink)}
+#app .board{width:min(100cqw,calc(100cqh - 4rem));height:min(100cqw,calc(100cqh - 4rem));margin:auto;aspect-ratio:1;break-inside:avoid;grid-template-rows:repeat(var(--rows,10),minmax(0,1fr));grid-template-columns:repeat(var(--cols,10),minmax(0,1fr))}
+.duel-status{font-size:.88rem;line-height:1.2;margin:0 0 4px}
+.sector-map{display:grid;grid-template-columns:repeat(2,7px);gap:1px}.sector-map i{height:7px;background:#67746d}.sector-map i.lit{background:var(--paper)}
+@media(min-width:900px) and (min-height:520px){
+  #app .battlegrid[data-view="Tablero"]{display:grid;grid-template-columns:minmax(0,1fr) minmax(175px,.42fr);gap:22px;align-items:start}
+  .battlegrid[data-view="Tablero"] .center{grid-area:1/1}
+  .battlegrid[data-view="Tablero"] .duel-status{grid-area:1/2;background:var(--paper);color:var(--ink);padding:24px;border-top:4px solid var(--copper);font:1.15rem/1.5 Georgia,serif}
+  #app .battlegrid[data-view="Tablero"] .board{max-width:100%;height:auto}
+}
+#app .alloc-row{break-inside:avoid}
+#app .tile{padding:0;min-height:0;min-width:0;aspect-ratio:auto}#app .center:has(.board){padding:0;border:none}
+#app .board .token{max-width:100%;max-height:100%}#app .log{height:auto}
+#console footer{justify-content:center;gap:1rem;border-top:1px solid #796448}#folio{font-size:.85rem}
+#message{background:#46361d;padding:4px 8px}#duel{width:min(92vw,520px);max-height:94dvh;background:var(--paper);color:var(--ink);border:3px double #785b37}#duel::backdrop{background:repeating-linear-gradient(120deg,var(--iron) 0 2px,#192321 2px 5px)}#duel h2{font: bold clamp(18px,4vw,32px) Georgia,serif}
+#duel[open]{height:min(280px,94dvh);display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#duelBody{min-height:0;flex:1;display:flex;flex-direction:column;gap:4px}#duelBody h2{margin:0}
+.duel-copy{min-height:0;flex:1;container-type:size;overflow:clip}.duel-copy p{position:relative;height:100%;width:100%;column-width:100cqw;column-fill:auto;column-gap:0;margin:0}
+#duelBody nav{display:flex;align-items:center;gap:.6rem;font-size:.85rem}
+#app .hero:has(#go){background:linear-gradient(110deg,var(--paper),#dfcea7);color:var(--ink);border:0;border-left:5px solid var(--copper);border-radius:0}
+#app .hero:has(#go) :is(.eyebrow,.gold,.chapter){color:#69522c}
+#campbody :is(.shopitem,.spell-card,.talent,.gear-choice){border-radius:3px;border-inline-start:3px solid #8b775b}
+#campbody .stats span{display:inline-block;margin:2px 4px 2px 0}
+@media(max-height:450px){#console{gap:2px}#console .brand{display:none}#console header,#console footer{padding:1px}#console header nav button,#controls button{padding:4px 7px}.card-id img{width:36px}}
+@media(max-width:480px){#console{--gap:8px}#console header nav button{padding:4px}.card-id{gap:6px}#controls button{font-size:12px;padding:5px}}

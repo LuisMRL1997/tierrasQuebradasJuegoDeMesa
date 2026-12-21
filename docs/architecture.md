@@ -1,5 +1,11 @@
 # Arquitectura actual
 
+## Marco de expediciones
+
+`js/main.mjs` inyecta la biblioteca (`js/storage/saves.mjs`), las vistas (`js/ui/`) y el registrador (`js/combat/playback.mjs`) al arrancar el motor. Cada campaña guarda su portada y su partida en un único registro; la biblioteca deriva las portadas de esos registros y mantiene intacta la clave v5 original. Un JSON importado crea una campaña independiente.
+
+El motor resuelve órdenes sin esperar a animaciones. El registrador conserva instantáneas escalares durante una orden; las vistas de combate reproducen esos resultados sin acceso de escritura a los PS. El marco pagina por la altura disponible; el paso del asistente, la pestaña de combate y el número de página son estados distintos. Ver [guía visual](../guia_visual.md) y [reglas de desarrollo y pruebas](../AGENTS.md).
+
 ## Entrada y módulos
 
 `index.html` permanece como punto de entrada en la raíz. Carga `js/main.mjs`, que importa `startApp` desde `js/game.mjs`. La aplicación usa módulos ES nativos y rutas relativas; no requiere compilación, bundler ni backend.
