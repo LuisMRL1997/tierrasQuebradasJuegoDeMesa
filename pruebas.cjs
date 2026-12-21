@@ -7,6 +7,7 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
+ const enemyAI=await import('./js/systems/enemy-ai.mjs');
  const [playerProgression,playerProgressionData,playerAttributes,playerStats]=await Promise.all([
   import('./js/systems/player-progression.mjs'),
   import('./js/data/player-progression.mjs'),
@@ -359,7 +360,7 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','enemyAI','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -369,7 +370,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,enemyAI,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,
@@ -1342,6 +1343,110 @@ probar(function conjuradores63(){
  assert(cast63(hunter,victim,'parasite',{left:1}));victim.hp=0;release57();release57();assert.equal(child63(hunter,'bug').length,1);
  const [summoner,tg]=setup63('auxiliar',15);summoner.fv=S.summondemon[3];assert(!cast63(summoner,tg,'summondemon',{left:1}));
  console.log('Zahoríes',runs,'encuentros,',casts,'técnicas, Legión, cabezas y oso OK')
+});
+
+probar(function equivalenciaIA31(){
+ const crypto=require('node:crypto');
+ let seed=1931;
+ let randomCalls=0;
+ const rolls=[];
+ const snapshots=[];
+
+ Math.random=()=>{
+  seed=seed*16807%2147483647;
+  randomCalls++;
+  const value=seed/2147483647;
+  rolls.push(value);
+  return value
+ };
+
+ draft=[{
+  name:'Lucas',
+  cls:'barbaro',
+  attrs:[5,0,0,0,0,0,0,0,0,0],
+  level:1,
+  portrait:1,
+  weapon:0,
+  gear:{armor:1},
+  offhand:'none',
+  learned:{charge:1},
+  talents:['baIra']
+ }];
+
+ start();
+ newEncounter();
+ const clean=JSON.stringify(state);
+
+ const classes=[
+  ...new Set([
+   'aruspice',
+   ...Object.keys(decks62),
+   'conjurador'
+  ])
+ ];
+
+ for(const cls of classes){
+  for(const role of Object.keys(types50).slice(0,6)){
+   for(const level of [1,5,10,15,20]){
+    state=JSON.parse(clean);
+    state.enemies=[];
+    state.walls=[];
+    state.active=0;
+
+    const p=state.party[0];
+    Object.assign(p,{hp:500,x:1,y:1});
+    p.attrs[4]=100;
+
+    for(let i=0;i<2;i++){
+     const e={
+      id:'e'+i,
+      x:3+i,
+      y:1,
+      ...profile50(i?'auxiliar':role,cls),
+      aberration:true
+     };
+     generate52(e,level);
+     state.enemies.push(e);
+     init57()
+    }
+
+    order51();
+
+    for(let turn=0;turn<4&&state.phase==='battle';turn++){
+     const before=randomCalls;
+     endTurn();
+
+     snapshots.push({
+      cls,role,level,turn,
+      randomCalls:randomCalls-before,
+      state:JSON.parse(JSON.stringify(state))
+     })
+    }
+   }
+  }
+ }
+
+ const hash=value=>crypto
+  .createHash('sha256')
+  .update(JSON.stringify(value))
+  .digest('hex');
+
+const assert=require('node:assert/strict');
+
+assert.equal(snapshots.length,708);
+assert.equal(randomCalls,6411);
+
+assert.equal(
+ hash(rolls),
+ 'a7ddf114a7cd40613867eda99080b2ea191f010df59961ec290c4039fcb4e102'
+);
+
+assert.equal(
+ hash(snapshots),
+ 'b92495e2a53dd5fd259ebcfeb7b4858123aa7874fa36c7c6045a862bf8d2d223'
+);
+
+console.log('Fase 3.1: IA enemiga, 708 estados y 6411 tiradas idénticas a 2.8 OK');
 });
 
 probar(function nombres64(){

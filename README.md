@@ -1,3 +1,22 @@
+## Refactorización del motor · Fase 3.1
+
+Se ha modularizado la inteligencia artificial de los enemigos en `js/systems/enemy-ai.mjs`.
+
+- Selección y prioridad de objetivos.
+- Decisiones de movimiento y desplazamiento.
+- Selección y ejecución de habilidades enemigas.
+- Gestión de acciones y secuencia de actuación.
+- Comportamiento de arquetipos, clases y familiares.
+
+Se conservan las reglas de combate, los catálogos, el balance y el formato de guardado.
+
+La comparación determinista con la fase 2.8 (`81f2338`) reproduce 708 estados de combate y 6.411 tiradas aleatorias con resultados idénticos.
+
+Todas las pruebas automatizadas anteriores se mantienen y superan correctamente mediante `node pruebas.cjs`.
+
+El motor principal `js/game.mjs` pasa de 4.947 a 4.621 líneas.
+
+
 # Tierras Quebradas · 0.60.3
 
 ## Enemigos de campaña
