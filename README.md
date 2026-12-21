@@ -1,3 +1,17 @@
+## Refactorización del motor · Fase 3.3
+
+Se ha modularizado el sistema de daño, protección y curación.
+
+- `js/systems/combat-damage.mjs`: resolución de daño, defensas, salvamentos, protecciones y efectos reactivos.
+- `js/systems/combat-healing.mjs`: curación, recuperación de PS y Parasitación.
+- Eliminadas las 13 redefiniciones dinámicas de `damage()`.
+- Conservados el orden de resolución, las reglas de combate, el balance y el formato de guardado.
+- La coordinación de reliquias y reproducción visual permanece en el motor.
+
+La nueva prueba determinista registra 2980 estados y 40 tiradas, idénticos a la fase 3.2.
+
+Ejecutar las regresiones mediante `node pruebas.cjs`.
+
 ## Refactorización del motor · Fase 3.2
 
 Se ha modularizado el sistema de turnos e iniciativa en `js/systems/combat-turns.mjs`.

@@ -1,0 +1,426 @@
+// Resolucion del dano y acceso al estado vigente del combate.
+export function createCombatDamage(
+  context,
+  {
+    ARM,
+    log,
+    adapted,
+    getStats,
+    protect26,
+    earthBearReduction,
+    guard44,
+    current,
+    hasOffShield,
+    offhandItem,
+    evShieldAbsorb,
+    shareDamage,
+    reprisal,
+    evPreserve,
+    earthLastStand,
+    evShieldBurst,
+    alive,
+    restore,
+    lastFlower,
+    enforceHerbalLinks,
+    wildArmorInit,
+    wildDeath,
+    normMax,
+    normRank,
+    distDeath,
+    evOwner,
+    evRank,
+    distance,
+    evMap,
+    acR,
+    acRecover,
+    echoRank,
+    earnIra,
+    combatRank,
+    secondWind,
+    syncPartyAura,
+    immune31,
+    explode38,
+    rank,
+    normEnemy,
+    channel40,
+    normalThrow,
+    near62,
+    venom63,
+    owner63,
+    guard63,
+    foes62,
+    trait62,
+    normEnemyDamage,
+    attack57,
+    enemyMove,
+    recover61,
+    damage
+  }
+) {
+  function damageBase(t, n, ignore = 0) {
+    if (t.burrow) return 0
+    if (context.starTarget58 === t) {
+      t.dodged = false
+      t.hp--
+      return 1
+    }
+    if (context.echoRealTarget === t) {
+      let d = Math.min(t.hp, n)
+      t.hp -= d
+      return d
+    }
+    t.dodged = false
+    if (n <= 0) return 0
+    if ((t.id.startsWith('p') || t.initiative53) && n > 0 && t.saves > 0) {
+      t.saves--
+      t.dodged = true
+      log(t.name + ' esquiva el golpe · quedan ' + t.saves + ' salvamentos.')
+      return 0
+    }
+    if (t.suit37) {
+      const suit = t.suit37,
+        loss = Math.max(0, n - 3),
+        taken = Math.min(loss, suit.hp)
+      suit.hp -= taken
+      log('Exotraje · absorbe ' + taken + ' de daño. Quedan ' + suit.hp + ' PS.')
+      if (!suit.hp) {
+        delete t.suit37
+        log('Exotraje destruido.')
+      }
+      n = loss - taken
+      if (!n) return 0
+    }
+    let player = t.id.startsWith('p'),
+      a = Math.max(0, (t.armor || 0) + (t.protection53 || 0) - ignore),
+      v = player
+        ? Math.max(
+            0,
+            Math.max(
+              t.cls === 'evocador' || adapted(t) === 'evocador' ? 0 : 1,
+              n - getStats(t).reduction - protect26(t)
+            ) - a
+          )
+        : Math.max(
+            t.evWall || t.evSkeleton ? 0 : 1,
+            n - a - earthBearReduction(t) - (t.resist57 || 0)
+          )
+    if (player && t.armorDur > 0 && !context.evPeriodic && !guard44(t)) {
+      t.armorDur--
+      if (t.armorDur === 0) {
+        t.armor = 0
+        t.armorBroken = true
+        if (ARM[t.gear?.armor || 0].actions === 1 && current() === t)
+          t.actions = Math.max(0, t.actions - 1)
+        log(t.name + ' · armadura rota.')
+      }
+    }
+    if (
+      (player || t.stats52) &&
+      v > 0 &&
+      hasOffShield(t) &&
+      t.shieldRound !== context.state.round
+    ) {
+      t.shieldRound = context.state.round
+      let blocked = Math.min(v, offhandItem(t).block || 1)
+      v -= blocked
+      log(t.name + ' bloquea ' + blocked + ' daño con su escudo.')
+    }
+    if (t.earthFort) {
+      let s = Math.min(t.earthFort, v)
+      t.earthFort -= s
+      v -= s
+    }
+    if (t.shield) {
+      let s = Math.min(t.shield, v)
+      t.shield -= s
+      v -= s
+    }
+    const evBlock = evShieldAbsorb(t, v)
+    v = shareDamage(t, reprisal(t, evBlock.v))
+    t.hp = Math.max(0, t.hp - v)
+    if (player) evPreserve(t)
+    earthLastStand(t)
+    evShieldBurst(t, evBlock.broken)
+    if (v > 0 && t.seed && t.id.startsWith('p') && alive(t)) {
+      const seed = t.seed
+      t.seed = null
+      const h = restore(t, seed.heal)
+      log(t.name + ' · Semilla vital: +' + h + ' PS.')
+    }
+    if (t.herbal && !alive(t)) lastFlower(t)
+    if (t.id.startsWith('p') && !alive(t)) enforceHerbalLinks()
+    return v
+  }
+
+  function damageWild(t, n, ignore = 0) {
+    let was = alive(t)
+    wildArmorInit(t)
+    let had =
+      was && t.id.startsWith('e') && t.armor > 0 && t.armorDur > 0 && n > 0 && !context.wildPeriodic
+    let v = damageBase(t, n, ignore)
+    if (had && !t.dodged) {
+      t.armorDur = Math.max(0, t.armorDur - 1)
+      if (!t.armorDur) {
+        t.armor = 0
+        log(t.name + ' · armadura rota.')
+      }
+    }
+    if (was && !alive(t)) wildDeath(t)
+    return v
+  }
+
+  function damageNormalization(t, n, ignore = 0) {
+    if (context.normContext && context.normContext !== t) {
+      n = Math.max(0, n - normMax(context.normContext, 'normWeak') - normRank(t, 'normResist'))
+    }
+    return damageWild(t, n, ignore)
+  }
+
+  function damageDistortion(t, n, ignore = 0) {
+    let was = alive(t)
+    let v = damageNormalization(t, n, ignore)
+    if (was && !alive(t)) distDeath(t)
+    return v
+  }
+
+  function damageEvocation(t, n, ignore = 0) {
+    let was = alive(t),
+      marks = t.evRes ? { ...t.evRes } : null
+    let v = damageDistortion(t, n, ignore)
+    if (was && !alive(t) && marks) {
+      delete t.evRes
+      for (const [id, q] of Object.entries(marks)) {
+        let p = evOwner(id),
+          r = evRank(p, 'evReverb')
+        if (!r) continue
+        let list = context.state.enemies.filter((e) => e !== t && alive(e) && distance(t, e) <= 1)
+        for (const e of r === 1 ? list.slice(0, 1) : list) {
+          let a = evMap(e, 'evRes')
+          a[id] = { damage: q.damage, count: Math.max(1, a[id]?.count || 0) }
+        }
+      }
+    }
+    return v
+  }
+
+  function damageArcane(t, n, ignore = 0) {
+    let was = alive(t),
+      v = damageEvocation(t, n, ignore)
+    if (v > 0 && t.acSheep) delete t.acSheep
+    if (was && !alive(t) && t.acEmbedded) {
+      for (const id of Object.keys(t.acEmbedded)) {
+        let p = context.state.party.find((a) => a.id === id)
+        if (p && acR(p, 'acPost')) acRecover(p, t)
+      }
+    }
+    return v
+  }
+
+  function damageEcho(t, n, ignore = 0) {
+    let a = context.echoAttacker
+    if (!a || !t.id.startsWith('e') || n <= 0) return damageArcane(t, n, ignore)
+    let extra = 0
+    for (let m of context.state.party) {
+      if (!m.copyAlly || !alive(m)) continue
+      let partner = m === a ? m.copyAlly : m.copyAlly === a.id ? m.id : null
+      if (partner && t.ecoHits?.[partner] === context.state.round)
+        extra = Math.max(extra, 2 * echoRank(m, 'ecoPair'))
+    }
+    let v = damageArcane(
+      t,
+      n + extra + (context.echoMagic && a === current() ? 2 * echoRank(a, 'power') : 0),
+      ignore
+    )
+    if (v > 0) {
+      ;(t.ecoHits ??= {})[a.id] = context.state.round
+      if (extra) log(a.name + ' · Unísono +' + extra + '.')
+    }
+    return v
+  }
+
+  function damageBarbarian(t, ...args) {
+    let v = damageEcho(t, ...args)
+    if (v > 0) {
+      earnIra(t)
+      if (t.baFrenzy && combatRank(t, 'baFrenzyTal')) earnIra(t)
+      secondWind(t)
+    }
+    if (!alive(t) && context.state?.party?.includes(t)) {
+      for (const e of context.state.enemies) if (e.baChallenge?.id === t.id) delete e.baChallenge
+      if (t.cls === 'barbaro') syncPartyAura()
+    }
+    return v
+  }
+
+  function damageImmunity(t, n, ignore = 0) {
+    if (immune31(t)) {
+      t.dodged = false
+      return 0
+    }
+    return damageBarbarian(t, n, ignore)
+  }
+
+  function damageTurret(t, ...args) {
+    const live = alive(t),
+      v = damageImmunity(t, ...args)
+    if (
+      live &&
+      !alive(t) &&
+      t.turret32 &&
+      echoRank(
+        context.state.party.find((a) => a.id === t.owner),
+        'enDestruct'
+      ) === 2
+    )
+      explode38(t)
+    if (t.strip38 && (!t.armor || !alive(t))) delete t.strip38
+    return v
+  }
+
+  function damageMissileReserve(p, ...args) {
+    const before = p.hp,
+      v = damageTurret(p, ...args)
+    if (
+      p.cls === 'encantador' &&
+      alive(p) &&
+      p.hp < before &&
+      rank(p, 'enMissile') &&
+      echoRank(p, 'enReserve')
+    ) {
+      const max = getStats(p).hp
+      const earned = p.hp * 4 <= max && echoRank(p, 'enReserve') === 2 ? 2 : p.hp * 2 <= max ? 1 : 0
+      if (earned > (p.reserve39 || 0)) {
+        log(
+          'Reserva de emergencia · +' +
+            (earned - (p.reserve39 || 0)) +
+            ' de munición para ' +
+            p.name
+        )
+        p.reserve39 = earned
+      }
+    }
+    return v
+  }
+
+  function damageWeaponChannel(t, n, ...args) {
+    const owner =
+      context.turretActive58 || context.starTarget58 === t
+        ? null
+        : context.source40 || context.action24?.p
+    if (owner && normEnemy(t) && n > 0) {
+      if (owner.weapon32) {
+        n += owner.weapon32.master47 || 0
+        if (owner.weapon32.imbue && !owner.pierce44) {
+          owner.pierce44 = true
+          args[0] = (args[0] || 0) + owner.weapon32.imbue
+        }
+      }
+      n = Math.max(0, n - channel40(owner))
+    }
+    return damageMissileReserve(t, n, ...args)
+  }
+
+  function damageEnemyProtection(t, n, ...args) {
+    const hero = context.source40 || context.action24?.p,
+      k = context.action24?.k
+    const direct =
+      hero &&
+      hero === context.action24?.p &&
+      t.id.startsWith('e') &&
+      n > 0 &&
+      !context.turretActive58 &&
+      !context.starTarget58 &&
+      (k === 'hit' || normalThrow(k) || context.action24.skill)
+    if (direct && hero.calm61) n = Math.max(0, n - 1)
+    if (direct && (k === 'hit' || normalThrow(k))) {
+      if (hero.fury61) {
+        delete hero.fury61
+        const a = context.state.party
+          .filter((a) => alive(a) && a !== hero && !a.burrow)
+          .sort((a, b) => distance(hero, a) - distance(hero, b))[0]
+        if (a) {
+          log('Furia desvía el ataque de ' + hero.name + ' hacia ' + a.name + '.')
+          damageWeaponChannel(a, n, ...args)
+          return 0
+        }
+      }
+      const bear = context.state.enemies.find(
+        (a) =>
+          alive(a) &&
+          a !== t &&
+          ['bear', 'wolf'].includes(a.rad61?.form) &&
+          distance(a, t) <= 1 &&
+          distance(hero, a) <= distance(hero, t) &&
+          !a.rad61.guard
+      )
+      if (bear) {
+        bear.rad61.guard = true
+        log(bear.name + ' protege a ' + t.name + '.')
+        damage61Guard(bear, n, args)
+        return 0
+      }
+    }
+    return t.id?.startsWith('e') && context.state?.enemies
+      ? protect62(t, n, args, direct ? hero : null)
+      : damage61Guard(t, n, args, null)
+  }
+
+  function damage61Guard(t, n, args, hero) {
+    if (!context.starTarget58 && n > 0 && ['bear', 'wolf'].includes(t.rad61?.form))
+      n = Math.max(0, n - (t.rad61.form === 'wolf' ? 4 : 2))
+    const v = damageWeaponChannel(t, n, ...args)
+    if (v > 0 && alive(t) && t.seed61) {
+      const heal = t.seed61
+      delete t.seed61
+      recover61(t, heal)
+    }
+    if (v > 0 && hero && alive(hero) && t.spines61 && distance(hero, t) === 1)
+      log('Espinas devuelve ' + damageWeaponChannel(hero, 1) + ' de daño a ' + hero.name + '.')
+    return v
+  }
+
+  function protect62(t, n, args, hero) {
+    if (!alive(t) || !n || context.starTarget58 || context.echoRealTarget === t)
+      return damage61Guard(t, n, args, hero)
+    if (hero && t.pet57 === 'hostigador' && near62(hero, t, 1)) venom63(hero, owner63(t))
+    n = Math.max(0, n - guard63(t) - (t.rock63 ? 2 : 0))
+    if (t.safe62 || t.sleep62) {
+      t.dodged = true
+      return 0
+    }
+    if (hero) {
+      const guard = foes62().find((a) => a.protect62 === t.id && a !== t)
+      if (guard) {
+        delete guard.protect62
+        log(guard.name + ' interviene.')
+        return protect62(guard, Math.max(0, n - trait62(guard, 'Guardaespaldas')), args, null)
+      }
+      if (t.ready62) {
+        delete t.ready62
+        if (near62(t, hero, 1) || t.ammo52) normEnemyDamage(t, hero, attack57(t), false)
+        return 0
+      }
+      if (hero.res62) {
+        const v = hero.res62
+        delete hero.res62
+        damage(hero, v)
+      }
+      if (hero.tear62 || hero.mort62) damage(hero, 1)
+      if (hero.wither62) hero.numb62 = (hero.numb62 || 0) + 1
+    }
+    if (t.shield62) {
+      n = Math.max(0, n - 1)
+      t.shield62--
+    }
+    if (foes62().some((a) => a.haven62 && near62(a.haven62, t, 2))) n = Math.max(0, n - 1)
+    if (foes62().some((a) => a.aura62 && near62(a, t, enemyMove(a)))) n = Math.max(0, n - 1)
+    const v = damage61Guard(t, n, args, hero)
+    if (v && trait62(t, 'Ira')) {
+      t.ai62.rage++
+      if (t.ai62.rank === 3) t.progress44 = (t.progress44 + 1) % t.critEvery44
+    }
+    return v
+  }
+
+  return { damageEnemyProtection }
+}

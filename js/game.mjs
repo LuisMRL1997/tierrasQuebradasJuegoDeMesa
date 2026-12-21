@@ -1,3 +1,5 @@
+import * as combatHealing from './systems/combat-healing.mjs';
+import * as combatDamage from './systems/combat-damage.mjs';
 import * as combatTurns from './systems/combat-turns.mjs';
 import * as playerProgression from './systems/player-progression.mjs';
 import * as playerAttributes from './systems/player-attributes.mjs';
@@ -84,13 +86,6 @@ if(k==='intervene')return t!==p&&state.party.includes(t)&&!!rushCell(p,t,k);
 if(k==='knockdown'||k==='lowKick')return d===1&&state.enemies.includes(t);
 if(k==='pummel')return d===1&&state.enemies.includes(t)&&(p.actions>0||comboReady(p,t)&&comboFree(p,k));
 if(k==='move')return !p.root&&reachable(p,s[2]).some(a=>a.x===x&&a.y===y);if(s[1]==='herb')return !!t&&t.herbal&&t.owner===p.id&&alive(t);if(s[1]==='enemy')return t&&t.id.startsWith('e')&&(k!=='charge'||distance(p,t)===1||reachable(p,getStats(p).move).some(a=>distance(a,t)===1));if(s[1]==='ally')return t&&t.id.startsWith('p')&&(k!=='link'||t!==p&&t.cls!=='mistico');if(s[1]==='empty')return free(x,y);if(s[1]==='any')return t&&(t.id.startsWith('e')||t.id.startsWith('p'));if(s[1]==='area')return !wall(x,y);return s[1]==='self'&&t===p;}
-function damage(t,n,ignore=0){if(t.burrow)return 0;if(starTarget58===t){t.dodged=false;t.hp--;return 1}if(echoRealTarget===t){let d=Math.min(t.hp,n);t.hp-=d;return d}t.dodged=false;if(n<=0)return 0;if((t.id.startsWith('p')||t.initiative53)&&n>0&&t.saves>0){t.saves--;t.dodged=true;log(t.name+' esquiva el golpe · quedan '+t.saves+' salvamentos.');return 0}if(t.suit37){
- const suit=t.suit37,loss=Math.max(0,n-3),taken=Math.min(loss,suit.hp);
- suit.hp-=taken;
- log('Exotraje · absorbe '+taken+' de daño. Quedan '+suit.hp+' PS.');
- if(!suit.hp){delete t.suit37;log('Exotraje destruido.')}
- n=loss-taken;if(!n)return 0
-}let player=t.id.startsWith('p'),a=Math.max(0,(t.armor||0)+(t.protection53||0)-ignore),v=player?Math.max(0,Math.max((t.cls==='evocador'||adapted(t)==='evocador')?0:1,n-getStats(t).reduction-protect26(t))-a):Math.max(t.evWall||t.evSkeleton?0:1,n-a-earthBearReduction(t)-(t.resist57||0));if(player&&t.armorDur>0&&!evPeriodic&&!guard44(t)){t.armorDur--;if(t.armorDur===0){t.armor=0;t.armorBroken=true;if(ARM[t.gear?.armor||0].actions===1&&current()===t)t.actions=Math.max(0,t.actions-1);log(t.name+' · armadura rota.');}}if((player||t.stats52)&&v>0&&hasOffShield(t)&&t.shieldRound!==state.round){t.shieldRound=state.round;let blocked=Math.min(v,offhandItem(t).block||1);v-=blocked;log(t.name+' bloquea '+blocked+' daño con su escudo.');}if(t.earthFort){let s=Math.min(t.earthFort,v);t.earthFort-=s;v-=s}if(t.shield){let s=Math.min(t.shield,v);t.shield-=s;v-=s}const evBlock=evShieldAbsorb(t,v);v=shareDamage(t,reprisal(t,evBlock.v));t.hp=Math.max(0,t.hp-v);if(player)evPreserve(t);earthLastStand(t);evShieldBurst(t,evBlock.broken);if(v>0&&t.seed&&t.id.startsWith('p')&&alive(t)){const seed=t.seed;t.seed=null;const h=restore(t,seed.heal);log(t.name+' · Semilla vital: +'+h+' PS.')}if(t.herbal&&!alive(t))lastFlower(t);if(t.id.startsWith('p')&&!alive(t))enforceHerbalLinks();return v}
 function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!ability&&p.copyEnemy?.range===1))base+=spectralStrike(p,t,p.casting);
  if(p.cls==='aruspice'){
  const close=p.casting==='hit'?contactBasic(p):contactSkill(p.casting);
@@ -254,7 +249,7 @@ function painCount(t){return state.party.reduce((n,p)=>n+(p.pain?.[t.id]||0),0)}
 function furyTurn(e){if(e.disarmed26){e.fury=false;return}let t=state.enemies.filter(a=>a!==e&&alive(a)).sort((a,b)=>distance(a,e)-distance(b,e))[0];if(!t){e.fury=false;log(e.name+' pierde su ataque por Furia: no tiene aliados.');return}if(distance(e,t)>enemyRange(e)&&!e.root&&!evImmobile(e)){let r=reachable(e,enemyMove(e)).sort((a,b)=>distance(a,t)-distance(b,t))[0];if(r&&distance(r,t)<distance(e,t)){enemyTravel(e,r)}}if(e.root)e.root--;if(alive(e)&&distance(e,t)<=enemyRange(e)){evAttackShieldOwner=t.evShield?.owner;let v=damage(t,critical52(e,Math.max(0,attack57(e)-(e.corrupt||0)-calmValue(e)-enemyAirWeak(e)-distDamageCut(e)-(e.evChill?.damage||0)-fearCut(e))));e.fury=false;if(e.cjCurse){e.corrupt=0;e.cjCurse=false}else if(e.corrupt)e.corrupt--;log(e.name+' ataca a su aliado '+t.name+' por '+v+' bajo Furia.');evOffense(e,t);evAttackShieldOwner=null}else log(e.name+' busca a un aliado para atacarlo bajo Furia.');}
 
 function echoSource(t){return availableSkills(t).find(k=>['spiral','lash','wounds','bomb','viridian','laser','strike','pulse','charge','stars','tempest','drain','rage','overload'].includes(k))||'laser'}
-function healMost(p,n,onHeal){let candidates=state.party.filter(a=>alive(a)&&a.hp<getStats(a).hp).sort((a,b)=>(getStats(b).hp-b.hp)-(getStats(a).hp-a.hp));let t=candidates[0];if(!t)return 0;let h=restore(t,n);log(p.name+' restaura '+h+' PS a '+t.name+'.');if(h>0&&onHeal)onHeal(t);return h}
+function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 function nonlethal(t,n){if(immune31(t))return 0;let v=Math.min(Math.max(0,t.hp-1),Math.max(0,n));if(v>0)t.hp-=v;return v}
 function calmValue(e){return Math.max(0,...Object.entries(e.calm||{}).filter(([id])=>state.party.some(p=>p.id===id&&alive(p))).map(([,v])=>v))}
 function radiantAct(p,k,t,x,y){let n=rank(p,k)||1,b=p.castBonus||0;p.used??={};p.pain??={};switch(k){
@@ -345,12 +340,12 @@ function radEnd(t){
 
 const desc07=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='corona')return `Definitiva · nivel 5 · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${getStats(p).move+3} casillas (movimiento +3).`;if(k==='bloodcorrupt')return `Definitiva · nivel 5 · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;if(k==='wolf')return 'Definitiva · nivel 5 · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.';if(k==='thorns')return `Devuelve ${n} daño a cada atacante enemigo cuerpo a cuerpo que hiera al aliado hasta tu próximo turno. No se acumula por lanzador.`;if(k==='seed')return `La próxima vez que el aliado reciba daño y sobreviva, recupera ${n+2} PS. Una semilla por aliado.`;if(k==='flower')return `Sacrifica tu Herbal para sanar ${n+4} PS a todos los aliados a 2 casillas de ella. Elige la planta.`;if(k==='bird')return 'Vuela a una casilla libre ignorando obstáculos intermedios. Alcance movimiento +3 y una casilla por nivel adicional. Una vez por combate; termina el turno. No puede usarse inmovilizado.';if(k==='rejuvenate')return `Cura ${n+1} PS y añade 1 Rejuvenecimiento (+1 a sanación recibida hasta tu siguiente turno).`;if(k==='expiation')return `${n+4} daño base (+ Astucia). Daño sagrado. Una vez por enemigo en todo el combate (compartido por el grupo) y una vez por turno.`;if(k==='penance')return `${n+3} daño sagrado base (+ Astucia) a un enemigo o ${n+3} PS a un aliado. Una vez por turno.`;return desc07(p,k,n)};
 function ultimateAct(p,k){p.ultUsed=true;const lv=p.level||1;if(k==='wolf'){p.wolf=true;p.wolfTurns=2;p.tiger=true;p.bear=true;p.subtle=false;log(p.name+' adopta Licantropía durante dos turnos.');return}if(k==='corona'){const r=getStats(p).move+3;for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=r)){const d=presenceHit(p,e,area58(p)+lv+4+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Explosión coronaria: '+d+' daño sagrado a '+e.name+'.')}for(const a of state.party.filter(a=>alive(a)&&distance(p,a)<=r)){const h=restore(a,lv+4);log(p.name+' · Explosión coronaria: +'+h+' PS a '+a.name+'.')}return}if(k==='bloodcorrupt'){for(const e of state.enemies.filter(alive)){const d=presenceHit(p,e,area58(p)+lv+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Corromper sangre: '+d+' daño a '+e.name+'.');if(alive(e))addPain(p,e,3)}}}
-function restore(t,n){if(!alive(t)||n<=0)return 0;let v=Math.min(Math.max(0,(t.id.startsWith('p')?getStats(t).hp:t.max)-t.hp),Math.max(0,n+(t.rejuv||[]).length-normMax(t,'normHeal')));v=parasitize(t,v);t.hp+=v;if(v>0&&t.cls==='aruspice'&&(t.tiger||t.bear)&&talRank(t,'wildregen')){const f=activeHerbal(t);if(f&&f.hp<f.max){f.hp=Math.min(f.max,f.hp+1);log(t.name+' · Regeneración silvestre: Herbal recupera 1 PS.')}}return v}
+function restore(t,n){return combatHealingSystem.restore(t,n)}
 function addRejuv(p,t,n=1){if(!alive(t))return;t.rejuv??=[];for(let i=0;i<n;i++)t.rejuv.push({owner:p.id});log(t.name+' gana '+n+' carga(s) de Rejuvenecimiento.');}
 function expireRejuv(p){for(const t of state.party)t.rejuv=(t.rejuv||[]).filter(v=>v.owner!==p.id)}
 function addRenew(p,t){if(!alive(t))return;t.renew??=[];let n=talRank(p,'renew'),cap=n===2?2:1,charges=t.renew.filter(v=>v.owner===p.id);if(charges.length>=cap)return;t.renew.push({owner:p.id,heal:p.level+(n===2?1:0)});log(t.name+' gana una carga de Renovar.');}
 function renewEnd(t){let charges=t.renew||[];t.renew=[];if(!charges.length)return;for(const c of charges){let h=restore(t,c.heal);if(h)log(t.name+' · Renovar: +'+h+' PS.')}}
-function directHeal(p,t,n,k){const v=restore(t,n);log(p.name+' restaura '+v+' PS a '+t.name+'.');p.talTurn??={};if((k==='heal'||k==='rejuvenate')&&talRank(p,'renew'))addRenew(p,t);if(talRank(p,'solace')>(p.talTurn.solace||0)){p.talTurn.solace=(p.talTurn.solace||0)+1;addRejuv(p,t)}if(t!==p&&talRank(p,'empathy')&&!p.talTurn.empathy){p.talTurn.empathy=true;addRenew(p,p);if(talRank(p,'empathy')===2)addRejuv(p,p)}let h=talRank(p,'holy');if(h)for(const e of state.enemies.filter(e=>alive(e)&&distance(e,t)<=h)){let v=presenceHit(p,e,p.level+h-1);log(p.name+' · Explosión sagrada: '+v+' daño sagrado a '+e.name+'.')}return v}
+function directHeal(p,t,n,k){return combatHealingSystem.directHeal(p,t,n,k)}
 function painfulBonus(p,t){if(!talRank(p,'painful')||!alive(t))return 0;p.talTurn??={};let n=talRank(p,'painful');if((p.talTurn.painful||0)>=n)return 0;p.talTurn.painful=(p.talTurn.painful||0)+1;addPain(p,t,1);return n===2?1:0}
 function addPain(p,t,n){if(!alive(t))return;p.pain??={};p.pain[t.id]=(p.pain[t.id]||0)+n;log(p.name+' añade '+n+' sufrimiento a '+t.name+'.')}
 function territoryIntercept(t){if(!t?.herbal)return t;const p=state.party.find(a=>a.id===t.owner),r=talRank(p||{},'territory');if(!alive(p)||!r||!(p.tiger||p.bear)||distance(p,t)>2)return t;if(p.territoryRound!==state.round){p.territoryRound=state.round;p.territoryCount=0}if((p.territoryCount||0)>=r)return t;p.territoryCount=(p.territoryCount||0)+1;log(p.name+' · Territorio salvaje: intercepta el ataque a Herbal.');return p}
@@ -800,7 +795,6 @@ function wildSpiderCells(x,y){return Array.from({length:9},(_,i)=>({x:x+i%3-1,y:
 function wildSpiderAttack(p,f){if(!alive(p)||!alive(f)||f.acted)return;let targets=state.enemies.filter(alive);if(!targets.length)return;let nearest=()=>state.enemies.filter(alive).sort((a,b)=>distance(f,a)-distance(f,b)||a.hp-b.hp||a.id.localeCompare(b.id))[0],t=nearest();if(distance(f,t)>1){let c=familiarDestination(f,targets);if(c){f.x=c.x;f.y=c.y;f.moved=true;}}t=nearest();f.acted=true;if(!t||distance(f,t)>1)return;let prevPeriod=wildPeriodic,prevKiller=wildPoisonKiller;wildPeriodic=false;wildPoisonKiller=null;let v;try{v=damage(t,1)}finally{wildPeriodic=prevPeriod;wildPoisonKiller=prevKiller}log(f.name+' inflige '+v+' daño a '+t.name+'.');if(v>0&&wildRank(p,'wildBite'))wildPoisonAdd(p,t);}
 function wildSpawn(p,x,y,count=1,center=false){if(!alive(p))return 0;let made=0;for(let i=0;i<count;i++){let c=wildSpiderCells(x,y).find(c=>center||distance(c,{x,y})===1);if(!c)break;state.wildSpiderSerial=(state.wildSpiderSerial||0)+1;let f={id:'fs'+p.id+'_'+state.wildSpiderSerial,owner:p.id,name:'Araña de ácido',icon:'🕷️',spider:true,manual:true,x:c.x,y:c.y,hp:1,max:1,dmg:1,move:2,range:1,armor:0,acted:false,moved:false};state.fam.push(f);made++;log(p.name+' invoca una araña temporal.');if(wildEnemyPhase||current()!==p)wildSpiderAttack(p,f);}return made;}
 function wildDeath(t){if(!t.id.startsWith('e')||alive(t)||t.wildDeathDone)return;t.wildDeathDone=true;for(const [id,v] of Object.entries(t.wildPoison||{})){const p=state.party.find(a=>a.id===id);if(!alive(p))continue;let r=wildRank(p,'wildSpread');if(r)for(const e of state.enemies.filter(e=>alive(e)&&distance(e,t)<=1))wildPoisonAdd(p,e,r===2?v.count:1);if(wildPoisonKiller?.id===id&&wildPoisonKiller?.target===t&&wildRank(p,'wildHatch')&&Math.random()<(wildRank(p,'wildHatch')===2?1:.5))wildSpawn(p,t.x,t.y,1,true);}if(t.wildParasite){let p=state.party.find(a=>a.id===t.wildParasite.owner);if(alive(p))wildSpawn(p,t.x,t.y,1,true);delete t.wildParasite;}}
-const wildDamage=damage;damage=function(t,n,ignore=0){let was=alive(t);wildArmorInit(t);let had=was&&t.id.startsWith('e')&&t.armor>0&&t.armorDur>0&&n>0&&!wildPeriodic;let v=wildDamage(t,n,ignore);if(had&&!t.dodged){t.armorDur=Math.max(0,t.armorDur-1);if(!t.armorDur){t.armor=0;log(t.name+' · armadura rota.');}}if(was&&!alive(t))wildDeath(t);return v;};
 const wildHurt=hurt;hurt=function(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){return wildHurt(p,t,base+wildSwarm(p,t),ignore,magic,ability,recordHit)};
 const wildAreaDamage=airDamage;airDamage=function(p,t,n,label){let direct=['Ciclón','Explosión de aire','Maremoto','Terremoto','Géiser','Corte de viento','Corte de viento · copia'].includes(label);return wildAreaDamage(p,t,n+(direct?wildSwarm(p,t):0),label)};
 const wildBearReduction=earthBearReduction;earthBearReduction=function(f){return wildBearReduction(f)+(f?.element==='wild'&&wildRank(state?.party?.find(p=>p.id===f.owner),'wildShell')===2?1:0)};
@@ -863,7 +857,6 @@ const normDef=skillDef;skillDef=function(p,k){let d=normDef(p,k);if(!d)return d;
 function normTrigger(t,deficit=0){for(const [id,m] of Object.entries(t.normMark||{})){delete t.normMark[id];if(!alive(t))break;let p=normOwner(id);let old=normContext;normContext=null;try{let v=damage(t,m.damage);log(t.name+' · Inhibición: '+v+' daño.');}finally{normContext=old;}if(m.heal&&alive(t))normSet(t,'normHeal',{id},m.heal);}if(deficit>0&&alive(t))for(const id of Object.keys(t.normInterf||{})){let p=normOwner(id),r=normRank(p,'normInduce');if(r){let old=normContext;normContext=null;try{let v=damage(t,r===2?p.level+2:2);log(t.name+' · Inestabilidad inducida: '+v+' daño.');}finally{normContext=old;}}}}
 const normSpend=spend;spend=function(p,k){let magic=normMagic(p,k),cost=skillDef(p,k)[3],free=normFree(p,k)||!!p.empower;let deficit=magic&&!free?Math.max(0,cost-p.fv):0;normSpend(p,k);if(magic)normTrigger(p,deficit);};
 const normAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!NORMAL_ALL.includes(k))return normAdvanced(p,k,t,x,y,st);let n=rank(p,k)||1;p.normUsed??={};p.normUsed[k]=normCharges(p,k)+1;switch(k){case'protoray':{let extra=normShield(t)?n+2+(normRank(p,'normNeutral')?2:0):0;if(normSummon(t)&&normRank(p,'normDemat'))extra+=p.level;hurt(p,t,2+extra);if(alive(t)&&!t.dodged){normSet(t,'normHeal',p,normHealCut(p));normDrain(p,t);}return;}case'purge':if(normEnemy(t)&&normSummon(t))hurt(p,t,4+n+(normRank(p,'normDemat')===2?p.level:0));else normPurge(p,t,normChoice);return;case'banish':t.hp=0;log(p.name+' destierra a '+t.name+'.');return;case'nullmagic':normSet(t,'normNull',p,1);log(t.name+' no puede usar magia hasta el siguiente turno de '+p.name+'.');return;case'interference':p.used[k]=true;normSet(t,'normInterf',p,1+Number(n>=3)+Number(n>=5));log(t.name+' · Interferencia: +'+normMax(t,'normInterf')+' FV de coste.');return;case'inhibition':p.used[k]=true;hurt(p,t,2);if(alive(t)&&!t.dodged)(t.normMark??={})[p.id]={damage:n+2+(normRank(p,'normRejection')?p.level:0),heal:normRank(p,'normRejection')===2?normHealCut(p):0};return;}};
-const normDamage=damage;damage=function(t,n,ignore=0){if(normContext&&normContext!==t){n=Math.max(0,n-normMax(normContext,'normWeak')-normRank(t,'normResist'));}return normDamage(t,n,ignore)};
 const normAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(k==='purge'&&valid(p,k,x,y)&&!normSummon(t)){let opts=normEffectOptions(t,!normEnemy(t));if(opts.length>1&&normTarget!==t.id){normTarget=t.id;normChoice=opts.slice(0,1+normRank(p,'normPurify')).map(o=>o.k);render();return;}if(normTarget!==t.id){normChoice=null;normTarget=null;}else if(!normChoice?.length)return;}let prior=normContext;if(normMagic(p,k))normContext=p;try{return normAct(x,y)}finally{normContext=prior;normChoice=null;normTarget=null;}};
 const normHit=familiarOnHit;familiarOnHit=function(f,t){if(f.element!=='normality')return normHit(f,t);let p=normOwner(f.owner);if(!p||!alive(t))return;normSet(t,'normWeak',p,1);if(normRank(p,'normFangs')){let a=normEffectOptions(t,false)[0];if(a){a.clear();log(f.name+' purga '+a.label+' de '+t.name+'.');}if(normRank(p,'normFangs')===2&&normSummon(t))damage(t,p.level);}if(p.normBiteReady&&!p.normBiteUsed&&alive(t)){p.normBiteReady=false;p.normBiteUsed=true;normSet(t,'normNull',p,1);log(f.name+' · Mordedura anuladora.');}};
 function beginNormalizationTurn(p){if(p){for(const t of [...state.party,...state.enemies,...state.fam])for(const k of ['normHeal','normWeak','normNull','normInterf'])if(t[k])delete t[k][p.id];}return beginWildTurn(p)};
@@ -933,7 +926,6 @@ const distDef=skillDef;skillDef=function(p,k){let d=distDef(p,k);return DIST_ALL
 const distAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!DIST_ALL.includes(k)){distAdvanced(p,k,t,x,y,st);if(k==='familiar_distortion'){let f=familiarOf(p),r=distRank(p,'distSuperior');if(f&&r){f.hp+=p.level;f.max+=p.level;f.dmg+=Number(r===2);}}return;}let n=rank(p,k)||1;switch(k){case'curse':{let crit=(p.attacks+1)%st.critEvery===0,r=distRank(p,'distInner');hurt(p,t,1+(r?Math.floor(chaosCount(p)/(r===2?2:3)):0));if(alive(t)&&!t.dodged)distAdd(p,t,1+(crit?distRank(p,'distCrit'):0));return;}case'chaosblast':p.distBlastUsed=true;hurt(p,t,n+2+(distRank(p,'distChaos')===2?p.level:0));if(alive(t)&&!t.dodged)distAdd(p,t,3+Number(distRank(p,'distChaos')>0));return;case'summondemon':if(!failedSummon(p,x,y))distSpawn(p,x,y,'demon',n);return;case'corruption':p.used[k]=true;hurt(p,t,2+distCount(t)*(2+Number(distRank(p,'distDecay')>0)));if(!alive(t)&&!t.distConverted&&distRank(p,'distDecay')===2)p.fv=Math.min(getStats(p).fv,p.fv+1);return;case'demonsacrifice':{p.used[k]=true;t.hp=0;let r=distRank(p,'distOffering'),d=2*n+2+weaponPower(p)+area58(p)+(p.castBonus||0)+(r?p.level:0);for(const e of state.enemies.filter(e=>alive(e)&&distance(t,e)<=1+Number(r===2)))airDamage(p,e,d,'Sacrificio demoníaco');return;}case'unstablemutation':{p.used[k]=true;let b=n+1,m=Number(distRank(p,'distEvolve')===2);t.distBuff={hp:b,dmg:b,move:m,turns:distRank(p,'distEvolve')?2:1};t.max+=b;t.hp+=b;t.dmg+=b;t.move+=m;return;}case'progressivecorruption':p.used[k]=true;(t.distProgress??={})[p.id]=true;log(t.name+' · Corrupción progresiva: +2 marcas al final de cada turno.');return;}};
 const distHit=familiarOnHit;familiarOnHit=function(f,t){if(f.element!=='distortion')return distHit(f,t);let p=distOwner(f.owner);if(!alive(p)||!alive(t))return;p.distBites=(p.distBites||0)+1;distAdd(p,t,1+Number(p.distBites<=distRank(p,'distInfect')))};
 function distDeath(t){if(!t?.id?.startsWith('e')||alive(t)||t.distConverted||t.distDeathDone)return;t.distDeathDone=true;if(!distCount(t))return;for(const id of new Set(t.distSources||[])){let p=distOwner(id),r=distRank(p,'distContagion');if(!alive(p)||!r)continue;let a=state.enemies.filter(e=>alive(e)&&distance(e,t)<=1).sort((a,b)=>a.hp-b.hp||a.id.localeCompare(b.id));for(const e of r===1?a.slice(0,1):a)distAdd(p,e);}}
-const distDamage=damage;damage=function(t,n,ignore=0){let was=alive(t);let v=distDamage(t,n,ignore);if(was&&!alive(t))distDeath(t);return v};
 const distFail=failedSummon;failedSummon=function(p,x,y){let before=state.enemies.length,failed=distFail(p,x,y);if(failed&&distRank(p,'distPact')>(p.distPactUsed||0)){let e=state.enemies[before];if(e?.demon){state.enemies.splice(before,1);p.distPactUsed=(p.distPactUsed||0)+1;distSpawn(p,x,y,'pact',1,{hp:e.hp,dmg:e.dmg});log(p.name+' · Pacto demoníaco: el demonio obedece al Zahorí.');}}return failed};
 function beginDistortionTurn(p){if(!alive(p))return;for(const f of state.fam.filter(f=>f.owner===p.id&&alive(f))){if(f.distBuff&&--f.distBuff.turns<=0){let b=f.distBuff;f.max-=b.hp;f.hp=Math.min(f.hp,f.max);f.dmg-=b.dmg;f.move-=b.move;delete f.distBuff;}if(f.distExtra){f.acted=false;f.moved=false;}}beginNormalizationTurn(p);if(alive(p))p.actions=Math.min(p.actions,getStats(p).actions)};
 function distAuto(p,f){if(!alive(p)||!alive(f)||f.acted)return;let targets=state.enemies.filter(alive);if(!targets.length)return;let nearest=()=>state.enemies.filter(alive).sort((a,b)=>distance(f,a)-distance(f,b)||a.hp-b.hp)[0],t=nearest();if(!f.moved&&distance(f,t)>f.range){let c=familiarDestination(f,targets);if(c){f.x=c.x;f.y=c.y;f.moved=true;}}t=nearest();f.acted=true;if(t&&distance(f,t)<=f.range){let v=damage(t,f.dmg);log(f.name+' inflige '+v+' daño a '+t.name+'.');}}
@@ -1137,7 +1129,6 @@ const evAuto=autoFamiliar;autoFamiliar=function(p){if(p?.cls==='evocador'){for(c
 const evMain=stormMain;stormMain=function(p,game=state){return evMain(p,game).filter(f=>!f.evWall&&!f.evSkeleton)};
 const evNormShield=normShield;normShield=function(t){return evNormShield(t)||!!t.evShield?.dur};
 const evEffects=normEffectOptions;normEffectOptions=function(t,ally){let a=evEffects(t,ally),add=(k,label)=>{if(t[k]&&(typeof t[k]!=='object'||Object.keys(t[k]).length))a.push({k,label,clear:()=>{delete t[k];}})};for(const [k,label] of ally?[['evCrystal','Cristales incrustados'],['evMist','Entumecimiento espiritual'],['evRes','Resonancia'],['evPrison','Aprisionar'],['evLance','Inmovilización de cristal'],['evMortify','Mortificar'],['evTear','Desgarro espiritual'],['evChill','Toque gélido'],['evPossess','Posesión']]:[['evShield','Escudo de Éter'],['evPreserve','Preservación'],['evAnchor','Anclaje espiritual'],['evPath','Senda espectral']])add(k,label);return a;};
-const evDamage=damage;damage=function(t,n,ignore=0){let was=alive(t),marks=t.evRes?{...t.evRes}:null;let v=evDamage(t,n,ignore);if(was&&!alive(t)&&marks){delete t.evRes;for(const [id,q] of Object.entries(marks)){let p=evOwner(id),r=evRank(p,'evReverb');if(!r)continue;let list=state.enemies.filter(e=>e!==t&&alive(e)&&distance(t,e)<=1);for(const e of r===1?list.slice(0,1):list){let a=evMap(e,'evRes');a[id]={damage:q.damage,count:Math.max(1,a[id]?.count||0)};}}}return v;};
 const evCheck=check;check=function(){if(state?.phase==='battle'){for(const f of state.fam)if((f.evWall||f.evSkeleton)&&!alive(evOwner(f.owner)))f.hp=0;}return evCheck();};
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 const evNew=newEncounter;newEncounter=function(){for(const p of state.party)for(const k of EV_FIELDS)delete p[k];return evNew();};
@@ -1281,7 +1272,6 @@ case'acOmni':acOmni={owner:p.id,left:5,hits:{}};acOmniHit(p,t);break;
 case'acUbi':acSpawnCopies(p,x,y,5,true);break;
 }};
 const acSpend=spend;spend=function(p,k){if(!Object.hasOwn(ARC,k))return acSpend(p,k);let need=acActions(p,k);p.acCastRange=skillDef(p,k)[2];acSpend(p,k);p.actions=Math.max(0,p.actions+1-need);};
-const acDamage=damage;damage=function(t,n,ignore=0){let was=alive(t),v=acDamage(t,n,ignore);if(v>0&&t.acSheep)delete t.acSheep;if(was&&!alive(t)&&t.acEmbedded){for(const id of Object.keys(t.acEmbedded)){let p=state.party.find(a=>a.id===id);if(p&&acR(p,'acPost'))acRecover(p,t)}}return v};
 const acHurt=hurt;hurt=function(p,t,b,ignore=0,magic=true,ability=magic,recordHit=null){if(p.cls!=='arcanista'||p.casting!=='hit')return acHurt(p,t,b,ignore,magic,ability,recordHit);let crit=(p.attacks+1)%getStats(p).critEvery===0;if(p.acFirstCrit){p.attacks=getStats(p).critEvery-1;p.acFirstCrit=false;crit=true}let melee=distance(p,t)===1&&WEAP[p.weapon][2]===1;if(melee&&p.acAmbush){b+=acR(p,'acAmbush')===2?p.level+2:2;p.acAmbush=false}let old=t.hp,v=acHurt(p,t,b+(melee?acR(p,'acReap'):0),ignore,magic,ability);if(melee&&v>0)contact27(p,t);if(crit){if(acR(p,'acPerfect')&&!p.acPerfectUsed){p.acPerfectUsed=true;p.actions++}if(melee&&acR(p,'acFortune'))p.attacks++;}if(melee&&p.acVamp){restore(p,Math.floor(Math.min(old,v)*p.acVamp.rate));if(crit&&acR(p,'acThirst')&&!p.talTurn.acThirst){p.talTurn.acThirst=true;acFV(p,1)}if(!alive(t)&&acR(p,'acThirst')===2&&!p.acExtended){p.acExtended=true;p.acVamp.turns++}}return v};
 const acMove=enemyMove,acRange=enemyRange;enemyMove=function(e){return Math.max(1,acMove(e)-Math.max(0,...Object.values(e.acSlow||{})))};enemyRange=function(e){return Math.max(1,acRange(e)-Math.max(0,...Object.values(e.acSlow||{}))-Number((state.acZones||[]).some(z=>z.rangeCut&&distance(z,e)<=z.radius)))};
 const acReach=reachable;reachable=function(p,max){if(!normEnemy(p)||!(state.acZones||[]).length)return acReach(p,max);let queue=[{x:p.x,y:p.y,d:0}],best=new Map([[p.x+','+p.y,0]]);while(queue.length){queue.sort((a,b)=>a.d-b.d);let a=queue.shift();for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let x=a.x+dx,y=a.y+dy,k=x+','+y,d=a.d+((state.acZones||[]).some(z=>distance(z,{x,y})<=z.radius)?2:1);if((dx||dy)&&d<=max&&free(x,y)&&d<(best.get(k)??Infinity)){best.set(k,d);queue.push({x,y,d})}}}return [...best.entries()].filter(([k,d])=>d>0).map(([k,d])=>{let [x,y]=k.split(',').map(Number);return {x,y,d}})};
@@ -1551,17 +1541,6 @@ function echoFocus(p){
  if(p.fv===0&&!p.focusUsed&&hasTalent(p,'focus')){p.fv=1;p.focusUsed=true;log(p.name+' · Concentración recupera 1 FV.')}
 }
 let echoAttacker=null,echoMagic=false;
-const echoDamage=damage;damage=function(t,n,ignore=0){
- let a=echoAttacker;if(!a||!t.id.startsWith('e')||n<=0)return echoDamage(t,n,ignore);
- let extra=0;
- for(let m of state.party){
- if(!m.copyAlly||!alive(m))continue;
- let partner=m===a?m.copyAlly:m.copyAlly===a.id?m.id:null;
- if(partner&&t.ecoHits?.[partner]===state.round)extra=Math.max(extra,2*echoRank(m,'ecoPair'))
- }
- let v=echoDamage(t,n+extra+(echoMagic&&a===current()?2*echoRank(a,'power'):0),ignore);
- if(v>0){(t.ecoHits??={})[a.id]=state.round;if(extra)log(a.name+' · Unísono +'+extra+'.')}return v
-};
 function echoStarReady(p){return p?.ecoStars>0&&adapted(p)==='arcanista'&&state.enemies.some(t=>alive(t)&&distance(p,t)<=acStarRange(p))}
 const echoPending=pendingReserved;pendingReserved=p=>echoStarReady(p)||echoPending(p);
 const echoAction=act;act=function(x,y){
@@ -1610,18 +1589,6 @@ function dissociate(p){
  if(!q)return;
  q.clear();p.ecoCleansed=true;log(p.name+' · Disociación elimina '+q.label+'.')
  }
-}
-function parasitize(t,v){
- if(!t.id.startsWith('e')||v<2||state?.phase!=='battle')return v;
- let redirected=0,original=v;
- for(let m of state.party){
- const r=echoRank(m,'ecoParasite');
- if(!alive(m)||m.copyEnemy?.id!==t.id||!r)continue;
- const left=Math.floor(original*(r===2?0.75:0.5))-redirected;
- if(left<=0)continue;
- let n=Math.min(left,Math.max(0,getStats(m).hp-m.hp));if(!n)continue;
- m.hp+=n;v-=n;redirected+=n;log(m.name+' · Parasitación desvía '+n+' PS de '+t.name+'.')
- }return v
 }
 let echoRealTarget=null;
 function reprisal(m,v){
@@ -1877,8 +1844,7 @@ function syncPartyAura(){
   }
  }
 }
-const baDamage=damage,baSave=save,baCheck=check;
-damage=function(t,...args){let v=baDamage(t,...args);if(v>0){earnIra(t);if(t.baFrenzy&&combatRank(t,'baFrenzyTal'))earnIra(t);secondWind(t)}if(!alive(t)&&state?.party?.includes(t)){for(const e of state.enemies)if(e.baChallenge?.id===t.id)delete e.baChallenge;if(t.cls==='barbaro')syncPartyAura()}return v};
+const baSave=save,baCheck=check;
 save=function(){syncPartyAura();return baSave()};
 check=function(){syncPartyAura();return baCheck()};
 const baRules=rules;
@@ -2607,11 +2573,6 @@ function beginCrystalTurn(p){
  }
  return beginCombatTalentTurn(p)
 };
-const damage31=damage;
-damage=function(t,n,ignore=0){
- if(immune31(t)){t.dodged=false;return 0}
- return damage31(t,n,ignore)
-};
 const valid31=valid,act31=act,render31=render,pending31=pendingReserved,use31=canUseSkill;
 canUseSkill=function(p,k){return !p?.sleep31&&use31(p,k)};
 valid=function(p,k,x,y){
@@ -3075,13 +3036,7 @@ function explode38(t){
   const v=battleHit(owner,e,power);log('Autodestrucción · '+v+' de daño a '+e.name)
  }
 }
-const dmg38=damage,enemy38=normEnemyDamage;
-damage=function(t,...args){
- const live=alive(t),v=dmg38(t,...args);
- if(live&&!alive(t)&&t.turret32&&echoRank(state.party.find(a=>a.id===t.owner),'enDestruct')===2)explode38(t);
- if(t.strip38&&(!t.armor||!alive(t)))delete t.strip38;
- return v
-};
+const enemy38=normEnemyDamage;
 normEnemyDamage=function(e,t,n,magic){
  const cut=bound38(e).some(a=>a!==t&&echoRank(a,'enCable')===2)?2:0;
  return enemy38(e,t,Math.max(0,n-cut),magic)
@@ -3181,25 +3136,13 @@ function rounds39(n){return Math.ceil(n/2)}
 function left39(p){return rounds39(rank(p,'enMissile'))+(p.reserve39||0)-(p.shots39||0)}
 function radius39(p){return echoRank(p,'enCluster')?2:1}
 function info39(p,n){return S.enMissile[4]+' Base '+(2+2*n)+' + Astucia · Radio '+radius39(p)+' · Munición inicial '+rounds39(n)+'.'}
-const use39=canUseSkill,def39=skillDef,desc39=skillDescription,damage39=damage;
+const use39=canUseSkill,def39=skillDef,desc39=skillDescription;
 skillDescription=function(p,k,n){return k==='enMissile'?info39(p,n||rank(p,k)||1):desc39(p,k,n)};
 skillDef=function(p,k){
  if(k!=='enMissile')return def39(p,k);
  return [S[k][0]+' · '+left39(p)+' disponibles','enemy',getStats(p).move+3+(echoRank(p,'enCluster')===2?2:0)+tier40(weapon32(p,'enFocus')),geniusFree(p,k)?0:2+normMax(p,'normInterf'),info39(p,rank(p,k)||1)]
 };
 canUseSkill=function(p,k){return (k!=='enMissile'||left39(p)>0)&&use39(p,k)};
-damage=function(p,...args){
- const before=p.hp,v=damage39(p,...args);
- if(p.cls==='encantador'&&alive(p)&&p.hp<before&&rank(p,'enMissile')&&echoRank(p,'enReserve')){
-  const max=getStats(p).hp;
-  const earned=p.hp*4<=max&&echoRank(p,'enReserve')===2?2:p.hp*2<=max?1:0;
-  if(earned>(p.reserve39||0)){
-   log('Reserva de emergencia · +'+(earned-(p.reserve39||0))+' de munición para '+p.name);
-   p.reserve39=earned
-  }
- }
- return v
-};
 function missile39(p,t){
  p.shots39=(p.shots39||0)+1;
  const origin={x:t.x,y:t.y},r=radius39(p);
@@ -3253,18 +3196,6 @@ function ownedDamage40(p,t,n,ignore=0){
  const prev=source40;source40=p;
  try{return damage(t,n,ignore)}finally{source40=prev}
 }
-const oldDamage40=damage;
-damage=function(t,n,...args){
- const owner=turretActive58||starTarget58===t?null:source40||action24?.p;
- if(owner&&normEnemy(t)&&n>0){
- if(owner.weapon32){
-  n+=owner.weapon32.master47||0;
-  if(owner.weapon32.imbue&&!owner.pierce44){owner.pierce44=true;args[0]=(args[0]||0)+owner.weapon32.imbue}
- }
- n=Math.max(0,n-channel40(owner))
-}
- return oldDamage40(t,n,...args)
-};
 function migrate40(x){
  if(!Array.isArray(x?.party))return x;
  if(Array.isArray(x.fam))x.fam=x.fam.filter(f=>!(f?.name==='Dron'&&f.id==='f'+f.owner&&!f.turret32));
@@ -3917,10 +3848,7 @@ function describe61(e){
  if(!r)return '';
  return r.skills.map(k=>name61(k)+(r.spent.includes(k)?' (usada)':'')).concat(e.archetype==='devastador'?['Carne viva']:[],r.form?[name61(r.form)]:[]).join(' · ')
 }
-function recover61(t,n){
- if(!alive(t)||t.hp>=t.max)return;
- const v=restore(t,n);if(v)log(t.name+' recupera '+v+' PS.')
-}
+function recover61(t,n){return combatHealingSystem.recover61(t,n)}
 function wounded61(e,range){
  return state.enemies.filter(a=>alive(a)&&!a.plant61&&a.hp<a.max&&distance(a,e)<=range).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]
 }
@@ -3965,29 +3893,7 @@ function cast61(e,k,t){
 function bleed61(p,steps){
  if(p.bleed61&&alive(p)&&steps>0)log(p.name+' · Desgarro causa '+damage(p,steps)+' de daño.')
 }
-const dmg61=damage;
-damage=function(t,n,...args){
- const hero=source40||action24?.p,k=action24?.k;
- const direct=hero&&hero===action24?.p&&t.id.startsWith('e')&&n>0&&!turretActive58&&!starTarget58&&(k==='hit'||normalThrow(k)||action24.skill);
- if(direct&&hero.calm61)n=Math.max(0,n-1);
- if(direct&&(k==='hit'||normalThrow(k))){
-  if(hero.fury61){
-   delete hero.fury61;
-   const a=state.party.filter(a=>alive(a)&&a!==hero&&!a.burrow).sort((a,b)=>distance(hero,a)-distance(hero,b))[0];
-   if(a){log('Furia desvía el ataque de '+hero.name+' hacia '+a.name+'.');dmg61(a,n,...args);return 0}
-  }
-  const bear=state.enemies.find(a=>alive(a)&&a!==t&&['bear','wolf'].includes(a.rad61?.form)&&distance(a,t)<=1&&distance(hero,a)<=distance(hero,t)&&!a.rad61.guard);
-  if(bear){bear.rad61.guard=true;log(bear.name+' protege a '+t.name+'.');damage61Guard(bear,n,args);return 0}
- }
- return t.id?.startsWith('e')&&state?.enemies?protect62(t,n,args,direct?hero:null):damage61Guard(t,n,args,null)
-};
-function damage61Guard(t,n,args,hero){
- if(!starTarget58&&n>0&&['bear','wolf'].includes(t.rad61?.form))n=Math.max(0,n-(t.rad61.form==='wolf'?4:2));
- const v=dmg61(t,n,...args);
- if(v>0&&alive(t)&&t.seed61){const heal=t.seed61;delete t.seed61;recover61(t,heal)}
- if(v>0&&hero&&alive(hero)&&t.spines61&&distance(hero,t)===1)log('Espinas devuelve '+dmg61(hero,1)+' de daño a '+hero.name+'.');
- return v
-}
+function damageEnemyProtection(t,n,...args){return combatDamageSystem.damageEnemyProtection(t,n,...args)}
 const load61=initState;
 initState=function(x){
  const game=load61(x);
@@ -4145,30 +4051,6 @@ valid=function(p,k,x,y,...args){
  }
  return check62(p,k,x,y,...args)
 };
-function protect62(t,n,args,hero){
- if(!alive(t)||!n||starTarget58||echoRealTarget===t)return damage61Guard(t,n,args,hero);
- if(hero&&t.pet57==='hostigador'&&near62(hero,t,1))venom63(hero,owner63(t));
- n=Math.max(0,n-guard63(t)-(t.rock63?2:0));
- if(t.safe62||t.sleep62){t.dodged=true;return 0}
- if(hero){
-  const guard=foes62().find(a=>a.protect62===t.id&&a!==t);
-  if(guard){delete guard.protect62;log(guard.name+' interviene.');return protect62(guard,Math.max(0,n-trait62(guard,'Guardaespaldas')),args,null)}
-  if(t.ready62){
-   delete t.ready62;
-   if(near62(t,hero,1)||t.ammo52)normEnemyDamage(t,hero,attack57(t),false);
-   return 0
-  }
-  if(hero.res62){const v=hero.res62;delete hero.res62;damage(hero,v)}
-  if(hero.tear62||hero.mort62)damage(hero,1);
-  if(hero.wither62)hero.numb62=(hero.numb62||0)+1
- }
- if(t.shield62){n=Math.max(0,n-1);t.shield62--}
- if(foes62().some(a=>a.haven62&&near62(a.haven62,t,2)))n=Math.max(0,n-1);
- if(foes62().some(a=>a.aura62&&near62(a,t,enemyMove(a))))n=Math.max(0,n-1);
- const v=damage61Guard(t,n,args,hero);
- if(v&&trait62(t,'Ira')){t.ai62.rage++;if(t.ai62.rank===3)t.progress44=(t.progress44+1)%t.critEvery44}
- return v
-}
 const show62=render;
 render=function(...args){
  show62(...args);if(state?.phase!=='battle')return;
@@ -4298,12 +4180,11 @@ function rawRelicDamage(target,n){
  try{const before=target?.hp||0;damage(target,n);return Math.max(0,before-(target?.hp||0))}finally{relicResolving=was}
 }
 function emitRelicEvent(event,payload){relicEvents.emit(state,event,payload,relicResolving)}
-const damageRelicBase=damage;
-damage=function(t,n,ignore=0){
+function damage(t,n,ignore=0){
  if(t?.id?.startsWith('p')){t.relicBattle??={};t.relicTurn??={}}
  if(!relicResolving&&t?.id?.startsWith('e')&&relicAttackContext?.p)prepareRelicAttack(relicAttackContext.p,relicAttackContext.attackKey,t);
  const before=t?.hp||0,max=t?.id?.startsWith('p')?getStats(t).hp:0,attacker=relicAttacker;
- const dealt=damageRelicBase(t,n,ignore);
+ const dealt=damageEnemyProtection(t,n,ignore);
  desktop?.combat.impact(state,t,before,attacker||relicAttackContext?.p);
  if(relicResolving)return dealt;
  const lost=Math.max(0,before-(t.hp||0));
@@ -4584,6 +4465,34 @@ const { getStats, conjMastery, basicWeaponPower, weaponDamageBonus, armContribut
  offhandItem, equipLv, echoRank, hasRelic, talRank, rank, earthGuard, distCount,
  distMoveCut, acR, acFade, alive, distance, contactBasic, power45, zone31,
  scaleArm, spellAdjustment, equippedRelicDefs, isArea58
+});
+
+const combatDamageContext = {
+ get state(){return state},
+ get starTarget58(){return starTarget58},
+ get echoRealTarget(){return echoRealTarget},
+ get evPeriodic(){return evPeriodic},
+ get wildPeriodic(){return wildPeriodic},
+ get normContext(){return normContext},
+ get echoAttacker(){return echoAttacker},
+ get echoMagic(){return echoMagic},
+ get turretActive58(){return turretActive58},
+ get source40(){return source40},
+ get action24(){return action24}
+};
+const combatHealingSystem = combatHealing.createCombatHealing({get state(){return state}},{
+ alive,getStats,normMax,talRank,activeHerbal,log,echoRank,
+ addRenew,addRejuv,distance,presenceHit
+});
+const combatDamageSystem = combatDamage.createCombatDamage(combatDamageContext,{
+ ARM,log,adapted,getStats,protect26,earthBearReduction,guard44,current,
+ hasOffShield,offhandItem,evShieldAbsorb,shareDamage,reprisal,evPreserve,
+ earthLastStand,evShieldBurst,alive,restore,lastFlower,enforceHerbalLinks,
+ wildArmorInit,wildDeath,normMax,normRank,distDeath,evOwner,evRank,distance,
+ evMap,acR,acRecover,echoRank,earnIra,combatRank,secondWind,syncPartyAura,
+ immune31,explode38,rank,normEnemy,channel40,
+ normalThrow,near62,venom63,owner63,guard63,foes62,trait62,
+ normEnemyDamage,attack57,enemyMove,recover61,damage
 });
 
 const enemyAIContext = {

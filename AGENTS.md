@@ -31,6 +31,8 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Datos de clases, habilidades, talentos, equipo, mapas | `js/data/` | `pruebas.cjs` |
 | IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `pruebas.cjs` |
 | Iniciativa, rondas y ciclo base de turnos | `js/systems/combat-turns.mjs` | `pruebas.cjs` |
+| Daño, defensas y protección | `js/systems/combat-damage.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
+| Curación y recuperación de PS | `js/systems/combat-healing.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
 | Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `pruebas.cjs` |
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `pruebas.cjs` |
 | Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `pruebas.cjs` |
@@ -57,7 +59,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4679 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4588 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -82,6 +84,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - No actualizar hashes esperados simplemente para ocultar una regresión. Cualquier cambio intencional de comportamiento debe justificarse y probarse.
 - Fase 3.1: 708 estados y 6411 tiradas idénticas a la fase 2.8.
 - Fase 3.2: 1101 estados y 5331 tiradas idénticas a la fase 3.1.
+- Fase 3.3: 2980 estados y 40 tiradas idénticas a la fase 3.2.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
