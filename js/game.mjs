@@ -1,3 +1,6 @@
+import * as combatDispel from './systems/combat-dispel.mjs';
+import * as combatStatus from './systems/combat-status.mjs';
+import * as combatPeriodic from './systems/combat-periodic.mjs';
 import * as combatHealing from './systems/combat-healing.mjs';
 import * as combatDamage from './systems/combat-damage.mjs';
 import * as combatTurns from './systems/combat-turns.mjs';
@@ -251,7 +254,7 @@ function furyTurn(e){if(e.disarmed26){e.fury=false;return}let t=state.enemies.fi
 function echoSource(t){return availableSkills(t).find(k=>['spiral','lash','wounds','bomb','viridian','laser','strike','pulse','charge','stars','tempest','drain','rage','overload'].includes(k))||'laser'}
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 function nonlethal(t,n){if(immune31(t))return 0;let v=Math.min(Math.max(0,t.hp-1),Math.max(0,n));if(v>0)t.hp-=v;return v}
-function calmValue(e){return Math.max(0,...Object.entries(e.calm||{}).filter(([id])=>state.party.some(p=>p.id===id&&alive(p))).map(([,v])=>v))}
+function calmValue(e){return combatStatusSystem.calmValue(e)}
 function radiantAct(p,k,t,x,y){let n=rank(p,k)||1,b=p.castBonus||0;p.used??={};p.pain??={};switch(k){
 case'bloodPrice':p.used.bloodPrice=true;p.hp-=3;p.bloodPower=1+n;log(p.name+' · Sacrificio: −3 PS y +'+p.bloodPower+' de daño cuerpo a cuerpo.');break;
 case'bindVines':hurt(p,t,1+n);if(alive(t)&&!t.dodged){(t.bindingVines??={})[p.id]=2;log(t.name+' queda atrapado entre parras.')}break;
@@ -306,7 +309,7 @@ function pullVines(p,t){
 
 function rawFlesh(p){return p&&alive(p)&&talRank(p,'rawFlesh')&&2*p.hp<=getStats(p).hp?p.level:0}
 function sacrificeBonus(p){return p&&!p.tiger&&!p.bear&&!p.wolf?p.bloodPower||0:0}
-function vineBound(t){return !!Object.keys(t?.bindingVines||{}).length}
+function vineBound(t){return combatStatus.vineBound(t)}
 function woundTick(t,n,label){
  if(!n||!alive(t))return;
  let old=echoRealTarget,ctx=normContext,att=echoAttacker,wp=wildPeriodic;
@@ -330,21 +333,14 @@ function igniteVines(p,t){
  if(r===1)delete t.bindingVines[p.id];
  if(first)woundTick(t,p.level,'Zarza ardiente');else log(t.name+' · Zarza ardiente renovada.')
 }
-function radEnd(t){
- if(t.bleedTurns>0)t.bleedTurns--;
- for(let id of Object.keys(t.bindingVines||{}))if(--t.bindingVines[id]<=0)delete t.bindingVines[id];
- for(let [id,b] of Object.entries(t.briarFire||{})){woundTick(t,b.power,'Zarza ardiente');if(--b.turns<=0)delete t.briarFire[id]}
-}
-
-
-
+function radEnd(t){return combatPeriodicSystem.radEnd(t)}
 const desc07=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='corona')return `Definitiva · nivel 5 · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${getStats(p).move+3} casillas (movimiento +3).`;if(k==='bloodcorrupt')return `Definitiva · nivel 5 · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;if(k==='wolf')return 'Definitiva · nivel 5 · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.';if(k==='thorns')return `Devuelve ${n} daño a cada atacante enemigo cuerpo a cuerpo que hiera al aliado hasta tu próximo turno. No se acumula por lanzador.`;if(k==='seed')return `La próxima vez que el aliado reciba daño y sobreviva, recupera ${n+2} PS. Una semilla por aliado.`;if(k==='flower')return `Sacrifica tu Herbal para sanar ${n+4} PS a todos los aliados a 2 casillas de ella. Elige la planta.`;if(k==='bird')return 'Vuela a una casilla libre ignorando obstáculos intermedios. Alcance movimiento +3 y una casilla por nivel adicional. Una vez por combate; termina el turno. No puede usarse inmovilizado.';if(k==='rejuvenate')return `Cura ${n+1} PS y añade 1 Rejuvenecimiento (+1 a sanación recibida hasta tu siguiente turno).`;if(k==='expiation')return `${n+4} daño base (+ Astucia). Daño sagrado. Una vez por enemigo en todo el combate (compartido por el grupo) y una vez por turno.`;if(k==='penance')return `${n+3} daño sagrado base (+ Astucia) a un enemigo o ${n+3} PS a un aliado. Una vez por turno.`;return desc07(p,k,n)};
 function ultimateAct(p,k){p.ultUsed=true;const lv=p.level||1;if(k==='wolf'){p.wolf=true;p.wolfTurns=2;p.tiger=true;p.bear=true;p.subtle=false;log(p.name+' adopta Licantropía durante dos turnos.');return}if(k==='corona'){const r=getStats(p).move+3;for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=r)){const d=presenceHit(p,e,area58(p)+lv+4+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Explosión coronaria: '+d+' daño sagrado a '+e.name+'.')}for(const a of state.party.filter(a=>alive(a)&&distance(p,a)<=r)){const h=restore(a,lv+4);log(p.name+' · Explosión coronaria: +'+h+' PS a '+a.name+'.')}return}if(k==='bloodcorrupt'){for(const e of state.enemies.filter(alive)){const d=presenceHit(p,e,area58(p)+lv+rawFlesh(p)+weaponPower(p)+(p.castBonus||0));log(p.name+' · Corromper sangre: '+d+' daño a '+e.name+'.');if(alive(e))addPain(p,e,3)}}}
 function restore(t,n){return combatHealingSystem.restore(t,n)}
-function addRejuv(p,t,n=1){if(!alive(t))return;t.rejuv??=[];for(let i=0;i<n;i++)t.rejuv.push({owner:p.id});log(t.name+' gana '+n+' carga(s) de Rejuvenecimiento.');}
-function expireRejuv(p){for(const t of state.party)t.rejuv=(t.rejuv||[]).filter(v=>v.owner!==p.id)}
-function addRenew(p,t){if(!alive(t))return;t.renew??=[];let n=talRank(p,'renew'),cap=n===2?2:1,charges=t.renew.filter(v=>v.owner===p.id);if(charges.length>=cap)return;t.renew.push({owner:p.id,heal:p.level+(n===2?1:0)});log(t.name+' gana una carga de Renovar.');}
-function renewEnd(t){let charges=t.renew||[];t.renew=[];if(!charges.length)return;for(const c of charges){let h=restore(t,c.heal);if(h)log(t.name+' · Renovar: +'+h+' PS.')}}
+function addRejuv(p,t,n=1){return combatStatusSystem.addRejuv(p,t,n)}
+function expireRejuv(p){return combatStatusSystem.expireRejuv(p)}
+function addRenew(p,t){return combatStatusSystem.addRenew(p,t)}
+function renewEnd(t){return combatStatusSystem.renewEnd(t)}
 function directHeal(p,t,n,k){return combatHealingSystem.directHeal(p,t,n,k)}
 function painfulBonus(p,t){if(!talRank(p,'painful')||!alive(t))return 0;p.talTurn??={};let n=talRank(p,'painful');if((p.talTurn.painful||0)>=n)return 0;p.talTurn.painful=(p.talTurn.painful||0)+1;addPain(p,t,1);return n===2?1:0}
 function addPain(p,t,n){if(!alive(t))return;p.pain??={};p.pain[t.id]=(p.pain[t.id]||0)+n;log(p.name+' añade '+n+' sufrimiento a '+t.name+'.')}
@@ -363,11 +359,11 @@ function chooseEnemyTarget(e,targets){
  })
 }
 function effectBadges(p){return `${markCount(p)?` <span class="badge chaos-mark" title="Marca de Disformidad: sin efecto adicional por ahora; se disipa con Purga o al terminar el encuentro">Disformidad ×${markCount(p)}</span>`:''}`+`${p.wolf?' <span class="badge">Licantropía</span>':''}${p.seed?' <span class="badge">Semilla vital</span>':''}${Object.keys(p.thorns||{}).length?' <span class="badge">Espinas</span>':''}${p.subtle?' <span class="badge">Sutileza</span>':''}${p.renew?.length?` <span class="badge">Renovar ×${p.renew.length}</span>`:''}${p.rejuv?.length?` <span class="badge">Rejuvenecimiento +${p.rejuv.length}</span>`:''}`}
-function clawCount(t){return Object.values(t.claws||{}).reduce((sum,c)=>sum+c.count,0)}
-function addClaw(p,t){const r=talRank(p,'claw');if(!r||!alive(t))return;t.claws??={};const c=t.claws[p.id]??={count:0,level:p.level||1};if(c.count>=r+1)return;c.count++;c.level=p.level||1;log(p.name+' · Arañazo: '+t.name+' acumula '+c.count+'/'+(r+1)+' cargas.');}
-function greatClawCount(t){return Object.values(t.greatClaws||{}).reduce((sum,c)=>sum+c.count,0)}
-function addGreatClaw(p,t){if(!talRank(p,'greatclaw')||!alive(t))return;t.greatClaws??={};const c=t.greatClaws[p.id]??={count:0,level:p.level||1};c.count++;c.level=p.level||1;log(p.name+' · Gran zarpa: '+t.name+' acumula '+c.count+' Zarpazo.');}
-function clawEnd(t){if(t.inhibit44>0)t.inhibit44--;burn44(t);tick40(t);delete t.disarmed26;if(t.baChallenge&&--t.baChallenge.turns<=0)delete t.baChallenge;rendTick(t);delete t.baKicked;delete t.baWeak;delete t.surfSlow;delete t.spFearMove;radEnd(t);conjurerBurnEnd(t);t.earthTaunt=null;if(t.sealed)t.sealed--;const great=t.greatClaws||{};t.greatClaws={};const charges=t.claws||{};t.claws={};if(!alive(t))return;for(const c of Object.values(charges)){if(!alive(t))break;const v=damage(t,c.count*c.level);log(t.name+' · Arañazo ×'+c.count+': recibe '+v+' daño al final de su turno.');}for(const c of Object.values(great)){if(!alive(t))break;const v=damage(t,2*c.count*c.level);log(t.name+' · Zarpazo ×'+c.count+': recibe '+v+' daño al final de su turno.');}}
+function clawCount(t){return combatStatus.clawCount(t)}
+function addClaw(p,t){return combatStatusSystem.addClaw(p,t)}
+function greatClawCount(t){return combatStatus.greatClawCount(t)}
+function addGreatClaw(p,t){return combatStatusSystem.addGreatClaw(p,t)}
+function clawEnd(t){return combatStatusSystem.clawEnd(t)}
 function burnText(p,units=1){let m=talRank(p,'masochism'),pain=p.burnPain||0,casts=p.burnCasts||0,dmg=0,heal=0;for(let i=0;i<units;i++){let n=(p.level||1)*(1+pain);casts++;if(m&&casts<=m){heal+=n;pain+=3;}else if(m===2){return (heal?'Masoquismo: cura '+heal+' PS; después, ':'Masoquismo II: ')+'muerte instantánea';}else{dmg+=n;pain++;}}return [heal?'Masoquismo: cura '+heal+' PS (hasta el máximo)':'',dmg?dmg+' PS de quemadura'+(p.hp<=dmg?' · Puede ser mortal':''):'','+'+(pain-(p.burnPain||0))+' sufrimiento'].filter(Boolean).join(' · ')}
 
 // 0.8 · Zahoríes: especializaciones, creaciones y familiares controlables.
@@ -399,8 +395,8 @@ function familiarOnHit(f,t){
  if(f.element==='normality')conjPurge(t);
  if(f.element==='distortion'){t.corrupt=Math.max(t.corrupt||0,1);t.cjCurse=true;log(t.name+' · Disformidad: −1 daño como mínimo en su próximo ataque.');}
 }
-function conjurerBurnEnd(t){const burns=Object.values(t.immolation||{}).concat(Object.values(t.phoenixBurn||{}));t.immolation={};t.phoenixBurn={};for(const n of burns){if(!alive(t))break;let v=damage(t,n);log(t.name+' sufre '+v+' daño de quemadura al finalizar su turno.')}}
-function conjPurge(t){if(t.id.startsWith('p')){t.distortionMarks=0;t.root=0;t.stun=0;t.slow=0;t.airDaze=0;t.airWeak=0;t.corrupt=0;t.cjCurse=false;t.immolation={};t.phoenixBurn={};t.incineration={};t.ignition={};t.arrivalBurn={};t.claws={};t.greatClaws={};t.calm={};t.fury=false;}else{t.shield=0;t.boost=0;t.empower=0;t.physBoost=0;t.earthFort=0;t.earthGuard=0;t.sealed=1;}log(t.name+' · Purga: efectos mágicos disipados.')}
+function conjurerBurnEnd(t){return combatPeriodicSystem.conjurerBurnEnd(t)}
+function conjPurge(t){return combatDispelSystem.conjPurge(t)}
 const prevAdvancedCJ=advancedAct;advancedAct=function(p,k,t,x,y,st){const n=rank(p,k)||1;if(k==='immolate'){let v=hurt(p,t,2);if(v>0&&alive(t)){t.immolation??={};t.immolation[p.id]=n+1;log(t.name+' queda inmolado.')}return}if(k==='waterlash'){let v=hurt(p,t,3);let xx=t.x+Math.sign(t.x-p.x),yy=t.y+Math.sign(t.y-p.y);if(v>0&&alive(t)&&free(xx,yy)){enemyTravel(t,{x:xx,y:yy});log(t.name+' es empujado por Latigazo acuático.')}return}if(k==='vortex'){for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=st.move+2+n-1)){let v=presenceHit(p,e,n+area58(p)+(p.castBonus||0));log(p.name+' · Ciclón: '+v+' daño a '+e.name)}return}if(k==='stonehit'){let v=hurt(p,t,2);if(v>0&&alive(t))t.earthTaunt=p.id;return}if(k==='purge'){conjPurge(t);return}if(k==='curse'){t.corrupt=Math.max(t.corrupt||0,n+1);t.cjCurse=true;log(p.name+' maldice a '+t.name+' (−'+(n+1)+' daño).');return}if(CJ_ITEMS[k]){t.conjured??={};(t.conjured[k]??=[]).push(CJ_ITEMS[k].value+n-1);p.conjuredUsed??={};p.conjuredUsed[k]=true;log(p.name+' entrega '+CJ_ITEMS[k].name+' a '+t.name+'.');return}if(k.startsWith('familiar_')){const element=k.slice(9),v=CJ_SPEC[element];state.fam=state.fam.filter(f=>f.owner!==p.id||f.herbal||f.hydraHead||f.spider||f.distExtra);state.fam.push({id:'f'+p.id,owner:p.id,name:v.familiar,element,icon:v.icon,x,y,hp:v.hp+n-1+conjMastery(p),max:v.hp+n-1+conjMastery(p),dmg:v.dmg+n-1+conjMastery(p),move:v.move,range:v.range,armor:element==='earth'?1:0,taunt:element==='earth'?1:0,manual:true,moved:false,acted:false});log(p.name+' invoca a '+v.familiar+'.');return}return prevAdvancedCJ(p,k,t,x,y,st)};
 function beginFamiliarTurn(p){beginBaseTurn(p);if(!p)return;let f=familiarOf(p);if(f){f.moved=false;f.acted=false;if(f.element==='earth')f.taunt=1}};
 const prevActCJ=act;act=function(x,y){const p=current(),k=selected;if(!['famMove','famHit','throwConj'].includes(k))return prevActCJ(x,y);if(!valid(p,k,x,y))return;let t=at(x,y);if(k==='throwConj'){const n=state.conjured.conjknives.shift();p.actions--;let v=damage(t,n);log(p.name+' arroja un cuchillo: '+v+' daño a '+t.name+'.')}else{const f=familiarOf(p);if(k==='famMove'){f.x=x;f.y=y;f.moved=true;log(f.name+' se mueve.')}else{const v=damage(t,f.dmg);f.acted=true;if(v>0)familiarOnHit(f,t);log(f.name+' ataca a '+t.name+' por '+v+'.')}}selected='move';check();save();render()};
@@ -418,16 +414,14 @@ const fireTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,
 
 const fireDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'immolate':return `${n+1} daño inmediato (+Astucia) y ${n+1+(fireRank(p,'pyromaniac')?1:0)} daño periódico durante ${fireRank(p,'pyromaniac')===2?2:1} turno(s) enemigo(s). Renueva la quemadura propia.`;case'fireball':return `${n+2} daño directo (+Astucia).${fireRank(p,'pyroclast')?' Contra enemigos quemados: +'+(fireRank(p,'pyroclast')===2?(p.level||1)+2:2)+' daño.':''}`;case'incinerate':return `${n+2} daño al final de cada uno de los dos próximos turnos del enemigo. Sin daño directo. Quemadura independiente.`;case'combustion':return `Detona todas las quemaduras activas del enemigo: daño pendiente + ${ (p.level||1)+n-1} (+Astucia). Una vez por combate.${fireRank(p,'deflagration')?' Deflagración: daño de nivel a enemigos cercanos.':''}`;case'arrival':return `${n+1} daño directo (+Astucia).${fireRank(p,'emberArrival')?' Ascua: 1 daño de quemadura independiente al final del turno enemigo.':''}${fireRank(p,'quickFire')?' Primera vez por turno: sin acción'+(fireRank(p,'quickFire')===2?' ni FV':'')+'.':''}`;default:return fireDesc(p,k,n)}};
 const fireDef=skillDef;skillDef=function(p,k){let s=fireDef(p,k);if(p.cls==='conjurador'&&FIRE_SKILLS.includes(k))return [s[0],s[1],s[2],quickFree(p,k)&&fireRank(p,'quickFire')===2?0:s[3],skillDescription(p,k)];return s};
-const FIRE_BURNS=['immolation','incineration','phoenixBurn','ignition','arrivalBurn'];
-function burnData(b){return typeof b==='number'?{damage:b,turns:1}:b}
-function pendingBurn(t){return FIRE_BURNS.reduce((sum,key)=>sum+Object.values(t[key]||{}).reduce((a,b)=>{let v=burnData(b);return a+(v?.damage||0)*(v?.turns||0)},0),0)}
-function putFireBurn(t,key,id,damage,turns){t[key]??={};t[key][id]={damage,turns}}
+const FIRE_BURNS=combatPeriodic.FIRE_BURNS;
+function pendingBurn(t){return combatPeriodic.pendingBurn(t)}
+function putFireBurn(t,key,id,damage,turns){return combatPeriodic.putFireBurn(t,key,id,damage,turns)}
 function fireCritical(p,t){let r=fireRank(p,'ignitionFire');if(r&&alive(t)&&['immolate','fireball','combustion','arrival'].includes(p.casting)){putFireBurn(t,'ignition',p.id,(p.level||1)+(r===2?2:0),1);log(t.name+' · Ignición: quemadura crítica.')}}
 const fireUse=canUseSkill;canUseSkill=function(p,k){if(k==='combustion'&&p.combustionUsed)return false;return fireUse(p,k)};
 const fireValid=valid;valid=function(p,k,x,y){if(!fireValid(p,k,x,y))return false;return k!=='combustion'||pendingBurn(at(x,y))>0};
 function fireSplash(t,n,r,label){for(const e of state.enemies.filter(e=>e!==t&&alive(e)&&distance(e,t)<=r)){let v=damage(e,n);log(e.name+' · '+label+': '+v+' daño.')}}
 // Las quemaduras se procesan al final del turno del enemigo, una vez por fuente.
-conjurerBurnEnd=function(t){for(const key of FIRE_BURNS){let entries=Object.entries(t[key]||{});for(const [id,b] of entries){if(!alive(t))break;let v=burnData(b);if(!v||v.turns<=0)continue;let d=damage(t,v.damage);if(v.turns>1)t[key][id]={damage:v.damage,turns:v.turns-1};else delete t[key][id];log(t.name+' · '+({immolation:'Inmolación',incineration:'Incinerar',phoenixBurn:'León de fuego',ignition:'Ignición',arrivalBurn:'Ascua'}[key])+': '+d+' daño al final de su turno.');let p=state.party.find(p=>p.id===id),r=fireRank(p,'flameMantle');if(d>0&&r&&(key==='immolation'||(key==='incineration'&&r===2)))fireSplash(t,1,1,'Manto de llamas');}}};
 const fireAct=advancedAct;advancedAct=function(p,k,t,x,y,st){const n=rank(p,k)||1;if(k==='immolate'){let d=hurt(p,t,2);if(d>0&&alive(t)){let r=fireRank(p,'pyromaniac');putFireBurn(t,'immolation',p.id,n+1+(r?1:0),r===2?2:1);log(t.name+' queda inmolado.')}return}if(k==='fireball'){let r=fireRank(p,'pyroclast');hurt(p,t,3+(r&&pendingBurn(t)?(r===2?p.level+2:2):0));return}if(k==='arrival'){let d=hurt(p,t,2);if(d>0&&alive(t)&&fireRank(p,'emberArrival')){putFireBurn(t,'arrivalBurn',p.id,1,1);log(t.name+' · Ascua: quemadura de 1 daño.')}return}if(k==='incinerate'){putFireBurn(t,'incineration',p.id,n+2+weaponPower(p),2);log(t.name+' · Incinerar: '+(n+2)+' daño durante dos turnos.');return}if(k==='combustion'){let d=pendingBurn(t);if(!d||p.combustionUsed)return;p.combustionUsed=true;for(const b of FIRE_BURNS)t[b]={};hurt(p,t,d+p.level);let r=fireRank(p,'deflagration');if(r)fireSplash(t,p.level,r,'Deflagración');return}return fireAct(p,k,t,x,y,st)};
 // Mostrar quemaduras y daño pendiente en el tablero.
 const fireRender=render;render=function(){fireRender();if(mode!=='battle')return;for(const t of state.enemies.filter(alive)){let n=pendingBurn(t);if(!n)continue;let b=document.querySelector(`[data-x="${t.x}"][data-y="${t.y}"]`);if(b){b.title+=' · Quemaduras: '+n+' daño pendiente';let tok=b.querySelector('.token');if(tok){let chip=document.createElement('em');chip.className='effect-chip';chip.textContent='🔥'+n;tok.appendChild(chip)}}}let p=current();if(quickFree(p,'arrival')&&rank(p,'arrival')){let b=document.querySelector('[data-skill="arrival"] strong');if(b)b.textContent+=' · 0 acciones'+(fireRank(p,'quickFire')===2?' · 0 FV':'')}};
@@ -458,7 +452,6 @@ const airHerbal=enforceHerbalLinks;enforceHerbalLinks=function(game=state){airHe
 function airZoneTick(z,e,when){const p=state.party.find(a=>a.id===z.owner);if(!alive(p)||!alive(e)||distance(e,z)>1)return;let r=airRank(p,'stormeye'),extra=distance(e,z)===0&&(when==='start'&&r||when==='end'&&r===2)?p.level:0;airDamage(p,e,airZoneBase(z.rank)+weaponPower(p)+extra,'Vórtice'+(when==='start'?' · inicio':when==='end'?' · final':' · Remolino'))}
 function airEnemyTick(e,when){enforceAirZones();for(const z of state.airZones||[])airZoneTick(z,e,when)}
 function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function enemyMove(e){if(e.kind63==='head'||e.plant61||e.stationary62)return 0;const n=Math.max(0,Math.max(1,(e.mobility50||2)+(e.speed62||0)+(e.rad61?.skills.includes('deer')?2:0)+(e.rad61?.form==='tiger'?3:e.rad61?.form==='wolf'?4:0)-(e.airDaze||0))-Number(!!e.spFearMove));return n&&e.heavy44?Math.max(1,n-e.heavy44.slow):n}function enemyAirWeak(e){return (e.airWeak||0)+(e.baWeak||0)}
-const airClawEnd=clawEnd;clawEnd=function(t){airEnemyTick(t,'end');airClawEnd(t);t.airDaze=0;t.airWeak=0};
 const airAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(p.cls!=='conjurador')return airAdvanced(p,k,t,x,y,st);let n=rank(p,k)||1;if(k==='windcut'){windCut(p,t);return}if(k==='airzone'){state.airZones??=[];state.airZones.push({owner:p.id,x,y,rank:n});p.airZoneFreeUsed=true;log(p.name+' crea un Vórtice.');return}if(k==='vortex'||k==='airblast'){let targets=state.enemies.filter(e=>alive(e)&&distance(p,e)<=st.move+n+(k==='vortex'?1:2));let r=airRank(p,'turbulence'),bonus=k==='vortex'&&r&&targets.length>=(r===2?2:3)?1:0;for(const e of targets){airDamage(p,e,n+1+weaponPower(p)+area58(p)+(p.castBonus||0)+bonus,k==='vortex'?'Ciclón':'Explosión de aire');if(!alive(e))continue;if(k==='airblast'){let r=airRank(p,'disorient');e.airDaze=Math.max(e.airDaze||0,r?2:1);e.airWeak=Math.max(e.airWeak||0,r===2?1:0)}else if(airRank(p,'whirlwind')&&airZone(p)&&distance(e,airZone(p))<=1){p.talTurn.whirlwind??={};if(!p.talTurn.whirlwind[e.id]){p.talTurn.whirlwind[e.id]=true;airZoneTick(airZone(p),e,'extra')}}}if(k==='airblast')p.used.airblast=true;tailwindProc(p,targets);return}return airAdvanced(p,k,t,x,y,st)};
 function beginAirTurn(p){beginFamiliarTurn(p);if(p){p.windPending=false;let f=familiarOf(p);if(f)f.airTravel=0}};
 const airAct=act;act=function(x,y){let p=current(),k=selected;if(k==='windcopy'){if(!valid(p,k,x,y))return;p.windPending=false;windCut(p,at(x,y),true);selected='move';check();save();render();return}if(k==='famMove'&&valid(p,k,x,y)){const f=familiarOf(p);if(f.element==='air')f.airTravel=distance(f,{x,y});}if(k==='famHit'&&valid(p,k,x,y)){let f=familiarOf(p);if(f.element==='air'){let t=at(x,y),near=airTargets(t,2),r=airRank(p,'hawkDive'),dive=r&&(f.airTravel||0)>=2;airDamage(p,t,f.dmg+(dive?p.level:0),f.name);for(const e of near)if(alive(e))airDamage(p,e,1,f.name+' · Corte');if(dive&&r===2)for(const e of airTargets(t,99))airDamage(p,e,1,f.name+' · Picado');f.acted=true;selected='move';check();save();render();return}}return airAct(x,y)};
@@ -513,7 +506,7 @@ function earthGuard(p){return (p.earthGuard||0)+earthRank(p,'earthSkin')}
 function resetEarth(p){Object.assign(p,{earthGuard:0,earthFort:0,earthQuakeUsed:false,earthCrushUsed:false,earthRetRound:0,earthRetReady:false,earthControlUsed:0,earthLastUsed:false,stun:0,airDaze:0,earthDazedActive:0})}
 function earthRetaliate(t,v){if(v<=0)return;let p=t.element==='earth'?state.party.find(a=>a.id===t.owner):t;let r=earthRank(p,'earthRetaliation');if(!alive(p)||!r||t!==p&&r<2||p.earthRetRound===state.round)return;p.earthRetRound=state.round;p.earthRetReady=true;log(p.name+' · Represalia preparada.');}
 function earthLastStand(t){if(t.element!=='earth'||t.hp>0)return;const p=state.party.find(a=>a.id===t.owner);if(alive(p)&&earthRank(p,'earthLast')&&!p.earthLastUsed){p.earthLastUsed=true;t.hp=1;log(t.name+' · Última resistencia: sobrevive con 1 PS.');}}
-function earthControl(t,k,n){if(t.divine31||!alive(t))return false;let r=earthRank(t,'earthUnbroken');if((k==='stun'||k==='airDaze')&&r&&(t.earthControlUsed||0)<r){t.earthControlUsed=(t.earthControlUsed||0)+1;log(t.name+' · Inquebrantable: ignora '+(k==='stun'?'Aturdimiento':'Atontamiento')+'.');return false}t[k]=Math.max(t[k]||0,n);return true}
+function earthControl(t,k,n){return combatStatusSystem.earthControl(t,k,n)}
 const earthDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(p.cls==='conjurador')switch(k){case'stonehit':return `${n+1} daño base (+Astucia), provoca hasta el final del próximo turno enemigo. Prioriza al oso. Represalia puede añadir daño.`;case'eartharmor':return `${n+1} daño base (+Astucia) y reduce ${n+1+(earthRank(p,'earthShell')?1:0)} daño hasta tu siguiente turno. Una vez por turno.`;case'quake':return `${n+2} daño base (+Astucia) en radio ${getStats(p).move+n}. Provoca. Una vez por combate.`;case'crush':return `${5+2*(n-1)} daño base (+Astucia) y aturde al enemigo durante su próximo turno. Una vez por combate.`;case'stomp':return `${n+1} daño base (+Astucia) y Atontamiento (−1 movimiento y alcance). Una vez por turno.`;case'fortify':return `${n+2} armadura temporal para ti o tu oso a ${abilityRange(p,k,n)} casillas; absorbe daño y no se acumula. Una vez por turno.`}return earthDesc(p,k,n)};
 const earthRange=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){if(!p.earthDazedActive)return earthRange(p,k,n);let base=earthRange({...p,earthDazedActive:0},k,n);return base?Math.max(1,base-p.earthDazedActive):0};
 const earthDef=skillDef;skillDef=function(p,k){let s=earthDef(p,k);return s&&p.cls==='conjurador'&&['stonehit',...EARTH_SKILLS].includes(k)?[s[0],s[1],s[2],s[3],skillDescription(p,k)]:s};
@@ -799,9 +792,7 @@ const wildHurt=hurt;hurt=function(p,t,base,ignore=0,magic=true,ability=magic,rec
 const wildAreaDamage=airDamage;airDamage=function(p,t,n,label){let direct=['Ciclón','Explosión de aire','Maremoto','Terremoto','Géiser','Corte de viento','Corte de viento · copia'].includes(label);return wildAreaDamage(p,t,n+(direct?wildSwarm(p,t):0),label)};
 const wildBearReduction=earthBearReduction;earthBearReduction=function(f){return wildBearReduction(f)+(f?.element==='wild'&&wildRank(state?.party?.find(p=>p.id===f.owner),'wildShell')===2?1:0)};
 function wildSpinesAttack(e,f,v){if(v<=0||f.element!=='wild'||!alive(e))return;let p=state.party.find(a=>a.id===f.owner),r=wildRank(p,'wildSpines');let d=damage(e,1+Number(r>0));log(e.name+' recibe '+d+' daño de las espinas del escarabajo.');if(r===2)wildPoisonAdd(p,e);}
-function wildEndEffects(t){if(!alive(t))return;for(const [id,v] of Object.entries(t.wildPoison||{})){if(!alive(t))break;let p=state.party.find(a=>a.id===id);let old=wildPoisonKiller,period=wildPeriodic;wildPoisonKiller={id,target:t};wildPeriodic=true;let d;try{d=damage(t,v.count*v.power,t.armor||0);}finally{wildPoisonKiller=old;wildPeriodic=period;}log(t.name+' · Veneno ×'+v.count+': '+d+' daño.');let ticks=t.wildPoisonTicks??={};ticks[id]=(ticks[id]||0)+1;v.ticks=ticks[id];if(v.ticks>wildRank(p,'wildPersist'))v.count--;if(v.count<=0)delete t.wildPoison[id];}if(alive(t)&&t.wildParasite){let v=t.wildParasite,old=wildPeriodic;wildPeriodic=true;try{let d=damage(t,v.damage,t.armor||0);log(t.name+' · Parásito: '+d+' daño.');}finally{wildPeriodic=old;}delete t.wildParasite;}}
-const wildClawEnd=clawEnd;clawEnd=function(t){wildClawEnd(t);wildEndEffects(t);};
-const wildPurge=conjPurge;conjPurge=function(t){wildPurge(t);if(t.id.startsWith('p')){t.wildPoison={};t.wildNeuro={};delete t.wildParasite;}};
+function wildEndEffects(t){return combatPeriodicSystem.wildEndEffects(t)}
 const wildCheck=check;check=function(){if(state?.phase==='battle'){for(const t of state.enemies)if(!alive(t))wildDeath(t);for(const f of state.fam)if(f.spider&&!alive(state.party.find(p=>p.id===f.owner)))f.hp=0;}return wildCheck()};
 const wildDescription=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'poisonblade':return `Elige un proyectil con filo. Daño habitual +${n} + Astucia; aplica Veneno (${n+Number(wildRank(p,'wildToxic')>0)} por carga).`;case'arachbomb':return `${n+1} daño base + arma y Astucia; invoca ${1+wildRank(p,'wildProlif')} araña(s) temporal(es). Una vez por turno.`;case'corrosive':return `Elige un proyectil con filo. Daño habitual +${n+1} + Astucia; destruye ${n+2+(wildRank(p,'wildDecay')?2:0)} durabilidad antes del golpe. Una vez por turno.`;case'neurotoxin':return `Elige un proyectil con filo. Daño habitual +${n-1} + Astucia; 3 cargas de Neurotoxina aturden. Una vez por turno.`;case'parasite':return `${n+1} daño base + arma al final del siguiente turno enemigo. Si muere con Parásito, nace una araña. Una vez por turno; uno por objetivo.`;case'conjknives':if(wildRank(p,'wildSupply'))return `Entrega 4 cuchillos temporales de daño arma +${n+1}${wildRank(p,'wildSupply')===2?' o 2 shurikens de daño arma +4':''} al aliado elegido. Una vez por combate.`;}return wildDescription(p,k,n)};
 const wildDef=skillDef;skillDef=function(p,k){let d=wildDef(p,k);if(WILD_BLADES.includes(k)){let a=selected===k?wildSelected(p):null,opts=wildAmmoOptions(p);return [d[0],d[1],a?ammoRange(p,a):Math.max(0,...opts.map(x=>ammoRange(p,x))),d[3],skillDescription(p,k)+(a?' · '+wildAmmoName(a)+' · '+wildBladePreview(p,k,a)+' daño antes de protección':'')];}if(WILD_SKILLS.includes(k))return [d[0],d[1],d[2],d[3],skillDescription(p,k)];if(k==='familiar_wild'&&wildRank(p,'wildShell')){let b=Math.max(0,rank(p,k)-1)+conjMastery(p);return [d[0],d[1],d[2],d[3],CJ_FAMILIAR_PASSIVE.wild+' · '+(3+b)+' PS · '+(1+b)+' daño. Requiere 1 FV disponible para mantenerlo.'];}return d};
@@ -830,8 +821,8 @@ function normRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'normality')?(h
 const normOptions=talentOptions;talentOptions=function(p){let a=normOptions(p);return p.cls==='conjurador'&&hasTalent(p,'normality')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(NORMAL_TAL).flatMap(k=>NORMAL_TAL[k][2]?[k,k+'2']:[k])):a};
 const normTalent=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(NORMAL_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'normality')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return normTalent(p,k)};
 function normOwner(id){return state.party.find(p=>p.id===id)}
-function normMax(t,key){return Math.max(0,...Object.values(t?.[key]||{}).map(v=>typeof v==='number'?v:0))}
-function normSet(t,key,p,n){(t[key]??={})[p.id]=n;}
+function normMax(t,key){return combatStatus.normMax(t,key)}
+function normSet(t,key,p,n){return combatStatus.normSet(t,key,p,n)}
 function normSummon(t){return !!(t&&(t.demon||t.summoned||t.magicalSummon||t.herbal||t.hydraHead||t.spider||t.element))}
 function normEnemy(t){return !!t?.id?.startsWith('e')}
 function normShield(t){return (t.shield||0)>0||(t.magicBarrier||0)>0;}
@@ -844,12 +835,9 @@ function normLimit(p,k){return 1+normRank(p,k==='banish'?'normExorcism':'normRup
 function normFree(p,k){return k==='purge'&&normCharges(p,k)<normRank(p,'normDispel')}
 function normMagic(p,k){return ['link','waterArmLash','headLash','windcopy'].includes(k)||((S[k]?.[3]||0)>0&&!['charge','rage','jet','turret','pulse','overload'].includes(k))}
 function normBlocked(p,k){return normMagic(p,k)&&normMax(p,'normNull')>0;}
-function normEffectOptions(t,ally){let a=[];const add=(k,label,reset)=>{let v=t[k];if(typeof v==='number'?v>0:typeof v==='boolean'?v:Array.isArray(v)?v.length:v&&typeof v==='object'?Object.keys(v).length:!!v)a.push({k,label,clear:()=>{t[k]=reset;}})};
-const map=(k,label)=>{for(const id of Object.keys(t[k]||{}))a.push({k:k+':'+id,label:label+(Object.keys(t[k]).length>1?' ('+id+')':''),clear:()=>delete t[k][id]});};
-if(ally){for(const [k,label] of [['immolation','Inmolación'],['phoenixBurn','Quemadura del león'],['incineration','Incinerar'],['ignition','Ignición'],['arrivalBurn','Ascua'],['wildPoison','Veneno'],['wildNeuro','Neurotoxina'],['calm','Calma'],['normHeal','Sanación reducida'],['normWeak','Mordedura neutralizadora'],['normNull','Anulación mágica'],['normInterf','Interferencia'],['normMark','Inhibición']])map(k,label);add('wildParasite','Parásito',null);add('distortionMarks','Marcas de Disformidad',0);add('corrupt','Maldición',0);if(t.normRootMagic&&t.root){a.push({k:'root',label:'Inmovilización mágica',clear:()=>{t.root=0;t.normRootMagic=false;}});}add('sealed','Supresión mágica',0);add('fury','Furia',false);}else{for(const [k,label] of [['shield','Barrera mágica'],['magicBarrier','Barrera mágica especial'],['empower','Potenciación'],['boost','Potenciación ofensiva'],['earthGuard','Armadura terrestre'],['earthFort','Fortificación mágica']])add(k,label,0);add('renew','Renovar',[]);add('rejuv','Rejuvenecimiento',[]);add('seed','Semilla vital',null);map('thorns','Espinas mágicas');}
-return a;}
+function normEffectOptions(t,ally){return combatDispelSystem.normEffectOptions(t,ally)}
 let normChoice=null,normTarget=null,normContext=null;
-function normPurge(p,t,keys){let opts=normEffectOptions(t,!normEnemy(t)),chosen=keys?opts.filter(o=>keys.includes(o.k)):opts.slice(0,1+normRank(p,'normPurify'));let removed=0;for(const o of chosen){if(o.clear()===false)continue;removed++;log(t.name+' · Purgar elimina '+o.label+'.');}if(removed&&!normEnemy(t)&&normRank(p,'normRestore')){let before=t.fv||0;t.fv=Math.min(getStats(t).fv,before+normRank(p,'normRestore'));log(t.name+' recupera '+(t.fv-before)+' FV.');}return removed;}
+function normPurge(p,t,keys){return combatDispelSystem.normPurge(p,t,keys)}
 const normCan=canUseSkill;canUseSkill=function(p,k){if(normBlocked(p,k))return false;if(NORMAL_ALL.includes(k)){if(!personalUsable(p)||p.actions<1||p.cls!=='conjurador'||!hasTalent(p,'normality')||!rank(p,k))return false;if(['interference','inhibition'].includes(k)&&p.used?.[k])return false;if(['banish','nullmagic'].includes(k)&&normCharges(p,k)>=normLimit(p,k))return false;}return normCan(p,k)};
 const normValid=valid;valid=function(p,k,x,y){if(NORMAL_ALL.includes(k)){let t=at(x,y);if(!canUseSkill(p,k)||!alive(t)||distance(p,t)>abilityRange(p,k)+(aim44?.extra||0))return false;if(k==='purge')return (normEnemy(t)||t.id.startsWith('p'))&&(normEnemy(t)&&normSummon(t)||normEffectOptions(t,!normEnemy(t)).length>0);if(k==='banish')return normEnemy(t)&&normSummon(t);return normEnemy(t);}return normValid(p,k,x,y)};
 const normDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'protoray':return `${n+1} daño base + arma y Astucia; +${n+2+(normRank(p,'normNeutral')?2:0)} contra barreras mágicas. −${normHealCut(p)} sanación recibida hasta tu próximo turno.${normRank(p,'normErosion')?' Erosión de voluntad: destruye 1 FV como máximo una vez por turno.':''}`;case'purge':return `Elimina hasta ${1+normRank(p,'normPurify')} efecto(s) mágico(s) elegido(s). Contra invocaciones enemigas: ${3+2*n} daño base + arma y Astucia. ${normFree(p,k)?'Próximo uso gratuito en FV.':''}`;case'banish':return `Destruye instantáneamente una invocación enemiga. Usos ${normCharges(p,k)}/${normLimit(p,k)} por combate.`;case'nullmagic':return `Impide lanzar magia hasta tu próximo turno. Usos ${normCharges(p,k)}/${normLimit(p,k)} por combate.`;case'interference':return `Coste de magia enemigo +${1+Number(n>=3)+Number(n>=5)} FV hasta tu próximo turno. Una vez por turno.`;case'inhibition':return `${n+1} daño base + arma y Astucia; próxima magia del objetivo provoca ${n+2+(normRank(p,'normRejection')?p.level:0)} daño. Una vez por turno.`;}return normDesc(p,k,n)};
@@ -859,7 +847,7 @@ const normSpend=spend;spend=function(p,k){let magic=normMagic(p,k),cost=skillDef
 const normAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!NORMAL_ALL.includes(k))return normAdvanced(p,k,t,x,y,st);let n=rank(p,k)||1;p.normUsed??={};p.normUsed[k]=normCharges(p,k)+1;switch(k){case'protoray':{let extra=normShield(t)?n+2+(normRank(p,'normNeutral')?2:0):0;if(normSummon(t)&&normRank(p,'normDemat'))extra+=p.level;hurt(p,t,2+extra);if(alive(t)&&!t.dodged){normSet(t,'normHeal',p,normHealCut(p));normDrain(p,t);}return;}case'purge':if(normEnemy(t)&&normSummon(t))hurt(p,t,4+n+(normRank(p,'normDemat')===2?p.level:0));else normPurge(p,t,normChoice);return;case'banish':t.hp=0;log(p.name+' destierra a '+t.name+'.');return;case'nullmagic':normSet(t,'normNull',p,1);log(t.name+' no puede usar magia hasta el siguiente turno de '+p.name+'.');return;case'interference':p.used[k]=true;normSet(t,'normInterf',p,1+Number(n>=3)+Number(n>=5));log(t.name+' · Interferencia: +'+normMax(t,'normInterf')+' FV de coste.');return;case'inhibition':p.used[k]=true;hurt(p,t,2);if(alive(t)&&!t.dodged)(t.normMark??={})[p.id]={damage:n+2+(normRank(p,'normRejection')?p.level:0),heal:normRank(p,'normRejection')===2?normHealCut(p):0};return;}};
 const normAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(k==='purge'&&valid(p,k,x,y)&&!normSummon(t)){let opts=normEffectOptions(t,!normEnemy(t));if(opts.length>1&&normTarget!==t.id){normTarget=t.id;normChoice=opts.slice(0,1+normRank(p,'normPurify')).map(o=>o.k);render();return;}if(normTarget!==t.id){normChoice=null;normTarget=null;}else if(!normChoice?.length)return;}let prior=normContext;if(normMagic(p,k))normContext=p;try{return normAct(x,y)}finally{normContext=prior;normChoice=null;normTarget=null;}};
 const normHit=familiarOnHit;familiarOnHit=function(f,t){if(f.element!=='normality')return normHit(f,t);let p=normOwner(f.owner);if(!p||!alive(t))return;normSet(t,'normWeak',p,1);if(normRank(p,'normFangs')){let a=normEffectOptions(t,false)[0];if(a){a.clear();log(f.name+' purga '+a.label+' de '+t.name+'.');}if(normRank(p,'normFangs')===2&&normSummon(t))damage(t,p.level);}if(p.normBiteReady&&!p.normBiteUsed&&alive(t)){p.normBiteReady=false;p.normBiteUsed=true;normSet(t,'normNull',p,1);log(f.name+' · Mordedura anuladora.');}};
-function beginNormalizationTurn(p){if(p){for(const t of [...state.party,...state.enemies,...state.fam])for(const k of ['normHeal','normWeak','normNull','normInterf'])if(t[k])delete t[k][p.id];}return beginWildTurn(p)};
+function beginNormalizationTurn(p){combatStatusSystem.expireNormalization(p);return beginWildTurn(p)};
 function normEnemyCast(e){if(e.owner57||spent57(e))return false;if(state.stage<=0||state.round%3!==0||e.sealed||normMax(e,'normNull'))return false;normInitEnemy(e,state.stage);let cost=1+normMax(e,'normInterf'),deficit=Math.max(0,cost-e.fv);e.fv=Math.max(0,e.fv-cost);spent57(e);normTrigger(e,deficit);if(deficit&&alive(e)){let v=damage(e,deficit);log(e.name+' · Sobreesfuerzo: '+v+' daño.');}return alive(e);}
 function normEnemyDamage(e,t,n,magic){
  if(e.ai62&&distance(e,t)===1){
@@ -911,14 +899,11 @@ function distSpawn(p,x,y,type='demon',n=1,stats=null){if(!alive(p)||!free(x,y))r
 function distClamp(t){if(t.id.startsWith('p')){let s=getStats(t);t.fv=Math.min(t.fv,s.fv);if(current()===t&&distCount(t)>=4)t.actions=Math.min(t.actions,s.actions);}else if(t.id.startsWith('e')){normInitEnemy(t,state.stage);t.distBaseFV??=t.maxFV;t.maxFV=Math.max(0,t.distBaseFV-Number(distCount(t)>=3));t.fv=Math.min(t.fv,t.maxFV);}}
 function distTransform(p,t){if(!alive(t)||distBoss(t))return;let x=t.x,y=t.y;if(t.id.startsWith('e')){if(!alive(p))return;t.hp=0;t.wildDeathDone=true;t.distConverted=true;delete t.distProgress;let f=distSpawn(p,x,y,'mutant');if(f)log(t.name+' sufre una mutación completa y pasa al servicio de '+p.name+'.');}else if(t.id.startsWith('p')){let s=getStats(t),hp=Math.max(1,t.hp);let e={...summon53(),id:distId('eMutant'),name:'Mutante de '+t.name,x,y,hp,max:hp,dmg:Math.max(1,s.dmg),armor:0,range:1,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true,distFormer:t.id,maxFV:0,fv:0};t.hp=0;t.actions=0;t.distHostile=e.id;state.enemies.push(e);for(const f of state.fam.filter(f=>f.owner===t.id&&alive(f))){f.hp=0;if(f.herbal)lastFlower(f);}log(t.name+' se transforma en un mutante hostil al grupo.');}}
 function distAdd(p,t,n=1){if(!alive(t)||!p||!t.id?.match(/^[ep]/))return 0;let added=0,limit=distBoss(t)?4:5;t.distSources??=Array(distCount(t)).fill(null);for(let i=0;i<n&&alive(t)&&distCount(t)<limit;i++){let count=distCount(t)+1;t.distortionMarks=count;t.distSources[count-1]=p.id;added++;distClamp(t);log(t.name+' · Disformidad '+count+'/5: '+['Debilitamiento','Atrofia','Degeneración','Desfiguración','Mutación completa'][count-1]+'.');if(count===5)distTransform(p,t);}return added}
-function distRemove(t){let n=distCount(t);if(!n)return;let id=t.distSources?.[n-1],p=distOwner(id),r=distRank(p,'distPersist');if(t.id.startsWith('e')&&r){let a=t.distPurge??={};if((a[id]||0)<r){a[id]=(a[id]||0)+1;log(t.name+' resiste la purga de Disformidad.');return false;}}t.distortionMarks=n-1;t.distSources?.pop();distClamp(t);return true}
+function distRemove(t){return combatDispelSystem.distRemove(t)}
 const distEnemyMove=enemyMove;enemyMove=function(e){return Math.max(1,distEnemyMove(e)-distMoveCut(e))};
 const distEnemyDmg=normEnemyDamage;normEnemyDamage=function(e,t,n,magic){return distEnemyDmg(e,t,Math.max(0,n-distDamageCut(e)),magic)};
 const distEnemyCast=normEnemyCast;normEnemyCast=function(e){return distBoss(e)&&distCount(e)>=4?false:distEnemyCast(e)};
 function distProgress(t){if(!alive(t))return;for(const id of Object.keys(t.distProgress||{})){if(!alive(t))break;let p=distOwner(id);if(alive(p))distAdd(p,t,2);else delete t.distProgress[id];}}
-const distClaw=clawEnd;clawEnd=function(t){distClaw(t);distProgress(t)};
-const distEffects=normEffectOptions;normEffectOptions=function(t,ally){let a=distEffects(t,ally).filter(o=>o.k!=='distortionMarks');if(ally&&distCount(t))a.push({k:'distortionMarks',label:'Disformidad · elimina la última marca',clear:()=>distRemove(t)});if(ally&&Object.keys(t.distProgress||{}).length)for(const id of Object.keys(t.distProgress))a.push({k:'distProgress:'+id,label:'Corrupción progresiva',clear:()=>delete t.distProgress[id]});return a};
-const distPurge=conjPurge;conjPurge=function(t){let n=distCount(t),src=t.distSources?.slice();distPurge(t);if(t.id.startsWith('p')){t.distortionMarks=n;t.distSources=src;distRemove(t);delete t.distProgress;}};
 const distCan=canUseSkill;canUseSkill=function(p,k){if(DIST_ALL.includes(k)){if(!personalUsable(p)||p.actions<1||p.cls!=='conjurador'||!hasTalent(p,'distortion')||!rank(p,k)||normBlocked(p,k))return false;if(k==='chaosblast'&&p.distBlastUsed)return false;if(k==='summondemon'&&distDemons(p).length>=1+distRank(p,'distLegion'))return false;if(['corruption','demonsacrifice','unstablemutation','progressivecorruption'].includes(k)&&p.used?.[k])return false;}return distCan(p,k)};
 const distValid=valid;valid=function(p,k,x,y){if(DIST_ALL.includes(k)){if(!canUseSkill(p,k)||distance(p,{x,y})>abilityRange(p,k))return false;let t=at(x,y);if(k==='summondemon')return free(x,y);if(k==='demonsacrifice'||k==='unstablemutation')return distOwn(p,t)&&(k!=='unstablemutation'||!t.distBuff);if(!alive(t)||!t.id.startsWith('e'))return false;if(k==='progressivecorruption')return !t.distProgress?.[p.id];return true;}return distValid(p,k,x,y)};
 const distDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'curse':return `${n} daño base + arma y Astucia; aplica una marca de Disformidad. Caos interior: +${distRank(p,'distInner')?Math.floor(chaosCount(p)/(distRank(p,'distInner')===2?2:3)):0} daño.`;case'chaosblast':return `${2*n+1} daño base + arma y Astucia, ${3+Number(distRank(p,'distChaos')>0)} marcas. Una vez por combate.`;case'summondemon':return `Invoca demonio con ${n+1+conjMastery(p)} PS y daño. Máximo ${1+distRank(p,'distLegion')} simultáneos; cada uno necesita 1 FV disponible.`;case'corruption':return `${n+1} daño base + arma y Astucia; +${2+Number(distRank(p,'distDecay')>0)} por marca. Una vez por turno.`;case'demonsacrifice':return `Sacrifica una criatura propia: ${2*n+2} daño base + arma y Astucia en radio ${1+Number(distRank(p,'distOffering')===2)}. Una vez por turno.`;case'unstablemutation':return `+${n+1} PS y daño a una criatura propia durante ${distRank(p,'distEvolve')?2:1} turno(s). Una vez por turno.`;case'progressivecorruption':return 'El objetivo recibe 2 marcas al final de cada uno de sus turnos. No se acumula consigo misma; dura hasta ser purgada, morir o transformarse. Una vez por turno.';}return distDesc(p,k,n)};
@@ -1064,8 +1049,8 @@ function evShieldAbsorb(t,v){let s=t.evShield;if(!s?.dur||evPeriodic||wildPeriod
 function evShieldBurst(t,s){if(!s||evAttackShieldOwner!==s.owner)return;let p=evOwner(s.owner),r=evRank(p,'evBurst');if(!r)return;for(const e of state.enemies.filter(e=>alive(e)&&distance(t,e)<=r)){evTick(e,p.level+(r===2?2:0),'Escudo resonante');}}
 function evPreserve(t){if(t.fallen31||alive(t)||!t.evPreserve)return;let q=t.evPreserve;delete t.evPreserve;let p=evOwner(q.owner),r=evRank(p,'evFortitude');t.hp=Math.min(getStats(t).hp,r?p.level:1);if(r===2)t.fv=Math.min(getStats(t).fv,t.fv+1);log(t.name+' sobrevive gracias a Preservación.');}
 function evTick(t,n,label){if(!alive(t)||n<=0)return 0;let old=evPeriodic,wp=wildPeriodic,ctx=normContext;evPeriodic=true;wildPeriodic=true;normContext=null;try{let v=damage(t,n,t.armor||0);log(t.name+' · '+label+': '+v+' daño.');return v;}finally{evPeriodic=old;wildPeriodic=wp;normContext=ctx;}}
-function evCrystals(p,t,count){if(!alive(t))return;let cap=3+Number(evRank(p,'evOverload')>0);let q=t.evCrystal??={owner:p.id,count:0,cap};q.cap=Math.max(q.cap,cap);q.count=Math.min(q.cap,q.count+count);q.owner=p.id;log(t.name+' · Cristales ×'+q.count+'.');}
-function evMist(p,t,count){if(!alive(t))return false;t.evMist=(t.evMist||0)+count;let limit=5-evRank(p,'evDeepMist');if(t.evMist>=limit){t.evMist-=limit;t.stun=Math.max(t.stun||0,1);log(t.name+' queda aturdido por Entumecimiento espiritual.');return true;}return false;}
+function evCrystals(p,t,count){return combatStatusSystem.evCrystals(p,t,count)}
+function evMist(p,t,count){return combatStatusSystem.evMist(p,t,count)}
 function evRes(p,t,n,extra=0,add=false){if(!alive(t))return;let q=evMap(t,'evRes'),r=evRank(p,'evPersist'),num=1+r+extra,old=q[p.id];q[p.id]={damage:n+1+(evRank(p,'evProtect')===2?p.level:0),count:add&&old?Math.min(5,old.count+1):Math.max(num,old?.count||0)};}
 function evDetonate(t,id){let q=t.evRes?.[id];if(!q||!alive(t))return false;if(--q.count<=0)delete t.evRes[id];evTick(t,q.damage,'Resonancia');return true;}
 function evOffense(e,t){if(!alive(e))return;
@@ -1074,11 +1059,9 @@ for(const [id,q] of Object.entries(e.evRes||{})){let p=evOwner(id);if(p&&(alive(
  for(const [id,q] of Object.entries(e.evMortify||{})){let p=evOwner(id);if(q.hits<1+Number(evRank(p,'evTorment')===2)){q.hits++;evTick(e,q.damage,'Mortificar');}if(!alive(e))return;}
  for(const [id,q] of Object.entries(e.evTear||{})){evTick(e,q.damage,'Desgarro espiritual');if(alive(e)&&evRank(evOwner(id),'evDetach')===2)evMist(evOwner(id),e,1);if(!alive(e))return;}}
 let evAttackShieldOwner=null;
-function evEndEffects(t){if(!alive(t))return;if(t.evCrystal){let q=t.evCrystal;delete t.evCrystal;let p=evOwner(q.owner),n=q.count;evTick(t,n*n,'Explosión cristalina ×'+n);let r=evRank(p,'evFragment');if(r)for(const e of state.enemies.filter(e=>e!==t&&alive(e)&&distance(e,t)<=1))evTick(e,r===2?n:1,'Fragmentación');}if(!alive(t))return;
- for(const [id,q] of Object.entries(t.evPrison||{})){evTick(t,q.damage,'Aprisionar');if(--q.turns<=0)delete t.evPrison[id];if(!alive(t))return;}
- for(const k of ['evMortify','evTear','wither31'])for(const [id,q] of Object.entries(t[k]||{})){q.hits=0;if(--q.turns<=0)delete t[k][id];}delete t.evChill;}
-function evImmobile(e){return vineBound(e)|| Object.keys(e.evPrison||{}).length>0||!!e.evLance}
-function evAnchor(t){return !!t.divine31||!!t.evAnchor}
+function evEndEffects(t){return combatPeriodicSystem.evEndEffects(t)}
+function evImmobile(e){return combatStatus.evImmobile(e)}
+function evAnchor(t){return combatStatus.evAnchor(t)}
 function evCorpse(k,x,y){let a=k==='evraise'?state.enemies:state.party;return a.find(t=>!alive(t)&&t.x===x&&t.y===y&&!t.fallen31&&!t.evCorpseUsed&&!t.distFormer&&!t.distHostile)}
 let evWallAxis='h';
 function evWallCells(x,y){return [-1,0,1].map(n=>({x:x+(evWallAxis==='h'?n:0),y:y+(evWallAxis==='v'?n:0)}));}
@@ -1120,7 +1103,6 @@ const evAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!Object.hasOw
  }};
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
 function evPossessedTurn(e){let q=e.evPossess;if(!q)return false;delete e.evPossess;let p=evOwner(q.owner);if(!alive(p))return false;let targets=state.enemies.filter(t=>alive(t)&&t!==e),t=targets.find(t=>t.id===q.target)||targets.sort((a,b)=>distance(e,a)-distance(e,b))[0];if(!t)return true;if(!e.root&&!evImmobile(e)&&q.destination!=='stay'){let cells=reachable(e,enemyMove(e)),c=q.destination&&q.destination!=='auto'?cells.find(a=>a.x+','+a.y===q.destination):distance(e,t)>enemyRange(e)?cells.sort((a,b)=>distance(a,t)-distance(b,t))[0]:null;if(c&&(q.destination&&q.destination!=='auto'||distance(c,t)<distance(e,t))){enemyTravel(e,c);}}if(e.root)e.root--;if(alive(e)&&distance(e,t)<=enemyRange(e)){let magic=!!q.magic&&normEnemyCast(e);if(alive(e)&&(!e.disarmed26||magic)){evAttackShieldOwner=t.evShield?.owner;let v=normEnemyDamage(e,t,Math.max(0,attack57(e,magic)+(magic?Math.floor((e.cunning||0)/2)+(e.spell53||0):0)-(e.corrupt||0)-calmValue(e)-enemyAirWeak(e)-(e.evChill?.damage||0)-fearCut(e)),magic);log(e.name+' poseído golpea a '+t.name+' por '+v+'.');evOffense(e,t);evAttackShieldOwner=null;}}return true;}
-const evClaw=clawEnd;clawEnd=function(t){evClaw(t);evEndEffects(t);if(t.evLance)delete t.evLance;};
 const evMoveEnemy=enemyMove;enemyMove=function(e){return Math.max(e.spFearMove?0:1,evMoveEnemy(e)-(e.evChill?.move||0))};
 const evReach=reachable;reachable=function(p,max){if(p?.evPath&&p.id.startsWith('p')){let a=[];for(let x=0;x<10;x++)for(let y=0;y<10;y++)if(free(x,y)&&distance(p,{x,y})<=max)a.push({x,y,d:distance(p,{x,y})});return a;}return evReach(p,max);};
 const evAct=act;act=function(x,y){let p=current(),k=selected,path=p?.evPath,move=path&&k==='move'&&valid(p,k,x,y);let r=evAct(x,y);if(move){delete p.evPath;save();render();}return r;};
@@ -1128,7 +1110,6 @@ function beginEvocationTurn(p){if(!alive(p))return;for(const t of [...state.part
 const evAuto=autoFamiliar;autoFamiliar=function(p){if(p?.cls==='evocador'){for(const f of evSkeletons(p))distAuto(p,f);return;}return evAuto(p);};
 const evMain=stormMain;stormMain=function(p,game=state){return evMain(p,game).filter(f=>!f.evWall&&!f.evSkeleton)};
 const evNormShield=normShield;normShield=function(t){return evNormShield(t)||!!t.evShield?.dur};
-const evEffects=normEffectOptions;normEffectOptions=function(t,ally){let a=evEffects(t,ally),add=(k,label)=>{if(t[k]&&(typeof t[k]!=='object'||Object.keys(t[k]).length))a.push({k,label,clear:()=>{delete t[k];}})};for(const [k,label] of ally?[['evCrystal','Cristales incrustados'],['evMist','Entumecimiento espiritual'],['evRes','Resonancia'],['evPrison','Aprisionar'],['evLance','Inmovilización de cristal'],['evMortify','Mortificar'],['evTear','Desgarro espiritual'],['evChill','Toque gélido'],['evPossess','Posesión']]:[['evShield','Escudo de Éter'],['evPreserve','Preservación'],['evAnchor','Anclaje espiritual'],['evPath','Senda espectral']])add(k,label);return a;};
 const evCheck=check;check=function(){if(state?.phase==='battle'){for(const f of state.fam)if((f.evWall||f.evSkeleton)&&!alive(evOwner(f.owner)))f.hp=0;}return evCheck();};
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 const evNew=newEncounter;newEncounter=function(){for(const p of state.party)for(const k of EV_FIELDS)delete p[k];return evNew();};
@@ -1275,7 +1256,6 @@ const acSpend=spend;spend=function(p,k){if(!Object.hasOwn(ARC,k))return acSpend(
 const acHurt=hurt;hurt=function(p,t,b,ignore=0,magic=true,ability=magic,recordHit=null){if(p.cls!=='arcanista'||p.casting!=='hit')return acHurt(p,t,b,ignore,magic,ability,recordHit);let crit=(p.attacks+1)%getStats(p).critEvery===0;if(p.acFirstCrit){p.attacks=getStats(p).critEvery-1;p.acFirstCrit=false;crit=true}let melee=distance(p,t)===1&&WEAP[p.weapon][2]===1;if(melee&&p.acAmbush){b+=acR(p,'acAmbush')===2?p.level+2:2;p.acAmbush=false}let old=t.hp,v=acHurt(p,t,b+(melee?acR(p,'acReap'):0),ignore,magic,ability);if(melee&&v>0)contact27(p,t);if(crit){if(acR(p,'acPerfect')&&!p.acPerfectUsed){p.acPerfectUsed=true;p.actions++}if(melee&&acR(p,'acFortune'))p.attacks++;}if(melee&&p.acVamp){restore(p,Math.floor(Math.min(old,v)*p.acVamp.rate));if(crit&&acR(p,'acThirst')&&!p.talTurn.acThirst){p.talTurn.acThirst=true;acFV(p,1)}if(!alive(t)&&acR(p,'acThirst')===2&&!p.acExtended){p.acExtended=true;p.acVamp.turns++}}return v};
 const acMove=enemyMove,acRange=enemyRange;enemyMove=function(e){return Math.max(1,acMove(e)-Math.max(0,...Object.values(e.acSlow||{})))};enemyRange=function(e){return Math.max(1,acRange(e)-Math.max(0,...Object.values(e.acSlow||{}))-Number((state.acZones||[]).some(z=>z.rangeCut&&distance(z,e)<=z.radius)))};
 const acReach=reachable;reachable=function(p,max){if(!normEnemy(p)||!(state.acZones||[]).length)return acReach(p,max);let queue=[{x:p.x,y:p.y,d:0}],best=new Map([[p.x+','+p.y,0]]);while(queue.length){queue.sort((a,b)=>a.d-b.d);let a=queue.shift();for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let x=a.x+dx,y=a.y+dy,k=x+','+y,d=a.d+((state.acZones||[]).some(z=>distance(z,{x,y})<=z.radius)?2:1);if((dx||dy)&&d<=max&&free(x,y)&&d<(best.get(k)??Infinity)){best.set(k,d);queue.push({x,y,d})}}}return [...best.entries()].filter(([k,d])=>d>0).map(([k,d])=>{let [x,y]=k.split(',').map(Number);return {x,y,d}})};
-const acClaw=clawEnd;clawEnd=function(e){if(e.acGravity){let g=e.acGravity;delete e.acGravity;let m=g.travel??distance(e,g);if(alive(e))evTick(e,m?m*g.damage:g.still,'Gravedad')}return acClaw(e)};
 function prepare51(e){if(e.acGravity){e.acGravity.x=e.x;e.acGravity.y=e.y;}if(e.acSheep){e.stun=Math.max(e.stun||0,1);if(--e.acSheep<=0)delete e.acSheep}}
 function enemyArcaneRound(){state.enemies.filter(alive).forEach(prepare51);return enemyWildRound()};
 const acChoose=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){let r=enemyRange(e),cells=e.root?[]:reachable(e,enemyMove(e));return targets.find(t=>t.acClone&&(distance(e,t)<=r||cells.some(c=>distance(c,t)<=r)))||acChoose(e,targets)};
@@ -1286,7 +1266,6 @@ const acOldAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(acO
 const acV2=valid;valid=function(p,k,x,y){let t=at(x,y);if(k==='acOmniNext')return !!acOmni&&acOmni.owner===p.id&&alive(t)&&normEnemy(t)&&distance(p,t)<=acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))&&(acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;if(k==='acUbiSwap')return !!t?.acUbi&&t.owner===p.id&&!p.acUsed?.ubiSwap;return acV2(p,k,x,y)};
 const acPending=pendingReserved;pendingReserved=function(p){return acPending(p)||!!acOmni||['acGather','acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&canUseSkill(p,k)&&acActions(p,k)===0)};
 function endArcaneTurn(){acOmni=null;return endDistortionTurn()};
-const acNorm=normEffectOptions;normEffectOptions=function(t,ally){let a=acNorm(t,ally);for(let [k,label] of [['acSlow','Ralentizar'],['acSheep','Polimorfia'],['acGravity','Gravedad']])if(t[k])a.push({k,label,clear:()=>delete t[k]});return a};
 function acMigrate(x){if(!x||x.arcane0109)return x;for(let p of x.party||[]){if(p.cls!=='arcanista')continue;let m={laser:'acDis',teleport:'acTeleport',chrono:'acSlow',stars:'acSing',drain:'acDrain'},l={};for(let [k,n] of Object.entries(p.learned||{}))if(m[k]||ARC[k])l[m[k]||k]=n;p.learned=Object.keys(l).length?l:{acDis:1};let old=p.talents||[];p.talents=old.filter(k=>Object.hasOwn(AC_TAL,k.replace(/2$/,'')));p.tp=(p.tp||0)+old.length-p.talents.length;trimWisdom(p)}x.arcane0109=true;return x}
 const acInit=initState;initState=function(x){return acInit(acMigrate(x))};const acImport=validImport;validImport=function(x){return acImport(acMigrate(x))};
 const acRender=render;render=function(){acRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(p.cls!=='arcanista'||!right)return;for(let k of ['acGather','acTeleport','acVamp']){let b=document.querySelector(`[data-skill="${k}"]`);if(b&&canUseSkill(p,k))b.disabled=false}for(let e of state.enemies.filter(alive)){let info=[acNum(e,p)?'Proyectiles ×'+acNum(e,p):'',e.acSheep?'Oveja':'',e.acSlow?.[p.id]?'Ralentizado':'',e.acGravity?'Gravedad':''].filter(Boolean);if(info.length){let tile=document.querySelector(`[data-x="${e.x}"][data-y="${e.y}"]`);if(tile){tile.title+=' · '+info.join(' · ');let chip=document.createElement('em');chip.className='effect-chip';chip.textContent=info.join(' · ');tile.querySelector('.token')?.append(chip)}}}let b=document.createElement('section');b.className='panel';b.innerHTML='<div class="eyebrow">Arcano · espacio y proyectiles</div><small>Recorrido este turno: '+(p.acTravel||0)+' · Suerte: '+effectiveAttr(p,7)+'</small>';if(selected==='acVolley')b.innerHTML+='<label>Munición<select id="acAmmo">'+AC_AMMO.map(k=>`<option value="${k}" ${k===acAmmo?'selected':''}>${wildAmmoName(k)} (${wildAmmoCount(p,k)})</option>`).join('')+'</select></label>';if(selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+state.party.filter(a=>alive(a)&&distance(p,a)<=acVisionRange(p,acRawMove(p)+acR(p,'acSky')+acN(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===acTarget(p)?'selected':''}>${esc(a.name)}</option>`).join('')+'</select></label>';if(selected==='acCollision')b.innerHTML+='<label>Dirección<select id="acDir">'+[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]].map((d,i)=>`<option value="${d}" ${String(d)===String(acDirection)?'selected':''}>${['↖','↑','↗','←','→','↙','↓','↘'][i]}</option>`).join('')+'</select></label>';if(acOmni)b.innerHTML+=`<small>Omnicorte: ${acOmni.left} cortes restantes.</small><button id="acContinue">Elegir siguiente objetivo</button><button id="acStop">Finalizar Omnicorte</button>`;if(acCopies(p).some(f=>f.acUbi)&&!p.acUsed?.ubiSwap)b.innerHTML+='<button id="acUSwap">Intercambiar con reflejo</button>';right.prepend(b);if($('#acAmmo'))$('#acAmmo').onchange=e=>{acAmmo=e.target.value;render()};if($('#acAlly'))$('#acAlly').onchange=e=>{acAlly=e.target.value;render()};if($('#acDir'))$('#acDir').onchange=e=>{acDirection=e.target.value.split(',').map(Number);render()};if($('#acContinue'))$('#acContinue').onclick=()=>{selected='acOmniNext';render()};if($('#acStop'))$('#acStop').onclick=()=>{acOmni=null;selected='move';render()};if($('#acUSwap'))$('#acUSwap').onclick=()=>{selected='acUbiSwap';render()};};
@@ -2259,14 +2238,7 @@ function meleeEffects(p,t,crit,v){
   (t.baRends??={})[p.id]={n:r,turns:3};log(t.name+' · Desgarrar: '+r+' de daño durante 3 turnos.')
  }
 }
-function rendTick(t){
- for(const [id,r] of Object.entries(t.baRends||{})){
-  if(!alive(t))break;
-  const p=state.party.find(a=>a.id===id);
-  evTick(t,r.n,'Desgarrar');if(!alive(t))battleReward(p,t);
-  if(--r.turns===0)delete t.baRends[id]
- }
-}
+function rendTick(t){return combatPeriodicSystem.rendTick(t)}
 function beginCombatTalentTurn(p){
  beginBurrowTurn(p);if(alive(p)&&combatRank(p,'baCorner'))grantPhysical(p,cornerActions(p));
  if(p.baPendingAction&&alive(p)){
@@ -2521,7 +2493,7 @@ function zoneReach31(p,max){
  }
  return [...cells.values()]
 }
-function immune31(p){return !!(p?.sleep31||p?.divine31||p?.final31)}
+function immune31(p){return combatStatus.immune31(p)}
 function skeleton31(t){return alive(t)&&t.evSkeleton&&state.fam.includes(t)&&!t.distHostile}
 function isBone31(k){return k==='evBone'||k==='evBurst'}
 function ossFree31(p,k){return isBone31(k)&&evRank(p,'evOssuary')===2&&!p.ossUsed31}
@@ -3185,12 +3157,7 @@ function weaponHit40(p,t){
   log(t.name+' · provocado por '+p.name+' · −'+cut+' de durabilidad adicional')
  }
 }
-function tick40(t){
- const b=t.edgeBleed40;if(!b||!alive(t))return;
- const p=state.party.find(a=>a.id===b.owner);
- evTick(t,b.n,'Desgarro de Filo encantado');if(!alive(t)&&p)battleReward(p,t);
- if(--b.turns<=0)delete t.edgeBleed40
-}
+function tick40(t){return combatPeriodicSystem.tick40(t)}
 let source40=null;
 function ownedDamage40(p,t,n,ignore=0){
  const prev=source40;source40=p;
@@ -3276,14 +3243,7 @@ function ignite44(p){
   (t.burn44??={})[p.id]={n:n===1?1:2,left:n===3?3:2};log('Combustión · '+t.name+' arde.')
  }
 }
-function burn44(t){
- for(const [id,b] of Object.entries(t.burn44||{})){
-  if(!alive(t))break;
-  const p=state.party.find(a=>a.id===id);
-  evTick(t,b.n,'Combustión');if(!alive(t)&&p)battleReward(p,t);
-  if(--b.left<=0)delete t.burn44[id]
- }
-}
+function burn44(t){return combatPeriodicSystem.burn44(t)}
 function stun44(p,m,e){
  const r=echoRank(p,'enStunMine'),key=r===1?'first':m.k;
  if(!r||p.mine44?.[key])return;
@@ -3890,9 +3850,7 @@ function cast61(e,k,t){
  return enemyAISystem.cast61(e,k,t)
 }
 
-function bleed61(p,steps){
- if(p.bleed61&&alive(p)&&steps>0)log(p.name+' · Desgarro causa '+damage(p,steps)+' de daño.')
-}
+function bleed61(p,steps){return combatPeriodicSystem.bleed61(p,steps)}
 function damageEnemyProtection(t,n,...args){return combatDamageSystem.damageEnemyProtection(t,n,...args)}
 const load61=initState;
 initState=function(x){
@@ -4015,21 +3973,8 @@ function end62(e){
 function wear62(p){
  if(p.armorDur>0&&!--p.armorDur){p.armor=0;p.armorBroken=true}
 }
-function beginHero62(p){tick63(p);if(!alive(p))return;
- if(p.break62){wear62(p);p.break62--}
- if(p.burn62){damage(p,p.burn62.n);if(!--p.burn62.left)delete p.burn62}
- if(p.prison62)damage(p,1);
- if(p.numb62>=5){p.debt62=1;p.numb62-=5}
- if(p.heavy62||p.debt62)p.actions=Math.max(Math.min(1,p.actions),p.actions-Number(!!p.heavy62)-Number(!!p.debt62));
- if(p.stunned62){p.actions=0;log(p.name+' pierde el turno por Derribar.')}
- mine62(p)
-}
-function endHero62(p){if(p.progress63){p.marks63=(p.marks63||0)+2;p.progress63--}
- for(const k of ['debt','daze','gravity','stunned','mute','disarm','flare','prison','mort','wither','tear']){
-  const field=k+'62';if(p[field]&&!--p[field])delete p[field]
- }
- delete p.taunt62;delete p.lock62
-}
+function beginHero62(p){return combatStatusSystem.beginHero62(p)}
+function endHero62(p){return combatStatus.endHero62(p)}
 function zone62(p){return foes62().some(e=>e.ai62?.zone&&Math.max(Math.abs(p.x-e.ai62.zone.x),Math.abs(p.y-e.ai62.zone.y))<=1)}
 const check62=valid,def62=skillDef;
 skillDef=function(p,k,...args){
@@ -4080,18 +4025,15 @@ function guard63(t){
  const e=t.pet57==='centinela'?owner63(t):t;
  return e&&trait62(e,'Guardián pétreo')&&child63(e,undefined).length?e.ai62.rank:0
 }
-function burn63(t,n=1){if(alive(t)&&!immune31(t))t.burn62={n:Math.max(n,t.burn62?.n||0),left:2}}
-function venom63(t,e){if(alive(t)&&!immune31(t))t.venom63={n:Math.max(1+trait62(e,'Toxicidad'),t.venom63?.n||0),left:2}}
+function burn63(t,n=1){return combatStatusSystem.burn63(t,n)}
+function venom63(t,e){return combatStatusSystem.venom63(t,e)}
 function start63(e){
  if(e.mutate63&&!--e.mutate63){e.max-=2;e.hp=Math.min(e.max,e.hp);e.dmg-=2}
  if(e.enemyClass==='conjurador'&&e.archetype==='auxiliar'){const ds=child63(e,'demon');while(ds.length>e.fv&&ds.length){ds.pop().hp=0;log('Un demonio se desvanece por falta de FV.')}}
  if(e.rock63&&!--e.rock63)delete e.rock63;
  if(e.ai62?.spring){const c=e.ai62.spring;delete e.ai62.spring;for(const p of party62(e))if(near62(c,p,1))hit62(e,p,4,true)}
 }
-function tick63(p){
- if(p.venom63){damage(p,p.venom63.n);if(!--p.venom63.left)delete p.venom63}
- if(p.parasite63&&alive(p)){damage(p,2);if(alive(p)&&!--p.parasite63.left)delete p.parasite63}
-}
+function tick63(p){return combatPeriodicSystem.tick63(p)}
 function death63(p){
  if(!p.parasite63||alive(p))return;
  const e=state.enemies.find(u=>u.id===p.parasite63.id&&alive(u));delete p.parasite63;
@@ -4493,6 +4435,25 @@ const combatDamageSystem = combatDamage.createCombatDamage(combatDamageContext,{
  immune31,explode38,rank,normEnemy,channel40,
  normalThrow,near62,venom63,owner63,guard63,foes62,trait62,
  normEnemyDamage,attack57,enemyMove,recover61,damage
+});
+
+const combatPeriodicSystem = combatPeriodic.createCombatPeriodic({
+ get state(){return state},
+ get wildPoisonKiller(){return wildPoisonKiller},
+ set wildPoisonKiller(value){wildPoisonKiller=value},
+ get wildPeriodic(){return wildPeriodic},
+ set wildPeriodic(value){wildPeriodic=value}
+},{alive,damage,log,woundTick,evTick,fireRank,fireSplash,
+ wildRank,evOwner,evRank,distance,battleReward});
+
+const combatStatusSystem = combatStatus.createCombatStatus({get state(){return state}},{
+ alive,damage,restore,log,talRank,earthRank,evRank,trait62,
+ distance,evTick,airEnemyTick,burn44,tick40,rendTick,radEnd,
+ conjurerBurnEnd,wildEndEffects,distProgress,evEndEffects,tick63,wear62,mine62
+});
+
+const combatDispelSystem = combatDispel.createCombatDispel({
+ normEnemy,normRank,getStats,distCount,distOwner,distRank,distClamp,log
 });
 
 const enemyAIContext = {

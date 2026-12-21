@@ -332,9 +332,43 @@ Las pruebas comparan el comportamiento histórico, pero no constituyen una cober
 
 ### Alcance y trabajo posterior
 
-No se modifican intencionadamente las reglas, el balance ni el formato de guardado. La modularización de los estados y efectos temporales pertenece a la fase 3.4.
+No se modifican intencionadamente las reglas, el balance ni el formato de guardado. La modularización de los estados y efectos temporales se realizó posteriormente en la fase 3.4.
 
 La reducción del archivo `game.mjs` es de 4679 a 4588 líneas. Los módulos extraídos conservan dependencias explícitas respecto a las operaciones todavía presentes en el motor.
+
+## Estados y efectos temporales (fase 3.4)
+
+### Responsabilidades
+
+- `js/systems/combat-periodic.mjs`: quemaduras por fuente (incluidos números de guardados antiguos), hemorragias, venenos, parásitos, efectos periódicos de Éter y actualización de sus duraciones. Conserva el contexto temporal del daño recursivo mediante accesores y restaura las marcas en `finally`.
+- `js/systems/combat-status.mjs`: inmunidades, cargas, control terrestre, cristales, entumecimiento, expiración de Normalidad y coordinación de efectos al iniciar o terminar turnos. Las funciones de cálculo y modificación de estado no dependen del DOM.
+- `js/systems/combat-dispel.mjs`: enumeración de opciones de purga y resolución selectiva o heredada. Conserva etiquetas y claves que usa la interfaz, el orden por fuente, las resistencias de Disformidad y la diferencia entre borrar y reiniciar campos.
+
+Los módulos reciben las operaciones todavía presentes en el motor mediante `createCombatPeriodic(context, deps)`, `createCombatStatus(context, deps)` y `createCombatDispel(deps)`. No importan `game.mjs`; los contextos consultan la partida vigente y no guardan una copia del estado.
+
+### Orden histórico del fin de turno enemigo
+
+`clawEnd()` delega una secuencia explícita: Gravedad, efectos de aire, resolución base (incluidas las quemaduras, hemorragias y cargas de Arañazo y Zarpazo), limpieza de Atontamiento y debilidad de aire, Veneno y Parásito, Disformidad, efectos de Éter y eliminación de Lanza. El retorno anticipado de la resolución base no impide la limpieza de los efectos posteriores.
+
+`normEffectOptions()` mantiene la prioridad histórica de opciones de Normalidad, Disformidad, Éter y Arcano. Las purgas automáticas respetan ese orden. No se altera el límite histórico de una purga automática ni el comportamiento de claves seleccionadas explícitamente.
+
+Se eliminan once redefiniciones dinámicas: cinco de `clawEnd()`, tres de `normEffectOptions()`, dos de `conjPurge()` y una de `conjurerBurnEnd()`.
+
+### Equivalencia
+
+La referencia se obtuvo del commit `20bdf9b` (fase 3.3 integrada en develop). La prueba permanente `tests/regression/effects-equivalence.cjs`, invocada por `node pruebas.cjs`, compara 1193 estados completos de las siete clases, incluyendo efectos aislados y combinados, objetivos derrotados, duraciones, cargas, inmunidades y purgas. Los escenarios no consumen azar.
+
+SHA-256 de los estados: `c60afa9bdcfbc3b1307dc6ea5bac9b7ba4cca323d5cd8db22273d02b5cbcbc94`.
+
+SHA-256 de las tiradas: `4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945`.
+
+`tests/unit/combat-effects.test.mjs` añade seis pruebas de módulos directos: quemaduras históricas y renovación, restauración del contexto periódico incluso ante errores, expiración de efectos, opciones de purga, resistencia de Disformidad y purga heredada.
+
+### Alcance
+
+No se modifica intencionadamente el balance ni el esquema de campaña. Muchas aplicaciones de estados en habilidades, familiares e IA siguen en sus módulos originales; la extracción no sustituye el sistema completo de habilidades ni normaliza las claves del JSON. Las pruebas no cubren todas las combinaciones posibles.
+
+`game.mjs` pasa de 4588 a 4549 líneas; `pruebas.cjs` mantiene 2075. Los módulos de fase 3.4 tienen 187, 259 y 211 líneas respectivamente.
 
 ## Responsabilidades que siguen en `game.mjs`
 
@@ -369,8 +403,7 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
-3. Las fases 3.1, 3.2 y 3.3 han separado la inteligencia artificial enemiga, la coordinación base de turnos y los sistemas de daño, protección y curación. Las siguientes etapas del refactor del motor son:
-   - Fase 3.4: estados y efectos temporales.
+3. Las fases 3.1 a 3.4 han separado la inteligencia artificial enemiga, la coordinación base de turnos, los sistemas de daño, protección y curación y parte del ciclo de estados y efectos temporales. Las siguientes etapas del refactor del motor son:
    - Fase 3.5: persistencia y migraciones.
    - Fase 4: separación de la interfaz y la lógica del motor.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.
