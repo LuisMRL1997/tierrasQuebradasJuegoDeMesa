@@ -580,3 +580,37 @@ reliquias disponibles sin dueño.
 `game.mjs` queda en 4220 líneas y `pruebas.cjs` en 2066.
 Los demás archivos de código añadidos quedan por debajo de 1000 líneas.
 No se cambian intencionadamente reglas, balance, catálogos ni formato de guardado.
+
+## Fase 4.4 - Tablero de combate y selección de objetivos
+
+Base: `develop` en `1c7be57`, con el refugio de la fase 4.3 integrado.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/ui/combat-tiles.mjs` | Proyección de las cien casillas, fichas, etiquetas, validez y eventos de coordenadas. |
+| `js/ui/combat-overlays.mjs` | Previsualización de salto y cono, santuarios, artefactos, bengalas y zonas enemigas. |
+| `js/ui/combat-markers.mjs` | Indicadores de estados por escuela, cadáveres, vórtices, géiseres y provocación. |
+| `js/ui/battle-targets.mjs` | Selección, confirmación y cancelación de acciones sobre casillas. |
+
+La presentación 2.5D existente y la reproducción permanecen en
+`battle-board.mjs` y `battle.mjs`. Las marcas conservan su posición dentro
+de la cadena heredada de renderizado para no alterar su prioridad visual.
+El motor conserva `valid`, `act`, la elección de objetivos y las reglas
+de cada habilidad; las vistas no resuelven ni previsualizan ataques reales.
+Los paneles informativos específicos y sus controles se dejan para la fase 4.5;
+la consolidación de la API se mantiene en la 4.6.
+
+### Verificación
+
+- Doce pruebas nuevas de proyección, eventos, estados, áreas y confirmación.
+- Tres huellas SHA-256 de las cien casillas (movimiento, golpe y ave)
+  idénticas a la versión de partida.
+- 147 pruebas unitarias y de integración aprobadas.
+- Regresiones del motor aprobadas, incluidas las equivalencias de las fases 3.1–3.5.
+- `game.mjs`: 4166 líneas; `pruebas.cjs`: 2066 líneas.
+- Prueba E2E pendiente de comprobar en el equipo local: en el entorno de
+  desarrollo no está instalado el ejecutable Chromium de Playwright.
+- Pendiente revisión visual en ventanas y dispositivos reales.
+
+No se introduce ningún cambio intencional de reglas, balance, esquema
+de guardado, diseño visual ni consumo de azar.
