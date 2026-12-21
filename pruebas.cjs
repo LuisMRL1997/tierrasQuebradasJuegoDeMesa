@@ -4,6 +4,7 @@ const app=require('./tests/helpers/engine-source.cjs').readEngineSource(__dirnam
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
+ const {createCharacterEvents,createCharacterActions,createLegacyNavigation,createEquipmentViews,createTalentViews,createSkillViews,createAttributeViews}=await require('./tests/helpers/creator-views.cjs')();
  const {initializeNavigation,renderCampContext,renderLibrary,renderCreator,relabelSkillPointText,createViewRenderer}=await import('./js/ui/navigation.mjs');
  const combatTurns=await import('./js/systems/combat-turns.mjs'); const combatDamage=await import('./js/systems/combat-damage.mjs'); const combatHealing=await import('./js/systems/combat-healing.mjs');
  const combatPeriodic=await import('./js/systems/combat-periodic.mjs');
@@ -349,20 +350,12 @@ const enemyAI=await import('./js/systems/enemy-ai.mjs');
  assert.equal(deepSerialize(offhandsModule.BASE_OFFHAND),deepSerialize(frozenOffhand));
  checkEquipmentHashes('módulos tras componer catálogos');
  console.log('Equipamiento 2.3: catálogos finales, hashes, composición base y pureza de generadores OK');
- for(const urls of Object.values(base.PORTRAITS))for(const url of urls){
- assert.ok(url.startsWith('./assets/portraits/'),`portrait path should be relative: ${url}`);
- const file=path.resolve(__dirname,url);
- assert.ok(file.startsWith(path.resolve(__dirname,'assets','portraits')+path.sep),`portrait path should stay in the asset directory: ${url}`);
- const bytes=fs.readFileSync(file);
- if(url.endsWith('.png'))assert.deepEqual([...bytes.subarray(0,8)],[137,80,78,71,13,10,26,10],`invalid PNG: ${url}`);
- else if(url.endsWith('.webp'))assert.equal(bytes.toString('ascii',8,12),'WEBP',`invalid WebP: ${url}`);
- else assert.fail(`unsupported portrait file type: ${url}`);
-}
+ require('./tests/helpers/portrait-assets.cjs')(base,__dirname);
 const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{},dataset:{},querySelectorAll:()=>[],querySelector:()=>stub(),classList:{add(){},remove(){},toggle(){}}},{get(o,k){if(k===\"parentNode\"||k===\"parentElement\")return stub();return o[k]??(()=>{})}})}\nconst document={createElement:stub,querySelector:k=>nodes[k]??=stub(),querySelectorAll:()=>[]},window=globalThis,localStorage={getItem:()=>null,setItem(){}};\n";
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','initializeNavigation','renderCampContext','renderLibrary','renderCreator','relabelSkillPointText','createViewRenderer','saveSession','saveValidation','saveClassMigrations','saveEquipmentMigrations','saveInitialization','combatDispel','combatStatus','combatPeriodic','combatHealing','combatDamage','combatTurns','enemyAI','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','createCharacterEvents','characterActions','createLegacyNavigation','createEquipmentViews','createTalentViews','createSkillViews','createAttributeViews','initializeNavigation','renderCampContext','renderLibrary','renderCreator','relabelSkillPointText','createViewRenderer','saveSession','saveValidation','saveClassMigrations','saveEquipmentMigrations','saveInitialization','combatDispel','combatStatus','combatPeriodic','combatHealing','combatDamage','combatTurns','enemyAI','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -372,7 +365,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,initializeNavigation,renderCampContext,renderLibrary,renderCreator,relabelSkillPointText,createViewRenderer,saveSession,saveValidation,saveClassMigrations,saveEquipmentMigrations,saveInitialization,combatDispel,combatStatus,combatPeriodic,combatHealing,combatDamage,combatTurns,enemyAI,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,createCharacterEvents,{createCharacterActions},createLegacyNavigation,createEquipmentViews,createTalentViews,createSkillViews,createAttributeViews,initializeNavigation,renderCampContext,renderLibrary,renderCreator,relabelSkillPointText,createViewRenderer,saveSession,saveValidation,saveClassMigrations,saveEquipmentMigrations,saveInitialization,combatDispel,combatStatus,combatPeriodic,combatHealing,combatDamage,combatTurns,enemyAI,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,

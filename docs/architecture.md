@@ -500,3 +500,43 @@ La extracción conserva el comportamiento y los datos originales; estas observac
    - Fase 4.5: fichas, manual y paneles informativos.
    - Fase 4.6: consolidación de la API del motor y aislamiento del DOM.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.
+
+## Fase 4.2 - Creacion de personajes
+
+La interfaz de creacion y los controles compartidos con el
+refugio se organizan en los siguientes modulos:
+
+| Modulo | Responsabilidad |
+| --- | --- |
+| `js/ui/attributes.mjs` | Atributos, maestrias y vistas previas. |
+| `js/ui/skills.mjs` | Presentacion de habilidades y rangos. |
+| `js/ui/talents.mjs` | Presentacion y disponibilidad de talentos. |
+| `js/ui/equipment.mjs` | Presentacion y seleccion de equipamiento. |
+| `js/ui/legacy-navigation.mjs` | Navegacion, busqueda, filtros y paginacion. |
+| `js/ui/character-events.mjs` | Eventos compartidos entre creador y refugio. |
+| `js/systems/character-actions.mjs` | Operaciones sobre habilidades, talentos y equipo. |
+
+Las operaciones del personaje permanecen independientes del DOM.
+Los eventos reciben sus dependencias y consultan el estado vigente.
+La creacion no guarda la partida; el refugio conserva su secuencia
+historica de guardado y actualizacion.
+
+### Resultados
+
+- 19 redefiniciones dinamicas eliminadas.
+- 7 modulos de produccion extraidos.
+- 75 pruebas unitarias nuevas.
+- 101 pruebas unitarias y de integracion aprobadas.
+- Regresiones historicas y hashes de equivalencia conservados.
+- Pruebas E2E de expedicion, biblioteca y cinco ventanas aprobadas.
+- Arranque y funcionamiento del juego confirmados manualmente.
+- Revision visual exhaustiva de cada control no documentada.
+
+### Limites heredados
+
+- `js/game.mjs`: 4273 lineas.
+- `pruebas.cjs`: 2066 lineas.
+- Resto de archivos de codigo: maximo 1000 lineas.
+
+La fase no introduce cambios intencionados de balance, reglas,
+formato de guardado ni diseno visual.
