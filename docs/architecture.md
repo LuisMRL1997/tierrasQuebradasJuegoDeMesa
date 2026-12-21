@@ -28,16 +28,17 @@ Los catálogos están bajo `js/data/`:
 - `talents.mjs`: compone y exporta el catálogo final de talentos (`TAL`), su orden histórico (`TAL_ORDER`) y los grupos ordenados que consume el motor.
 - `classes/<clase>/talents.mjs`: definiciones estáticas y grupos ordenados de talentos para arcanista (56), bárbaro (80), encantador (76), evocador (63), arúspice (54), conjurador (178) y místico (60). La firma compartida se conserva en el compositor central.
 - `relics.mjs`: catálogo final de reliquias y eventos declarativos.
-- `progression.mjs`: libros, rasgos y probabilidades de recompensa.
+- `progression.mjs`: reexporta los datos de `books.mjs`, `traits.mjs` y `rewards.mjs`.
 - `items.mjs` y `throwables.mjs`: consumibles, munición, armas arrojadizas y bolsas. `ITEMS` incluye los consumibles y las cinco claves arrojadizas; `THROW_ITEMS`, `THROW_SKILLS` y `AMMO_BAGS` describen sus habilidades, bonificaciones, alcance y bolsas.
-- `enemies.mjs`: colores y definiciones visuales de los siete arquetipos de campaña; la selección y configuración de enemigos sigue en el motor.
+- `enemies.mjs`: colores y definiciones visuales de los siete arquetipos de campaña.
+- `enemy-stats.mjs` y `enemy-equipment.mjs` contienen los porcentajes de salud, grupos de arquetipos, familias de armas del duelista y orden de la munición.
 - `catalogs.mjs`: punto de reexportación de todos los catálogos finales, incluidos los de equipamiento y las constantes históricas.
 
 `assets/portraits/` contiene las imágenes de retrato. `css/game.css` mantiene los estilos de la interfaz.
 
 ## Equipamiento: composición y compatibilidad
 
-`js/game.mjs` ya no construye catálogos de equipo. Importa los catálogos finales y las constantes históricas desde `js/data/` y conserva únicamente la lógica de uso: `weaponFamily`, `spellAdjustment`, `oldCost55`, `pieceCost55`, `migrate55`, combate, interfaz, IA y persistencia. La generación aleatoria del equipo individual de los enemigos permanece en el motor.
+`js/game.mjs` ya no construye catálogos de equipo. Importa los catálogos finales y las constantes históricas desde `js/data/` y conserva únicamente la lógica de uso: `weaponFamily`, `spellAdjustment`, `oldCost55`, `pieceCost55`, `migrate55`, combate, interfaz y persistencia. La generación de equipo enemigo está en `js/systems/enemy-equipment.mjs`.
 
 Los catálogos finales se construyen una sola vez al cargar cada módulo de datos. Los generadores son puros e idempotentes: reciben las definiciones base, no las modifican y devuelven estructuras nuevas; mutar un resultado no afecta a los catálogos exportados ni a las definiciones base. Importar los módulos o iniciar varias partidas no duplica ni altera los catálogos.
 
@@ -81,9 +82,146 @@ Antes de modificar cualquier tabla, tener en cuenta que los índices de `WEAP` y
 3. Si debe reponerse con bolsas, añadir la entrada en `AMMO_BAGS` con `name`, `counts` y `prices` (la longitud de `prices` es `counts.length - 1`). `refillAmmo` recorre las claves de `THROW_ITEMS` y `startingAmmo` consulta `AMMO_BAGS`; si el arma no tiene bolsa, hay que definir explícitamente su munición inicial (como ocurre con `tomahawk`).
 4. La interfaz de tienda separa consumibles y arrojadizas mediante `Object.hasOwn(THROW_ITEMS, k)`; no hace falta tocar `shopCamp` si se respeta esa forma. Actualizar las pruebas de consistencia, munición y catálogo.
 
+## Progresión y recompensas (fase 2.4)
+
+El motor entrega el estado actual a los módulos de `js/systems/` en cada operación. Los módulos importan datos y reciben las funciones de combate que necesitan. Ninguno importa el motor ni accede al DOM.
+
+- `relics.mjs` administra copias con ID individual, propietarios, capacidad, bonificaciones y requisitos de retirada. Convierte el inventario heredado y valida la propiedad antes de traducir los identificadores al formato antiguo para la validación del motor.
+- `relic-effects.mjs` gestiona eventos, límites de turno y combate, y el drenaje del Núcleo. El motor conserva el contexto del ataque y evita que el daño de una reliquia vuelva a activar la cadena de eventos.
+- `books.mjs` gestiona el inventario y los efectos permanentes del consumo en el personaje elegido.
+- `traits.mjs` conserva elecciones pendientes de tres opciones distintas cada tres niveles. El mismo rasgo puede volver a elegirse en otro nivel.
+- `rewards.mjs` selecciona la recompensa y registra el resultado por encuentro. Repetir un encuentro con el mismo identificador ya premiado devuelve la recompensa registrada sin añadir otra copia. Las prácticas quedan excluidas.
+
+Para comprobar cambios ejecuta `node pruebas.cjs`. Las pruebas directas inyectan valores aleatorios en los límites del reparto 50/40/10. Las de integración cargan partidas antiguas y actuales, comprueban que se conservan las elecciones y el inventario, y rechazan identificadores duplicados. Se mantiene la versión 1 del formato de progresión.
+
+## Generación de enemigos (fase 2.5)
+
+El motor obtiene el nivel máximo del grupo y pasa las clases y reglas compartidas de armas, Fuerza y daño a los módulos. Las funciones de generación modifican el enemigo recibido sin acceder al estado global de la campaña.
+
+- `js/systems/enemy-generation.mjs` combina clase y arquetipo, conserva nombres de jefes y coordina las tiradas. El identificador de arquetipo `zahori` significa Taumaturgo. La clase `conjurador` se presenta como Zahorí. El místico solo se combina consigo mismo.
+- `js/systems/enemy-stats.mjs` determina atributos, puntos de salud, acciones, movilidad e iniciativa. Las invocaciones comparten las tiradas de Agilidad.
+- `js/systems/enemy-equipment.mjs` puntúa combinaciones, selecciona equipo y munición y valida el presupuesto. La Fuerza se suma al daño de arma antes del redondeo a distancia. El generador convierte el sobrante en Versatilidad.
+
+La fuente aleatoria se recibe como último argumento opcional y se resuelve en cada llamada. Incluso las posiciones de reserva que no se usan consumen tiradas. El orden de selección y los desempates afectan al resultado del encuentro.
+
+La prueba `regression25` reproduce la secuencia registrada antes de la extracción. Compara una huella de los objetos completos y el contador de tiradas tras cada caso. Incluye las 37 combinaciones válidas en seis niveles, los cruces inválidos y 12 grupos. Si cambia la huella, revisar la primera divergencia antes de modificar la referencia.
+
+La ejecución de críticos (`critical52`), la presentación, la coordinación de turnos y la persistencia se mantienen en `game.mjs`. La IA enemiga se separó posteriormente en la fase 3.1.
+
+## Repertorios enemigos (fase 2.6)
+
+El catálogo `js/data/enemy-repertoires.mjs` agrupa los 24 perfiles de cuatro clases, seis escuelas de zahoríes y seis repertorios de Radiancia. El místico conserva su tratamiento especial. Incluye las etiquetas de maestría, familiares y conjuntos de técnicas de contacto y uso limitado.
+
+Para editar un perfil, buscar la clase y el arquetipo por sus claves internas. Cada perfil guarda su talento, límite de rango y lista de técnicas. El orden de las técnicas afecta al sorteo. Conservar la primera posición en las escuelas y en el perfil con `pulse`.
+
+`js/systems/enemy-repertoires.mjs` recibe el enemigo, el catálogo de habilidades, el filtro de definitivas y una fuente aleatoria opcional. Al iniciar un encuentro o restaurar una batalla, `game.mjs` llama a `learnEnemySkills`. Si el perfil ya existe, se filtran las entradas incompatibles sin volver a tirar ni sumar de nuevo las bonificaciones. El estado de uso pertenece a cada enemigo. Radiancia conserva la condición de aprender `tiger` antes de `scratch` y la técnica adicional del hostigador.
+
+El motor mantiene la aparición inicial de familiares, la coordinación general de turnos y la presentación. Desde la fase 3.1, la actuación enemiga se delega en `enemy-ai.mjs`. El formato de guardado conserva `rad61` y `ai62`.
+
+`node pruebas.cjs` compara la huella de las tablas con la fase 2.5 y reproduce 37 combinaciones en 13 niveles. Verifica las tiradas acumuladas, las recargas, el aislamiento de cada repertorio y la migración de definitivas antiguas.
+
+## Atributos y estadísticas del jugador (fase 2.7)
+
+El motor crea los dos sistemas una vez. Los accesores de `playerContext` consultan en cada cálculo la partida activa, el grupo en creación, la carga temporal, el préstamo del Eco y la visión sin Desvanecimiento. No se guarda una copia de la campaña en el módulo. Los sistemas reciben las reglas de talentos, equipo y combate que siguen en el motor.
+
+### Dónde cambiar una fórmula
+
+| Regla | Módulo y función |
+| --- | --- |
+| Atributos efectivos, equipo y sinergias | `player-attributes.mjs` · `effectiveAttr`, `equipmentBonus`, `synergy` |
+| Auras para creación, combate e importación | `player-attributes.mjs` · `partyAura`, `auraValue` |
+| Presupuesto de equipo y puntos de habilidad | `player-attributes.mjs` · `strengthTotal`, `wisdom` |
+| Umbrales de PS, FV, acciones, movimiento, regeneración, crítico y salvamentos | `player-stats.mjs` · `baseStats` |
+| Fuerza, alcance y daño de arma | `player-stats.mjs` · `weaponDamageBonus`, `armContribution` |
+| Versatilidad, Astucia y Destreza | `player-stats.mjs` · `versatilityDamage`, `singleDamage`, `areaDamage`, `dexBonus` |
+
+La Fuerza disponible para equipar objetos y el atributo efectivo de combate tienen fuentes distintas. El daño del arma incluye la Fuerza antes de aplicar la escala a distancia. La lente se suma después. El motor conserva la elección de ataques de contacto, la clasificación de áreas y la resolución contra el objetivo.
+
+### Orden del cálculo
+
+`getStats` calcula primero la ficha base, después el equipo y las formas, la distorsión y los efectos arcanos, las bonificaciones del Eco, el arma y la protección, y finalmente las reliquias. Ese orden conserva los mínimos de movimiento, la protección de zonas y las bonificaciones que dependen de la salud máxima. Durante una técnica prestada, las primeras etapas usan la ficha original del místico. Desde `echoBonuses` se usa el personaje en acción.
+
+`node pruebas.cjs` prueba directamente `baseStats` y reproduce 567 combinaciones de la fase 2.6. La referencia incluye los diez atributos, la ficha, los presupuestos y las contribuciones al daño. Cubre siete clases, ocho niveles, dos armas, cinco contextos y siete préstamos del Eco. Las pruebas de umbrales y combate siguen activas. Al cambiar una regla de balance, revisar el efecto esperado y las descripciones antes de actualizar la referencia.
+
+## Progresión de personajes (fase 2.8)
+
+La progresión de nivel y la gestión de puntos se separan en dos módulos nativos sin acceso al DOM, `window`, `localStorage`, estado global ni `game.mjs`:
+
+- `js/data/player-progression.mjs`: exporta `PLAYER_PROGRESSION_RULES` (congelado), reutilizando `POINTS` de `js/data/attributes.mjs` como fuente única para los 5 puntos iniciales. Define `attributePointsPerLevel` (1), `attributeBonusInterval` (5), `attributeBonusPoints` (2), `talentPointsPerLevel` (1), `traitChoiceInterval` (3) y `legacyDefaultTalentPoints` (1). `js/systems/traits.mjs` reutiliza también `traitChoiceInterval` para evitar duplicar el umbral.
+- `js/systems/player-progression.mjs`:
+  - Cálculos puros: `getAttributePointsForLevel`, `getTalentPointsForLevel`, `getLevelRewards`, `getAvailableAttributePoints`, `getAvailableTalentPoints`, `getRemainingInitialAttributePoints` y `canAllocateAttribute`.
+  - Mutaciones explícitas: `grantAttributePoints`, `grantTalentPoints`, `levelUp`, `advancePartyLevel`, `allocateAttribute`, `adjustInitialAttribute` y `spendTalentPoint`.
+
+### Flujo de subida de nivel y reparto de puntos
+
+1. Al resolver una victoria, la definición base de `check()` llama a `playerProgression.advancePartyLevel(state.party)` después de fijar `state.phase` (`victory` o `won`). Cada personaje recibe +1 nivel, +1 punto de talento y +1 punto de atributo (+2 en total cuando el nuevo nivel es múltiplo de 5).
+2. La cadena de envoltorios de `check()` (`distCheck`, `baCheck` y el envoltorio de progresión/reliquias) conserva la protección por `encounterId` y `resolvedEncounters`, evitando dobles subidas de nivel o recompensas al reevaluar o recargar un encuentro ya resuelto.
+3. En victoria, `updateTraitChoices()` genera las elecciones grupales de tres opciones distintas cada `traitChoiceInterval` niveles según el nivel máximo del grupo. Los rasgos pueden repetirse en elecciones posteriores.
+4. La distribución manual de puntos tras el combate y en el refugio se centraliza en el ayudante `allocateUpgradePoint(p, i, refresh)` de `game.mjs`, que delega en `playerProgression.allocateAttribute(p, i)` antes de guardar y volver a renderizar.
+5. En la creación de personajes, `remaining()` y `allocate()` delegan en `getRemainingInitialAttributePoints` y `adjustInitialAttribute`; `game.mjs` conserva `normalizeEquipment(p)` y `trimWisdom(p)`. En el refugio, `bindTalents(false)` delega el gasto de `tp` en `spendTalentPoint(p, k, canTalent)`.
+6. Los manuales de atributos continúan modificando `p.bookAttrs` a través de `js/systems/books.mjs`, separados de `p.attrs` y `p.upgrade`. Las reliquias equipadas y los efectos temporales de combate se aplican únicamente en `effectiveAttr`/`getStats`.
+
+### Separación entre victoria y progresión (experiencia futura)
+
+`advancePartyLevel(party)` no decide *cuándo* ocurre una subida de nivel ni conoce condiciones de combate, recompensas o experiencia. En esta fase **no** existe sistema de experiencia (ni propiedades `xp`/`experience`, curvas, barras ni límites nuevos). Para introducir experiencia grupal en una fase futura bastará añadir un módulo dedicado que acumule el progreso y decida en qué momento invocar `advancePartyLevel(party)` desde el flujo de resolución, manteniendo intactas las fórmulas de `player-progression.mjs`.
+
+### Particularidades heredadas preservadas
+
+- **Personajes derrotados**: `advancePartyLevel(state.party)` sube de nivel a todos los integrantes del grupo si al menos uno sobrevive al combate, incluidos los caídos (`hp === 0`).
+- **Prácticas y entrenamiento**: los indicadores `practice`, `isPractice` y `training` excluyen únicamente el botín de `awardCombatReward`, el oro extra de Moneda del Mercenario y el evento `combat_end`. La subida de nivel en `check()` y `updateTraitChoices()` se siguen ejecutando al vencer, incluido el modo «Entrenamiento adicional · subir de nivel» al completar la campaña.
+- **Límite de nivel 100**: `levelUp()` no impone un nivel máximo; el límite de nivel 100 permanece solo en la habilitación del botón de entrenamiento (`stormCamp`) y en `validImport()`.
+- **Puntos de talento iniciales en guardados antiguos**: los personajes creados en `start()` inician con `tp: 0` tras elegir un talento inicial; `initState()` conserva el valor por defecto `1` (`legacyDefaultTalentPoints`) para guardados anteriores sin `tp`.
+- **Texto heredado en `result()`**: la función `result()` original (sobrescrita inmediatamente por `result = camp`) conserva su texto antiguo sobre un único punto de atributo por nivel, pero ya comparte `allocateUpgradePoint`.
+
+## Inteligencia artificial enemiga (fase 3.1)
+
+La lógica principal de decisión y actuación de los enemigos se centraliza en `js/systems/enemy-ai.mjs`.
+
+El módulo importa los catálogos necesarios y recibe las operaciones del motor mediante `createEnemyAI(context, deps)`. El accesor de `enemyAIContext` consulta siempre la partida vigente, incluso cuando se sustituye el estado durante una carga.
+
+### Responsabilidades del módulo
+
+- `enemyTraitRank`: consulta de rangos de talentos enemigos.
+- `targetPriority`, `summonerTargetPreference`, `selectEnemyTargets` y `chooseBaseEnemyTarget`: selección y prioridad de objetivos.
+- `selectRadianceMoveCell` y `selectDashCell`: selección de destinos de movimiento.
+- `getSchoolActionCandidates` y `getSummonerActionCandidates`: selección ordenada de técnicas candidatas.
+- `createEnemyAI`: coordinación del movimiento, lanzamiento de habilidades, apertura y finalización de la actuación enemiga.
+- `runEnemyTurns`: ejecución secuencial de los turnos enemigos.
+
+La selección de habilidades conserva la evaluación progresiva de las condiciones. Las comprobaciones que pueden modificar el estado, como `challenged`, se ejecutan únicamente cuando corresponde según el flujo original.
+
+### Integración con el motor
+
+`game.mjs` conserva la coordinación general del combate y delega la actuación enemiga mediante `enemies51`, que invoca `enemyAISystem.runEnemyTurns`.
+
+El módulo no importa `game.mjs` ni accede directamente al DOM o a `localStorage`. Las operaciones de daño, protección, efectos, desplazamiento y registro de mensajes se reciben como dependencias.
+
+La inyección de dependencias constituye una solución transitoria que podrá simplificarse al separar los demás sistemas de combate.
+
+Se mantienen los adaptadores `cast61`, `cast62`, `cast63` y `end62` para conservar la compatibilidad con las pruebas existentes.
+
+Los repertorios enemigos siguen gestionándose desde `enemy-repertoires.mjs`. No se introduce un nuevo formato de guardado ni se modifican los identificadores históricos `rad61` y `ai62`.
+
+### Verificación de equivalencia
+
+La prueba permanente `equivalenciaIA31` de `pruebas.cjs` utiliza una semilla pseudoaleatoria fija y compara sus resultados con la fase 2.8, commit `81f2338`.
+
+| Indicador | Resultado |
+| --- | ---: |
+| Estados registrados | 708 |
+| Tiradas aleatorias | 6.411 |
+| Hash SHA-256 de estados | Idéntico |
+| Hash SHA-256 de tiradas | Idéntico |
+| Pruebas de regresión anteriores | Superadas |
+
+La equivalencia queda verificada para los escenarios automatizados evaluados. No constituye una comprobación exhaustiva de todas las combinaciones posibles del combate.
+
+El archivo `game.mjs` pasa de 4.947 a 4.621 líneas, una reducción neta de 326 líneas durante esta fase.
+
+
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La configuración de enemigos y la generación aleatoria de su equipo individual siguen pendientes de extracción.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
@@ -112,7 +250,12 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 ## Etapas pendientes
 
-1. Extraer las tablas restantes de configuración de enemigos y la generación aleatoria de su equipo individual; solo sus colores y datos visuales de arquetipo están separados hasta ahora.
-2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento con sus módulos.
-3. En fases posteriores, modularizar por separado el motor de combate, la interfaz, la IA y la persistencia, sin mezclar esos cambios con la extracción de datos.
+1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
+2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
+3. La fase 3.1 ha separado la inteligencia artificial enemiga. Las siguientes etapas del refactor del motor son:
+   - Fase 3.2: turnos e iniciativa.
+   - Fase 3.3: daño, curación y protección.
+   - Fase 3.4: estados y efectos temporales.
+   - Fase 3.5: persistencia y migraciones.
+   - Fase 4: separación de la interfaz y la lógica del motor.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.
