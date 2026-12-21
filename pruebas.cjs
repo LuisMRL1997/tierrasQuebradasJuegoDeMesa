@@ -7,7 +7,8 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
- const enemyAI=await import('./js/systems/enemy-ai.mjs');
+ const combatTurns=await import('./js/systems/combat-turns.mjs');
+const enemyAI=await import('./js/systems/enemy-ai.mjs');
  const [playerProgression,playerProgressionData,playerAttributes,playerStats]=await Promise.all([
   import('./js/systems/player-progression.mjs'),
   import('./js/data/player-progression.mjs'),
@@ -360,7 +361,7 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','enemyAI','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','combatTurns','enemyAI','playerProgression','PLAYER_PROGRESSION_RULES','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -370,7 +371,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,enemyAI,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,combatTurns,enemyAI,playerProgression,PLAYER_PROGRESSION_RULES,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,
@@ -1447,6 +1448,116 @@ assert.equal(
 );
 
 console.log('Fase 3.1: IA enemiga, 708 estados y 6411 tiradas idénticas a 2.8 OK');
+});
+
+probar(function equivalenciaTurnos32(){
+ const crypto=require('node:crypto');
+ const originalRandom=Math.random;
+ let seed=1932;
+ let randomCalls=0;
+ const rolls=[];
+ const snapshots=[];
+
+ Math.random=()=>{
+  seed=seed*16807%2147483647;
+  randomCalls++;
+  const value=seed/2147483647;
+  rolls.push(value);
+  return value
+ };
+
+ try{
+  const classes=Object.keys(C);
+
+  for(const size of [1,2,3,4]){
+   for(const level of [1,5,10,20]){
+    for(let offset=0;offset<classes.length;offset++){
+     draft=Array.from({length:size},(_,i)=>({
+      name:'Heroe '+(i+1),
+      cls:'barbaro',
+      attrs:[5,0,0,0,0,0,0,0,0,0],
+      level,
+      portrait:1,
+      weapon:0,
+      gear:{armor:1},
+      offhand:'none',
+      learned:{charge:1},
+      talents:['baIra']
+     }));
+
+     start();
+     if(!state||state.phase!=='camp'){
+      throw new Error('No se pudo inicializar el grupo')
+     }
+
+     state.party.forEach((p,i)=>{
+      p.cls=classes[(offset+i)%classes.length];
+      p.level=level;
+      if(p.cls!=='barbaro'){
+       p.learned={};
+       p.talents=[]
+      }
+     });
+
+     newEncounter();
+
+     if(state.phase!=='battle')continue;
+
+     const clean=JSON.stringify(state);
+
+     for(const scenario of ['normal','empate','caido','heredado']){
+      state=JSON.parse(clean);
+
+      if(scenario==='empate'){
+       for(const p of state.party)p.attrs[1]=0;
+       for(const e of state.enemies)e.agility=0
+      }
+
+      if(scenario==='caido'&&size>1){
+       state.party[size-1].hp=0
+      }
+
+      order51();
+
+      if(scenario==='heredado'){
+       delete state.timeline51;
+       state.legacy51=true
+      }
+
+      state.active=state.order.findIndex(id=>
+       alive(state.party.find(p=>p.id===id))
+      );
+
+      for(let turn=0;turn<8&&state.phase==='battle';turn++){
+       const before=randomCalls;
+       const actor=current()?.id;
+
+       endTurn();
+
+       snapshots.push({
+        size,level,offset,scenario,turn,actor,
+        randomCalls:randomCalls-before,
+        state:JSON.parse(JSON.stringify(state))
+       })
+      }
+     }
+    }
+   }
+  }
+
+  const hash=value=>crypto.createHash('sha256')
+   .update(JSON.stringify(value)).digest('hex');
+
+  const assert=require('node:assert/strict');
+  assert.equal(snapshots.length,1101);
+  assert.equal(randomCalls,5331);
+  assert.equal(hash(rolls),'25a98f9a9b8771635873cae661d5e08b07def07f007ffe76627a3969124c0d33');
+  assert.equal(hash(snapshots),'047b5bcb05867a37262281aaa8ea91367ea3fa56c3f88572eee80030e3225a6b');
+  console.log('Fase 3.2: turnos, 1101 estados y 5331 tiradas identicas a 3.1 OK');
+
+ }finally{
+  Math.random=originalRandom
+ }
 });
 
 probar(function nombres64(){

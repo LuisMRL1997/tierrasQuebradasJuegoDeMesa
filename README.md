@@ -1,3 +1,21 @@
+## Refactorización del motor · Fase 3.2
+
+Se ha modularizado el sistema de turnos e iniciativa en `js/systems/combat-turns.mjs`.
+
+- Orden de iniciativa y construcción de la línea temporal.
+- Avance de turnos de personajes y enemigos.
+- Finalización de rondas y renovación de acciones.
+- Coordinación base del inicio y final del turno.
+- Compatibilidad con el flujo de rondas heredado.
+- Eliminación de 29 redefiniciones dinámicas: 19 de inicio de turno, 8 de final de turno y 2 de ronda enemiga.
+
+Las mecánicas específicas de clases, talentos y efectos conservan su orden de ejecución original.
+
+La prueba permanente de equivalencia compara 1101 estados de combate y 5331 tiradas aleatorias con la fase 3.1. Todos los resultados registrados coinciden.
+
+`game.mjs` pasa de 4621 a 4617 líneas. El objetivo principal de esta fase es reducir el acoplamiento y hacer explícito el flujo de turnos.
+
+
 ## Refactorización del motor · Fase 3.1
 
 Se ha modularizado la inteligencia artificial de los enemigos en `js/systems/enemy-ai.mjs`.

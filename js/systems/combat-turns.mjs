@@ -1,0 +1,54 @@
+// Orden de iniciativa y finalizacion de rondas.
+
+export function order51(state,{effectiveAttr,hasTalent,roll51}){
+ delete state.legacy51;
+ const heroes=state.party.map(p=>({id:p.id,ag:effectiveAttr(p,1)+(hasTalent(p,'agile')?2:0)}));
+ const foes=state.enemies.filter(e=>!e.owner57&&!e.plant61&&!e.stationary62).flatMap(e=>{
+ const ag=e.agility??=roll51();
+ return [{id:e.id,ag},...state.enemies.filter(q=>q.owner57===e.id).map(q=>({id:q.id,ag}))]
+});
+ state.timeline51=heroes.concat(foes).sort((a,b)=>b.ag-a.ag);
+ state.order=state.timeline51.filter(t=>heroes.some(h=>h.id===t.id)).map(t=>t.id)
+}
+
+export function finish51(state,{alive,getStats}){state.round++;for(const m of state.party){delete m.ecoAfter29;if(m.final31&&--m.final31<=0)delete m.final31;}[...state.party,...state.fam].forEach(a=>{if(a.taunt)a.taunt--;});state.walls=state.walls.filter(w=>--w.ttl>0);state.party.filter(alive).forEach(p=>{let st=getStats(p.copyEnemy?{...p,copyEnemy:null}:p);p.actions=Math.max(1,st.actions-(p.slow?1:0));if(p.root)p.root--;if(p.slow)p.slow--;});}
+
+export function advance51(state,index,{setSelected,check,allies51,finish51,order51,log,alive,beginTurn,beginHero62,syncPartyAura,prepare51,setWildEnemyPhase,enemies51,save,render,onActor=()=>{}}){
+ setSelected('move');
+ while(state.phase==='battle'){
+  state.active=state.order.length;
+  if(check())break;
+  if(index>=state.timeline51.length){
+   onActor(null,'Familiares');allies51();if(check())break;
+   finish51();order51();index=0;log('Ronda '+state.round+'.');continue
+  }
+  const entry=state.timeline51[index++];
+  const hero=state.party.find(p=>p.id===entry.id);
+  if(hero){
+   if(!alive(hero))continue;
+   state.active=state.order.indexOf(hero.id);
+   onActor(hero,'Inicio de turno');setSelected('move');beginTurn(hero);if(alive(hero))beginHero62(hero);
+   if(check()||alive(hero))break;
+   continue
+  }
+  const e=state.enemies.find(q=>q.id===entry.id);
+  if(!alive(e))continue;
+  syncPartyAura();prepare51(e);
+  setWildEnemyPhase(true);
+  try{enemies51([e])}finally{setWildEnemyPhase(false)}
+ }
+ save();render()
+}
+
+export function enemyRound(state,{allies51,check,save,render,enemies51,alive,finish51,beginTurn,current,setSelected,log,onActor=()=>{}}){
+ onActor(null,'Familiares');allies51();if(check()){save();render();return}
+ enemies51(state.enemies.filter(alive));if(check()){save();render();return}
+ finish51();state.active=state.order.findIndex(id=>alive(state.party.find(p=>p.id===id)));beginTurn(current());setSelected('move');check();log('Ronda '+state.round+'.');save();render()
+}
+
+export function beginBaseTurn(state,p,{begin38,collect36,repair35,grantPhysical,echoRank,evStrikeRank,earnIra,syncPartyAura,alive,expireRejuv,log,getStats,maintainConjurations,photosynthesisStart,maintainHerbal,masteryStart}){delete p.used45;delete p.guard44;delete p.pierce44;if(p.flare44&&--p.flare44.left<=0)delete p.flare44;begin38(p);collect36(p);repair35(p);delete p.edge40;delete p.blunt40;delete p.crit32;delete p.speed32;delete p.rollers32;grantPhysical(p,p.cls==='encantador'?echoRank(p,'enDrones'):evStrikeRank(p));if(p.guard26&&--p.guard26.left<=0)delete p.guard26;delete p.baDirector;delete p.baSongs;delete p.baFrenzy;earnIra(p,3);delete p.baReady;for(const a of state.party)if(a.baGuard?.id===p.id)delete a.baGuard;syncPartyAura();if(!alive(p))return;delete p.spMarks;if(p.evPath){if(p.evPath.waiting)p.evPath.waiting=false;else delete p.evPath}p.used={};p.pain={};p.talTurn={};p.subtle=false;state.party.forEach(a=>{if(a.thorns)delete a.thorns[p.id]});expireRejuv(p);if(p.wolf&&p.wolfTurns>0){p.tiger=true;p.bear=true}else{if(p.wolf)log(p.name+' recupera su forma humana.');p.wolf=false;p.wolfTurns=0;p.tiger=false;p.bear=false;}state.enemies.forEach(e=>{if(e.calm)delete e.calm[p.id]});let st=getStats(p);if(st.hpRegen&&p.hp<st.hp)p.hp=Math.min(st.hp,p.hp+st.hpRegen);p.fv=Math.min(st.fv,p.fv+st.regen);maintainConjurations(p);photosynthesisStart(p);maintainHerbal(p);masteryStart(p)}
+
+export function endBaseTurn(state,{current,endHero62,clearPhysical,alive,fire35,check,save,render,herbalEnd,renewEnd,advance51,beginTurn,enemyRound,setSelected}){if(current()?.burrow?.ready)return;if(state.phase!=='battle'||current()?.windPending)return;let p=current();if(p){endHero62(p);clearPhysical(p);delete p.calm61;if(p.bleed61)p.bleed61--}if(alive(p)&&fire35(p)&&check()){save();render();return}if(p){delete p.bullets37;delete p.rollers32;delete p.rush26;delete p.stamp25;delete p.baSongs;delete p.baDirector;delete p.digCritReady;delete p.spMarks;if(alive(p)){herbalEnd(p);renewEnd(p)}if(p.wolf)p.wolfTurns=Math.max(0,p.wolfTurns-1);else p.tiger=false;p.bloodPower=0;p.used={};p.pain={};p.actions=0;p.earthDazedActive=0;}if(state.timeline51&&state.enemies.every(e=>Number.isInteger(e.agility))){
+ const at=state.timeline51.findIndex(t=>t.id===p.id);
+ return advance51(at+1)
+}while(++state.active<state.order.length){if(alive(current())){beginTurn(current());setSelected('move');check();save();render();return}}enemyRound()}
