@@ -1,0 +1,60 @@
+// Selección de objetivos y confirmación; la acción original sigue en el motor.
+
+export function createInlineConfirmation({ root, board, center, document }) {
+  return ({ title, copy, tile, onConfirm, onCancel }) => {
+    root.querySelector('#battleConfirm')?.remove();
+    board.querySelectorAll('.is-pending-target').forEach(el => el.classList.remove('is-pending-target'));
+    if (tile) {
+      tile.classList.add('is-pending-target');
+    }
+    const panelBody = root.querySelector('.bp-panel__body');
+    const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
+    const card = document.createElement('div');
+    card.id = 'battleConfirm';
+    card.className = host === panelBody ? 'bp-confirm-card' : 'bp-confirm-card bp-confirm-card--float';
+    card.setAttribute('role', 'region');
+    card.setAttribute('aria-label', title);
+    card.innerHTML = `<div class="bp-confirm-card__title"></div>
+      <p class="bp-confirm-card__copy"></p>
+      <div class="bp-confirm-card__keys">
+        <button type="button" class="btn-secondary" data-confirm-cancel>Cancelar</button>
+        <button type="button" class="btn-primary" data-confirm-ok>Confirmar</button>
+      </div>`;
+    card.querySelector('.bp-confirm-card__title').textContent = title;
+    card.querySelector('.bp-confirm-card__copy').textContent = copy;
+    const cleanup = () => {
+      card.remove();
+      board.querySelectorAll('.is-pending-target').forEach(el => el.classList.remove('is-pending-target'));
+    };
+    card.querySelector('[data-confirm-cancel]').onclick = () => {
+      cleanup();
+      onCancel();
+    };
+    card.querySelector('[data-confirm-ok]').onclick = () => {
+      cleanup();
+      onConfirm();
+    };
+    host.prepend(card);
+  };
+}
+
+export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,showInlineConfirm,refresh,run}) {
+  for (const b of board.children) {
+    const original = b.onclick;
+    b.onclick = ev => {
+      const x = +b.dataset.x;
+      const y = +b.dataset.y;
+      if (!valid(p, currentSkill, x, y) && !b.matches('.target,.move')) {
+        return original?.call(b, ev);
+      }
+      const target = at(x, y);
+      showInlineConfirm({
+        title: skill[0],
+        copy: `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${skill[3] || 0} FV base. ${skill[4] || ''}`,
+        tile: b,
+        onCancel: () => refresh(),
+        onConfirm: () => run(skill[0], () => original?.call(b, ev))
+      });
+    };
+  }
+}

@@ -7,6 +7,9 @@ module.exports = async function loadCampViews() {
     import('../../js/ui/camp-party.mjs'),
     import('../../js/ui/camp-shop.mjs'),
     import('../../js/ui/camp-inventory.mjs'),
+    import('../../js/ui/combat-tiles.mjs'),
+    import('../../js/ui/combat-overlays.mjs'),
+    import('../../js/ui/combat-markers.mjs'),
   ]);
   return Object.assign({}, ...modules);
 };
