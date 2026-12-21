@@ -1,0 +1,27 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {campaignProgress, selectCampaigns} from '../../js/ui/library.mjs';
+
+const maps = [{title: 'I · Escuela'}, {title: 'II · Ruinas'}, {title: 'III · Cámara'}];
+const cards = [
+  {id: 'a', title: 'Expedición Alborada', phase: 'battle', stage: 1, updated: 20,
+    group: [{name: 'Ada'}, {name: 'Bruno'}]},
+  {id: 'b', title: 'Las Ruinas de Cazal', phase: 'victory', stage: 1, updated: 30,
+    group: [{name: 'Cora'}]},
+  {id: 'c', title: 'Senda del Quebranto', phase: 'won', stage: 2, updated: 10,
+    group: [{name: 'Dario'}]}
+];
+
+test('el progreso cuenta misiones completadas, no la misión en curso', () => {
+  assert.equal(campaignProgress(cards[0], maps.length), 33);
+  assert.equal(campaignProgress(cards[1], maps.length), 67);
+  assert.equal(campaignProgress(cards[2], maps.length), 100);
+});
+
+test('los filtros y la búsqueda usan campañas, misiones y exploradores reales', () => {
+  assert.deepEqual(selectCampaigns(cards, {filter: 'active'}, maps).map(c => c.id), ['b', 'a']);
+  assert.deepEqual(selectCampaigns(cards, {filter: 'won'}, maps).map(c => c.id), ['c']);
+  assert.deepEqual(selectCampaigns(cards, {query: 'córà'}, maps).map(c => c.id), ['b']);
+  assert.deepEqual(selectCampaigns(cards, {query: 'cámara'}, maps).map(c => c.id), ['c']);
+  assert.deepEqual(selectCampaigns(cards, {sort: 'title'}, maps).map(c => c.id), ['a', 'b', 'c']);
+});

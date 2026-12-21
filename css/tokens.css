@@ -1,0 +1,14 @@
+:root {
+  --iron: #17201f;
+  --paper: #f5e8c9;
+  --ink: #30291e;
+  --copper: #d9ab6a;
+  --signal: #a0dbba;
+  --gap: 16px;
+  --archive-bg: #101514;
+  --archive-panel: #171e1d;
+  --archive-panel-raised: #202927;
+  --archive-line: #303a36;
+  --archive-text: #eee9dd;
+  --archive-muted: #a4aea7;
+}
