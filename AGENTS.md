@@ -29,7 +29,14 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
 | Datos de clases, habilidades, talentos, equipo, mapas | `js/data/` | `pruebas.cjs` |
-| Reglas de combate, IA, progresión, refugio | `js/game.mjs` (heredado) | `pruebas.cjs` |
+| IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `pruebas.cjs` |
+| Iniciativa, rondas y ciclo base de turnos | `js/systems/combat-turns.mjs` | `pruebas.cjs` |
+| Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `pruebas.cjs` |
+| Progresión y subida de nivel | `js/systems/player-progression.mjs` | `pruebas.cjs` |
+| Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `pruebas.cjs` |
+| Repertorios enemigos | `js/systems/enemy-repertoires.mjs` | `pruebas.cjs` |
+| Reliquias, libros, rasgos y recompensas | `js/systems/` (módulo correspondiente) | `pruebas.cjs` |
+| Reglas de combate todavía no extraídas y refugio | `js/game.mjs` (heredado) | `pruebas.cjs` |
 | Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
 
 Seguir siempre el recorrido **entrada → módulo que decide → efecto observable**, y corregir el módulo dueño de la regla en vez de duplicarla en la vista. Si se crea un módulo o una regla cambia de dueño, añadir su fila a esta tabla en la misma entrega.
@@ -50,7 +57,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 5.467 líneas) y `pruebas.cjs` (techo: 1.323). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4679 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -62,11 +69,21 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 
 ## Trampas del código heredado
 
-- **`pruebas.cjs` no importa el motor: lo evalúa como texto.** Elimina las líneas `import { … } from './data/…';` y la línea final `export { startApp };`, y ejecuta el resto con los catálogos como parámetros. Por eso `js/game.mjs` solo puede importar desde `./data/`, con ese formato exacto (llaves, comillas simples y punto y coma), y `export { startApp };` debe seguir siendo la última línea. Un catálogo nuevo que use el motor también se añade a la lista de parámetros de `pruebas.cjs`.
-- **Los módulos nuevos llegan al motor por `startApp(services)`** desde `js/main.mjs`, no por `import`. En `pruebas.cjs` esos servicios no existen: todo uso dentro de reglas de juego debe tolerarlo (`desktop?.…`).
+- **`pruebas.cjs` importa los módulos y evalúa el motor heredado como texto.** Elimina las declaraciones `import { … } from './data/…';`, los imports de espacio de nombres `import * as … from './systems/…';` y la exportación final `export { startApp };`. Mantener esos formatos mientras exista este mecanismo. Al incorporar módulos o catálogos al motor, actualizar también sus imports y los parámetros del entorno simulado de `pruebas.cjs`.
+- **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services)`** desde `js/main.mjs`. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
 - **`pruebas.cjs` usa un DOM simulado.** Que pase no demuestra que el navegador cargue los módulos: tras cambiar imports o `index.html`, ejecutar también el recorrido en navegador.
 - **No añadir redefiniciones encadenadas** (`const anterior = render; render = function () { anterior(); … }`) a `setup`, `render`, `endTurn`, `damage` ni similares. El motor ya acumula cientos y el orden en que se aplican es parte de su comportamiento. Tampoco añadir identificadores con sufijo de versión (`algo51`, `algo62`).
 - **Los índices de armas y armaduras y las claves de habilidades, talentos y reliquias están dentro de las partidas guardadas.** No reordenar, renumerar ni borrar; añadir al final o escribir una migración con su prueba. Detalle en [docs/architecture.md](docs/architecture.md).
+
+## Equivalencia y refactorización del motor
+
+- Una refactorización no debe modificar las reglas, el balance ni el formato de las partidas sin autorización explícita.
+- Mantener las pruebas deterministas de equivalencia existentes. Cuando se extraiga una responsabilidad nueva, comparar estados, resultados y secuencia de números aleatorios con la versión anterior.
+- No actualizar hashes esperados simplemente para ocultar una regresión. Cualquier cambio intencional de comportamiento debe justificarse y probarse.
+- Fase 3.1: 708 estados y 6411 tiradas idénticas a la fase 2.8.
+- Fase 3.2: 1101 estados y 5331 tiradas idénticas a la fase 3.1.
+- La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
+- En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
 ## Guardado local (etapa actual)
 
@@ -92,7 +109,7 @@ Quitar cada punto de la lista en la entrega que lo resuelva.
 
 1. **Dos pestañas pueden sobrescribirse la misma campaña.** Guardar una revisión por campaña y, si cambió desde que se abrió, ofrecer recargar o guardar como copia.
 2. **Sin espacio para guardar no se puede volver al Archivo.** Ofrecer reintentar, exportar copia o salir sin guardar.
-3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: persistencia, vistas de refugio, vista de combate, IA enemiga, resolución de habilidades. Etapas en [docs/architecture.md](docs/architecture.md).
+3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: persistencia heredada, vistas de refugio, vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
 4. **Sustituir la evaluación de texto de `pruebas.cjs`** por pruebas que importen módulos reales, a medida que el motor se divide.
 5. **Validar en un móvil físico** teclado virtual, áreas seguras y zoom al 200 %.
 
