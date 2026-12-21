@@ -1,3 +1,4 @@
+import * as auraCombat from './systems/aura-combat.mjs';
 import * as combatActions from './systems/combat-actions.mjs';
 import { composeBattleRenderer } from './ui/battle-render-pipeline.mjs';
 import { renderBattleScene } from './ui/battle-scene.mjs';
@@ -71,6 +72,248 @@ export function createGame(platform) {
 const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
+// Dependencias vivas: las capas históricas se conectan en su orden original.
+const auraRulesContext={
+ get AC_MELEE(){return AC_MELEE},
+ get action24(){return action24}, set action24(value){action24=value},
+ get adapted(){return adapted},
+ get aim44(){return aim44}, set aim44(value){aim44=value},
+ get aimAct(){return aimAct},
+ get aimPending23(){return aimPending23},
+ get aimValid(){return aimValid},
+ get alive(){return alive},
+ get ammo32(){return ammo32},
+ get ammo35(){return ammo35},
+ get ammoDamage(){return ammoDamage},
+ get ammoRange(){return ammoRange},
+ get ammoReady33(){return ammoReady33},
+ get anchored38(){return anchored38},
+ get apply41(){return apply41},
+ get area58(){return area58},
+ get ARM(){return ARM},
+ get at(){return at},
+ get auraLoading(){return auraLoading}, set auraLoading(value){auraLoading=value},
+ get auraUse(){return auraUse},
+ get auraValue(){return auraValue},
+ get availableSkills(){return availableSkills},
+ get baCheck(){return baCheck},
+ get baDefOld(){return baDefOld},
+ get baDescOld(){return baDescOld},
+ get barbAmmo(){return barbAmmo},
+ get barbarianSkills(){return barbarianSkills},
+ get barbChoice(){return barbChoice},
+ get barbImpact(){return barbImpact},
+ get base33(){return base33},
+ get battleHit(){return battleHit},
+ get battlePresence(){return battlePresence},
+ get battleReward(){return battleReward},
+ get baUseOld(){return baUseOld},
+ get beginBurrowTurn(){return beginBurrowTurn},
+ get beginCrystalTurn(){return beginCrystalTurn},
+ get beginGrenadeTurn(){return beginGrenadeTurn},
+ get bonus35(){return bonus35},
+ get bonus47(){return bonus47},
+ get bounceOptions(){return bounceOptions},
+ get bouncePick(){return bouncePick}, set bouncePick(value){bouncePick=value},
+ get bounceTarget(){return bounceTarget}, set bounceTarget(value){bounceTarget=value},
+ get bound38(){return bound38},
+ get canUseSkill(){return canUseSkill},
+ get cap35(){return cap35},
+ get cap45(){return cap45},
+ get center34(){return center34},
+ get charge46(){return charge46},
+ get chargeFocus(){return chargeFocus},
+ get check(){return check},
+ get choosingBounce(){return choosingBounce},
+ get claim38(){return claim38},
+ get clearPhysical(){return clearPhysical},
+ get coat44(){return coat44},
+ get combatRank(){return combatRank},
+ get comboFree(){return comboFree},
+ get comboReady(){return comboReady},
+ get coneEnemies(){return coneEnemies},
+ get contactBasic(){return contactBasic},
+ get contactSkill(){return contactSkill},
+ get convert46(){return convert46},
+ get cornerActions(){return cornerActions},
+ get count35(){return count35},
+ get counterAttack(){return counterAttack},
+ get cover44(){return cover44},
+ get current(){return current},
+ get damage(){return damage},
+ get def32(){return def32},
+ get def33(){return def33},
+ get def37(){return def37},
+ get def38(){return def38},
+ get def39(){return def39},
+ get def44(){return def44},
+ get def45(){return def45},
+ get desc33(){return desc33},
+ get desc38(){return desc38},
+ get desc39(){return desc39},
+ get desc44(){return desc44},
+ get desc45(){return desc45},
+ get descOld33(){return descOld33},
+ get description40(){return description40},
+ get detonate39(){return detonate39},
+ get distance(){return distance},
+ get distDamageCut(){return distDamageCut},
+ get duration26(){return duration26},
+ get earnIra(){return earnIra},
+ get earthControl(){return earthControl},
+ get echoRank(){return echoRank},
+ get ecoCtx(){return ecoCtx},
+ get ecoRecover(){return ecoRecover},
+ get ecoSource(){return ecoSource},
+ get effectiveAttr(){return effectiveAttr},
+ get eligible35(){return eligible35},
+ get EN37(){return EN37},
+ get enchantDesc32(){return enchantDesc32},
+ get enchants32(){return enchants32},
+ get endMysticTurn(){return endMysticTurn},
+ get enemy38(){return enemy38},
+ get enemyBudget33(){return enemyBudget33},
+ get enemyTravel(){return enemyTravel},
+ get EV_MELEE(){return EV_MELEE},
+ get evAnchor(){return evAnchor},
+ get evImmobile(){return evImmobile},
+ get explain44(){return explain44},
+ get explode38(){return explode38},
+ get explosive34(){return explosive34},
+ get flareInfo44(){return flareInfo44},
+ get focusLimit(){return focusLimit},
+ get free(){return free},
+ get free37(){return free37},
+ get free44(){return free44},
+ get freeShout(){return freeShout},
+ get furyRadius(){return furyRadius},
+ get gear38(){return gear38},
+ get geniusFree(){return geniusFree},
+ get getStats(){return getStats},
+ get grantPhysical(){return grantPhysical},
+ get guard26(){return guard26},
+ get hasTalent(){return hasTalent},
+ get hook38(){return hook38},
+ get hurt(){return hurt},
+ get hymnRadius(){return hymnRadius},
+ get ignite44(){return ignite44},
+ get info39(){return info39},
+ get install35(){return install35},
+ get iraRank(){return iraRank},
+ get isShot(){return isShot},
+ get isShot33(){return isShot33},
+ get isShout24(){return isShout24},
+ get launcher32(){return launcher32},
+ get launchHead(){return launchHead},
+ get left34(){return left34},
+ get left39(){return left39},
+ get length38(){return length38},
+ get light44(){return light44},
+ get lights44(){return lights44},
+ get limit34(){return limit34},
+ get limit35(){return limit35},
+ get limitedBarb(){return limitedBarb},
+ get load32(){return load32},
+ get loadedShot(){return loadedShot},
+ get log(){return log},
+ get maxDur35(){return maxDur35},
+ get musicDamage(){return musicDamage},
+ get new26(){return new26},
+ get normalThrow(){return normalThrow},
+ get normMax(){return normMax},
+ get oldAct25(){return oldAct25},
+ get oldDesc32(){return oldDesc32},
+ get oldPending25(){return oldPending25},
+ get oldValid25(){return oldValid25},
+ get ownedDamage40(){return ownedDamage40},
+ get partyAuraKeys(){return partyAuraKeys},
+ get pending32(){return pending32},
+ get physicalBase(){return physicalBase},
+ get power45(){return power45},
+ get powerAttack(){return powerAttack},
+ get priorAction24(){return priorAction24},
+ get priorDefinition24(){return priorDefinition24},
+ get radius26(){return radius26},
+ get radius39(){return radius39},
+ get rank(){return rank},
+ get rate35(){return rate35},
+ get rawFlesh(){return rawFlesh},
+ get reach35(){return reach35},
+ get reach38(){return reach38},
+ get reachable(){return reachable},
+ get recoverBattleFV(){return recoverBattleFV},
+ get refreshFury(){return refreshFury},
+ get render(){return render},
+ get robot35(){return robot35},
+ get round58(){return round58},
+ get rounds39(){return rounds39},
+ get route32(){return route32},
+ get routes38(){return routes38},
+ get rush26(){return rush26},
+ get rushCell(){return rushCell},
+ get S(){return S},
+ get save(){return save},
+ get scale41(){return scale41},
+ get selected(){return selected}, set selected(value){selected=value},
+ get separationLanding(){return separationLanding},
+ get shockWave(){return shockWave},
+ get shotBonus(){return shotBonus},
+ get shotChoice(){return shotChoice},
+ get shotCost(){return shotCost},
+ get shotName(){return shotName},
+ get shotOptions(){return shotOptions},
+ get shotReach(){return shotReach},
+ get skill58(){return skill58},
+ get skillDef(){return skillDef},
+ get skillDescription(){return skillDescription},
+ get skillPool(){return skillPool},
+ get source40(){return source40}, set source40(value){source40=value},
+ get spin25(){return spin25},
+ get stampRadius(){return stampRadius},
+ get state(){return state},
+ get steel45(){return steel45},
+ get storeShot35(){return storeShot35},
+ get strike38(){return strike38},
+ get strip38(){return strip38},
+ get stun44(){return stun44},
+ get syncPartyAura(){return syncPartyAura},
+ get takeCry(){return takeCry},
+ get tech32(){return tech32},
+ get THROW_SKILLS(){return THROW_SKILLS},
+ get tier40(){return tier40},
+ get trigger32(){return trigger32},
+ get turret58(){return turret58},
+ get use32(){return use32},
+ get use33(){return use33},
+ get use37(){return use37},
+ get use39(){return use39},
+ get use44(){return use44},
+ get use45(){return use45},
+ get useAmmo33(){return useAmmo33},
+ get usesAura(){return usesAura},
+ get valid(){return valid},
+ get valid32(){return valid32},
+ get valid38(){return valid38},
+ get valid44(){return valid44},
+ get WEAP(){return WEAP},
+ get weapon32(){return weapon32},
+ get weaponFamily(){return weaponFamily},
+ get weaponHit40(){return weaponHit40},
+ get WILD_BLADES(){return WILD_BLADES},
+ get wildAmmoCount(){return wildAmmoCount},
+ get wildAmmoName(){return wildAmmoName},
+ get wildArmorInit(){return wildArmorInit},
+ get wildConsume(){return wildConsume}
+};
+const auraRules=auraCombat.createAuraRules(auraRulesContext);
+const barbarianTechniques=auraCombat.createBarbarianTechniques(auraRulesContext);
+const barbarianCombatTalents=auraCombat.createBarbarianCombatTalents(auraRulesContext);
+const barbarianMastery=auraCombat.createBarbarianMastery(auraRulesContext);
+const enchanterDevices=auraCombat.createEnchanterDevices(auraRulesContext);
+const enchanterProjectiles=auraCombat.createEnchanterProjectiles(auraRulesContext);
+const enchanterGear=auraCombat.createEnchanterGear(auraRulesContext);
+const enchanterEnchantments=auraCombat.createEnchanterEnchantments(auraRulesContext);
+const enchanterMastery=auraCombat.createEnchanterMastery(auraRulesContext);
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
 
@@ -128,7 +371,7 @@ function chaosChecks(p){const units=Number(p.chaosDue)||0;p.chaosDue=0;const ris
 function applyChaos(p){if(p.cls!=='conjurador'||!p.chaosDue)return;for(const chance of chaosChecks(p)){if(Math.random()*100>=chance){log(p.name+' · Barión inestable: sin accidente ('+chance+' %).');continue;}const targets=state.party.filter(alive);if(!targets.length)continue;const t=targets[Math.min(targets.length-1,Math.floor(Math.random()*targets.length))];const n=Math.max(1,p.level||1),v=damage(t,n);if(v>0){log(p.name+' · Reacción caótica: '+t.name+' recibe '+v+' daño.');if(alive(t))distAdd(p,t);}else log(p.name+' · Reacción caótica: '+t.name+' evita el daño; no recibe marca.');}}
 function failedSummon(p,x,y){if(!p.chaosDue)return false;const checks=chaosChecks(p).map(chance=>Math.random()*100<chance);if(!checks.some(Boolean))return false;let i=0;while(state.enemies.some(e=>e.id==='eDemon'+i))i++;let hp=2+Math.max(1,p.level||1);state.enemies.push({...summon53(),id:'eDemon'+i,name:'Demonio invocado',x,y,hp,max:hp,dmg:1+Math.max(1,p.level||1),armor:0,range:1,stun:0,root:0,corrupt:0,aberration:true,demon:true,maxFV:0,fv:0});log(p.name+' pierde el control de la invocación: aparece un demonio HOSTIL.');return true;}
 
-function usesAura(p){return p.cls==='barbaro'||p.cls==='encantador'}
+function usesAura(...args){return (0,auraRules.usesAura)(...args)}
 function spend(p,k){
  return combatActions.spendBase({
   skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree, fireRank,
@@ -149,14 +392,7 @@ function act(x,y){
  }, x, y);
 }
 function check(){release57();enforceHerbalLinks();if(!state.party.some(alive)){state.phase='lost';log('El grupo ha caído.');return true}if(!state.enemies.some(alive)){state.phase=state.stage===MAPS.length-1?'won':'victory';playerProgression.advancePartyLevel(state.party);state.gold+=MAPS[state.stage].reward;log('Encuentro superado. El grupo sube de nivel y recibe '+MAPS[state.stage].reward+' monedas.');return true}return false}
-function collect36(p){
- if(!alive(p)||p.cls!=='encantador'||state.phase!=='battle')return;
- const stones=3*echoRank(p,'enCollector');
- if(!stones)return;
- p.inventory??={};
- p.inventory.stone=(p.inventory.stone||0)+stones;
- log(p.name+' · Recolector deposita '+stones+' piedras. Total: '+p.inventory.stone+'.')
-}
+function collect36(...args){return (0,auraRules.collect36)(...args)}
 function beginTurn(p,...args){
  return beginRelicTurn(p,...args)
 }
@@ -1545,539 +1781,113 @@ act=function(x,y){
 };
 
 const auraUse=canUseSkill;
-canUseSkill=function(p,k){
- if(p&&usesAura(p)&&skillPool(p).includes(k)){
-  if((p.auraSpent&&!free37(p,k))||(!p.empower&&skillDef(p,k)[3]>p.fv))return false;
- }
- return auraUse(p,k)
-};
+canUseSkill=auraRules.allowAuraSkill;
 const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
-function powerAttack(p,k){
- return p?.cls==='barbaro'&&hasTalent(p,'baPower3')&&(k==='hit'||k==='throwConj'||Object.hasOwn(THROW_SKILLS,k))
-}
-function powerProgress(p,k){chargeFocus(p,k);
- if(!powerAttack(p,k))return;
- const turn=p.talTurn??={};
- if(turn.powerCount>=3)return;
- turn.powerCount=(turn.powerCount||0)+1;
- if(turn.powerCount===3){grantPhysical(p);log(p.name+' · Potencia física: una acción física.')}
-}
-function geniusFree(p,k){if(k==='enImprove'&&p.hot45===2)return false;
- return p.cls==='encantador'&&hasTalent(p,'enGenius3')&&!p.geniusUsed&&skillPool(p).includes(k)
-}
+function powerAttack(...args){return (0,auraRules.powerAttack)(...args)}
+function powerProgress(...args){return (0,auraRules.powerProgress)(...args)}
+function geniusFree(...args){return (0,auraRules.geniusFree)(...args)}
 let auraLoading=null;
-function auraContext(x,fn){
- const prev=auraLoading;auraLoading=x;
- try{return fn(x)}finally{auraLoading=prev}
-}
-function syncPartyAura(){
- if(state?.phase!=='battle')return;
- const lost=state.party.filter(a=>a.cls==='barbaro'&&(!alive(a)||a.auraSpent)&&!a.baInactive&&a.talents?.some(k=>partyAuraKeys.includes(k)));
- for(const a of state.party)if(a.baInactive&&alive(a)&&!a.auraSpent)delete a.baInactive;
- if(!lost.length)return;
- for(const a of lost){a.baInactive=true;log(a.name+' deja de proyectar sus auras.')}
- for(const p of state.party){
-  const n=lost.reduce((sum,a)=>sum+auraValue(a,p,1),0);
-  const st=getStats(p);
-  p.saves=Math.min(p.saves,st.saves);p.hp=Math.min(p.hp,st.hp);p.fv=Math.min(p.fv,st.fv);
-  if(n){
-   const ag=effectiveAttr(p,1);
-   p.actions=Math.max(0,p.actions-(Math.floor((ag+n)/7)-Math.floor(ag/7)));
-
-  }
- }
-}
+function auraContext(...args){return (0,auraRules.auraContext)(...args)}
+function syncPartyAura(...args){return (0,auraRules.syncPartyAura)(...args)}
 const baCheck=check;
-check=function(){syncPartyAura();return baCheck()};
+check=auraRules.checkPartyAura;
 
-function presenceHit(p,t,n,ignore=0){return battleHit(p,t,n+battlePresence(p)+takeCry(p),ignore)}
+function presenceHit(...args){return (0,auraRules.presenceHit)(...args)}
 const BA25=['sniper','bladeStorm','stampede'];
 const new26=['adrenaline','disarm','guardAura'];
 const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
 
-function iraRank(p){
- if(p?.cls!=='barbaro')return 0;
- return hasTalent(p,'baIra3')?3:hasTalent(p,'baIra2')?2:hasTalent(p,'baIra')?1:0
-}
-function refreshFury(p){
- if(!p.baFurySpent||p.baIraPoints!==5||!iraRank(p))return;
- p.baIraPoints=0;p.baFurySpent=false;p.baFuryBoost=true;
- log(p.name+' consume 5 de Ira y recupera Furia potenciada (+3 de daño y +2 de radio).')
-}
-function earnIra(p,min=1){
- if(iraRank(p)<min||!alive(p)||state?.phase!=='battle')return;
- p.baIraPoints=Math.min(5,(p.baIraPoints||0)+1);refreshFury(p)
-}
-function furyRadius(p){return getStats(p).move+1+combatRank(p,'baVoice')+(p.baFuryBoost?2:0)}
-function castFury(p){
- const r=furyRadius(p),bonus=p.baFuryBoost?3:0;
- log(p.name+' lanza Furia'+(bonus?' potenciada':'')+' en un radio de '+r+' casillas.');
- p.baFurySpent=true;p.baFuryBoost=false;
- for(const e of state.enemies.filter(e=>alive(e)&&distance(e,p)<=r))hurt(p,e,4+bonus);
- refreshFury(p)
-}
-function separationLanding(p,t){
- if(!alive(t)||distance(p,t)!==1||p.root||evImmobile(p)||evAnchor(p))return null;
- const n=rank(p,'separate')+1,x=p.x+(p.x-t.x)*n,y=p.y+(p.y-t.y)*n;
- return free(x,y)?{x,y}:null
-}
-function launchHead(p,t,a,extra=0){
- const base=ammoDamage(p,a,false)+2+extra,old=p.casting;
- wildConsume(p,a);p.casting='headhunter';earnIra(p,2);
- log(p.name+' utiliza Rebanacabezas con '+wildAmmoName(a)+'.');
- try{hurt(p,t,base,0,false,true)}finally{p.casting=old}
-}
-function separation(p,t){
- const q=separationLanding(p,t),a=barbChoice(p);
- (p.baFinishers??={}).separate=true;
- if(a){
-  const extra=hasTalent(p,'baAcrobat')?3:0;
-  if(hasTalent(p,'baAcrobat2')&&rank(p,'headhunter'))launchHead(p,t,a,extra);
-  else{
-   const n=ammoDamage(p,a,false)+battlePresence(p)+skill58(p)+extra+takeCry(p)+ecoRecover(p)+rawFlesh(p)-distDamageCut(p);
-   wildConsume(p,a);
-   const v=battleHit(p,t,Math.max(0,n));
-   log(p.name+' lanza '+wildAmmoName(a)+' durante Separación e inflige '+v+' de daño.')
-  }
- }
- Object.assign(p,q);
- log(p.name+' retrocede '+(rank(p,'separate')+1)+' casillas con Separación.'+(a?'':' Sin munición.'))
-}
-function comboReady(p,t){
- return !!p?.baTarget&&p.baTarget===t?.id&&alive(t)&&hasTalent(p,'baCombo')
-}
-function comboFree(p,k){
- return k==='pummel'&&hasTalent(p,'baCombo2')&&!!p.baTarget&&state?.enemies?.some(e=>comboReady(p,e)&&distance(p,e)===1)
-}
-function barbAmmo(p){return [...Object.keys(THROW_SKILLS),'throwConj'].filter(k=>wildAmmoCount(p,k)>0)}
-function barbChoice(p){let list=barbAmmo(p);return list.includes(p.baAmmo)?p.baAmmo:list[0]}
-function rushCell(p,t,k){
- if(distance(p,t)===1)return p;
- if(p.root||evImmobile(p))return null;
- return reachable(p,getStats(p).move+1+(k==='charge'?2*combatRank(p,'baRush'):0)).find(q=>distance(q,t)===1)
-}
-function interceptAttack(t){
- const g=t.baGuard;delete t.baGuard;
- if(g){
-  const p=state.party.find(a=>a.id===g.id);
-  if(alive(p)&&!p.burrow){if(combatRank(p,'baBodyguard')===2)recoverBattleFV(p,1,'Guardaespaldas');log(p.name+' intercepta el ataque dirigido a '+t.name+'.');return [p,g.armor]}
- }
- return [t,0]
-}
-function takeCry(p){let n=p.baCry||0;
- if(action24?.p===p&&action24.skill){
-  n+=weapon32(p,'enFocus')+steel45(p)+(contactSkill(action24.k)?power45(p):0);
-
- }delete p.baCry;return n+musicDamage(p)}
-function barbAct(p,k,t,st){
- const n=rank(p,k)||1;
- if(k==='knockdown'||k==='lowKick'){
-  (p.baFinishers??={})[k]=true;
-  // hurt añade Astucia y el incremento de rango común.
-  const base=physicalBase(p,true)+barbImpact(k,n)-(n-1);
-  hurt(p,t,base,0,false,true);
-  if(alive(t)&&!t.dodged){
-   if(k==='knockdown'){
-    if(earthControl(t,'stun',1))log('Derribar · '+t.name+' queda aturdido un turno.')
-   }else{
-    t.baKicked=true;t.sealed=Math.max(t.sealed||0,1);
-    log('Patada · '+t.name+' pierde una acción y no podrá usar habilidades en su próximo turno.')
-   }
-  }
-  return
- }
- if(k==='charge'||k==='intervene'){
-  const q=rushCell(p,t,k);shockWave(p,false);p.x=q.x;p.y=q.y;shockWave(p,true);
-  if(k==='intervene'){
-   t.baGuard={id:p.id,armor:2*(n-1)+(combatRank(p,'baBodyguard')?2:0)};
-   log(p.name+' protege a '+t.name+' hasta el inicio de su próximo turno.');return
-  }
-  if(alive(t))hurt(p,t,st.unarmed+2,0,false,true);
-  if(hasTalent(p,'baCombo'))p.baTarget=alive(t)?t.id:null;
- }else if(k==='pummel'){
-  earnIra(p,2);const combo=comboReady(p,t);if(combo)delete p.baTarget;
-  hurt(p,t,physicalBase(p,true)+(combo?2:0)-(n-1),0,false,true);
-  if(alive(t)&&!t.dodged){t.baWeak=Math.max(t.baWeak||0,n);log(t.name+' · Zurrar: −'+t.baWeak+' de daño durante su próximo turno.')}
- }else if(k==='cry'){
-  const b=2+n+effectiveAttr(p,3);
-  for(const a of state.party)if(alive(a)&&!a.burrow&&distance(p,a)<=st.move+2+combatRank(p,'baVoice'))a.baCry=Math.max(a.baCry||0,b);
-  log(p.name+' · Grito de guerra: +'+b+' al siguiente ataque de cada aliado en alcance.')
- }else{
-  launchHead(p,t,barbChoice(p))
- }
-}
-function barbImpact(k,n){return 2*n+(k==='lowKick'?2:0)}
+function iraRank(...args){return (0,barbarianTechniques.iraRank)(...args)}
+function refreshFury(...args){return (0,barbarianTechniques.refreshFury)(...args)}
+function earnIra(...args){return (0,barbarianTechniques.earnIra)(...args)}
+function furyRadius(...args){return (0,barbarianTechniques.furyRadius)(...args)}
+function castFury(...args){return (0,barbarianTechniques.castFury)(...args)}
+function separationLanding(...args){return (0,barbarianTechniques.separationLanding)(...args)}
+function launchHead(...args){return (0,barbarianTechniques.launchHead)(...args)}
+function separation(...args){return (0,barbarianTechniques.separation)(...args)}
+function comboReady(...args){return (0,barbarianTechniques.comboReady)(...args)}
+function comboFree(...args){return (0,barbarianTechniques.comboFree)(...args)}
+function barbAmmo(...args){return (0,barbarianTechniques.barbAmmo)(...args)}
+function barbChoice(...args){return (0,barbarianTechniques.barbChoice)(...args)}
+function rushCell(...args){return (0,barbarianTechniques.rushCell)(...args)}
+function interceptAttack(...args){return (0,barbarianTechniques.interceptAttack)(...args)}
+function takeCry(...args){return (0,barbarianTechniques.takeCry)(...args)}
+function barbAct(...args){return (0,barbarianTechniques.barbAct)(...args)}
+function barbImpact(...args){return (0,barbarianTechniques.barbImpact)(...args)}
 const baDescOld=skillDescription,baDefOld=skillDef,baUseOld=canUseSkill;
-skillDescription=function(p,k,n=rank(p,k)||1){
- switch(k){
- case 'sniper':case 'bladeStorm':case 'stampede':return S[k][4]+(k==='stampede'?' Radio '+stampRadius(p)+'.':'')+' Una vez por combate.';
- case 'adrenaline':return '0 acciones · +'+(n===1?1:2)+' acciones y +'+rush26(n)+' casillas al moverte este turno. Una vez por combate.';
- case 'guardAura':return '+'+guard26(n)+' protección para ti y los aliados a '+radius26(p,n)+' casillas por '+duration26(n)+' turnos. Una vez por combate. Termina al caer o agotar el Aura.';
- case 'disarm':return 'Golpe cuerpo a cuerpo + '+(n-1)+'. '+S[k][4]+' Permite habilidades. Una vez por combate.';
- case 'baHymn':return 'Grito · Tú y tus aliados a '+hymnRadius(p)+' casillas o menos recuperáis 1 FV y ganáis +'+2*n+' al daño de la siguiente habilidad ofensiva. Una vez por combate.';
- case 'baExecute':return 'Golpe cuerpo a cuerpo + '+(2*n+2)+' + Astucia. Requiere menos del 50 % de PS. Una vez por turno.';
- case 'baProvoke':return 'Grito · Solo puede atacarte a ti durante '+n+' turno(s) enemigos. Una vez por combate.';
- case 'berserk':return S[k][4]+' +'+(n-1)+' al daño de los golpes básicos cuerpo a cuerpo realizados con esas acciones.';
- case 'focusShot':case 'heavyShot':return 'Daño del ataque a distancia + '+shotBonus(k,n)+' + Astucia. '+(k==='focusShot'?'Recupera 3 FV al terminar. ':'')+(loadedShot(p,k)?'Sin coste de acciones.':'Cuesta 3 acciones.');
- case 'baShock':return 'Grito · '+(n+1)+' + Astucia de daño. Atonta durante un turno (−'+n+' movimiento y alcance). Una vez por turno.';
- case 'baFury':return 'Grito · '+(n+3+(p.baFuryBoost?3:0))+' + Astucia de daño a todos los enemigos en un radio de '+furyRadius(p)+' casillas. Una vez por combate. Ira permite reactivarla.'+(p.baFuryBoost?' Potenciada.':p.baFurySpent?' Ya utilizada.':'');
- case 'separate':return 'Elige un enemigo adyacente. Salta '+(n+1)+' casillas en sentido contrario, incluso sobre obstáculos. El destino debe estar libre. Lanzas desde el origen si tienes munición. Una vez por combate.'+(state?.phase==='battle'&&p.baFinishers?.separate?' Ya utilizada.':'');
- case 'lowKick':case 'knockdown':return 'Golpe cuerpo a cuerpo + '+barbImpact(k,n)+' + Astucia. '+S[k][4]+(state?.phase==='battle'&&p.baFinishers?.[k]?' Ya utilizada.':'');
- case 'shout':return 'Apunta el cono a una casilla. '+(n+1)+' + Astucia de daño y −'+(n>=3?2:1)+' al movimiento y alcance en el próximo turno. Una vez por turno.';
- case 'maneuver':return 'Daño arrojadizo + Astucia. Elige un segundo enemigo a 2 casillas del primero para recibir el '+((n+1)*25)+' % del impacto, incluido el crítico. Una vez por turno.';
- case 'prepare':return 'Evita el próximo ataque hasta tu siguiente turno y contraataca con un golpe o una arrojadiza a distancia.'+(n>1?' +'+(2*(n-1))+' de daño.':'')+' Una vez por turno.';
- case 'charge':return 'Desde 2 casillas, corre hasta quedar adyacente. Golpe cuerpo a cuerpo + '+(n+1)+' + Astucia. Requiere ruta libre.';
- case 'intervene':return 'Recibes el próximo ataque al aliado con tus defensas y +'+(2*(n-1))+' de protección hasta tu siguiente turno. Puedes estar ya a su lado.';
- case 'pummel':return 'Golpe cuerpo a cuerpo + Astucia. El objetivo inflige '+n+' menos de daño en su próximo turno. No se acumula.'+(comboFree(p,k)?' Paliza lista · sin acción contra el objetivo de Carga.':'');
- case 'cry':return 'Tú y los aliados a '+(getStats(p).move+2+combatRank(p,'baVoice'))+' casillas o menos ganan +'+(n+2)+' + Astucia al siguiente impacto. No se acumula.';
- case 'headhunter':return 'Consume una arrojadiza. Daño habitual + '+(n+1)+' + Astucia. Avanza dos posiciones hacia el crítico y conserva el sobrante.';
- default:return baDescOld(p,k,n)
- }
-};
-skillDef=function(p,k){
- if(!barbarianSkills.includes(k)){
- const d=baDefOld(p,k);
- if(d&&geniusFree(p,k))return [d[0],d[1],d[2],0,d[4]+' Ingenio · 0 FV en el primer uso.'];
- return d
-}
- let d=S[k].slice();d[4]=skillDescription(p,k);
- if(isShot(k)){
-  const a=shotChoice(p);d[2]=shotReach(p,a)+(k==="sniper"?4:0);d[3]=shotCost(p,k);
-  d[4]+=' '+shotName(p,a)+(a&&a!=='equipped'?' · Consume una unidad.':'');
- }
- if(k==='baShock'||k==='baProvoke')d[2]=getStats(p).move+3+combatRank(p,'baVoice');
- if(k==='shout'||k==='charge'||k==='intervene')d[2]=getStats(p).move+2+(k==='charge'?2*combatRank(p,'baRush'):k==='shout'?combatRank(p,'baVoice'):0);
- if(k==='headhunter'||k==='maneuver'){let a=barbChoice(p);d[2]=a?ammoRange(p,a):0;d[4]+=a?' '+wildAmmoName(a)+' ×'+wildAmmoCount(p,a):' Sin munición.'}
- return d
-};
-canUseSkill=function(p,k){
- if(k==='disarm'&&!contactBasic(p))return false;
- if(k==='bladeStorm'&&(p.actions<2||!contactBasic(p)))return false;
- if(isShot(k)&&(!shotChoice(p)||(!loadedShot(p,k)&&p.actions<3)||(!p.empower&&p.fv<shotCost(p,k))))return false;
- if(k==='berserk'&&!contactBasic(p))return false;
- if((new26.includes(k)||k==='baHymn'||k==='baProvoke'||k==='berserk')&&p.baFinishers?.[k])return false;
- if(k==='baFury'&&p.baFurySpent)return false;
- if(k==='separate'&&(p.root||evImmobile(p)||evAnchor(p)))return false;
- if((k==='separate'||k==='knockdown'||k==='lowKick')&&p.baFinishers?.[k])return false;
- if(limitedBarb.includes(k)&&p.used?.[k])return false;
- if((k==='headhunter'||k==='maneuver')&&!barbChoice(p))return false;
- if(barbarianSkills.includes(k)&&p.cls==='mistico'&&!p.empower&&p.fv<1)return false;
- return baUseOld(p,k)
-};
+skillDescription=barbarianTechniques.describeBarbarian;
+skillDef=barbarianTechniques.defineBarbarian;
+canUseSkill=barbarianTechniques.allowBarbarian;
 
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
-function coneEnemies(p,x,y){
- const dx=x-p.x,dy=y-p.y,r=getStats(p).move+2+combatRank(p,'baVoice');
- return state.enemies.filter(e=>{
-  const a=e.x-p.x,b=e.y-p.y,dot=a*dx+b*dy;
-  return alive(e)&&distance(p,e)<=r&&dot>0&&Math.abs(a*dy-b*dx)<=dot
- })
-}
-function bounceOptions(t){return state.enemies.filter(e=>alive(e)&&e!==t&&distance(t,e)<=2)}
+function coneEnemies(...args){return (0,barbarianTechniques.coneEnemies)(...args)}
+function bounceOptions(...args){return (0,barbarianTechniques.bounceOptions)(...args)}
 let bouncePick=null,bounceTarget=null;
-function choosingBounce(p){
- return bouncePick&&selected==='maneuver'&&bouncePick.p===p&&bouncePick.round===state.round&&bouncePick.ammo===barbChoice(p)&&alive(bouncePick.first)
-}
+function choosingBounce(...args){return (0,barbarianTechniques.choosingBounce)(...args)}
 const aimValid=valid,aimAct=act;
-valid=function(p,k,x,y){
- if(k==='maneuver'&&choosingBounce(p)){
-  const f=bouncePick.first;
-  return aimValid(p,k,f.x,f.y)&&bounceOptions(f).includes(at(x,y))
- }
- return aimValid(p,k,x,y)
-};
-act=function(x,y){
- if(selected!=='maneuver'){bouncePick=null;return aimAct(x,y)}
- const p=current();
- if(!valid(p,selected,x,y))return;
- if(choosingBounce(p)){
-  const f=bouncePick.first;
-  bounceTarget=at(x,y);bouncePick=null;
-  try{return aimAct(f.x,f.y)}finally{bounceTarget=null}
- }
- const first=at(x,y);
- if(!bounceOptions(first).length)return aimAct(x,y);
- bouncePick={p,first,round:state.round,ammo:barbChoice(p)};render()
-};
+valid=barbarianTechniques.validateBounce;
+act=barbarianTechniques.resolveBounce;
 
-function barbTechnique(p,k,t,x,y){
- const n=rank(p,k)||1;(p.used??={})[k]=true;
- if(k==='baShock'){
-  hurt(p,t,2);
-  if(alive(t)&&earthControl(t,'airDaze',n))log(t.name+' · Conmocionar: −'+n+' de movimiento y alcance en su siguiente turno.');
-  return
- }
- if(k==='prepare'){
-  p.baReady=n;log(p.name+' se prepara para esquivar y contraatacar.');return
- }
- if(k==='shout'){
-  for(const e of coneEnemies(p,x,y)){
-   hurt(p,e,2);
-   if(alive(e))earthControl(e,'airDaze',n>=3?2:1)
-  }
-  log(p.name+' lanza Fuerza implacable.');return
- }
- const a=barbChoice(p),base=ammoDamage(p,a,false)-(n-1);
- wildConsume(p,a);
- const second=bounceTarget;
- let original=0;
- hurt(p,t,base,0,false,true,v=>original=v);
- if(alive(second)&&original>0&&!t.dodged){
-  const v=battleHit(p,second,Math.floor(original*(n+1)/4));
-  log('Maniobra rebota hacia '+second.name+' e inflige '+v+' de daño.')
- }
-}
-function preparedCounter(p,e){
- const extra=2*(p.baReady-1);delete p.baReady;
- log(p.name+' evita el ataque de '+e.name+' con Preparación.');
- counterAttack(p,e,extra)
-}
-function counterAttack(p,e,extra){
- const d=distance(p,e);
- if(d===1){
-  const old=p.casting;p.casting='hit';
-  try{hurt(p,e,getStats(p).directBase+extra,0,false,false)}finally{p.casting=old}
-  return
- }
- const candidates=barbAmmo(p).filter(a=>ammoRange(p,a)>=d).sort((a,b)=>ammoDamage(p,a)-ammoDamage(p,b));
- const a=candidates.includes(p.baAmmo)?p.baAmmo:candidates[0];
- if(!a){log('Sin arrojadizas con alcance suficiente para responder.');return}
- const n=ammoDamage(p,a)+extra+takeCry(p)-distDamageCut(p);
- wildConsume(p,a);const v=battleHit(p,e,Math.max(0,n));
- log(p.name+' responde con '+wildAmmoName(a)+' e inflige '+v+' de daño.')
-}
+function barbTechnique(...args){return (0,barbarianTechniques.barbTechnique)(...args)}
+function preparedCounter(...args){return (0,barbarianTechniques.preparedCounter)(...args)}
+function counterAttack(...args){return (0,barbarianTechniques.counterAttack)(...args)}
 const combatKeys=TALENT_GROUPS.barbaro.combat;
-function combatRank(p,k){
- if(p?.cls!=='barbaro'||ecoCtx?.p===p)return 0;
- return hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0
-}
-function recoverBattleFV(p,n,label){
- const before=p.fv;p.fv=Math.min(getStats(p).fv,before+n);
- if(p.fv>before)log(p.name+' · '+label+' recupera '+(p.fv-before)+' FV.')
-}
-function secondWind(p){
- if(!alive(p)||!combatRank(p,'baWind')||p.baWindUsed||p.hp*4>getStats(p).hp)return;
- p.baWindUsed=true;recoverBattleFV(p,getStats(p).fv,'Segundo aliento')
-}
-function battleReward(p,t){
- if(!alive(p)||!t.id.startsWith('e')||alive(t)||p.cls!=='barbaro')return;
- const n=combatRank(p,'baThirst');
- if(n)recoverBattleFV(p,1,'Sed de combate');
- if(n===2&&!p.baThirstUsed){
-  p.baThirstUsed=true;
-  if(current()===p)p.actions++;else p.baPendingAction=true;
-  log(p.name+' · Sed de combate concede una acción adicional.')
- }
- if(combatRank(p,'baHowl')&&iraRank(p))earnIra(p)
-}
-function battleHit(p,t,n,ignore=0){
- const was=alive(t),v=ownedDamage40(p,t,n,ignore);
- if(was&&!alive(t))battleReward(p,t);
- return v
-}
-function shockWave(p,arrival){
- const n=combatRank(p,'baWave');if(!n||arrival&&n<3)return;
- for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)===1)){
-  const v=battleHit(p,e,Math.min(n,2));log('Onda de choque · '+e.name+' recibe '+v+' de daño.')
- }
-}
-function basicSteps(p){
- if(p.casting==='hit'&&(p.crit32||0)<tier40(weapon32(p,'enCrit'))){p.crit32=(p.crit32||0)+1;return 2}
- if(p.casting==='headhunter')return 2;
- if(p.casting==='hit'&&(p.baOpening||0)<combatRank(p,'baInitStrike')){
-  p.baOpening=(p.baOpening||0)+1;return 2
- }
- return 1
-}
-function meleeEffects(p,t,crit,v){
- if(!alive(t)||t.dodged||!t.id.startsWith('e'))return;
- if(p.casting==='hit'&&contactBasic(p))weaponHit40(p,t);
- const c=combatRank(p,'baCleave'),r=combatRank(p,'baRend');
- if(c&&(p.baCleaveHits||0)<(c===2?3:1)&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting))){
-  p.baCleaveHits=(p.baCleaveHits||0)+1;
-  if(t.armor>0){t.armor--;if(!t.armor)t.armorDur=0;log('Hendidura · '+t.name+' pierde 1 de armadura.')}
- }
- if(crit&&v>0&&r){
-  (t.baRends??={})[p.id]={n:r,turns:3};log(t.name+' · Desgarrar: '+r+' de daño durante 3 turnos.')
- }
-}
+function combatRank(...args){return (0,barbarianCombatTalents.combatRank)(...args)}
+function recoverBattleFV(...args){return (0,barbarianCombatTalents.recoverBattleFV)(...args)}
+function secondWind(...args){return (0,barbarianCombatTalents.secondWind)(...args)}
+function battleReward(...args){return (0,barbarianCombatTalents.battleReward)(...args)}
+function battleHit(...args){return (0,barbarianCombatTalents.battleHit)(...args)}
+function shockWave(...args){return (0,barbarianCombatTalents.shockWave)(...args)}
+function basicSteps(...args){return (0,barbarianCombatTalents.basicSteps)(...args)}
+function meleeEffects(...args){return (0,barbarianCombatTalents.meleeEffects)(...args)}
 function rendTick(t){return combatPeriodicSystem.rendTick(t)}
-function beginCombatTalentTurn(p){
- beginBurrowTurn(p);if(alive(p)&&combatRank(p,'baCorner'))grantPhysical(p,cornerActions(p));
- if(p.baPendingAction&&alive(p)){
-  delete p.baPendingAction;p.actions++;log(p.name+' · Acción de Sed de combate disponible.')
- }
-};
+function beginCombatTalentTurn(...args){return (0,barbarianCombatTalents.beginCombatTalentTurn)(...args)};
 function normalThrow(k){return k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)}
-function isShot(k){return k==='sniper'||k==='focusShot'||k==='heavyShot'}
-function focusLimit(p){return combatRank(p,'baFocus')===2?3:4}
-function loadedShot(p,k){
- if(k==='focusShot')return !!combatRank(p,'baFocus')&&p.baFocusCount>=focusLimit(p);
- return k==='heavyShot'&&!!p.baAim&&!p.talTurn?.aimUsed
-}
-function shotCost(p,k){
- if(k==='focusShot')return loadedShot(p,k)&&combatRank(p,'baFocus')===2?0:1;
- return loadedShot(p,k)&&combatRank(p,'baAim')===2?1:3
-}
-function shotOptions(p){return [...(contactBasic(p)?[]:['equipped']),...barbAmmo(p)]}
-function shotChoice(p){
- const keys=shotOptions(p);return keys.includes(p.baShotWeapon)?p.baShotWeapon:keys[0]
-}
-function shotReach(p,a){return a==='equipped'?getStats(p).move+1:a?ammoRange(p,a):0}
-function shotName(p,a){return a==='equipped'?WEAP[p.weapon][0]:a?wildAmmoName(a)+' ×'+wildAmmoCount(p,a):'Sin arma ni munición'}
-function shotBonus(k,n){if(k==="sniper")return 15;return k==='focusShot'?2*n:5*(n+1)}
-function payShot(p,k){
- if(!loadedShot(p,k)){p.actions-=3;return}
- if(k==='focusShot')p.baFocusCount=0;
- else{delete p.baAim;(p.talTurn??={}).aimUsed=true}
-}
-function fireShot(p,t,k){
- const a=shotChoice(p),n=rank(p,k)||1;
- const base=a==='equipped'?physicalBase(p,false):ammoDamage(p,a,false);
- if(a!=='equipped')wildConsume(p,a);
- hurt(p,t,base+shotBonus(k,n)-(n-1),0,false,true);
- if(k==='focusShot')recoverBattleFV(p,3,'Disparo concentrado')
-}
-function chargeFocus(p,k){
- if(normalThrow(k)&&combatRank(p,'baFocus')){
-  p.baFocusCount=Math.min(focusLimit(p),(p.baFocusCount||0)+1)
- }
-}
-function cornerActions(p){
- const n=combatRank(p,'baCorner'),max=getStats(p).hp;
- return Number(n>=1&&2*p.hp<=max)+Number(n>=2&&4*p.hp<=max)+Number(n>=3&&4*p.hp<=3*max)
-}
-function berserk(p){
- (p.baFinishers??={}).berserk=true;
- p.baFrenzy=true;grantPhysical(p,2);p.berserk59=2;earnIra(p);earnIra(p);
- log(p.name+' activa Berserker · 2 acciones físicas.')
-}
-function provoke(p,t){
- (p.baFinishers??={}).baProvoke=true;
- t.baChallenge={id:p.id,turns:rank(p,'baProvoke')||1};
- log(p.name+' provoca a '+t.name+' durante '+t.baChallenge.turns+' turno(s).')
-}
-function challenged(e){
- const q=e.baChallenge;if(!q)return null;
- const p=state.party.find(a=>a.id===q.id);
- if(!alive(p)){delete e.baChallenge;return null}
- return p
-}
+function isShot(...args){return (0,barbarianCombatTalents.isShot)(...args)}
+function focusLimit(...args){return (0,barbarianCombatTalents.focusLimit)(...args)}
+function loadedShot(...args){return (0,barbarianCombatTalents.loadedShot)(...args)}
+function shotCost(...args){return (0,barbarianCombatTalents.shotCost)(...args)}
+function shotOptions(...args){return (0,barbarianCombatTalents.shotOptions)(...args)}
+function shotChoice(...args){return (0,barbarianCombatTalents.shotChoice)(...args)}
+function shotReach(...args){return (0,barbarianCombatTalents.shotReach)(...args)}
+function shotName(...args){return (0,barbarianCombatTalents.shotName)(...args)}
+function shotBonus(...args){return (0,barbarianCombatTalents.shotBonus)(...args)}
+function payShot(...args){return (0,barbarianCombatTalents.payShot)(...args)}
+function fireShot(...args){return (0,barbarianCombatTalents.fireShot)(...args)}
+function chargeFocus(...args){return (0,barbarianCombatTalents.chargeFocus)(...args)}
+function cornerActions(...args){return (0,barbarianCombatTalents.cornerActions)(...args)}
+function berserk(...args){return (0,barbarianCombatTalents.berserk)(...args)}
+function provoke(...args){return (0,barbarianCombatTalents.provoke)(...args)}
+function challenged(...args){return (0,barbarianCombatTalents.challenged)(...args)}
 const aimPending23=pendingReserved;
-pendingReserved=function(p){
- if(alive(p)&&['focusShot','heavyShot'].some(k=>loadedShot(p,k)&&canUseSkill(p,k)&&state.enemies.some(t=>alive(t)&&valid(p,k,t.x,t.y))))return true;
- return aimPending23(p)||(!!p.baDirector&&availableSkills(p).some(k=>freeShout(p,k)&&canUseSkill(p,k)))
-};
+pendingReserved=barbarianCombatTalents.reserveBounce;
 
-function isShout24(k){return ['stampede','baHymn','baProvoke','baShock','shout','baFury','roar','cry'].includes(k)}
-function freeShout(p,k){return p?.baDirector&&k!=='baHymn'&&isShout24(k)}
+function isShout24(...args){return (0,barbarianMastery.isShout24)(...args)}
+function freeShout(...args){return (0,barbarianMastery.freeShout)(...args)}
 const priorDefinition24=skillDef;
-skillDef=function(p,k){
- const d=priorDefinition24(p,k);
- if(k==='move'&&p.stamp25)return ['Estampida · Mover',d[1],d[2]+5,0,'Movimiento gratuito de hasta '+(d[2]+5)+' casillas.'];
- if(!d||!freeShout(p,k))return d;
- const copy=d.slice();if(p.baDirector===2&&k!=='stampede')copy[3]=0;
- copy[4]+=' Director de orquesta · sin acción.';return copy
-};
-function hymnRadius(p){return getStats(p).move+2+combatRank(p,'baVoice')}
-function hymn(p){
- (p.baFinishers??={}).baHymn=true;
- const radius=hymnRadius(p),group=state.party.filter(a=>alive(a)&&distance(p,a)<=radius);
- const orchestra=combatRank(p,'baOrchestra'),bonus=2*rank(p,'baHymn');
- for(const a of group){
-  recoverBattleFV(a,1,'Himno');
-  a.hymnBonus=Math.max(a.hymnBonus||0,bonus);
-  if(orchestra===2||orchestra&&a===p)a.baOrch=(a.baOrch||0)+group.length-1
- }
- p.baDirector=combatRank(p,'baConductor');
- log('Himno · '+group.map(a=>a.name).join(', ')+' · +'+bonus+' al daño de la siguiente habilidad.')
-}
+skillDef=barbarianMastery.defineHymn;
+function hymnRadius(...args){return (0,barbarianMastery.hymnRadius)(...args)}
+function hymn(...args){return (0,barbarianMastery.hymn)(...args)}
 let action24=null;
 const priorAction24=act;
-act=function(x,y){
- const old=action24;action24={p:current(),k:selected,bonus:0};
- try{return priorAction24(x,y)}finally{action24=old}
-};
-function musicDamage(p){
- const a=action24;
- if(a?.p!==p||!a.skill)return 0;
- if(p.hymnBonus){a.bonus=p.hymnBonus;delete p.hymnBonus}
- return a.bonus+(isShout24(a.k)?Math.max(0,(p.baSongs||0)-1)*combatRank(p,'baSymphony'):0)
-}
-function executeEnemy(p,t){
- (p.used??={}).baExecute=true;
- const n=rank(p,'baExecute'),r=combatRank(p,'baExecutioner'),m=combatRank(p,'baMassacre');
- const armor=t.armor||0;
- hurt(p,t,physicalBase(p,true)+2*n+2-(n-1),r===2?armor:r?Math.ceil(armor/2):0,false,true);
- if(!alive(t)&&m){
-  if(action24.cost)recoverBattleFV(p,action24.cost,'Masacre');
-  if(m===2){delete p.used.baExecute;log('Masacre · Ejecutar vuelve a estar disponible.')}
- }
-}
-function stampRadius(p){return getStats(p).move+4+combatRank(p,'baVoice')}
-function stampede25(p){
- const r=stampRadius(p);
- for(const a of state.party)if(alive(a)&&distance(p,a)<=r)a.stamp25=true;
- for(const e of state.enemies)if(alive(e)&&distance(p,e)<=r)hurt(p,e,3);
- log('Estampida · movimiento adicional con 5 casillas extra.')
-}
-function spin25(p){
- p.spin25--;
- for(const e of state.enemies.filter(e=>alive(e)&&distance(e,p)===1)){
-  if(!alive(p))break;
-  const hit=hurt(p,e,physicalBase(p,true),0,false,true);
-  if(hit>0&&e.armor>0)e.armor--;
- }
- if(p.spin25&&alive(p)&&state.enemies.some(alive)){
-  p.spinBonus25=action24?.bonus||0;
-  p.spinCast25=p.castBonus||0;
-  log('Filotormenta · elige una casilla contigua o pulsa sobre ti para seguir girando.')
- }else{delete p.spin25;delete p.spinBonus25;delete p.spinCast25}
-}
+act=barbarianMastery.resolveHymn;
+function musicDamage(...args){return (0,barbarianMastery.musicDamage)(...args)}
+function executeEnemy(...args){return (0,barbarianMastery.executeEnemy)(...args)}
+function stampRadius(...args){return (0,barbarianMastery.stampRadius)(...args)}
+function stampede25(...args){return (0,barbarianMastery.stampede25)(...args)}
+function spin25(...args){return (0,barbarianMastery.spin25)(...args)}
 const oldValid25=valid,oldAct25=act,oldPending25=pendingReserved;
-pendingReserved=function(p){return !!p?.spin25||!!(alive(p)&&rank(p,'adrenaline')&&valid(p,'adrenaline',p.x,p.y))||oldPending25(p)};
-function endSpinTurn(){if(!current()?.spin25)return endMysticTurn()};
-valid=function(p,k,x,y){
- if(!p?.spin25)return oldValid25(p,k,x,y);
- return state.phase==='battle'&&alive(p)&&((x===p.x&&y===p.y)||(!p.root&&!evAnchor(p)&&!evImmobile(p)&&reachable(p,1).some(c=>c.x===x&&c.y===y)))
-};
-act=function(x,y){
- const p=current();
- if(!p?.spin25)return oldAct25(x,y);
- if(!valid(p,'move',x,y))return;
- p.x=x;p.y=y;p.casting='bladeStorm';p.castBonus=p.spinCast25;
- action24={p,k:p.casting,skill:true,bonus:p.spinBonus25};
- try{spin25(p)}finally{action24=null;p.casting=null;p.castBonus=0}
- selected='move';check();save();render()
-};
+pendingReserved=barbarianMastery.reserveSpin;
+function endSpinTurn(...args){return (0,barbarianMastery.endSpinTurn)(...args)};
+valid=barbarianMastery.validateSpin;
+act=barbarianMastery.resolveSpin;
 
-function rush26(n){return n<3?0:n}
-function guard26(n){return n===1?1:n>=4?3:2}
-function duration26(n){return n===5?4:n>=3?3:2}
-function radius26(p,n){return getStats(p).move+(n>=3?2:0)}
-function protect26(t){
- if(state?.phase!=='battle'||!state.party.includes(t))return 0;
- let best=0;
- for(const p of state.party){
-  const g=p.guard26;
-  if(g&&alive(p)&&!p.auraSpent&&distance(p,t)<=radius26(p,g.n))best=Math.max(best,guard26(g.n))
- }
- return best
-}
-function cast26(p,k,t){
- const n=rank(p,k)||1;
- (p.baFinishers??={})[k]=true;
- if(k==='adrenaline'){
-  p.actions+=n===1?1:2;p.rush26=rush26(n);
- }else if(k==='guardAura'){
-  if(p.auraSpent)return;
-  p.guard26={n,left:duration26(n)};
- }else{
-  hurt(p,t,physicalBase(p,true)+skill58(p,k)+n-1,0,false,false);
-  if(alive(t)&&!t.dodged)t.disarmed26=true
- }
- log(p.name+' · '+S[k][0]+' · nivel '+n)
-}
+function rush26(...args){return (0,barbarianMastery.rush26)(...args)}
+function guard26(...args){return (0,barbarianMastery.guard26)(...args)}
+function duration26(...args){return (0,barbarianMastery.duration26)(...args)}
+function radius26(...args){return (0,barbarianMastery.radius26)(...args)}
+function protect26(...args){return (0,barbarianMastery.protect26)(...args)}
+function cast26(...args){return (0,barbarianMastery.cast26)(...args)}
 function ready29(p){
  return p?.cls==='mistico'&&['ecoHide','ecoFriends','ecoParasite','ecoReturn','ecoReturn2','ecoReturn3'].every(k=>hasTalent(p,k))
 }
@@ -2191,610 +2001,148 @@ pendingReserved=function(p){
  return (ossFree31(p,'evBone')&&['evBurst','evBone'].some(k=>canUseSkill(p,k)&&(k==='evBurst'||state.party.some(a=>alive(a)&&!a.bone31&&distance(p,a)<=abilityRange(p,k)))))||pending31(p)
 };
 
-function weapon32(p,k){return p?.weapon32?.k===k?p.weapon32.n:0}
-function enchantDesc32(k,n){
- const row=enchants32[k];
- if(row?.[1]==='arma')return description40(k,n);if(row)return 'Encanta la armadura · +'+scale41(n)+' '+row[2]+'. Hasta fin del combate. Sustituye el encantamiento de esa pieza.';
- const base=S[k][4];
- if(k==='enRepair')return base+' +'+rate35(n)+' de durabilidad, incluso si está rota. Si ya está completa, acumula hasta +'+n+' de durabilidad temporal.';
- if(k==='enShoulder')return base+' Cargador de '+(4+n)+'. Alcance '+reach35(n)+' · daño del proyectil + '+bonus35(n)+'. Una por personaje.';
- if(k==='enSuper')return base+' '+([0,250,260,275,290,300][n])+' % del golpe antes de la protección. Sobrecapacidad añade parte de tu Astucia. Requiere arma cuerpo a cuerpo.';
- if(k==='enSkate')return base+' +'+(n+4)+' casillas en ese movimiento.';
- if(k==='turret')return base+' Cargador de '+(4+n)+'. Radio '+(2+n)+' · '+(8+2*(n-1))+' PS. Daño de munición + '+(n+1)+'. Una por encantador.';
- return base+' '+limit34(k,n)+' carga(s) por combate. '+(2*n+(k==='enContact'?4:2))+' + Astucia de daño.'
-}
+function weapon32(...args){return (0,enchanterDevices.weapon32)(...args)}
+function enchantDesc32(...args){return (0,enchanterDevices.enchantDesc32)(...args)}
 const oldDesc32=skillDescription,def32=skillDef,use32=canUseSkill,valid32=valid;
-skillDescription=function(p,k,n=rank(p,k)||1){return tech32[k]||k==='turret'?enchantDesc32(k,n):oldDesc32(p,k,n)};
-skillDef=function(p,k){
- const d=def32(p,k);if(!d)return d;
- const r=d.slice();
- if(tech32[k]||k==='turret')r[4]=enchantDesc32(k,rank(p,k)||1);
- if(robot35(k)&&r[3]>0)r[3]=2+normMax(p,'normInterf');if(robot35(k)&&state?.phase==='battle')r[4]+=' Instalados '+count35(p,k)+'/'+limit35(p,k)+'.';
- if((k==='enSuper'||k==='enSkate')&&r[3]>0)r[3]=1+normMax(p,'normInterf');
- if(k==='move'&&p.rollers32){r[2]+=p.rollers32;r[4]='Patines · movimiento gratuito hasta '+r[2]+' casillas.'}
- if(tier40(weapon32(p,'enFocus'))&&r[2]>0&&r[1]!=='self'&&!contactSkill(k)&&!AC_MELEE.includes(k)&&skillPool(p).includes(k))r[2]+=tier40(weapon32(p,'enFocus'));
- return r
-};
-function launcher32(p){return state.fam.find(t=>t.turret32&&t.owner===p.id&&alive(t))}
-function ammo32(p){return barbAmmo(p).includes(p.ammo32)?p.ammo32:barbAmmo(p)[0]}
-function load32(p,t,k){
- if(!alive(t)||!alive(p)||t.owner!==p.id||!wildAmmoCount(p,k)||t.rounds32.length>=cap35(t))return;
- return storeShot35(p,t,k)
-}
-function storeShot35(p,t,k){const shot={name:wildAmmoName(k,p),power:round58(p,k)};
- wildConsume(p,k);t.rounds32.push(shot);log('Torreta · carga '+shot.name)
-}
-function fireTurrets32(){
- for(const t of state.fam.filter(t=>alive(t)&&t.turret32&&t.rounds32.length)){
-  const owner=state.party.find(p=>p.id===t.owner);if(!alive(owner))continue;
-  const e=state.enemies.filter(e=>alive(e)&&distance(e,t)<=t.range).sort((a,b)=>distance(t,a)-distance(t,b)||a.hp-b.hp)[0];
-  if(!e)continue;
-  const shot=t.rounds32.shift(),v=turret58(owner,e,shot.power+t.dmg);
-  log('Torreta · '+shot.name+' inflige '+v+' a '+e.name);if(!t.rounds32.length&&echoRank(owner,'enDestruct'))explode38(t)
- }
-}
-function route32(t,q,steps){
- if(steps<=1||!q.d)return [q];
- const direct=[];
- let a0=t.x,b0=t.y;
- for(let i=0;i<steps;i++){
-  a0+=Math.sign(q.x-a0);b0+=Math.sign(q.y-b0);
-  if(!free(a0,b0))break;
-  direct.push({x:a0,y:b0});if(a0===q.x&&b0===q.y)return direct
- }
- const queue=[{x:t.x,y:t.y,path:[]}],seen=new Set();
- for(const a of queue){
-  if(a.path.length>=steps)continue;
-  for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){
-   const x=a.x+dx,y=a.y+dy,id=x+','+y;
-   if(seen.has(id)||!free(x,y))continue;
-   seen.add(id);const path=[...a.path,{x,y}];
-   if(q.x===x&&q.y===y)return path;
-   queue.push({x,y,path})
-  }
- }
- return [q]
-}
-function trigger32(e){
- for(const mine of [...(state.mines32||[])]){
-  if(!alive(e)||distance(e,mine)>mine.radius)continue;
-  state.mines32=state.mines32.filter(m=>m!==mine);
-  const p=state.party.find(a=>a.id===mine.owner);stun44(p,mine,e);
-  for(const t of state.enemies.filter(t=>alive(t)&&distance(mine,t)<=mine.radius)){
-   const v=strike38(p,t,mine.power);
-   log(S[mine.k][0]+' · '+v+' a '+t.name)
-  }
- }
-}
-function cast32(p,k,t,x,y){if(robot35(k))return install35(p,k,t);
- const n=rank(p,k)||1;
- if(enchants32[k]){
-  const armor=enchants32[k][1]==='armadura';
-  if(armor)coat44(p,t,k,n);
-  else{t.weapon32={k,n,owner:p.id,master47:bonus47(p),imbue:echoRank(p,'enImbue')};t.fv=Math.min(t.fv,getStats(t).fv)}
-  log(t.name+' · '+S[k][0]+' '+n);return
- }
- const power=2*n+(k==='enContact'?4:2)+skill58(p,k)+(p.castBonus||0);
- if(k==='enSuper')p.super32=[0,250,260,275,290,300][n];
- if(k==='enSkate'){ignite44(p);p.rollers32=4+n;p.speed32=true}
- if(explosive34(k)){p.spent34??={};p.spent34[k]=(p.spent34[k]||0)+1}
- if(k==='enGrenade'){
-  const r=echoRank(p,'enPlasma');
-  (state.grenades34??=[]).push({x,y,owner:p.id,target:r?t.id:null,power:power+battlePresence(p)+takeCry(p),radius:r===3?2:1});
-  if(r>=2)log('Plasma · '+strike38(p,t,2*(r-1))+' de daño al adherirse a '+t.name)
- }
- if(k==='enContact'||k==='enProximity'){
-  (state.mines32??=[]).push({x,y,k,owner:p.id,radius:Number(k==='enProximity'),power:power+weapon32(p,'enFocus')+steel45(p)+battlePresence(p)});
-  if(k==='enProximity')for(const e of state.enemies)trigger32(e)
- }
- if(k==='turret'){
-  const hp=6+2*n;
-  const f={id:'fturret'+p.id,name:'Torreta automática',icon:'⚙',x,y,owner:p.id,turret32:true,n,rounds32:[],stationary:true,range:n+2,dmg:n+1,hp,max:hp,armor:1};
-  state.fam=state.fam.filter(a=>a.id!==f.id);state.fam.push(f);load32(p,f,ammo32(p))
- }
- log(p.name+' · '+S[k][0])
-}
-canUseSkill=function(p,k){
- if(robot35(k)&&(count35(p,k)>=limit35(p,k)||k==='enShoulder'&&!ammo35(p)))return false;
- if(explosive34(k)&&left34(p,k)<=0)return false;
- if(k==='enSuper'&&(!contactBasic(p)||p.super32))return false;
- if(k==='enSkate'&&(p.speed32||p.root||evImmobile(p)||evAnchor(p)))return false;
- if(k==='turret'&&(!ammo32(p)||launcher32(p)))return false;
- return use32(p,k)
-};
-valid=function(p,k,x,y){
- if(robot35(k)&&!eligible35(at(x,y),k))return false;
- if(['enContact','enProximity','turret'].includes(k)&&state.mines32?.some(q=>q.x===x&&q.y===y))return false;
- if(enchants32[k]&&!state.party.includes(at(x,y)))return false;
- if(k==='enGrenade'&&echoRank(p,'enPlasma')&&!state.enemies.some(e=>alive(e)&&e.x===x&&e.y===y))return false;
- return valid32(p,k,x,y)
-};
+skillDescription=enchanterDevices.describeDevices;
+skillDef=enchanterDevices.defineDevices;
+function launcher32(...args){return (0,enchanterDevices.launcher32)(...args)}
+function ammo32(...args){return (0,enchanterDevices.ammo32)(...args)}
+function load32(...args){return (0,enchanterDevices.load32)(...args)}
+function storeShot35(...args){return (0,enchanterDevices.storeShot35)(...args)}
+function fireTurrets32(...args){return (0,enchanterDevices.fireTurrets32)(...args)}
+function route32(...args){return (0,enchanterDevices.route32)(...args)}
+function trigger32(...args){return (0,enchanterDevices.trigger32)(...args)}
+function cast32(...args){return (0,enchanterDevices.cast32)(...args)}
+canUseSkill=enchanterDevices.allowDevices;
+valid=enchanterDevices.validateDevices;
 const pending32=pendingReserved;
-pendingReserved=function(p){
- if(p?.cls==='encantador'&&alive(p)){
-  if(p.hot45&&valid(p,'enImprove',p.x,p.y))return true;
-  if(Object.keys(enchants32).some(k=>rank(p,k)&&free44(p,k)&&state.party.some(a=>alive(a)&&valid(p,k,a.x,a.y))))return true;
-  if(rank(p,'enMissile')&&state.enemies.some(t=>alive(t)&&valid(p,'enMissile',t.x,t.y)))return true;
-  if(p.bullets37&&state.enemies.some(t=>alive(t)&&valid(p,'pulse',t.x,t.y)))return true;
+pendingReserved=enchanterDevices.reserveDevices;
 
-  if((p.rollers32||rank(p,'enSkate')&&canUseSkill(p,'enSkate'))&&reachable(p,1).length)return true
- }
- return pending32(p)
-};
-
-function isShot33(k){return ['pulse','enIntense','enCharged'].includes(k)}
-function base33(k,n){return k==='pulse'?2+n:k==='enIntense'?4+2*n:7+3*n}
-function desc33(k,n){return 'Requiere pistola de pulsos. '+base33(k,n)+' + Astucia + 50 % del arma. '+(k==='enCharged'?'2 acciones. Ignora la protección. Resta una acción el próximo turno (mínimo 1). No cuenta para Disparo rápido.':S[k][4])}
-function enemyBudget33(e){return Math.max(1,(e.maxActions??e.actions??1)-(e.pulseDebt||0)-Number(!!e.heavy44))}
-function ammoReady33(p,k){if(free37(p,k))return false;
- return (k==='pulse'||k==='enIntense')&&echoRank(p,'enAlt')>=(k==='pulse'?1:2)&&!p.altUsed33?.[k]&&!p.auraSpent&&!geniusFree(p,k)&&!p.empower&&p.inventory?.[k==='pulse'?'stone':'knife']>0
-}
-function useAmmo33(p,k){return !!p.ammoChoice33?.[k]&&ammoReady33(p,k)}
+function isShot33(...args){return (0,enchanterProjectiles.isShot33)(...args)}
+function base33(...args){return (0,enchanterProjectiles.base33)(...args)}
+function desc33(...args){return (0,enchanterProjectiles.desc33)(...args)}
+function enemyBudget33(...args){return (0,enchanterProjectiles.enemyBudget33)(...args)}
+function ammoReady33(...args){return (0,enchanterProjectiles.ammoReady33)(...args)}
+function useAmmo33(...args){return (0,enchanterProjectiles.useAmmo33)(...args)}
 
 const def33=skillDef,use33=canUseSkill,descOld33=skillDescription;
-skillDescription=function(p,k,n){return isShot33(k)?desc33(k,n||rank(p,k)||1):descOld33(p,k,n)};
-skillDef=function(p,k){
- if(explosive34(k)){
-  const d=def33(p,k).slice(),r=echoRank(p,'enPlasma');
-  d[0]+=' · '+left34(p,k)+'/'+limit34(k,rank(p,k)||1);
-  if(k==='enGrenade'){
-   if(r)d[1]='enemy';
-   d[4]+=(r?' Se adhiere a un enemigo.':' Elige una casilla.')+' Radio '+(r===3?2:1)+'.'+(r>=2?' Impacto inicial: '+2*(r-1)+'.':'')
-  }
-  return d
- }
- if(!isShot33(k))return def33(p,k);
- return [S[k][0],'enemy',getStats(p).move+(k==='enCharged'?5:3)+tier40(weapon32(p,'enFocus')),free37(p,k)||geniusFree(p,k)||useAmmo33(p,k)?0:S[k][3]+normMax(p,'normInterf'),desc33(k,rank(p,k)||1)]
-};
-canUseSkill=function(p,k){return (free37(p,k)||!isShot33(k)||weaponFamily(p.weapon)===3&&p.actions>=(k==='enCharged'?2:1))&&use33(p,k)};
-function shoot33(p,t,k){
- function fire(q,key){
-  const n=rank(p,key)||1;
-  p.casting=key;
-  hurt(p,q,base33(key,n)-n+1,key==='pulse'?1:key==='enIntense'?Math.ceil((q.armor||0)/2):Infinity)
- }
- const bonus=p.castBonus;
- try{
-  fire(t,k);
-  if(k==='enCharged'){
-   if(alive(t)){t.pulseDebt=(t.pulseDebt||0)+1;log(t.name+' · Próximo turno: '+enemyBudget33(t)+' acción(es).')}
-   return
-  }
-  const r=echoRank(p,'enRapid');
-  if(!r)return;
-  p.rapid33=(p.rapid33||0)+1;
-  if(p.rapid33<(r===1?4:3))return;
-  p.rapid33=0;
-  const key=r===3&&rank(p,'enIntense')?'enIntense':'pulse',reach=skillDef(p,key)[2];
-  const q=state.enemies.filter(e=>e!==t&&alive(e)&&distance(p,e)<=reach).sort((a,b)=>distance(p,a)-distance(p,b))[0]||t;
-  if(!alive(q))return;
-  const f=echoRank(p,'enFeedback');
-  p.forcePulse33=f>0&&p.pulseCrit33;p.extraBoost33=f===2&&q===t;p.castBonus=0;
-  log('Disparo rápido · '+S[key][0]+' contra '+q.name);fire(q,key)
- }finally{p.casting=k;p.castBonus=bonus;delete p.forcePulse33;delete p.extraBoost33;delete p.pulseCrit33}
-}
+skillDescription=enchanterProjectiles.describePulse;
+skillDef=enchanterProjectiles.definePulse;
+canUseSkill=enchanterProjectiles.allowPulse;
+function shoot33(...args){return (0,enchanterProjectiles.shoot33)(...args)}
 
-function explosive34(k){return ['enGrenade','enContact','enProximity'].includes(k)}
-function limit34(k,n){return k==='enGrenade'?[0,3,4,6,7,9][n]:1+Math.floor((n-1)/2)}
-function left34(p,k){return limit34(k,rank(p,k)||1)-(p.spent34?.[k]||0)}
-function center34(g){
- if(g.target){
-  const t=state.enemies.find(e=>e.id===g.target);
-  if(t){g.x=t.x;g.y=t.y}
-  if(!t||!alive(t))g.target=null
- }
- return g
-}
-function beginGrenadeTurn(p){
- if(p&&alive(p)&&state.grenades34?.length){
-  const due=state.grenades34.filter(g=>g.owner===p.id);
-  state.grenades34=state.grenades34.filter(g=>g.owner!==p.id);
-  detonate39(p,due)
- }
- return beginCrystalTurn(p)
-};
+function explosive34(...args){return (0,enchanterProjectiles.explosive34)(...args)}
+function limit34(...args){return (0,enchanterProjectiles.limit34)(...args)}
+function left34(...args){return (0,enchanterProjectiles.left34)(...args)}
+function center34(...args){return (0,enchanterProjectiles.center34)(...args)}
+function beginGrenadeTurn(...args){return (0,enchanterProjectiles.beginGrenadeTurn)(...args)};
 
-function robot35(k){return k==='enRepair'||k==='enShoulder'}
-function count35(p,k){return state.party.filter(a=>a[k]?.owner===p.id).length}
-function limit35(p,k){return 1+Number(hasTalent(p,'enRobotics'))+echoRank(p,k==='enRepair'?'enMaintenance':'enArtillery')}
-function cap35(t){return 4+(t.n||1)}
-function reach35(n){return [0,3,3,4,4,5][n]}
-function bonus35(n){return [0,0,1,1,2,3][n]}
-function eligible35(t,k){return alive(t)&&state.party.includes(t)&&!t[k]&&(k!=='enRepair'||t.suit37||getStats(t).dur>0)}
-function ammo35(p){const keys=barbAmmo(p);return keys.includes(p.ammo35)?p.ammo35:keys[0]}
-function install35(p,k,t){
- const unit=t[k]={owner:p.id,n:rank(p,k)||1};
- if(k==='enShoulder'){unit.rounds32=[];storeShot35(p,unit,ammo35(p))}
- log(p.name+' instala '+S[k][0]+' en '+t.name)
-}
-function rate35(n){return 1+Math.floor((n-1)/2)}
-function maxDur35(p,base){return base+(base>0&&Number.isInteger(p.enRepair?.n)?Math.max(0,Math.min(5,p.enRepair.n)):0)}
-function repair35(p){
- if(!alive(p)||!p.enRepair)return;
- if(p.suit37){
- const s=p.suit37,d=Math.min(s.max-s.hp,rate35(p.enRepair.n));
- s.hp+=d;if(d)log('Robot de reparación · +'+d+' PS del exotraje');return
-}
- const st=getStats(p),old=p.armorDur||0;
- const ceiling=old<st.dur?st.dur:maxDur35(p,st.dur);
- if(old>=ceiling)return;
- const broken=p.armorBroken;
- p.armorDur=Math.min(ceiling,old+rate35(p.enRepair.n));p.armorBroken=false;p.armor=getStats(p).armor;
- if(broken&&ARM[p.gear?.armor||0].actions===1&&p.actions>0)p.actions++;
- log('Robot de '+p.name+' · +'+(p.armorDur-old)+' de durabilidad'+(old>=st.dur?' temporal':''))
-}
-function fire35(p){
- const unit=p?.enShoulder;
- if(!alive(p)||!unit?.rounds32.length)return false;
- const owner=state.party.find(a=>a.id===unit.owner);
- if(!owner)return false;
- const target=state.enemies.filter(e=>alive(e)&&distance(e,p)<=reach35(unit.n)).sort((a,b)=>distance(a,p)-distance(b,p)||a.hp-b.hp)[0];
- if(!target)return false;
- const shot=unit.rounds32.shift(),v=turret58(owner,target,shot.power+bonus35(unit.n));
- log('Torreta de hombro de '+p.name+' · '+shot.name+' inflige '+v+' a '+target.name);
- return true
-}
-function reload35(p,t,k){
- const unit=t?.enShoulder;
- if(!alive(p)||!alive(t)||current()!==p||state.phase!=='battle'||unit?.owner!==p.id||!barbAmmo(p).includes(k)||unit.rounds32.length>=cap35(unit))return;
- storeShot35(p,unit,k)
-}
+function robot35(...args){return (0,enchanterProjectiles.robot35)(...args)}
+function count35(...args){return (0,enchanterProjectiles.count35)(...args)}
+function limit35(...args){return (0,enchanterProjectiles.limit35)(...args)}
+function cap35(...args){return (0,enchanterProjectiles.cap35)(...args)}
+function reach35(...args){return (0,enchanterProjectiles.reach35)(...args)}
+function bonus35(...args){return (0,enchanterProjectiles.bonus35)(...args)}
+function eligible35(...args){return (0,enchanterProjectiles.eligible35)(...args)}
+function ammo35(...args){return (0,enchanterProjectiles.ammo35)(...args)}
+function install35(...args){return (0,enchanterProjectiles.install35)(...args)}
+function rate35(...args){return (0,enchanterProjectiles.rate35)(...args)}
+function maxDur35(...args){return (0,enchanterProjectiles.maxDur35)(...args)}
+function repair35(...args){return (0,enchanterProjectiles.repair35)(...args)}
+function fire35(...args){return (0,enchanterProjectiles.fire35)(...args)}
+function reload35(...args){return (0,enchanterProjectiles.reload35)(...args)}
 
 const EN37=['enTime','enSuit','enMaster'];
 
-function free37(p,k){return k==='pulse'&&p?.bullets37>0&&weaponFamily(p.weapon)===3}
+function free37(...args){return (0,enchanterGear.free37)(...args)}
 const use37=canUseSkill,def37=skillDef;
-canUseSkill=function(p,k){
- if(k==='enEject')return !!p.suit37&&p.actions>0&&!p.sleep31&&!p.root&&!evImmobile(p)&&!evAnchor(p);
- if(EN37.includes(k)&&(p.cls!=='encantador'||p.level<10||p.ultUsed||p.actions<3||!rank(p,k)))return false;
- if(k==='enTime'&&(!rank(p,'pulse')||weaponFamily(p.weapon)!==3))return false;
- return use37(p,k)
-};
-skillDef=function(p,k){
- if(k==='enEject')return S[k].slice();
- const d=def37(p,k);
- if(free37(p,k))return ['Disparo de pulsos · '+p.bullets37+' gratis',d[1],d[2],0,d[4]];
- return d
-};
-function cast37(p,k,t,x,y){
- if(k==='enTime'){p.bullets37=6;log(p.name+' · Tiempo bala · 6 disparos gratis');return}
- if(k==='enMaster'){apply41(t,()=>{t.master37=(t.master37||0)+5});log(t.name+' · Obra maestra · +5 Agilidad, Versatilidad y Aguante');return}
- if(k==='enSuit'){const max=15+p.level;p.suit37={hp:max,max};log(p.name+' activa Exotraje · '+max+' PS');return}
- const origin={x:p.x,y:p.y};delete p.suit37;p.x=x;p.y=y;
- log(p.name+' abandona el exotraje.');
- for(const e of state.enemies.filter(e=>alive(e)&&distance(e,origin)===1)){
-  const amount=strike38(p,e,p.level);log('Eyección · '+amount+' de daño a '+e.name)
- }
-}
+canUseSkill=enchanterGear.allowMastery;
+skillDef=enchanterGear.defineMastery;
+function cast37(...args){return (0,enchanterGear.cast37)(...args)}
 
-function gear38(k){return k==='enHarpoon'||k==='enDismantle'}
-function length38(n){return 1+Math.floor((n-1)/2)}
-function hook38(p){return p?.line38&&alive(p)&&state?.phase==='battle'?state.enemies.find(t=>t.id===p.line38.id&&alive(t)):null}
-function bound38(t){return t?.id?.startsWith('e')?state.party.filter(a=>hook38(a)===t):[]}
-function strip38(t){
- const b=t.strip38;if(!b)return;
- if(!alive(t)||!t.armor||!t.armorDur){delete t.strip38;return}
- const cut=Math.min(t.armorDur,b.n);t.armorDur-=cut;
- log('Robot desmantelador · '+t.name+' pierde '+cut+' de durabilidad. Queda '+t.armorDur+'.');
- if(t.armorDur)return;
- t.armor=0;delete t.strip38;
- if(b.sab){(t.marks38??={})[b.owner]=b.sab;log('Sabotaje · '+b.sab+' crítico(s) contra '+t.name)}
-}
-function remove38(t,budget){
- const b=t.strip38;
- if(!b||b.lock===2||t.armorDur<3||budget<1+b.lock)return budget;
- delete t.strip38;log(t.name+' gasta '+(1+b.lock)+' acción(es) en arrancarse el robot.');return budget-1-b.lock
-}
-function gearAct38(p,t,k){
- const n=rank(p,k);
- if(k==='enHarpoon'){
-  hurt(p,t,1);
-  if(alive(t)){p.line38={id:t.id,left:length38(n)+Number(!!echoRank(p,'enCable'))};log(p.name+' arponea a '+t.name)}
- }else{
-  wildArmorInit(t);
-  t.strip38={owner:p.id,n,lock:echoRank(p,'enStrip'),sab:echoRank(p,'enSabotage')};
-  strip38(t)
- }
-}
-function begin38(p){
- if(!alive(p))return;
- if(p.line38&&(!hook38(p)||--p.line38.left<=0)){delete p.line38;log('Se suelta el arpón de '+p.name)}
- for(const e of state.enemies)if(e.strip38?.owner===p.id)strip38(e)
-}
-function claim38(p,t){
- if(!t?.marks38?.[p?.id]||p.disarmed26||!alive(t))return false;
- t.marks38[p.id]--;log('Sabotaje · crítico de '+p.name+' contra '+t.name);return true
-}
-function strike38(p,t,n){
- let crit=claim38(p,t);
- if(!crit&&action24?.p===p&&normalThrow(action24.k)&&cover44(p,t)===2){
-  p.attacks=(p.attacks||0)+2;crit=p.attacks%getStats(p).critEvery<2
- }
- return battleHit(p,t,n+(crit?getStats(p).crit:0))
-}
-function explode38(t){
- if(t.blown38)return;
- const owner=state.party.find(a=>a.id===t.owner);if(!owner)return;
- t.hp=0;t.blown38=true;
- const power=4+(t.n||1)+area58(owner)+steel45(owner);
- log('Autodestrucción · la torreta de '+owner.name+' explota.');
- for(const e of state.enemies.filter(a=>alive(a)&&distance(t,a)<=2)){
-  const v=battleHit(owner,e,power);log('Autodestrucción · '+v+' de daño a '+e.name)
- }
-}
+function gear38(...args){return (0,enchanterGear.gear38)(...args)}
+function length38(...args){return (0,enchanterGear.length38)(...args)}
+function hook38(...args){return (0,enchanterGear.hook38)(...args)}
+function bound38(...args){return (0,enchanterGear.bound38)(...args)}
+function strip38(...args){return (0,enchanterGear.strip38)(...args)}
+function remove38(...args){return (0,enchanterGear.remove38)(...args)}
+function gearAct38(...args){return (0,enchanterGear.gearAct38)(...args)}
+function begin38(...args){return (0,enchanterGear.begin38)(...args)}
+function claim38(...args){return (0,enchanterGear.claim38)(...args)}
+function strike38(...args){return (0,enchanterGear.strike38)(...args)}
+function explode38(...args){return (0,enchanterGear.explode38)(...args)}
 const enemy38=normEnemyDamage;
-normEnemyDamage=function(e,t,n,magic){
- const cut=bound38(e).some(a=>a!==t&&echoRank(a,'enCable')===2)?2:0;
- return enemy38(e,t,Math.max(0,n-cut),magic)
-};
+normEnemyDamage=enchanterGear.applyHarpoonDamage;
 const desc38=skillDescription,def38=skillDef,valid38=valid;
-skillDescription=function(p,k,n){
- if(!gear38(k))return desc38(p,k,n);
- n=n||rank(p,k)||1;
- return S[k][4]+(k==='enHarpoon'?' Daño base '+n+' + arma + Fuerza + Astucia. Duración base '+length38(n)+' turno(s).':' −'+n+' de durabilidad por activación. Retirarlo cuesta una acción de base.')
-};
-skillDef=function(p,k){
- const d=def38(p,k);
- if(!gear38(k))return d;
- const r=d.slice();r[4]=skillDescription(p,k);if(k==='enHarpoon')r[2]=1;
- if(r[3]>0)r[3]=1+normMax(p,'normInterf');
- return r
-};
-valid=function(p,k,x,y){
- if(!valid38(p,k,x,y))return false;
- const t=at(x,y);
- if(k==='enDismantle')return !!(t?.armor>0&&t.armorDur!==0&&!t.strip38);
- if(k==='enHarpoon')return !hook38(p)&&!bound38(t).length&&distance(p,t)===1;
- if(hook38(p)&&['enEject','jet','teleport'].includes(k))return distance({x,y},hook38(p))===1;
- return true
-};
+skillDescription=enchanterGear.describeGear;
+skillDef=enchanterGear.defineGear;
+valid=enchanterGear.validateGear;
 const reach38=reachable;
-function anchored38(u){return u?.root||u?.stationary||evAnchor(u)||evImmobile(u)}
+function anchored38(...args){return (0,enchanterGear.anchored38)(...args)}
 function routes38(p,max,other,drag){
  return combatActions.findAttachedRoutes({
   free, distance
  }, p, max, other, drag);
 }
-reachable=function(p,max){
- const t=hook38(p)||bound38(p)[0];
- if(!t)return reach38(p,max);
- const drag=p.rollers32&&!anchored38(t);
- const allowed=new Set(reach38(p,max).map(a=>a.x+','+a.y));
- return routes38(p,max,t,drag).filter(a=>allowed.has(a.x+','+a.y))
-};
-function towPath38(p,x,y){
- const t=hook38(p);
- if(!t||anchored38(t))return null;
- const q=reachable(p,skillDef(p,'move')[2]).find(a=>a.x===x&&a.y===y);return q?route32(p,q,q.d):null
-}
-function tow38(p,path){
- const t=hook38(p);if(!t)return;
- const bonus=echoRank(p,'enDrag');let steps=0;
- for(const cell of path){
-  const prev={x:p.x,y:p.y,d:1};p.x=cell.x;p.y=cell.y;
-  enemyTravel(t,prev,1);steps++;
-  if(!alive(t))break
- }
- if(bonus&&alive(t)&&steps){
-  const v=battleHit(p,t,steps*bonus);log('Arrastre · '+steps+' casillas · '+v+' de daño')
- }
- if(!alive(t))delete p.line38
-}
+reachable=enchanterGear.reachableWithHarpoon;
+function towPath38(...args){return (0,enchanterGear.towPath38)(...args)}
+function tow38(...args){return (0,enchanterGear.tow38)(...args)}
 
-function detonate39(p,due){
-  for(const g of due){
-   center34(g);
-   const hits=state.enemies.filter(e=>alive(e)&&distance(e,g)<=g.radius);
-   if(!hits.length)log('La granada de '+p.name+' explota sin alcanzar enemigos.');
-   for(const e of hits)log('Granada de '+p.name+' · '+strike38(p,e,g.power)+' de daño a '+e.name)
-  }
-}
+function detonate39(...args){return (0,enchanterEnchantments.detonate39)(...args)}
 
-function rounds39(n){return Math.ceil(n/2)}
-function left39(p){return rounds39(rank(p,'enMissile'))+(p.reserve39||0)-(p.shots39||0)}
-function radius39(p){return echoRank(p,'enCluster')?2:1}
-function info39(p,n){return S.enMissile[4]+' Base '+(2+2*n)+' + Astucia · Radio '+radius39(p)+' · Munición inicial '+rounds39(n)+'.'}
+function rounds39(...args){return (0,enchanterEnchantments.rounds39)(...args)}
+function left39(...args){return (0,enchanterEnchantments.left39)(...args)}
+function radius39(...args){return (0,enchanterEnchantments.radius39)(...args)}
+function info39(...args){return (0,enchanterEnchantments.info39)(...args)}
 const use39=canUseSkill,def39=skillDef,desc39=skillDescription;
-skillDescription=function(p,k,n){return k==='enMissile'?info39(p,n||rank(p,k)||1):desc39(p,k,n)};
-skillDef=function(p,k){
- if(k!=='enMissile')return def39(p,k);
- return [S[k][0]+' · '+left39(p)+' disponibles','enemy',getStats(p).move+3+(echoRank(p,'enCluster')===2?2:0)+tier40(weapon32(p,'enFocus')),geniusFree(p,k)?0:2+normMax(p,'normInterf'),info39(p,rank(p,k)||1)]
-};
-canUseSkill=function(p,k){return (k!=='enMissile'||left39(p)>0)&&use39(p,k)};
-function missile39(p,t){
- p.shots39=(p.shots39||0)+1;
- const origin={x:t.x,y:t.y},r=radius39(p);
- const base=2+2*rank(p,'enMissile')+area58(p)+(p.castBonus||0)+battlePresence(p)+takeCry(p);
- const due=hasTalent(p,'enBombard')?(state.grenades34||[]).filter(g=>g.owner===p.id&&distance(center34(g),origin)<=r):[];
- const hits=state.enemies.filter(e=>alive(e)&&distance(e,origin)<=r).map(e=>{
-  const max=Math.max(e.hp,e.max||e.hp);
-  return [e,base+Math.floor(base*(max-e.hp)/max)]
- });
- for(const [e,n] of hits)if(alive(e))log('Misil rápido · '+strike38(p,e,n)+' de daño a '+e.name);
- if(due.length){
-  state.grenades34=state.grenades34.filter(g=>!due.includes(g));
-  log('Bombardeo · '+due.length+' granada(s)');detonate39(p,due)
- }
- const lights=echoRank(p,'enLightShot');if(lights&&rank(p,'enFlare'))light44(p,origin,lights===1?1:rank(p,'enFlare'))
-}
-function tier40(n){return n>=5?2:n>=3?1:0}
-function description40(k,n){
- const b=tier40(n),v=[0,1,2,2,3,4][n];
- return ({
- enEdge:'El primer golpe básico cuerpo a cuerpo de cada turno aplica Desgarro · '+v+' de daño durante '+(n>=3?3:2)+' turnos. Reaplicar renueva la duración.',
- enBlunt:'Primer golpe básico cuerpo a cuerpo del turno · destruye '+v+' de durabilidad adicional y provoca durante '+(1+b)+' turno(s).',
- enFocus:'+'+n+' de daño de habilidades.'+(b?' +'+b+' de alcance a habilidades a distancia.':''),
- enCrit:'+'+n+' de daño crítico.'+(b===2?' Los dos primeros golpes básicos de cada turno avanzan doble.':b?' El primer golpe básico de cada turno avanza doble.':''),
- enDrive:'+'+n+' al daño de arrojadizas.'+(b?' +'+b+' a su alcance.':''),
- enChannel:'+'+(n+2)+' Espíritu y −'+(n+2)+' al daño infligido. No reduce curaciones ni escudos.'
- })[k]+' Reemplaza el encantamiento del arma hasta finalizar el combate.'
-}
-function weaponHit40(p,t){
- const edge=weapon32(p,'enEdge'),blunt=weapon32(p,'enBlunt'),power=[0,1,2,2,3,4];
- if(edge&&!p.edge40){
-  p.edge40=true;t.edgeBleed40={owner:p.id,n:power[edge],turns:edge>=3?3:2};
-  log(t.name+' · Desgarro de Filo encantado')
- }
- if(blunt&&!p.blunt40){
-  p.blunt40=true;wildArmorInit(t);
-  const cut=t.armor?Math.min(power[blunt],t.armorDur||0):0;
-  if(cut){t.armorDur-=cut;if(!t.armorDur){t.armor=0;delete t.strip38}}
-  t.baChallenge={id:p.id,turns:1+tier40(blunt)};
-  log(t.name+' · provocado por '+p.name+' · −'+cut+' de durabilidad adicional')
- }
-}
+skillDescription=enchanterEnchantments.describeMissile;
+skillDef=enchanterEnchantments.defineMissile;
+canUseSkill=enchanterEnchantments.allowMissile;
+function missile39(...args){return (0,enchanterEnchantments.missile39)(...args)}
+function tier40(...args){return (0,enchanterEnchantments.tier40)(...args)}
+function description40(...args){return (0,enchanterEnchantments.description40)(...args)}
+function weaponHit40(...args){return (0,enchanterEnchantments.weaponHit40)(...args)}
 function tick40(t){return combatPeriodicSystem.tick40(t)}
 let source40=null;
-function ownedDamage40(p,t,n,ignore=0){
- const prev=source40;source40=p;
- try{return damage(t,n,ignore)}finally{source40=prev}
-}
-function apply41(t,change){
- const before=getStats(t),base=getStats({...t,armor32:null,master37:0});
- change();
- const next=getStats(t),peak=t.peak32??={};
- // Only newly reached bonuses grant resources. Lost capacity never refills on recast.
- for(const k of ['hp','fv','saves','actions']){
-  const old=Math.max(0,before[k]-base[k],peak[k]||0);
-  const added=Math.max(0,next[k]-base[k]-old);
-  peak[k]=Math.max(old,next[k]-base[k]);
-  if(k==='actions'){
-   const eligible=state.order.indexOf(t.id)>=state.active;
-   t.actions=Math.max(0,(t.actions||0)+(eligible?added:0)-Math.max(0,before.actions-next.actions));
-  }else t[k]=Math.min(next[k],(t[k]||0)+added)
- }
-}
+function ownedDamage40(...args){return (0,enchanterEnchantments.ownedDamage40)(...args)}
+function apply41(...args){return (0,enchanterEnchantments.apply41)(...args)}
 
-function boost44(p){return Math.floor(effectiveAttr(p,3)*[0,.5,.75,1][echoRank(p,'enOver')])}
-function free44(p,k){return !!(p&&Object.hasOwn(enchants32,k)&&echoRank(p,'enArt')>(p.art44||0))}
-function bonus47(p){
- return (p?.cls==='encantador'||adapted(p)==='encantador')?Math.max(0,Math.floor(effectiveAttr(p,8)/3)):0
-}
-function coat44(p,t,k,n){
- const old=getStats(t),coat=echoRank(p,'enCoat'),extra=Math.max(0,(t.armorDur||0)-old.dur);
- apply41(t,()=>{t.armor32={k,n,owner:p.id,coat,master47:bonus47(p)}});
- const st=getStats(t),bonus=st.dur?t.armor32.master47:0;
- if(st.dur){
-  t.armorDur=Math.min(st.dur+extra,(t.armorDur||0)+Math.max(0,bonus-(t.peak44||0)));
-  t.peak44=Math.max(t.peak44||0,bonus);
-  t.armorBroken=t.armorDur===0;t.armor=t.armorBroken?0:st.armor
- }
-}
-function guard44(t){
- if((t.armor32?.coat||0)<=(t.guard44||0))return false;
- t.guard44=Number(t.guard44||0)+1;log('Revestimiento evita el desgaste de '+t.name);return true
-}
-function ignite44(p){
- const n=echoRank(p,'enCombust');if(!n)return;
- for(const t of state.enemies.filter(e=>alive(e)&&distance(e,p)<=(n===3?2:1))){
-  (t.burn44??={})[p.id]={n:n===1?1:2,left:n===3?3:2};log('Combustión · '+t.name+' arde.')
- }
-}
+function boost44(...args){return (0,enchanterMastery.boost44)(...args)}
+function free44(...args){return (0,enchanterMastery.free44)(...args)}
+function bonus47(...args){return (0,enchanterMastery.bonus47)(...args)}
+function coat44(...args){return (0,enchanterMastery.coat44)(...args)}
+function guard44(...args){return (0,enchanterMastery.guard44)(...args)}
+function ignite44(...args){return (0,enchanterMastery.ignite44)(...args)}
 function burn44(t){return combatPeriodicSystem.burn44(t)}
-function stun44(p,m,e){
- const r=echoRank(p,'enStunMine'),key=r===1?'first':m.k;
- if(!r||p.mine44?.[key])return;
- (p.mine44??={})[key]=true;e.stun=Math.max(1,e.stun||0);log(e.name+' queda aturdido por la mina.')
-}
-function heavy44(p,t){p.heavy44=true;t.heavy44={slow:echoRank(p,'enBallast')};log(t.name+' pierde una acción por turno hasta finalizar el combate.')}
-function flareInfo44(n){return {radius:[0,1,2,2,3,3][n],reach:[0,2,2,3,3,4][n]}}
-function light44(p,q,n){
- const f=p.flare44={x:q.x,y:q.y,...flareInfo44(n),left:2,used:{},cover:echoRank(p,'enCover')};
- log('Bengala de '+p.name+' · radio '+f.radius+' · alcance +'+f.reach);
- const power=2*echoRank(p,'enFireLight');
- if(power)for(const e of state.enemies.filter(e=>alive(e)&&distance(e,f)<=f.radius))log('Bengala incendiaria · '+battleHit(p,e,power)+' a '+e.name)
-}
-function lights44(t){
- if(!t||!state?.enemies?.includes(t))return [];
- return state.party.map(a=>a.flare44).filter(f=>f&&distance(f,t)<=f.radius).sort((a,b)=>b.reach-a.reach)
-}
-function cover44(p,t){
- if(!state?.party?.includes(p))return 1;
- const f=lights44(t).find(f=>f.cover>(f.used[t.id]||0));
- if(!f)return 1;
- f.used[t.id]=(f.used[t.id]||0)+1;log('Fuego de cobertura · avance doble para '+p.name);return 2
-}
+function stun44(...args){return (0,enchanterMastery.stun44)(...args)}
+function heavy44(...args){return (0,enchanterMastery.heavy44)(...args)}
+function flareInfo44(...args){return (0,enchanterMastery.flareInfo44)(...args)}
+function light44(...args){return (0,enchanterMastery.light44)(...args)}
+function lights44(...args){return (0,enchanterMastery.lights44)(...args)}
+function cover44(...args){return (0,enchanterMastery.cover44)(...args)}
 let aim44=null;
 const def44=skillDef,use44=canUseSkill,valid44=valid,desc44=skillDescription;
-function explain44(k,n){
- if(k==='enHeavy')return S[k][4]+' Coste base '+(6-n)+' FV.';
- const f=flareInfo44(n);return 'Radio '+f.radius+' · +'+f.reach+' al alcance del equipo contra enemigos iluminados durante 2 turnos. Reemplaza tu Bengala anterior.'
-}
-skillDescription=function(p,k,n){return k==='enHeavy'||k==='enFlare'?explain44(k,n||rank(p,k)||1):desc44(p,k,n)};
-skillDef=function(p,k){
- if(k==='enHeavy'||k==='enFlare'){
-  const n=rank(p,k)||1;
-  return [S[k][0],S[k][1],k==='enHeavy'?1:getStats(p).move+5+tier40(weapon32(p,'enFocus')),geniusFree(p,k)?0:(k==='enHeavy'?6-n:1)+normMax(p,'normInterf'),explain44(k,n)]
- }
- const d=def44(p,k);if(!d)return d;
- if(free44(p,k)){const row=d.slice();row[4]='Sin acción · Artífice. '+d[4];return row}
- if(aim44?.k===k&&aim44.p===p&&!aim44.ammo&&['enemy','area'].includes(d[1])&&d[2]>0){
-  const row=d.slice();row[2]+=aim44.extra;return row
- }
- return d
-};
-canUseSkill=function(p,k){return !(k==='enHeavy'&&p.heavy44)&&use44(p,k)};
-valid=function(p,k,x,y){
- if(!p||!state?.party)return false;
- const t=at(x,y);
- if(k==='enHeavy'&&(!state.enemies.includes(t)||distance(p,t)!==1||t.heavy44||enemyBudget33(t)<2))return false;
- if(k==='enFlare'&&(x<0||y<0||x>=10||y>=10))return false;
- const f=lights44(t)[0];
- if(!f||!state.party.includes(p)||contactSkill(k)||AC_MELEE.includes(k)||EV_MELEE.includes(k)||['enHeavy','enFlare','hit','move','charge','intervene','enEject','jet','teleport'].includes(k)&&!(k==='hit'&&!contactBasic(p)))return valid44(p,k,x,y);
- const old=aim44;aim44={p,k,extra:f.reach,ammo:normalThrow(k)||WILD_BLADES.includes(k)};
- try{return valid44(p,k,x,y)}finally{aim44=old}
-};
+function explain44(...args){return (0,enchanterMastery.explain44)(...args)}
+skillDescription=enchanterMastery.describeCoating;
+skillDef=enchanterMastery.defineCoating;
+canUseSkill=enchanterMastery.allowCoating;
+valid=enchanterMastery.validateCoating;
 
-function cap45(p){const n=rank(p,'enImprove');return n?n+1:0}
-function power45(p){return (auraLoading||state)?.phase==='battle'?p?.forge45||0:0}
-function reset45(p){
- delete p.hot45;delete p.used45;delete p.forge45;
- if(p.cls==='encantador'&&cap45(p)&&contactBasic(p))p.forge45=Math.min(cap45(p),echoRank(p,'enSmith'))
-}
-function steel45(p){
- const n=echoRank(p,'enSteel');return n?Math.floor(power45(p)/(n===1?2:1)):0
-}
-function prime45(p){
- const n=echoRank(p,'enHot');
- if(n&&contactBasic(p)&&power45(p)<cap45(p)&&!p.hot45){p.hot45=n;log('Forja en caliente · la siguiente mejora no consume acción.')}
-}
-function improve45(p){
- const before=getStats(p);
- p.used45=true;delete p.hot45;p.forge45=(p.forge45||0)+1;
- const after=getStats(p);
- for(const k of ['hp','fv','actions','saves'])p[k]=(p[k]||0)+Math.max(0,after[k]-before[k]);
- log(p.name+' · Mejorar arma '+p.forge45+'/'+cap45(p)+(p.forge45===cap45(p)&&echoRank(p,'enPerfect')?' · Perfeccionamiento activo':''))
-}
+function cap45(...args){return (0,enchanterMastery.cap45)(...args)}
+function power45(...args){return (0,enchanterMastery.power45)(...args)}
+function reset45(...args){return (0,enchanterMastery.reset45)(...args)}
+function steel45(...args){return (0,enchanterMastery.steel45)(...args)}
+function prime45(...args){return (0,enchanterMastery.prime45)(...args)}
+function improve45(...args){return (0,enchanterMastery.improve45)(...args)}
 const use45=canUseSkill,def45=skillDef,desc45=skillDescription;
-canUseSkill=function(p,k){
- if(k==='enImprove'&&(p.cls!=='encantador'||!contactBasic(p)||p.used45||power45(p)>=cap45(p)))return false;
- return use45(p,k)
-};
-skillDescription=function(p,k,n){
- if(k!=='enImprove')return desc45(p,k,n);
- return S[k][4]+' Máximo +'+((n||rank(p,k)||1)+1)+'.'
-};
-skillDef=function(p,k){
- if(k!=='enImprove')return def45(p,k);
- return ['Mejorar arma · '+power45(p)+'/'+cap45(p),'self',0,p.hot45===2||geniusFree(p,k)?0:2+normMax(p,'normInterf'),(p.hot45?'Forja en caliente · sin acción. ':'')+skillDescription(p,k)]
-};
+canUseSkill=enchanterMastery.allowForge;
+skillDescription=enchanterMastery.describeForge;
+skillDef=enchanterMastery.defineForge;
 
-function charge46(p,n){
- if(!alive(p)||state.phase!=='battle'||n<=0)return;
- convert46(p,n)
-}
-function convert46(p,n){
- const total=(p.drive46||0)+n,extra=Math.floor(total/3);
- p.drive46=total%3;grantPhysical(p,extra);
- if(n>0)log(p.name+' · Sobremarcha +'+n+' · '+p.drive46+'/3'+(extra?' · +'+extra+' acción(es) física(s)':''))
-}
-function beginOverdriveTurn(p){
- // Adaptación se comprueba antes de que expire el vínculo al iniciar el turno.
- const linked=p.cls==='mistico'&&p.fv>0&&adapted(p)==='encantador'&&alive(ecoSource(p));
- clearPhysical(p);const result=beginGrenadeTurn(p);
- if((p.cls==='encantador'||linked)&&alive(p))charge46(p,Math.floor(effectiveAttr(p,8)/3));
- if(p.drive46>=3&&alive(p))convert46(p,0);return result
-};
+function charge46(...args){return (0,enchanterMastery.charge46)(...args)}
+function convert46(...args){return (0,enchanterMastery.convert46)(...args)}
+function beginOverdriveTurn(...args){return (0,enchanterMastery.beginOverdriveTurn)(...args)};
 
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
 const { pick52, agility53 } = enemyStats;

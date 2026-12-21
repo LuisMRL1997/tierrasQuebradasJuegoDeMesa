@@ -743,3 +743,52 @@ reglas nuevas ni normalizado los valores históricos de retorno.
 
 No se modifican intencionadamente reglas, balance, catálogos, formato
 de guardado, estilo ni consumo de azar.
+
+
+## Fase 5.2 - Habilidades y talentos de Aura
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/aura-rules.mjs` | Agotamiento, recálculo de auras del grupo, Potencia física, Ingenio y Recolector. |
+| `js/systems/barbarian-techniques.mjs` | Ira, Furia, maniobras, Separación, contraataques y selección de rebotes. |
+| `js/systems/barbarian-combat-talents.mjs` | Rangos de talento, Segundo aliento, recompensas de combate, disparos y ganchos físicos compartidos. |
+| `js/systems/barbarian-mastery.mjs` | Himno, ejecuciones, Estampida, Torbellino y guardia. |
+| `js/systems/enchanter-devices.mjs` | Minas, torretas, recarga y restricciones de dispositivos. |
+| `js/systems/enchanter-projectiles.mjs` | Pulsos, explosivos, robot de reparación y torreta de hombro. |
+| `js/systems/enchanter-gear.mjs` | Definitivas, exotraje, arpón, desmantelamiento y arrastre. |
+| `js/systems/enchanter-enchantments.mjs` | Misil, encantamientos de arma, contexto de daño y bonificaciones de equipo. |
+| `js/systems/enchanter-mastery.mjs` | Revestimiento, bengalas, forja y Sobremarcha. |
+| `js/systems/aura-combat.mjs` | Exportaciones de las nueve fábricas. |
+
+Las fábricas reciben el contexto privado de cada instancia del motor.
+Los getters consultan las dependencias vigentes y los setters conservan
+los contextos temporales con restauración en `finally` cuando corresponde.
+No se importa DOM, almacenamiento ni servicios visuales desde los nuevos
+módulos: en los dos flujos históricos de selección/ejecución que requieren
+actualizar la pantalla se conservan callbacks de coordinación inyectados.
+Las alias existentes y sus puntos de instalación siguen en el mismo orden,
+sin añadir nuevas capas de redefinición. Se conservan las claves, los
+nombres históricos de funciones, los catálogos y los datos de guardado.
+
+**Alcance pendiente:** la coordinación común de gasto, turnos, reinicios de
+encuentro, estadísticas y ejecución de acciones continúa en los sistemas
+compartidos y en el motor heredado. Las funciones de compatibilidad delegan
+en las fábricas. No se pretende haber eliminado aún la evaluación textual
+de pruebas ni haber convertido todas las reglas de clase en funciones puras.
+
+### Verificación
+
+- 14 pruebas unitarias nuevas para agotamiento, restauración de contextos,
+  pérdida de auras, Ira, talentos, disparos, guardia, dispositivos y
+  Sobremarcha.
+- Una prueba determinista nueva medida primero en la fase 5.1:
+  97 entradas de objetivos/acciones/estados, 32 tiradas y hashes de estado,
+  de azar y de los registros de guardado idénticos en la fase 5.2.
+- 199 pruebas unitarias y de integración aprobadas.
+- Regresiones históricas, catálogos y huellas 3.1–3.5 conservados.
+- `game.mjs`: 3291 líneas (652 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: los ejecutables Chromium de
+  Playwright y del sistema no están disponibles en este entorno.
+
+No se modifican intencionadamente las reglas, el balance, los catálogos,
+el formato de guardado, el estilo ni el consumo de azar.

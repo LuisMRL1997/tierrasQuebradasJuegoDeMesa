@@ -201,3 +201,81 @@ test('equivalencia 5.1: objetivos, estados, guardados y azar del combate real', 
     assert.deepEqual(result,EXPECTED_ACTION_EQUIVALENCE);
   } finally {Math.random=originalRandom}
 });
+
+// Huella tomada ejecutando esta misma secuencia sobre el motor de la fase 5.1.
+test('equivalencia 5.2: combate de bárbaro y encantador', () => {
+  const f=fixture();
+  const originalRandom=Math.random;
+  let seed=523731;
+  const rolls=[],trace=[];
+  Math.random=()=>{
+    seed=seed*16807%2147483647;
+    const value=seed/2147483647;
+    rolls.push(value);
+    return value;
+  };
+  try {
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{
+      name:'Ada',attrs:[5,0,0,0,0,0,0,0,0,0],
+      learned:{charge:1},talents:['baIra']
+    });
+    f.creator.add();
+    Object.assign(f.creator.party[1],{
+      name:'Luz',cls:'encantador',weapon:3,attrs:[0,0,5,0,0,0,0,0,0,0],
+      learned:{pulse:1},talents:['enRapid']
+    });
+    f.creator.refresh();
+    f.creator.start();
+    assert.equal(game.snapshot().party.length,2);
+    f.document.querySelector('#go').onclick();
+    const acted=[];
+    for(let i=0;i<28&&game.status().mode==='battle';i++){
+      const state=game.snapshot();
+      const p=state.party.find(p=>p.id===state.order[state.active]);
+      let action=false;
+      const actions=i===0?['move']:['pulse','charge','hit','throwStone','move'];
+      for(const key of actions){
+        if(!game.selectAction(key)){
+          trace.push([key,false]);
+          continue;
+        }
+        const targets=[];
+        for(let y=0;y<10;y++)for(let x=0;x<10;x++){
+          if(game.canTarget(x,y))targets.push({x,y});
+        }
+        trace.push([key,targets,game.snapshot()]);
+        if(!targets.length)continue;
+        if(key==='move'){
+          const enemy=state.enemies.find(e=>e.hp>0);
+          const range=c=>Math.max(Math.abs(c.x-enemy.x),Math.abs(c.y-enemy.y));
+          targets.sort((a,b)=>range(a)-range(b));
+          if(range(targets[0])>=range(p))continue;
+        }
+        const {x,y}=targets[0];
+        game.act(x,y);
+        acted.push(key);
+        trace.push([key,x,y,game.snapshot()]);
+        action=true;
+        break;
+      }
+      if(!action){
+        game.endTurn();
+        trace.push(['end',game.snapshot()]);
+      }
+    }
+    assert.ok(acted.includes('move'));
+    assert.ok(acted.some(k=>k==='hit'||k==='charge'||k==='throwStone'));
+    const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const result={entries:trace.length,randomCalls:rolls.length,
+      stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+    assert.deepEqual(result,{
+      entries:97,randomCalls:32,
+      stateHash:'201ca62ff17f9d6b137038a53e22a7be3e61d89ccf125754f815965303393eb3',
+      randomHash:'e4383f00feae2d8729f34775aecbe32f2a0620719fb93c84f7479c0024410ca3',
+      saveHash:'c7f318f7e8364ae33439120dc0e3cbb6e393c55f51dd5491c74cb5b8efbe5325'
+    });
+    assert.ok(acted.includes('pulse'));
+  } finally {Math.random=originalRandom}
+});
