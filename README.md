@@ -1,3 +1,17 @@
+## Refactorización del motor · Fase 3.4
+
+Se han modularizado los estados, efectos periódicos y purgas de combate.
+
+- `js/systems/combat-periodic.mjs`: quemaduras, hemorragias, venenos, parásitos y resolución de otros daños periódicos.
+- `js/systems/combat-status.mjs`: inmunidades, cargas temporales, alteraciones y ciclo de efectos de turno.
+- `js/systems/combat-dispel.mjs`: opciones y resolución de purgas, incluidas las marcas de Disformidad.
+- Eliminadas once redefiniciones dinámicas: cinco de `clawEnd()`, tres de `normEffectOptions()`, dos de `conjPurge()` y una de `conjurerBurnEnd()`.
+- Conservados el orden de resolución, las reglas y las claves históricas de guardado.
+
+La prueba determinista registra 1193 estados idénticos a la fase 3.3 y cero tiradas en estos escenarios. Se añaden seis pruebas unitarias de efectos y purgas. Las reglas específicas de aplicación de muchas habilidades permanecen en el motor.
+
+`game.mjs` pasa de 4588 a 4549 líneas. Ejecutar `node pruebas.cjs` y las pruebas de módulos descritas en `AGENTS.md`.
+
 ## Refactorización del motor · Fase 3.3
 
 Se ha modularizado el sistema de daño, protección y curación.
