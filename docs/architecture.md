@@ -649,3 +649,56 @@ de Python versionado y se ignoran `__pycache__/` y `*.pyc`.
 
 No se modifican intencionadamente reglas, balance, texto del manual, formato
 de guardado ni diseño visual.
+
+## Fase 4.6 - API del motor y aislamiento del DOM
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/game.mjs` | Instancia de sesión y API de consulta y ejecución; reglas históricas aún por extraer. |
+| `js/ui/browser-platform.mjs` | Adaptación de DOM, almacenamiento, UUID, diálogos, reloj de tareas y descarga de guardados. |
+| `js/ui/battle-scene.mjs` | Vista base del combate y enlace de controles. |
+| `js/ui/battle-render-pipeline.mjs` | Orden explícito de las 28 capas históricas de presentación. |
+| `js/ui/battle-inventory-controls.mjs` | Mochila y consumibles. |
+| `js/ui/battle-school-controls.mjs` | Controles de escuelas y turno automático. |
+| `js/ui/battle-tactical-controls.mjs` | Acciones especiales, munición, torretas y estados tácticos. |
+| `js/ui/battle-menu-controls.mjs` | Grupos y páginas de acciones, marcas de peligro. |
+| `js/ui/legacy-creator-view.mjs` | Creador e importación heredados para el modo sin servicios de escritorio. |
+
+`createGame(platform)` crea una sesión independiente. `startApp(services,
+platform)` la crea, conecta las vistas y devuelve la API. El navegador
+se adapta en `main.mjs`; importar el motor no exige un DOM global.
+
+| API | Efecto |
+| --- | --- |
+| `mount(services)` | Monta la interfaz de la sesión. |
+| `snapshot()` | Devuelve una copia independiente de la partida, o null. |
+| `status()` | Devuelve modo, selección y estado de creación. |
+| `refresh()`, `save()` | Actualiza la vista y guarda la partida, respectivamente. |
+| `selectAction(key)` | Usa las consultas existentes y selecciona o ejecuta la acción inmediata correspondiente. |
+| `canTarget(x,y)` | Consulta la validez de la casilla con las reglas existentes. |
+| `act(x,y)`, `endTurn()` | Ejecuta el motor en combate; confirmación y reproducción visual siguen en los controles de interfaz. |
+
+Se reemplazan 28 redefiniciones de render por una composición explícita,
+sin invertir su orden. La paginación de acciones y el temporizador automático
+pertenecen ahora a las vistas. El motor conserva las consultas y acciones
+históricas, mientras los controles reciben un adaptador de contexto vigente.
+
+**Alcance pendiente:** el adaptador de compatibilidad aún da acceso a estado
+mutable y a callbacks históricos (incluidas las operaciones de Eco antes del
+render). La API no es todavía un motor puro sin presentación; quedan reglas
+de habilidades y el adaptador de evaluación textual de `pruebas.cjs` para
+refactorizaciones posteriores. El azar conserva su fuente histórica.
+
+### Verificación
+
+- Ocho pruebas nuevas, incluidas pruebas de importación real del motor,
+  aislamiento de instancias, navegación, copia de campaña, movimiento y
+  temporizador. Regresiones históricas con las huellas 3.1–3.5 conservadas.
+- 163 pruebas unitarias y de integración aprobadas.
+- `game.mjs`: 3955 líneas; `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: el entorno de desarrollo
+  no dispone del ejecutable Chromium de Playwright.
+- Pendiente revisión visual exhaustiva de los controles especializados.
+
+No se modifican intencionadamente reglas, balance, catálogos, formato
+de guardado, estilo ni consumo de azar.
