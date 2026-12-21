@@ -370,9 +370,45 @@ No se modifica intencionadamente el balance ni el esquema de campaña. Muchas ap
 
 `game.mjs` pasa de 4588 a 4549 líneas; `pruebas.cjs` mantiene 2075. Los módulos de fase 3.4 tienen 187, 259 y 211 líneas respectivamente.
 
+## Persistencia y migraciones (fase 3.5)
+
+La referencia determinista procede del commit `53e61e4` (fase 3.4 integrada en develop). La prueba `tests/regression/persistence-equivalence.cjs`, ejecutada por `node pruebas.cjs`, compara 1522 estados y 692 tiradas: creación de grupos de una, dos y cuatro personas, refugio y combate, carga y recarga de formatos históricos, importaciones inválidas y almacenamiento simulado.
+
+SHA-256 de los estados: `8bcaabe7c52739f1d3d5c7f5b828b058c6ac7c93e89cc7e089e9fdc5994c90a8`.
+
+SHA-256 de las tiradas: `af158aa6077e07714a623a22548c29580f83f092f03a31c43ad6c23fbb3557b0`.
+
+La consolidación elimina las 29 reasignaciones dinámicas de `initState` y las 16 de `validImport`. Las funciones con nombre mantienen las llamadas anteriores y el orden histórico, incluyendo operaciones que ocurren antes y después de la carga base. Se conservan los contextos temporales de partida y aura, las restauraciones mediante `finally`, los retornos tempranos y la copia de entrada durante la validación. El formato de almacenamiento no cambia.
+
+### Módulos de migraciones e inicialización
+
+- `js/systems/save-class-migrations.mjs`: compatibilidad histórica de habilidades y talentos, conflicto de escuelas, Tempestad, Éter, Arcano, Eco y Bola de fuego.
+- `js/systems/save-equipment-migrations.mjs`: costes históricos de equipo, sustitución de drones y técnicas de alcance, actualización de estadísticas de enemigos y munición.
+- `js/systems/save-initialization.mjs`: secuencia completa de inicialización, valores por defecto, inventarios, adaptación de equipo y familiares, iniciativa heredada, reserva de acciones físicas, repertorios, nombres y progresión.
+
+Las tres fábricas reciben explícitamente los catálogos y las operaciones necesarias del motor. No acceden a almacenamiento ni al DOM. `initState()` conserva el contexto temporal de partida y la restauración mediante `finally`; el módulo de inicialización conserva las llamadas anidadas y el contexto de aura. La validación se delega a `js/systems/save-validation.mjs`, que reutiliza las mismas funciones de migración antes de comprobar los datos.
+
+### Validación de importaciones
+
+`createSaveValidation(context, deps)` comprueba la estructura de campaña, personajes, equipo, habilidades, talentos, inventarios, iniciativa y progresión. La validación ejecuta las migraciones sobre una copia JSON de la entrada, no sobre la campaña activa; el contexto de partida se restaura en `finally`, también si una regla lanza una excepción. Se mantiene la semántica histórica de retorno y excepción: no se introduce una política más estricta ni se alteran los requisitos de carga local.
+
+`tests/unit/save-validation.test.mjs` cubre el aislamiento de la entrada y el orden de migraciones, el rechazo de datos incompatibles, la restauración de los contextos ante errores y la validación de iniciativa heredada. Tras esta etapa `game.mjs` tiene 4304 líneas.
+
+`tests/unit/save-migrations.test.mjs` prueba directamente cuatro migraciones, incluida su idempotencia. La equivalencia de 1522 estados y 692 tiradas permanece sin cambios. Tras esta extracción `game.mjs` tiene 4341 líneas y `pruebas.cjs` mantiene 2075.
+
+### Guardado y carga de sesiones
+
+`js/systems/save-session.mjs` coordina el guardado, la carga local, la apertura desde el Archivo, la importación y la serialización de campañas. Antes de guardar conserva el orden de preparación: sincronizar el aura, restaurar Eco, resolver Resonancia y comprobar vínculos. Consulta la sesión vigente mediante dependencias inyectadas, no conserva una referencia antigua de la partida. Se eliminan las dos redefiniciones de `save()`.
+
+`js/storage/saves.mjs` sigue siendo el propietario de las claves y de las lecturas/escrituras. `SaveRepository` incorpora las operaciones del guardado legado sin cambiar su representación ni el formato de la biblioteca. La carga local mantiene sus comprobaciones históricas y no aplica la validación estricta de importación. La interfaz continúa gestionando la publicación de la partida abierta, la navegación, los mensajes y la descarga de archivos.
+
+Las cinco pruebas de `tests/integration/save-session.test.mjs` comprueban el guardado heredado, los datos inválidos, el aislamiento de campañas, el orden de importación y los fallos de escritura y preparación. Se mantienen los problemas pendientes de concurrencia entre pestañas y recuperación de espacio de almacenamiento, descritos en `AGENTS.md`.
+
+La fase termina con 4304 líneas en `game.mjs` y 2075 en `pruebas.cjs`. No introduce un servicio remoto ni modifica el esquema de campaña.
+
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema. La coordinación base de turnos e iniciativa se delega en `js/systems/combat-turns.mjs`.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, conexión de los servicios de persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema. La coordinación base de turnos e iniciativa se delega en `js/systems/combat-turns.mjs`.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
@@ -403,7 +439,6 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
-3. Las fases 3.1 a 3.4 han separado la inteligencia artificial enemiga, la coordinación base de turnos, los sistemas de daño, protección y curación y parte del ciclo de estados y efectos temporales. Las siguientes etapas del refactor del motor son:
-   - Fase 3.5: persistencia y migraciones.
+3. Las fases 3.1 a 3.5 han separado la inteligencia artificial enemiga, la coordinación base de turnos, los sistemas de daño, protección y curación, parte del ciclo de estados y efectos temporales, y la persistencia y migraciones. La siguiente etapa del refactor del motor es:
    - Fase 4: separación de la interfaz y la lógica del motor.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.
