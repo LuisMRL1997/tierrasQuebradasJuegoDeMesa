@@ -1,3 +1,4 @@
+import { createBrowserPlatform } from './ui/browser-platform.mjs';
 import { startApp } from './game.mjs';
 import { SaveRepository } from './storage/saves.mjs';
 import { Shell } from './ui/shell.mjs';
@@ -25,4 +26,4 @@ startApp({
   busy: () => document.querySelector('#duel').open || document.querySelector('#menuDialog').open,
   creator: new Creator(),
   repo: new SaveRepository(() => window.localStorage)
-});
+}, createBrowserPlatform(window));

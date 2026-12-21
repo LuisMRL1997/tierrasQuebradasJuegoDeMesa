@@ -5,7 +5,8 @@ function readEngineSource(root) {
   return fs.readFileSync(path.join(root, 'js', 'game.mjs'), 'utf8')
     .replace(/^import \* as \w+ from '\.\/systems\/[^']+';\r?\n/gm, '')
     .replace(/^import \{[^}]+\} from '\.\/(?:data|ui)\/[^']+';\r?\n/gm, '')
-    .replace(/\nexport \{ startApp \};\s*$/, '');
+    .replace(/^export function createGame\(platform\) \{\r?\n/m, '')
+    .replace(/\n\/\/ END LEGACY ENGINE[\s\S]*$/, '');
 }
 
 module.exports = { readEngineSource };

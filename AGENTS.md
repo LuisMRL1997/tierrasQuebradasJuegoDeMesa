@@ -28,6 +28,10 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Migrar habilidades, talentos y estados propios de clase | `js/systems/save-class-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Migrar equipo, encantamientos y estadísticas históricas de enemigos | `js/systems/save-equipment-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
+| API de sesión, consultas y acciones del motor | `createGame(platform)` en `js/game.mjs` | `tests/integration/game-api.test.mjs` |
+| Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
+| Composición y controles especializados de combate | `js/ui/battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-scene.mjs` | `tests/unit/battle-render-pipeline.test.mjs`, `pruebas.cjs` |
+| Creador histórico sin servicios de escritorio | `js/ui/legacy-creator-view.mjs` | `pruebas.cjs` |
 | Preparar el motor heredado para las pruebas | `tests/helpers/engine-source.cjs` | `pruebas.cjs` |
 | Archivo de campañas (inicio, importar) | `js/ui/library.mjs` | `tests/e2e/expedition.py` |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
@@ -79,7 +83,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 3999 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 3955 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -91,8 +95,8 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 
 ## Trampas del código heredado
 
-- **`pruebas.cjs` importa los módulos y evalúa el motor heredado como texto.** `tests/helpers/engine-source.cjs` prepara la fuente eliminando los imports nombrados de `js/data/` y `js/ui/`, los imports de espacio de nombres de `js/systems/` y la exportación final `export { startApp };`. Al incorporar módulos al motor, actualizar también los imports y los parámetros del entorno simulado de `pruebas.cjs`.
-- **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services)`** desde `js/main.mjs`. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
+- **`pruebas.cjs` importa los módulos y evalúa el motor heredado como texto.** `tests/helpers/engine-source.cjs` prepara la fuente eliminando los imports nombrados de `js/data/` y `js/ui/`, los imports de espacio de nombres de `js/systems/` y la envoltura de instancia de `createGame` (incluida la API final). Al incorporar módulos al motor, actualizar también los imports y los parámetros del entorno simulado de `pruebas.cjs`.
+- **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services, platform)`** desde `js/main.mjs`. Cada instancia mantiene su propia sesión; la plataforma inyecta los efectos externos. La composición visual heredada consulta el contexto vigente y conserva todavía algunos efectos de las reglas previos al render. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
 - **`pruebas.cjs` usa un DOM simulado.** Que pase no demuestra que el navegador cargue los módulos: tras cambiar imports o `index.html`, ejecutar también el recorrido en navegador.
 - **No añadir redefiniciones encadenadas** (`const anterior = render; render = function () { anterior(); … }`) a `setup`, `render`, `endTurn`, `damage` ni similares. El motor ya acumula cientos y el orden en que se aplican es parte de su comportamiento. Tampoco añadir identificadores con sufijo de versión (`algo51`, `algo62`).
 - **Los índices de armas y armaduras y las claves de habilidades, talentos y reliquias están dentro de las partidas guardadas.** No reordenar, renumerar ni borrar; añadir al final o escribir una migración con su prueba. Detalle en [docs/architecture.md](docs/architecture.md).

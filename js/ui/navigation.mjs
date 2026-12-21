@@ -69,6 +69,7 @@ export function bindNavigation({
 
 export function renderCampContext({
   $,
+  document = globalThis.document,
   desktop,
   state,
   getState = () => state,
@@ -87,7 +88,8 @@ export function renderCampContext({
  desktop.shell.show('camp:'+(overview?'mission':campTab)+state.phase,`${label} · ${expedition} · ${state.gold} monedas`,
  [['Misión',()=>{desktop.overview=true;camp()},overview]]);
  const select=document.createElement('select');select.setAttribute('aria-label','Sección del refugio');select.style.width='auto';
- select.add(new Option('Explorar refugio',''));for(const [key,text] of sections)select.add(new Option(text,key));
+ const addOption=(text,value)=>{const option=document.createElement('option');option.text=text;option.value=value;select.add(option)};
+ addOption('Explorar refugio','');for(const [key,text] of sections)addOption(text,key);
  select.value=overview?'':campTab;select.onchange=()=>{if(select.value){desktop.overview=false;setCampTab(select.value);camp()}};
  desktop.shell.tools.append(select);
  const go=$('#go');if(go?.disabled)go.textContent='Pendiente: elige talentos en Grupo';

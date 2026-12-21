@@ -1,3 +1,6 @@
+import { composeBattleRenderer } from './ui/battle-render-pipeline.mjs';
+import { renderBattleScene } from './ui/battle-scene.mjs';
+import { renderLegacyCreatorView, addLegacyImportView } from './ui/legacy-creator-view.mjs';
 import { renderEnemyStatusPanel, renderEchoStatus, renderEarthStatus, renderDistortionStatus, renderArcaneStatus } from './ui/combat-panels.mjs';
 import { renderEnemyDetail, renderEnemyRoster, renderInitiative } from './ui/combat-info.mjs';
 import { renderUnitCard } from './ui/unit-card.mjs';
@@ -61,14 +64,10 @@ import { COSTS_55 } from './data/equipment-progression.mjs';
 import { ENEMY_COLORS as colors50, ENEMY_ARCHETYPES as types50 } from './data/enemies.mjs';
 import * as enemyAI from './systems/enemy-ai.mjs';
 
-
-'use strict';
-const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-
-
-
-
-
+export function createGame(platform) {
+// El estado de una sesión pertenece a esta instancia.
+// BEGIN LEGACY ENGINE
+const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
@@ -90,8 +89,8 @@ function allocateUpgradePoint(p,i,refresh){if(!playerProgression.allocateAttribu
 function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';let pic=PORTRAITS[p.cls]?.[(p.portrait||1)-1];return pic?`<img alt="" src="${pic}">`:C[p.cls]?.mark||'✦'}
 let desktop=null,slot=null,expedition='',creating=false;
 function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.log=state.log.slice(0,70)}
-function renderLegacyCreator(){draft.forEach(p=>{p.learned??={};p.talents??=[]});mode='setup';let saved=load();$('#app').innerHTML=`<section class="hero"><div class="eyebrow">Campaña de prueba</div><h1>La oscuridad bajo Cazal</h1><p class="muted">Una ciudad de fábricas, sombras y corrupción. Alveric reúne a sus aprendices para investigar la desaparición de un niño.</p><div class="flex"><button class="primary" id="start" ${draft.some(p=>remaining(p)!==0||!hasLearned(p)||!initialTalent(p))?'disabled':''}>Iniciar aventura</button><button id="continue" ${saved?'':'disabled'}>Continuar partida</button><button id="add" ${draft.length>=4?'disabled':''}>+ Personaje</button></div><p style="margin-top:10px" class="muted">Reparte 5 atributos, elige un talento si tu clase dispone de ellos y aprende al menos una habilidad por personaje. La Sabiduría no gastada se conserva. Controla hasta cuatro personajes.</p></section><div class="setupgrid">${draft.map((p,i)=>{let c=C[p.cls];return `<section class="panel creator" style="--class:${c.color}"><div class="sheet48"><div><div class="flex between"><div class="flex"><div class="portrait">${portrait(p)}</div><div><strong style="color:${c.color}">${c.name}</strong><br><small>${c.energy}</small></div></div><button data-remove="${i}" ${draft.length===1?'disabled':''} aria-label="Quitar personaje">×</button></div><label>Nombre<input data-name="${i}" maxlength="28" value="${esc(p.name)}"></label><label>Clase<select data-class="${i}">${Object.entries(C).map(([k,v])=>`<option value="${k}" ${p.cls===k?'selected':''}>${v.name}</option>`).join('')}</select></label>${PORTRAITS[p.cls]?`<div class="portrait-picker"><small>Retrato</small><div class="portrait-grid">${PORTRAITS[p.cls].map((src,j)=>`<button type="button" class="portrait-choice ${p.portrait===j+1?'active':''}" data-portrait="${i},${j+1}" title="Retrato ${j+1}"><img src="${src}" alt="Retrato ${j+1} de ${c.name}"></button>`).join('')}</div></div>`:''}<small>${c.role}</small></div>${allocationUI(p,i)}</div><div>${wisdomUI(p,i,true)}</div><div>${talentUI(p,i,true)}</div><div>${equipmentPicker(p,i,true)}</div></section>`}).join('')}</div>`;$('#start').onclick=start;$('#continue').onclick=()=>{state=load();selected='move';render()};$('#add').onclick=()=>{draft.push({name:'Aprendiz',cls:'aruspice',portrait:1,weapon:0,level:1,attrs:zeroAttrs()});setup()};document.querySelectorAll('[data-name]').forEach(e=>e.oninput=()=>draft[e.dataset.name].name=e.value);document.querySelectorAll('[data-class]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.class];p.cls=e.value;p.learned={};p.talents=[];p.portrait=1;p.weapon=defaultWeapon(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-portrait]').forEach(e=>e.onclick=()=>{let [i,n]=e.dataset.portrait.split(',');draft[+i].portrait=+n;setup()});document.querySelectorAll('[data-weapon]').forEach(e=>e.onchange=()=>{let p=draft[e.dataset.weapon];if(canWeapon(p,+e.value)){p.weapon=+e.value;if(WEAP[p.weapon][3]===2)p.offhand='none';}setup()});document.querySelectorAll('[data-alloc]').forEach(e=>e.onclick=()=>{let [i,j,d]=e.dataset.alloc.split(',').map(Number);allocate(draft[i],j,d);setup();document.querySelector(`[data-alloc="${i},${j},${d}"]`)?.focus({preventScroll:true})});document.querySelectorAll('[data-reset]').forEach(e=>e.onclick=()=>{let p=draft[+e.dataset.reset];p.attrs=zeroAttrs();trimWisdom(p);normalizeEquipment(p);setup()});document.querySelectorAll('[data-remove]').forEach(e=>e.onclick=()=>{draft.splice(+e.dataset.remove,1);setup()});bindWisdom(true);bindTalents(true);bindEquipmentExtra(true);}
-function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
+function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
+function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
 function newEncounter(){state.grenades34=[];state.mines32=[];for(const p of state.party)for(const key of Object.keys(p))if(key.endsWith('62')||key.endsWith('63'))delete p[key];for(const p of state.party)for(const k of ['pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38','bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33','altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32','physical59','berserk59','ammo32','speed32','crit32'])delete p[k];state.party.forEach(p=>{p.hp=Math.max(1,p.hp);for(const k of ['guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus','baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed','baPendingAction','baOpening','baCleaveHits','baCounterUsed'])delete p[k];delete p.geniusUsed;delete p.baScavenged;delete p.baIraPoints;delete p.baFurySpent;delete p.baFuryBoost;delete p.baIraCrit;delete p.baFinishers;delete p.baReady;delete p.baGuard;delete p.baTarget;delete p.baCry;delete p.baInactive;delete p.auraSpent;delete p.digs;delete p.burrow;delete p.digCritReady});state.party.forEach(p=>p.conjured={});state.conjured={};state.airZones=[];state.geysers=[];state.headSerial=0;state.party.forEach(p=>{p.bloodPower=0;p.conjuredUsed={};p.armorBroken=false;p.shieldRound=-1;resetEarth(p);p.waterArmUsed=false;p.headActed=false;p.headChosen=null;p.waterLashes=0;p.combustionUsed=false;p.windRepeated=false;p.windPending=false;p.airZoneFreeUsed=false;p.airMoveBonus=0});let map=MAPS[state.stage];state.phase='battle';state.round=1;state.party.forEach(reset45);state.fam=[];state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));state.party.forEach((p,i)=>{Object.assign(p,{x:1,y:2+i*2,hp:getStats(p).hp,fv:getStats(p).fv,actions:getStats(p).actions,boost:0,physBoost:0,shield:0,root:0,tach:0,attacks:0,armor:getStats(p).armor,armorDur:getStats(p).dur,focusUsed:false,heartUsed:false,slow:0,taunt:0,saves:getStats(p).saves,empower:0,tiger:false,bear:false,wolf:false,wolfTurns:0,ultUsed:false,furyUsed:false,birdUsed:false,subtle:false,seed:null,thorns:{},used:{},pain:{},burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,chaosDue:false,distortionMarks:0,adapted:[],judgmentUsed:false,territoryRound:0,territoryCount:0,renew:[],rejuv:[],talTurn:{}})});let n=Math.max(1,map.count+state.party.length-3);state.enemies=Array.from({length:n},(_,i)=>({id:'e'+i,name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0}));assignEnemies50(state.enemies,state.stage);for(const e of state.enemies)normInitEnemy(e,state.stage);init57();order51();state.active=0;selected='move';log(map.title+' — comienza el encuentro.');spectralStart();advance51(0)}
 const alive=p=>!!p&&p.hp>0, allUnits=()=>[...state.party,...state.enemies,...state.fam].filter(t=>alive(t)&&!t.burrow), current=()=>state.party.find(p=>p.id===state.order[state.active]);const distance=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));const wall=(x,y)=>state.walls.some(w=>w.x===x&&w.y===y);const at=(x,y)=>allUnits().find(p=>p.x===x&&p.y===y);const free=(x,y)=>x>=0&&x<10&&y>=0&&y<10&&!wall(x,y)&&!at(x,y);
 function reachable(p,max){if(p.id?.startsWith('e')&&havens31().length)return zoneReach31(p,max);let q=[{x:p.x,y:p.y,d:0}],seen=new Set([p.x+','+p.y]),r=[];while(q.length){let a=q.shift();if(a.d===max)continue;for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let x=a.x+dx,y=a.y+dy,k=x+','+y;if((dx||dy)&&!seen.has(k)&&free(x,y)){seen.add(k);let b={x,y,d:a.d+1};q.push(b);r.push(b)}}}return r}
@@ -197,10 +196,23 @@ function showUnit(p,active){
   evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,symbiosis,swap29,echoRank,adapted,
   freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
 }
-function render(){if(!state){setup();return}if(state.phase==='camp'){camp();return}mode=state.phase==='battle'?'battle':'result';if(mode==='result'){result();return}let p=current(),c=C[p.cls],st=getStats(p),skill=skillDef(p,selected),tiles=renderCombatTiles(p,selected,{at,valid,wall,face29,C,border50,portrait,icon50,painCount,clawCount,greatClawCount,herbalBreaksAt,esc,detail50,attack57});$('#app').innerHTML=`<div class="flex between" style="margin-bottom:12px"><div><div class="eyebrow">Encuentro ${state.stage+1}/${MAPS.length} · Ronda ${state.round}</div><h2>${MAPS[state.stage].title}</h2><small>${MAPS[state.stage].intro}</small></div><button id="saveBtn">Guardar</button></div>${strip51()}<div class="battlegrid"><aside class="left"><div class="eyebrow">Grupo · Agilidad</div>${state.order.map(id=>{let a=state.party.find(p=>p.id===id);return showUnit(a,a===p)}).join('')}<div class="panel"><small>Enemigos restantes</small><div class="big">${state.enemies.filter(alive).length}</div><small>${!state.legacy51?"Mayor Agilidad, turno más temprano. En empate empieza el aliado.":"El orden mixto comenzará en la próxima ronda."}</small>${roster50()}</div></aside><section class="center panel"><div class="status"><div class="flex between"><strong style="color:${c.color}">Turno de ${esc(p.name)}</strong><span class="badge" title="Las físicas sirven para golpe básico cuerpo a cuerpo, lanzamiento normal o recoger piedras.">${p.actions}/${st.actions} normales${evLabel(p)}</span></div><small>${(p.actions||echoStarReady(p)||evBonus(p,selected)||quickFree(p,selected))?skill[0]+' · Selecciona una casilla resaltada.':'Sin acciones normales. Comprueba las acciones adicionales.'}</small></div><div class="board">${tiles}</div><div class="flex between" style="margin-top:10px"><small>Verde: movimiento · Dorado: objetivo · Gris: obstáculo${activeHerbal(p)?' · Borde naranja: se rompe el vínculo de Herbal':''}</small><button class="primary" id="end">Terminar turno →</button></div></section><aside class="right"><section class="panel combat49"><div class="eyebrow">Acciones</div>${['move','hit','rest','repair','collectStones',...(p.inventory?.knife||!p.conjured?.conjknives?.length?['throwKnife']:[]),'throwStone','throwShuriken','throwDisc',...(p.inventory?.tomahawk?['throwTomahawk']:[]),...(p.suit37?['enEject']:[]),...(p.conjured?.conjknives?.length?['throwConj']:[]),...availableSkills(p).filter(k=>k!=='throwConj')].map(k=>{let s=skillDef(p,k);return `<button class="skill ${k===selected?'selected':''}" data-skill="${k}" ${(!p.actions&&!(k==='acStar'&&echoStarReady(p))&&!evBonus(p,k)&&!quickFree(p,k))||!alive(p)||!canUseSkill(p,k)?'disabled':''}><strong>${s[0]} ${isUlt(k)||k==='invokedragon'?'· Definitiva':rank(p,k)?'· Nv. '+rank(p,k):''} ${s[3]?`· ${adaptationFree(p,k)||p.empower&&!['move','hit','gel'].includes(k)?0:s[3]} FV`:''}</strong><small>${s[4]}${s[2]>0?' · Alcance '+s[2]:''}${usesAura(p)&&skillPool(p).includes(k)&&p.auraSpent&&!free37(p,k)?'<span class="burn-warning">Aura agotada</span>':usesAura(p)&&s[3]>p.fv&&!p.empower?'<span class="burn-warning">FV insuficiente</span>':usesAura(p)&&s[3]>0&&s[3]===p.fv&&!p.empower?'<span class="burn-warning">Agotará el Aura hasta el próximo combate.</span>':p.cls==='aruspice'&&s[3]>p.fv&&!p.empower&&!adaptationFree(p,k)?`<span class="burn-warning">Sobreesfuerzo: ${burnText(p,s[3]-p.fv)}</span>`:p.cls==='conjurador'&&s[3]>p.fv&&!p.empower?`<span class="burn-warning">Inestabilidad: ${chaosRisk(p,s[3]-p.fv)} % de ${(k.startsWith('familiar_')||k==='summondemon'||k==='invokedragon')?'invocar un demonio hostil':'reacción caótica'}</span>`:''}</small></button>`}).join('')}${p.cls==='arcanista'?`<button class="skill" id="tach" ${p.tach<3||p.fv>=st.fv?'disabled':''}>Taquiones ${p.tach}/3 · Recuperar 1 FV</button>`:''}${p.fv<skill[3]&&!p.empower&&!adaptationFree(p,selected)?`<small class="notice">${usesAura(p)?'Necesitas más FV para usar esta habilidad.':p.cls==='mistico'&&['link','imitate'].includes(selected)?'Necesitas FV suficiente para iniciar la copia.':p.cls==='aruspice'?`Sin voluntad suficiente: al resolver la habilidad: ${burnText(p,skill[3]-p.fv)}.`:p.cls==='conjurador'?`Sin voluntad suficiente: ${chaosRisk(p,skill[3]-p.fv)} % de ${(selected.startsWith('familiar_')||selected==='summondemon'||selected==='invokedragon')?'invocar un demonio hostil':'causar daño accidental y Disformidad al grupo'}.`:p.cls==='arcanista'?`Sin voluntad suficiente: +${skill[3]-p.fv} cargas de Desvanecimiento.`:'Sin voluntad suficiente: puedes lanzar magia, pero sufrirás efectos secundarios.'}</small>`:''}</section><section class="panel"><div class="eyebrow">Registro del combate</div><div class="log">${state.log.map(s=>`<div>${esc(s)}</div>`).join('')}</div></section></aside></div>`;document.querySelectorAll('[data-skill]').forEach(b=>b.onclick=()=>{if(b.dataset.skill==='repair'){repairAction();return}if(b.dataset.skill==='rest'){restAction();return}if(b.dataset.skill==='collectStones'){collectStones();return}if(b.dataset.skill==='throwKnife'){selectKnife();return}selected=b.dataset.skill;render()});bindCombatTiles(document,(x,y)=>act(x,y));$('#end').onclick=endTurn;$('#saveBtn').onclick=()=>{let ok=save();$('#saveBtn').textContent=ok?'Guardado ✓':'No se pudo guardar'};if($('#tach'))$('#tach').onclick=useTach;}
+function render(){
+ if(!state){setup();return}
+ if(state.phase==='camp'){camp();return}
+ mode=state.phase==='battle'?'battle':'result';
+ if(mode==='result'){result();return}
+ return renderBattleScene(viewContext);
+}
+function selectBattleAction(key){
+ if(key==='repair')return repairAction();
+ if(key==='rest')return restAction();
+ if(key==='collectStones')return collectStones();
+ if(key==='throwKnife')return selectKnife();
+ selected=key;render();
+}
 function rules(){
  lastMode=mode;mode='rules';
- renderManual({$,document,S,ATTR,ADESC,close:()=>{if(lastMode==='setup')setup();else render()}});
+ renderManual({$,document:platform.document,S,ATTR,ADESC,close:()=>{if(lastMode==='setup')setup();else render()}});
  relabelSkillPointText($('#app'));
 }
 // Version 0.2: equipment, advancement and campaign systems.
@@ -218,9 +230,8 @@ function gearPrice(p,k){return 6+4*equipLv(p,k)}
 function canUpgrade(){return false}
 function upgradeGear(p,k){if(!canUpgrade(p,k))return;let id=k==='weapon'?p.weapon:p.gear.armor,lv=equipLv(p,k);state.gold-=gearPrice(p,k);p.gear[k+'Levels'][id]=lv+1}
 const result=camp;
-function exportSave(){const blob=new Blob([saveSession.serializeCampaign(state)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='tierras-quebradas-partida.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-function addLegacyImportControl(){let section=$('#app .hero .flex');let b=document.createElement('button');b.textContent='Importar partida';section.append(b);let input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.hidden=true;section.append(input);b.onclick=()=>input.click();input.onchange=async()=>{try{let x=JSON.parse(await input.files[0].text());if(!validImport(x))throw Error('Formato inválido o partida incompatible');let prev=state;try{state=initState(x);selected='move';render();save()}catch(e){state=prev;setup();throw e}}catch(e){alert('No se pudo importar la partida: '+e.message)}}};
-const baseRender=render;render=function(){baseRender();if(mode!=='battle')return;let p=current(),st=getStats(p);if(!p)return;let right=$('.right');let section=document.createElement('section');section.className='panel';section.innerHTML=`<div class="flex between"><div class="eyebrow">Mochila de ${esc(p.name)}</div><small class="gold">◈ ${state.gold}</small></div><small>${ARM[p.gear?.armor||0].name} · protección ${p.armor} · durabilidad ${Math.min(p.armorDur,st.dur)}/${st.dur}${p.armorDur>st.dur?' + '+(p.armorDur-st.dur)+' temporal':''}${p.armorBroken?' · ROTA':''}${hasOffShield(p)?' · Escudo '+(p.shieldRound===state.round?'gastado':'listo'):''}</small>${Object.entries(ITEMS).filter(([k])=>!Object.hasOwn(THROW_ITEMS,k)).map(([k,v])=>`<div class="itemrow"><span>${v.name} ×${p.inventory?.[k]||0}</span><button data-item="${k}" ${itemAllowed(p,k,false)?'':'disabled'}>${Object.hasOwn(THROW_ITEMS,k)||k==='gel'?'Lanzar':'Usar'}</button></div>`).join('')}`;right.insertBefore(section,right.lastElementChild);document.querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>itemUse(b.dataset.item));document.querySelectorAll('[data-skill]').forEach(b=>{if(['blood','deform','dominate','drain','lash','wounds','agony','fury','scratch'].includes(b.dataset.skill))b.classList.add('dark')});};
+function exportSave(){platform.download(saveSession.serializeCampaign(state),'tierras-quebradas-partida.json')}
+function addLegacyImportControl(){return addLegacyImportView(viewContext)};
 
 // Version 0.5: individual spell books and Radiance.
 
@@ -289,9 +300,6 @@ function talRank(p,k){return p.cls==='aruspice'?(hasTalent(p,k+'3')?3:hasTalent(
 function canTalent(p,k){if(k.startsWith('enFeedback')&&!hasTalent(p,'enRapid'))return false;if(k==='ecoSwap'&&!ready29(p))return false;if(k==='baScavenge4'&&!hasTalent(p,'baScavenge3'))return false;return talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,k.slice(0,-1)))&&(!k.endsWith('3')||hasTalent(p,k.slice(0,-1)+'2'))}
 function initialTalent(p){return p.talents?.[0]!=='enFeedback'&&p.talents?.[0]!=='ecoSwap'&&p.talents?.length===1&&talentOptions(p).includes(p.talents[0])&&!/[234]$/.test(p.talents[0])}
 
-
-
-
 function pullVines(p,t){
  const length=distance(p,t);
  if(length<=1)return;
@@ -306,7 +314,6 @@ function pullVines(p,t){
  }
  walk(p,0,1,left);walk(t,length,-1,right)
 }
-
 
 function rawFlesh(p){return p&&alive(p)&&talRank(p,'rawFlesh')&&2*p.hp<=getStats(p).hp?p.level:0}
 function sacrificeBonus(p){return p&&!p.tiger&&!p.bear&&!p.wolf?p.bloodPower||0:0}
@@ -399,7 +406,6 @@ function conjPurge(t){return combatDispelSystem.conjPurge(t)}
 const prevAdvancedCJ=advancedAct;advancedAct=function(p,k,t,x,y,st){const n=rank(p,k)||1;if(k==='immolate'){let v=hurt(p,t,2);if(v>0&&alive(t)){t.immolation??={};t.immolation[p.id]=n+1;log(t.name+' queda inmolado.')}return}if(k==='waterlash'){let v=hurt(p,t,3);let xx=t.x+Math.sign(t.x-p.x),yy=t.y+Math.sign(t.y-p.y);if(v>0&&alive(t)&&free(xx,yy)){enemyTravel(t,{x:xx,y:yy});log(t.name+' es empujado por Latigazo acuático.')}return}if(k==='vortex'){for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=st.move+2+n-1)){let v=presenceHit(p,e,n+area58(p)+(p.castBonus||0));log(p.name+' · Ciclón: '+v+' daño a '+e.name)}return}if(k==='stonehit'){let v=hurt(p,t,2);if(v>0&&alive(t))t.earthTaunt=p.id;return}if(k==='purge'){conjPurge(t);return}if(k==='curse'){t.corrupt=Math.max(t.corrupt||0,n+1);t.cjCurse=true;log(p.name+' maldice a '+t.name+' (−'+(n+1)+' daño).');return}if(CJ_ITEMS[k]){t.conjured??={};(t.conjured[k]??=[]).push(CJ_ITEMS[k].value+n-1);p.conjuredUsed??={};p.conjuredUsed[k]=true;log(p.name+' entrega '+CJ_ITEMS[k].name+' a '+t.name+'.');return}if(k.startsWith('familiar_')){const element=k.slice(9),v=CJ_SPEC[element];state.fam=state.fam.filter(f=>f.owner!==p.id||f.herbal||f.hydraHead||f.spider||f.distExtra);state.fam.push({id:'f'+p.id,owner:p.id,name:v.familiar,element,icon:v.icon,x,y,hp:v.hp+n-1+conjMastery(p),max:v.hp+n-1+conjMastery(p),dmg:v.dmg+n-1+conjMastery(p),move:v.move,range:v.range,armor:element==='earth'?1:0,taunt:element==='earth'?1:0,manual:true,moved:false,acted:false});log(p.name+' invoca a '+v.familiar+'.');return}return prevAdvancedCJ(p,k,t,x,y,st)};
 function beginFamiliarTurn(p){beginBaseTurn(p);if(!p)return;let f=familiarOf(p);if(f){f.moved=false;f.acted=false;if(f.element==='earth')f.taunt=1}};
 const prevActCJ=act;act=function(x,y){const p=current(),k=selected;if(!['famMove','famHit','throwConj'].includes(k))return prevActCJ(x,y);if(!valid(p,k,x,y))return;let t=at(x,y);if(k==='throwConj'){const n=state.conjured.conjknives.shift();p.actions--;let v=damage(t,n);log(p.name+' arroja un cuchillo: '+v+' daño a '+t.name+'.')}else{const f=familiarOf(p);if(k==='famMove'){f.x=x;f.y=y;f.moved=true;log(f.name+' se mueve.')}else{const v=damage(t,f.dmg);f.acted=true;if(v>0)familiarOnHit(f,t);log(f.name+' ataca a '+t.name+' por '+v+'.')}}selected='move';check();save();render()};
-const prevRenderCJ=render;render=function(){prevRenderCJ();if(mode!=='battle')return;const p=current(),f=familiarOf(p),right=$('.right');if(f){const b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Familiar · ${f.icon} ${f.name}</div><small>${f.hp}/${f.max} PS · ${f.move} movimiento · ${f.dmg} daño · alcance ${f.range}${f.armor?' · armadura '+f.armor:''}</small><small>${CJ_FAMILIAR_PASSIVE[f.element]||''}</small><button class="skill" id="famMoveBtn" ${canUseSkill(p,'famMove')?'':'disabled'}>Mover familiar</button><button class="skill" id="famHitBtn" ${canUseSkill(p,'famHit')?'':'disabled'}>Atacar con familiar</button><small>${f.acted?'Ataque realizado: turno del familiar terminado.':f.moved?'Movimiento realizado; todavía puede atacar.':'Puede moverse y después atacar.'}</small>`;right.insertBefore(b,right.lastElementChild);$('#famMoveBtn').onclick=()=>{selected='famMove';render()};$('#famHitBtn').onclick=()=>{selected='famHit';render()};if(['famMove','famHit'].includes(selected))$('#app .status small').textContent=skillDef(p,selected)[0]+' · Elige una casilla resaltada.'}const entries=Object.entries(p.conjured||{}).filter(([k,a])=>k!=="conjknives"&&CJ_ITEMS[k]&&a.length);if(entries.length){let b=document.createElement('section');b.className='panel';b.innerHTML='<div class="eyebrow">Creaciones temporales · mochila personal</div>'+entries.map(([k,a])=>`<div class="itemrow"><span>${CJ_ITEMS[k].name} ×${a.length} · ${CJ_ITEMS[k].kind==='fv'?restValue(p)+a[0]+1+' FV':a[0]}</span><button data-conjuse="${k}" ${itemAllowed(p,k,true)?'':'disabled'}>Usar</button></div>`).join('');right.insertBefore(b,right.lastElementChild);b.querySelectorAll('[data-conjuse]').forEach(e=>e.onclick=()=>useConjItem(e.dataset.conjuse))}};
 
 // 0.9.1 · Fuego. Las quemaduras se guardan por fuente e invocador.
 const FIRE_SKILLS=['immolate','incinerate','combustion','arrival'];
@@ -408,7 +414,6 @@ function fireRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'fire')?(hasTal
 function quickFree(p,k){if(isShot(k)&&loadedShot(p,k))return true;if(comboFree(p,k))return true;if(freePath(p,k))return true;if(k==='bloodPrice')return true;return k==='arrival'&&fireRank(p,'quickFire')>0&&!p.talTurn?.quickFire}
 const fireOptions=talentOptions;talentOptions=function(p){let a=fireOptions(p);return p.cls==='conjurador'&&hasTalent(p,'fire')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(FIRE_TAL).flatMap(k=>FIRE_TAL[k][2]?[k,k+'2']:[k])):a};
 const fireTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(FIRE_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'fire')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return fireTalentCheck(p,k)};
-
 
 const fireDesc=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){switch(k){case'immolate':return `${n+1} daño inmediato (+Astucia) y ${n+1+(fireRank(p,'pyromaniac')?1:0)} daño periódico durante ${fireRank(p,'pyromaniac')===2?2:1} turno(s) enemigo(s). Renueva la quemadura propia.`;case'fireball':return `${n+2} daño directo (+Astucia).${fireRank(p,'pyroclast')?' Contra enemigos quemados: +'+(fireRank(p,'pyroclast')===2?(p.level||1)+2:2)+' daño.':''}`;case'incinerate':return `${n+2} daño al final de cada uno de los dos próximos turnos del enemigo. Sin daño directo. Quemadura independiente.`;case'combustion':return `Detona todas las quemaduras activas del enemigo: daño pendiente + ${ (p.level||1)+n-1} (+Astucia). Una vez por combate.${fireRank(p,'deflagration')?' Deflagración: daño de nivel a enemigos cercanos.':''}`;case'arrival':return `${n+1} daño directo (+Astucia).${fireRank(p,'emberArrival')?' Ascua: 1 daño de quemadura independiente al final del turno enemigo.':''}${fireRank(p,'quickFire')?' Primera vez por turno: sin acción'+(fireRank(p,'quickFire')===2?' ni FV':'')+'.':''}`;default:return fireDesc(p,k,n)}};
 const fireDef=skillDef;skillDef=function(p,k){let s=fireDef(p,k);if(p.cls==='conjurador'&&FIRE_SKILLS.includes(k))return [s[0],s[1],s[2],quickFree(p,k)&&fireRank(p,'quickFire')===2?0:s[3],skillDescription(p,k)];return s};
@@ -422,7 +427,6 @@ function fireSplash(t,n,r,label){for(const e of state.enemies.filter(e=>e!==t&&a
 // Las quemaduras se procesan al final del turno del enemigo, una vez por fuente.
 const fireAct=advancedAct;advancedAct=function(p,k,t,x,y,st){const n=rank(p,k)||1;if(k==='immolate'){let d=hurt(p,t,2);if(d>0&&alive(t)){let r=fireRank(p,'pyromaniac');putFireBurn(t,'immolation',p.id,n+1+(r?1:0),r===2?2:1);log(t.name+' queda inmolado.')}return}if(k==='fireball'){let r=fireRank(p,'pyroclast');hurt(p,t,3+(r&&pendingBurn(t)?(r===2?p.level+2:2):0));return}if(k==='arrival'){let d=hurt(p,t,2);if(d>0&&alive(t)&&fireRank(p,'emberArrival')){putFireBurn(t,'arrivalBurn',p.id,1,1);log(t.name+' · Ascua: quemadura de 1 daño.')}return}if(k==='incinerate'){putFireBurn(t,'incineration',p.id,n+2+weaponPower(p),2);log(t.name+' · Incinerar: '+(n+2)+' daño durante dos turnos.');return}if(k==='combustion'){let d=pendingBurn(t);if(!d||p.combustionUsed)return;p.combustionUsed=true;for(const b of FIRE_BURNS)t[b]={};hurt(p,t,d+p.level);let r=fireRank(p,'deflagration');if(r)fireSplash(t,p.level,r,'Deflagración');return}return fireAct(p,k,t,x,y,st)};
 // Mostrar quemaduras y daño pendiente en el tablero.
-const fireRender=render;render=function(){fireRender();if(mode!=='battle')return;combatMarkers.markBurns({document,state,alive,pendingBurn});let p=current();if(quickFree(p,'arrival')&&rank(p,'arrival')){let b=document.querySelector('[data-skill="arrival"] strong');if(b)b.textContent+=' · 0 acciones'+(fireRank(p,'quickFire')===2?' · 0 FV':'')}};
 
 // 0.9.1 · Aire. Se conserva «vortex» como ID histórico de Ciclón.
 const AIR_SKILLS=['windcut','airzone','airblast'];
@@ -453,7 +457,6 @@ function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function e
 const airAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(p.cls!=='conjurador')return airAdvanced(p,k,t,x,y,st);let n=rank(p,k)||1;if(k==='windcut'){windCut(p,t);return}if(k==='airzone'){state.airZones??=[];state.airZones.push({owner:p.id,x,y,rank:n});p.airZoneFreeUsed=true;log(p.name+' crea un Vórtice.');return}if(k==='vortex'||k==='airblast'){let targets=state.enemies.filter(e=>alive(e)&&distance(p,e)<=st.move+n+(k==='vortex'?1:2));let r=airRank(p,'turbulence'),bonus=k==='vortex'&&r&&targets.length>=(r===2?2:3)?1:0;for(const e of targets){airDamage(p,e,n+1+weaponPower(p)+area58(p)+(p.castBonus||0)+bonus,k==='vortex'?'Ciclón':'Explosión de aire');if(!alive(e))continue;if(k==='airblast'){let r=airRank(p,'disorient');e.airDaze=Math.max(e.airDaze||0,r?2:1);e.airWeak=Math.max(e.airWeak||0,r===2?1:0)}else if(airRank(p,'whirlwind')&&airZone(p)&&distance(e,airZone(p))<=1){p.talTurn.whirlwind??={};if(!p.talTurn.whirlwind[e.id]){p.talTurn.whirlwind[e.id]=true;airZoneTick(airZone(p),e,'extra')}}}if(k==='airblast')p.used.airblast=true;tailwindProc(p,targets);return}return airAdvanced(p,k,t,x,y,st)};
 function beginAirTurn(p){beginFamiliarTurn(p);if(p){p.windPending=false;let f=familiarOf(p);if(f)f.airTravel=0}};
 const airAct=act;act=function(x,y){let p=current(),k=selected;if(k==='windcopy'){if(!valid(p,k,x,y))return;p.windPending=false;windCut(p,at(x,y),true);selected='move';check();save();render();return}if(k==='famMove'&&valid(p,k,x,y)){const f=familiarOf(p);if(f.element==='air')f.airTravel=distance(f,{x,y});}if(k==='famHit'&&valid(p,k,x,y)){let f=familiarOf(p);if(f.element==='air'){let t=at(x,y),near=airTargets(t,2),r=airRank(p,'hawkDive'),dive=r&&(f.airTravel||0)>=2;airDamage(p,t,f.dmg+(dive?p.level:0),f.name);for(const e of near)if(alive(e))airDamage(p,e,1,f.name+' · Corte');if(dive&&r===2)for(const e of airTargets(t,99))airDamage(p,e,1,f.name+' · Picado');f.acted=true;selected='move';check();save();render();return}}return airAct(x,y)};
-const airRender=render;render=function(){if(state?.phase==='battle'){const p=current();if(p?.windPending){if(state.enemies.some(e=>alive(e)&&distance(p,e)<=abilityRange(p,'windcut')))selected='windcopy';else{p.windPending=false;selected='move';save()}}}airRender();if(mode!=='battle')return;const p=current();combatMarkers.markAir({document,state,alive});if(p.windPending){$('#app .status small').textContent='Corriente repetida: elige el objetivo de tu segundo Corte de viento gratuito.';$('#end').disabled=true;document.querySelectorAll('[data-skill],#famMoveBtn,#famHitBtn,[data-conjuse],[data-item]').forEach(b=>b.disabled=true)}if(airZone(p)){const z=airZone(p);const b=document.createElement('small');b.textContent=`Vórtice: distancia ${distance(p,z)}/${airLimit(p,z.rank)} · contorno azul`;$('.center .status').appendChild(b)}};
 
 // 0.9.1 · Agua: combate cuerpo a cuerpo e invocaciones estacionarias.
 const WATER_SKILLS=['surf','geyser','tidal','hydraulic','hydrahead'];
@@ -461,7 +464,6 @@ const WATER_TAL=talentFamily(TALENT_GROUPS.conjurador.water);
 function waterRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'water')?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const waterOptions=talentOptions;talentOptions=function(p){let a=waterOptions(p);return p.cls==='conjurador'&&hasTalent(p,'water')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(WATER_TAL).flatMap(k=>WATER_TAL[k][3]?[k,k+'2',k+'3']:WATER_TAL[k][2]?[k,k+'2']:[k])):a};
 const waterTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/[23]$/,'');if(Object.hasOwn(WATER_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'water')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base))&&(!k.endsWith('3')||hasTalent(p,base+'2'));return waterTalentCheck(p,k)};
-
 
 const waterMelee=(p,k)=>p.cls==='conjurador'&&hasTalent(p,'water')&&(['waterlash','hydraulic','stonehit','eartharmor','crush','stomp'].includes(k)||k==='hit'&&WEAP[p.weapon][2]===1);
 const waterReach=p=>1+waterRank(p,'waterTentacle');
@@ -484,7 +486,6 @@ const waterLinks=enforceHerbalLinks;enforceHerbalLinks=function(game=state){wate
 function beginWaterTurn(p){beginAirTurn(p);if(!alive(p))return;p.waterArmUsed=false;p.headActed=false;waterGeysers(p);let n=waterRank(p,'waterRegen');if(n)for(const f of headsOf(p)){let h=Math.min(n,f.max-f.hp);f.hp+=h;if(h)log(f.name+' regenera '+h+' PS.')}};
 const waterFamOnHit=familiarOnHit;familiarOnHit=function(f,t){if(f.element!=='water')return waterFamOnHit(f,t);const p=state.party.find(a=>a.id===f.owner),r=waterRank(p,'waterMulti'),others=state.enemies.filter(e=>e!==t&&alive(e)&&distance(e,f)<=1).sort((a,b)=>a.hp-b.hp||a.id.localeCompare(b.id)).slice(0,r?2:1);for(const e of others)airDamage(p,e,1,'Hidra · cabeza adicional');if(r===2&&!others.length&&alive(t)){airDamage(p,t,1,'Hidra · cabeza adicional');if(alive(t))airDamage(p,t,1,'Hidra · cabeza adicional')}};
 const waterAct=act;act=function(x,y){let p=current(),k=selected;if(!['waterArmHit','waterArmLash','headHit','headLash'].includes(k))return waterAct(x,y);if(!valid(p,k,x,y))return;let t=at(x,y);if(k.startsWith('waterArm')){p.waterArmUsed=true;p.actions++;selected=k==='waterArmHit'?'hit':'waterlash';return waterAct(x,y)}let f=chosenHead(p);p.headActed=true;if(k==='headLash'){p.fv-=rankedFVCost(p,'waterlash');airDamage(p,t,2+rank(p,'waterlash')+effectiveAttr(p,3)+conjMastery(p),f.name+' · Latigazo acuático')}else airDamage(p,t,f.dmg,f.name);selected='move';check();save();render()};
-const waterRender=render;render=function(){if(state?.phase==='battle'){const p=current();if(['headHit','headLash','waterArmHit','waterArmLash'].includes(selected)&&!canUseSkill(p,selected))selected='move'}waterRender();if(mode!=='battle')return;let p=current(),right=$('.right');combatMarkers.markGeysers({document,state});if(p.cls!=='conjurador'||!hasTalent(p,'water'))return;let h=headsOf(p),b=document.createElement('section');b.className='panel';let buttons='';if(waterRank(p,'waterArm'))buttons+=`<small>Acción de brazo: ${p.waterArmUsed?'gastada':'disponible'}</small><button class="skill" data-water-action="waterArmHit" ${canUseSkill(p,'waterArmHit')?'':'disabled'}>Brazo · ataque básico</button><button class="skill" data-water-action="waterArmLash" ${canUseSkill(p,'waterArmLash')?'':'disabled'}>Brazo · Latigazo acuático · ${skillDef(p,'waterArmLash')[3]} FV</button>`;if(h.length)buttons+=`<div class="eyebrow">Cabezas de hidra · ${h.length}/${1+waterRank(p,'waterProlif')}</div><small>Ataque compartido: ${p.headActed?'gastado':'disponible'}</small>`+h.map(f=>`<div class="itemrow"><span>${f.icon} (${f.x+1}, ${f.y+1}) · ${f.hp}/${f.max} PS · vínculo ${distance(p,f)}/${headLimit(p)}</span><button data-head="${f.id}" ${p.windPending?'disabled':''}>${chosenHead(p)===f?'Elegida':'Elegir'}</button></div>`).join('')+`<button class="skill" data-water-action="headHit" ${canUseSkill(p,'headHit')?'':'disabled'}>Cabeza · atacar · alcance ${headRange(p)}</button><button class="skill" data-water-action="headLash" ${canUseSkill(p,'headLash')?'':'disabled'}>Cabeza · Latigazo · ${rankedFVCost(p,'waterlash')} FV</button>`;if(buttons){b.innerHTML='<div class="eyebrow">Agua · acciones independientes</div>'+buttons;right.insertBefore(b,right.lastElementChild);b.querySelectorAll('[data-water-action]').forEach(e=>e.onclick=()=>{selected=e.dataset.waterAction;render()});b.querySelectorAll('[data-head]').forEach(e=>e.onclick=()=>{p.headChosen=e.dataset.head;render()});if(['headHit','headLash','waterArmHit','waterArmLash'].includes(selected))$('#app .status small').textContent=skillDef(p,selected)[0]+' · Elige una casilla resaltada.'}};
 
 // 0.9.1 · Tierra. Protección sin interceptar ataques de aliados.
 const EARTH_SKILLS=['dig','eartharmor','quake','crush','stomp','fortify'];
@@ -492,7 +493,6 @@ const EARTH_TAL=talentFamily(TALENT_GROUPS.conjurador.earth);
 function earthRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'earth')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const earthOptions=talentOptions;talentOptions=function(p){let a=earthOptions(p);return p.cls==='conjurador'&&hasTalent(p,'earth')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(EARTH_TAL).flatMap(k=>EARTH_TAL[k][2]?[k,k+'2']:[k])):a};
 const earthTalentCheck=canTalent;canTalent=function(p,k){let base=k.replace(/2$/,'');if(Object.hasOwn(EARTH_TAL,base))return p.cls==='conjurador'&&hasTalent(p,'earth')&&!needsTempest(p)&&talentOptions(p).includes(k)&&!hasTalent(p,k)&&(!k.endsWith('2')||hasTalent(p,base));return earthTalentCheck(p,k)};
-
 
 CJ_FAMILIAR_PASSIVE.earth='Prioridad de los enemigos si pueden alcanzarlo, incluso cuando su invocador los provoca. 1 armadura.';
 
@@ -510,7 +510,6 @@ const earthUse=canUseSkill;canUseSkill=function(p,k){if(k==='quake'&&p.earthQuak
 const earthValid=valid;valid=function(p,k,x,y){if(k==='fortify'){if(!p||!alive(p)||p.actions<1||state.phase!=='battle'||!canUseSkill(p,k))return false;const t=at(x,y);return !!t&&alive(t)&&(t===p||t===earthBear(p))&&distance(p,t)<=abilityRange(p,k)}return earthValid(p,k,x,y)};
 const earthAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(p.cls==='conjurador'&&hasTalent(p,'earth')){const n=rank(p,k)||1;p.used??={};switch(k){case'stonehit':{let b=p.earthRetReady?p.level:0;p.earthRetReady=false;hurt(p,t,2+b);if(alive(t))t.earthTaunt=p.id;return}case'eartharmor':{p.used[k]=true;hurt(p,t,2);p.earthGuard=n+1+(earthRank(p,'earthShell')?1:0);let f=earthBear(p);if(f&&earthRank(p,'earthShell')===2)f.earthGuard=p.earthGuard;log(p.name+' · Armadura terrestre: −'+p.earthGuard+' daño recibido.');return}case'quake':{p.earthQuakeUsed=true;let r=earthRank(p,'earthEpicenter');for(const e of state.enemies.filter(e=>alive(e)&&distance(e,p)<=st.move+n)){airDamage(p,e,n+2+weaponPower(p)+area58(p)+(p.castBonus||0)+(r&&distance(e,p)===1?p.level:0),'Terremoto');if(alive(e)){e.earthTaunt=p.id;if(r===2)earthControl(e,'airDaze',1)}}return}case'crush':{p.earthCrushUsed=true;let r=earthRank(p,'earthFracture');if(r)t.armor=Math.max(0,(t.armor||0)-(r===2?t.armor||0:3));hurt(p,t,5+n-1);if(alive(t))earthControl(t,'stun',1);return}case'stomp':{p.used[k]=true;let r=earthRank(p,'earthTremor'),near=airTargets(t,99);hurt(p,t,2);if(alive(t))earthControl(t,'airDaze',1);if(r)for(const e of near){airDamage(p,e,1,'Temblor');if(r===2&&alive(e))earthControl(e,'airDaze',1)}return}case'fortify':p.used[k]=true;t.earthFort=Math.max(t.earthFort||0,n+2);log(t.name+' · Fortificación: '+t.earthFort+' armadura temporal.');return;case'familiar_earth':{earthAdvanced(p,k,t,x,y,st);const f=earthBear(p);if(f&&earthRank(p,'earthGuardian')){f.hp+=p.level;f.max+=p.level;}return}}}return earthAdvanced(p,k,t,x,y,st)};
 function beginEarthTurn(p){if(!alive(p))return;p.earthGuard=0;p.earthDazedActive=0;let f=earthBear(p);if(f)f.earthGuard=0;beginWaterTurn(p);if(p.stun){if(earthRank(p,'earthUnbroken')>(p.earthControlUsed||0)){p.earthControlUsed=(p.earthControlUsed||0)+1;log(p.name+' · Inquebrantable: ignora Aturdimiento.')}else p.actions=Math.max(0,p.actions-1);p.stun=0;}if(p.airDaze&&earthRank(p,'earthUnbroken')>(p.earthControlUsed||0)){p.earthControlUsed=(p.earthControlUsed||0)+1;p.airDaze=0;log(p.name+' · Inquebrantable: ignora Atontamiento.')}else if(p.airDaze){p.earthDazedActive=p.airDaze;p.airDaze=0;}};
-const earthRender=render;render=function(){earthRender();if(mode!=='battle')return;let p=current();if(!earthRank(p,'earthSkin')&&!hasTalent(p,'earth'))return;renderEarthStatus(p,{$,document,earthBear,earthGuard,earthBearReduction,earthRank})};
 
 // 0.9.1 · Turnos, descanso, familiares automáticos e inventarios personales.
 const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
@@ -551,12 +550,6 @@ function autoFamiliar(p){const f=familiarOf(p);if(!alive(p)||!f||f.acted)return;
 function endFamiliarTurn(){if(state?.phase!=='battle'||current()?.windPending)return;autoFamiliar(current());if(check()){save();render();return}return endBaseTurn()};
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
 function pendingReserved(p){if(!alive(p))return false;if(!p.headActed&&canUseSkill(p,'headHit')&&headsOf(p).some(f=>state.enemies.some(e=>alive(e)&&distance(f,e)<=headRange(p))))return true;return ['arrival','waterArmHit','waterArmLash'].some(k=> (k!=='arrival'||rank(p,'arrival')&&quickFree(p,k))&&canUseSkill(p,k)&&state.enemies.some(e=>alive(e)&&valid(p,k,e.x,e.y)))}
-let autoTimer=null;
-const personalRender=render;render=function(){if(autoTimer!==null){clearTimeout(autoTimer);autoTimer=null;}personalRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),btn=$('#end');if(!p||!btn)return;
- const toggle=document.createElement('label');toggle.style.cssText='display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px';toggle.innerHTML=`<input type="checkbox" id="autoTurn" ${state.autoTurn?'checked':''} style="width:auto;margin:0"> Finalizar turno automáticamente`;btn.parentElement.parentElement.insertBefore(toggle,btn.parentElement.nextSibling);$('#autoTurn').onchange=e=>{state.autoTurn=e.target.checked;save();render()};
- if(p.windPending)return;
- if(!alive(p)||p.actions<=0){if(pendingReserved(p)){$('#app .status small').textContent='Sin acciones normales. Tienes acciones adicionales disponibles, úsalas o termina el turno.';return;}if(state.autoTurn||p.evFrozenTurn){$('#app .status small').textContent=p.evFrozenTurn?'Entumecimiento · turno sin acciones, avanzando…':'Turno agotado · avanzando automáticamente…';const g=state,round=state.round,id=p.id;autoTimer=setTimeout(()=>{autoTimer=null;if(!desktop?.busy()&&state===g&&mode==='battle'&&state.phase==='battle'&&(state.autoTurn||current()?.evFrozenTurn)&&state.round===round&&current()?.id===id&&!current().windPending&&(!alive(current())||current().actions<=0)&&!pendingReserved(current())){if(desktop)desktop.battle.run(state,current(),'Fin de turno',endTurn,render);else endTurn()}},180);}}
-};
 
 // Maestría de Barión. Migra las partidas antiguas una sola vez.
 
@@ -693,9 +686,6 @@ const WILD_AMMO=['throwKnife','throwConj','throwShuriken','throwDisc','throwToma
 CJ_SPEC.wild={name:'Salvaje',skill:'poisonblade',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
 CJ_FAMILIAR_PASSIVE.wild='Espinas: devuelve 1 daño a quien le inflija daño, incluso si muere.';
 
-
-
-
 const WILD_TAL=talentFamily(TALENT_GROUPS.conjurador.wild);
 function wildRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'wild')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const wildOpts=talentOptions;talentOptions=function(p){let a=wildOpts(p);return p.cls==='conjurador'&&hasTalent(p,'wild')&&!(p.level===1&&!p.id)&&!needsTempest(p)?a.concat(Object.keys(WILD_TAL).flatMap(k=>WILD_TAL[k][2]?[k,k+'2']:[k])):a};
@@ -735,16 +725,12 @@ function beginWildTurn(p){wildEnemyPhase=false;if(p)for(const f of state.fam)if(
 function endWildTurn(){if(state?.phase==='battle'&&!current()?.windPending){let p=current();if(alive(p))for(const f of state.fam.filter(f=>f.spider&&f.owner===p.id&&alive(f)))wildSpiderAttack(p,f);}return endFamiliarTurn()};
 function enemyWildRound(){wildEnemyPhase=true;try{return enemyBaseRound()}finally{wildEnemyPhase=false}};
 const wildNew=newEncounter;newEncounter=function(){state.wildSpiderSerial=0;wildChoice=null;wildSupplyChoice=null;return wildNew()};
-const wildRender=render;render=function(){wildRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current();for(const b of document.querySelectorAll('[data-skill]')){let k=b.dataset.skill;if(WILD_BLADES.includes(k)||(k==='conjknives'&&wildRank(p,'wildSupply')===2)){b.onclick=()=>{wildChoice=null;wildSupplyChoice=null;selected=k;render()};}}let panel=document.createElement('section'),content='';panel.className='panel';if(WILD_BLADES.includes(selected)){content='<div class="eyebrow">Salvaje · elige la munición</div><small>Elige primero el proyectil y después el enemigo. Las piedras no se pueden impregnar.</small>'+wildAmmoOptions(p).map(k=>`<button class="skill ${wildChoice===k?'selected':''}" data-wild-ammo="${k}"><strong>${wildAmmoName(k)} · ×${wildAmmoCount(p,k)}</strong><small>${wildBladePreview(p,selected,k)} daño directo base · alcance ${ammoRange(p,k)}</small></button>`).join('');if(!wildSelected(p))$('#app .status small').textContent='Elige la munición antes de seleccionar un objetivo.';}else if(selected==='conjknives'&&wildRank(p,'wildSupply')===2){content='<div class="eyebrow">Provisión salvaje · elige qué crear</div>'+['knife','shuriken'].map(k=>`<button class="skill ${wildSupplyChoice===k?'selected':''}" data-wild-supply="${k}">${k==='knife'?'4 cuchillos conjurados':'2 shurikens'}</button>`).join('');if(!wildSupplyChoice)$('#app .status small').textContent='Elige la munición que quieres entregar.';}if(content){panel.innerHTML=content;let right=$('.right');right.insertBefore(panel,right.firstElementChild);panel.querySelectorAll('[data-wild-ammo]').forEach(b=>b.onclick=()=>{wildChoice=b.dataset.wildAmmo;render()});panel.querySelectorAll('[data-wild-supply]').forEach(b=>b.onclick=()=>{wildSupplyChoice=b.dataset.wildSupply;render()});}combatMarkers.markWild({document,state,alive,wildPoisonTotal,wildNeuroTotal});let spiders=state.fam.filter(f=>f.spider&&f.owner===p.id&&alive(f));if(spiders.length){let b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Salvaje · Arañas temporales ×${spiders.length}</div><small>1 PS y 1 daño cada una. Actúan automáticamente al terminar el turno; desaparecen al comenzar el siguiente. Sin coste de mantenimiento.</small>`;$('.right').insertBefore(b,$('.right').lastElementChild);}};
 
 // 0.10.4 · Normalidad: supresión, disipación y erosión de Voluntad.
 const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
 const NORMAL_ALL=['protoray',...NORMAL_SKILLS];
 CJ_SPEC.normality.skill='protoray';
 CJ_FAMILIAR_PASSIVE.normality='Mordedura neutralizadora: reduce 1 daño mágico hasta el siguiente turno del Zahorí. Talentos permiten purgar y anular magia.';
-
-
-
 
 const NORMAL_TAL=talentFamily(TALENT_GROUPS.conjurador.normality);
 function normRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'normality')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
@@ -796,7 +782,6 @@ function normEnemyDamage(e,t,n,magic){
  return v
 }finally{normContext=prior;}}
 const normNew=newEncounter;newEncounter=function(){for(const p of state.party){for(const k of ['normHeal','normWeak','normNull','normInterf','normMark','normRootMagic'])delete p[k];p.normUsed={};p.normBiteUsed=false;p.normBiteReady=false;}normTarget=null;normChoice=null;return normNew()};
-const normRender=render;render=function(){normRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(!p||!right)return;combatMarkers.markNormality({document,state,alive,normFV,normMax});for(const b of document.querySelectorAll('[data-skill]'))if(b.dataset.skill!=='purge'){let old=b.onclick;b.onclick=(ev)=>{normChoice=null;normTarget=null;return old?.call(b,ev)}}if(selected==='purge'&&normTarget){let t=allUnits().find(a=>a.id===normTarget);if(t){let box=document.createElement('section');box.className='panel';let opts=normEffectOptions(t,!normEnemy(t));box.innerHTML=`<div class="eyebrow">Purgar · elige hasta ${1+normRank(p,'normPurify')} efectos</div>`+opts.map((a,i)=>`<label class="itemrow"><span>${esc(a.label)}</span><input type="checkbox" data-normal-effect="${i}" ${normChoice?.includes(a.k)?'checked':''}></label>`).join('')+'<button id="normalConfirm">Confirmar Purgar</button> <button id="normalCancel">Cancelar</button>';right.prepend(box);box.querySelectorAll('[data-normal-effect]').forEach(b=>b.onchange=()=>{let k=opts[+b.dataset.normalEffect].k;normChoice=normChoice||[];if(b.checked&&normChoice.length<1+normRank(p,'normPurify'))normChoice.push(k);else if(!b.checked)normChoice=normChoice.filter(a=>a!==k);else b.checked=false;$('#normalConfirm').disabled=!normChoice.length;});$('#normalConfirm').disabled=!normChoice?.length;$('#normalConfirm').onclick=()=>act(t.x,t.y);$('#normalCancel').onclick=()=>{normTarget=null;normChoice=null;render()};}}let f=familiarOf(p);if(f?.element==='normality'&&normRank(p,'normBite')&&!p.normBiteUsed){let b=document.createElement('button');b.className='skill';b.textContent=p.normBiteReady?'Mordedura anuladora preparada · cancelar':'Preparar Mordedura anuladora';b.onclick=()=>{p.normBiteReady=!p.normBiteReady;save();render()};right.prepend(b);}};
 
 const normChaos=applyChaos;applyChaos=function(p){let c=normContext;normContext=null;try{return normChaos(p)}finally{normContext=c}};
 // 0.10.4 · Disformidad: mutaciones, corrupción progresiva e invocaciones.
@@ -804,9 +789,6 @@ const DIST_SKILLS=['chaosblast','summondemon','corruption','demonsacrifice','uns
 const DIST_ALL=['curse',...DIST_SKILLS];
 
 CJ_FAMILIAR_PASSIVE.distortion='Aplica una marca de Disformidad al acertar; es la única criatura que aplica marcas al atacar.';
-
-
-
 
 const DIST_TAL=talentFamily(TALENT_GROUPS.conjurador.distortion);
 function distRank(p,k){return p?.cls==='conjurador'&&hasTalent(p,'distortion')?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
@@ -847,7 +829,6 @@ function endDistortionTurn(){if(state?.phase==='battle'&&!current()?.windPending
 function distRestoreFormer(t,e){t.hp=alive(e)?Math.min(getStats(t).hp,e.hp):0;t.distortionMarks=0;t.distSources=[];delete t.distHostile;t.x=e.x;t.y=e.y;e.hp=0;e.distConverted=true;e.wildDeathDone=true;log(t.name+(t.hp?' recupera su forma original.':' no sobrevive a su mutación.'));}
 const distCheck=check;check=function(){if(state?.phase==='battle'){for(const t of state.enemies)if(!alive(t))distDeath(t);for(const f of state.fam)if(f.distExtra&&!alive(distOwner(f.owner)))f.hp=0;let nonFormer=state.enemies.some(e=>alive(e)&&!e.distFormer);if(!nonFormer&&state.party.some(alive))for(const e of state.enemies.filter(e=>e.distFormer)){let t=distOwner(e.distFormer);if(t?.distHostile===e.id)distRestoreFormer(t,e);}}let result=distCheck();if(result&&state?.phase!=='battle')for(const e of state.enemies.filter(e=>e.distFormer)){let t=distOwner(e.distFormer);if(t?.distHostile===e.id)distRestoreFormer(t,e);}return result};
 const distNew=newEncounter;newEncounter=function(){state.distSerial=0;for(const p of state.party){for(const k of ['distSources','distProgress','distPurge','distHostile','distBaseFV'])delete p[k];p.distortionMarks=0;p.distBlastUsed=false;p.distBites=0;p.distPactUsed=0;}return distNew()};
-const distRender=render;render=function(){distRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(!p||!right)return;combatMarkers.markDistortion({document,allUnits,distCount});renderDistortionStatus(p,{document,right,distExtra,esc})};
 
 // 0.10.4 · Bola de fuego sustituye a Inmolación como habilidad estándar gratuita.
 // 0.10.4 · Confluencia elemental, vínculos múltiples y Tempestad.
@@ -859,9 +840,6 @@ const stormSpecs=validSpecs;validSpecs=function(p){return stormSpecs(p)&&(!hasTa
 
 // Se mantiene la Hydra como criatura de dos ataques, no de daño colateral.
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
-
-
-
 
 function stormMain(p,game=state){return (game?.fam||[]).filter(f=>f.owner===p.id&&f.manual&&!f.herbal&&!f.hydraHead&&!f.spider&&!f.distExtra&&!f.dragon&&alive(f))}
 function stormDragon(p,game=state){return (game?.fam||[]).find(f=>f.owner===p.id&&f.dragon&&alive(f))}
@@ -926,20 +904,13 @@ const stormAct=act;act=function(x,y){let p=current(),k=selected;if(['famMove','f
 function beginStormTurn(p){if(!alive(p))return;beginDistortionTurn(p);if(alive(p)&&p.cls==='conjurador'){for(const f of stormPets(p)){petReset(p,f);if(petHas(f,'earth'))f.earthGuard=0;}p.talTurn.stormCombos=0;}};
 const stormNew=newEncounter;newEncounter=function(){for(const p of state.party){p.stormCombats=0;p.dragonUsed=0;p.dragonBreaths=0;p.dragonGrace=false;p.familiarChosen=null;}return stormNew()};
 const stormCheck=check;check=function(){if(state?.phase==='battle')for(const f of state.fam)if(f.manual&&!f.herbal&&!alive(state.party.find(p=>p.id===f.owner)))f.hp=0;return stormCheck()};
-const stormRender=render;render=function(){stormRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(!p||p.cls!=='conjurador'||!right)return;let f=stormSelectedPet(p),pets=stormPets(p);if(f){let old=$('#famMoveBtn')?.parentElement;if(old)old.remove();let b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Familiares · ${stormMain(p).length}/${1+stormRank(p,'multiBond')}${stormDragon(p)?' + dragón':''}</div>`+pets.map(a=>`<button class="skill ${a===f?'selected':''}" data-storm-pet="${a.id}"><strong>${a.icon} ${esc(a.name)} · ${petRemaining(p,a)}/${petActions(p,a)} ataques</strong><small>${a.hp}/${a.max} PS · ${a.dmg} daño · alcance ${a.range}</small></button>`).join('')+`<small>${f.dragon?petElements(f).map(e=>CJ_FAMILIAR_PASSIVE[e]).join(' '):CJ_FAMILIAR_PASSIVE[f.element]}</small><button class="skill" data-storm-action="famMove" ${canUseSkill(p,'famMove')?'':'disabled'}>Mover criatura</button><button class="skill" data-storm-action="famHit" ${canUseSkill(p,'famHit')?'':'disabled'}>Atacar con criatura (${petRemaining(p,f)})</button>${f.dragon&&stormRank(p,'stormBreath')?`<button class="skill" data-storm-action="dragonbreath" ${canUseSkill(p,'dragonbreath')?'':'disabled'}>Aliento de tempestad · ${stormBreathCost(p)} FV · ${stormRank(p,'stormBreath')-(p.dragonBreaths||0)} usos</button>`:''}`;right.prepend(b);b.querySelectorAll('[data-storm-pet]').forEach(a=>a.onclick=()=>{p.familiarChosen=a.dataset.stormPet;selected='move';wildChoice=null;render()});b.querySelectorAll('[data-storm-action]').forEach(a=>a.onclick=()=>{selected=a.dataset.stormAction;wildChoice=null;render()});}
- if(f?.dragon&&petHas(f,'normality')&&stormRank(p,'stormInheritance')&&normRank(p,'normBite')&&!p.normBiteUsed){let b=document.createElement('button');b.className='skill';b.textContent=p.normBiteReady?'Mordedura anuladora preparada · cancelar':'Preparar Mordedura anuladora del dragón';b.onclick=()=>{p.normBiteReady=!p.normBiteReady;save();render()};right.prepend(b);}
- if(specs(p).length>=2){let b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Confluencia elemental</div><small>${specs(p).map(e=>CJ_SPEC[e].name).join(' + ')} · ${Math.max(0,1+stormRank(p,'stormFlow')-(p.talTurn?.stormCombos||0))} combinaciones restantes este turno.</small>`;right.prepend(b);}
- if(stormAmmoNeeded(p,selected)&&!WILD_BLADES.includes(selected)){let b=document.createElement('section');b.className='panel';b.innerHTML='<div class="eyebrow">Confluencia · munición con filo</div><small>Elige el proyectil; después, el objetivo.</small>'+wildAmmoOptions(p).map(k=>`<button class="skill ${wildChoice===k?'selected':''}" data-storm-ammo="${k}">${wildAmmoName(k)} ×${wildAmmoCount(p,k)} · ${ammoDamage(p,k)} daño arrojadizo</button>`).join('');right.prepend(b);b.querySelectorAll('[data-storm-ammo]').forEach(a=>a.onclick=()=>{wildChoice=a.dataset.stormAmmo;render()});if(!stormAmmo(p))$('#app .status small').textContent='Elige la munición de Salvaje antes de seleccionar un objetivo.';}
- for(const b of document.querySelectorAll('[data-skill]')){let old=b.onclick;b.onclick=ev=>{wildChoice=null;return old?.call(b,ev)}}
-};
+
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
 const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evprison','evraise'];
 const EV_MELEE=['evchill','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_TAL=talentFamily(TALENT_GROUPS.evocador.entries);
-
-
 
 function evRank(p,k){return p?.cls==='evocador'?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
 const evTalOptions=talentOptions;talentOptions=function(p){return p.cls==='evocador'?Object.entries(EV_TAL).flatMap(([k,v])=>v[2]?[k,k+'2']:[k]):evTalOptions(p)};
@@ -1020,10 +991,6 @@ const evCheck=check;check=function(){if(state?.phase==='battle'){for(const f of 
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 const evNew=newEncounter;newEncounter=function(){for(const p of state.party)for(const k of EV_FIELDS)delete p[k];return evNew();};
 const evPending=pendingReserved;pendingReserved=function(p){return evPending(p)||state.enemies.some(e=>alive(e)&&e.evPossess?.owner===p?.id&&!e.evPossess.ready);};
-const evRender=render;render=function(){evRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(!p||!right)return;combatMarkers.markEther({document,state,p,selected,at,alive,evCorpse,evImmobile,vineBound});
- if(p.cls==='evocador'){let b=document.createElement('section');b.className='panel';let sk=evSkeletons(p);b.innerHTML='<div class="eyebrow">Éter · protección y espíritus</div><small>'+sk.length+' esqueleto(s) · requieren '+sk.length+' FV disponible al próximo turno. '+(sk.length>p.fv+getStats(p).regen?'⚠ Riesgo de perder invocaciones.':'')+'</small>';right.prepend(b);if(selected==='evwall'){let s=document.createElement('section');s.className='panel';s.innerHTML='<div class="eyebrow">Orientación del muro</div><button id="evH">Horizontal</button> <button id="evV">Vertical</button><small>Elige la casilla central de tres casillas libres.</small>';right.prepend(s);$('#evH').disabled=evWallAxis==='h';$('#evV').disabled=evWallAxis==='v';$('#evH').onclick=()=>{evWallAxis='h';render()};$('#evV').onclick=()=>{evWallAxis='v';render()};}}
- for(const e of state.enemies.filter(e=>alive(e)&&e.evPossess)){let b=document.createElement('section');b.className='panel';b.innerHTML=`<div class="eyebrow">Posesión · ${esc(e.name)}</div><label>Objetivo<select data-ev-pos>${state.enemies.filter(t=>alive(t)&&t!==e).map(t=>`<option value="${esc(t.id)}" ${e.evPossess.target===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select></label><label>Desplazamiento<select data-ev-dest><option value="auto">Acercarse automáticamente</option><option value="stay">No moverse</option>${(e.root||evImmobile(e)?[]:reachable(e,enemyMove(e))).map(c=>`<option value="${c.x},${c.y}">Casilla ${c.x+1}, ${c.y+1}</option>`).join('')}</select></label><label><input type="checkbox" data-ev-mag ${e.evPossess.magic?'checked':''}> Intentar ataque mágico (si disponible)</label><button data-ev-confirm ${e.evPossess.ready?'disabled':''}>${e.evPossess.ready?'Órdenes confirmadas':'Confirmar órdenes'}</button><small>Se ejecutarán en su turno enemigo; si la casilla se ocupa, no se mueve.</small>`;right.prepend(b);let sel=b.querySelector('[data-ev-pos]');if(!e.evPossess.target)e.evPossess.target=sel.value;sel.onchange=()=>{e.evPossess.target=sel.value;save()};b.querySelector('[data-ev-mag]').onchange=ev=>{e.evPossess.magic=ev.target.checked;save()};let dest=b.querySelector('[data-ev-dest]');dest.value=e.evPossess.destination||'auto';dest.onchange=()=>{e.evPossess.destination=dest.value;save()};b.querySelector('[data-ev-confirm]').onclick=()=>{e.evPossess.ready=true;save();render()};if(p.actions<=0&&e.evPossess.owner===p.id&&!e.evPossess.ready)$('#app .status small').textContent='Confirma las órdenes de Posesión o termina el turno.';}
-};
 
 // v0.10.7 — Maestría y sobreesfuerzo propios del Éter.
 function evMastery(p){return (p?.cls==='evocador'||adapted(p)==='evocador')?Math.floor((effectiveAttr(p,8)||0)/3):0;}
@@ -1078,7 +1045,6 @@ const ev108Desc=skillDescription;skillDescription=function(p,k,n=evN(p,k)){
 // v0.10.9 — Arcano
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
 const AC_TAL=talentFamily(TALENT_GROUPS.arcanista.entries);
-
 
 function acR(p,k){return p?.cls==='arcanista'?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:Number(hasTalent(p,k))):0}
 const acTO=talentOptions;talentOptions=function(p){return p.cls==='arcanista'?Object.entries(AC_TAL).flatMap(([k,v])=>v[3]?[k,k+'2',k+'3']:v[2]?[k,k+'2']:[k]):acTO(p)};
@@ -1163,7 +1129,6 @@ const acOldAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(acO
 const acV2=valid;valid=function(p,k,x,y){let t=at(x,y);if(k==='acOmniNext')return !!acOmni&&acOmni.owner===p.id&&alive(t)&&normEnemy(t)&&distance(p,t)<=acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))&&(acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;if(k==='acUbiSwap')return !!t?.acUbi&&t.owner===p.id&&!p.acUsed?.ubiSwap;return acV2(p,k,x,y)};
 const acPending=pendingReserved;pendingReserved=function(p){return acPending(p)||!!acOmni||['acGather','acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&canUseSkill(p,k)&&acActions(p,k)===0)};
 function endArcaneTurn(){acOmni=null;return endDistortionTurn()};
-const acRender=render;render=function(){acRender();if(mode!=='battle'||state?.phase!=='battle')return;let p=current(),right=$('.right');if(p.cls!=='arcanista'||!right)return;for(let k of ['acGather','acTeleport','acVamp']){let b=document.querySelector(`[data-skill="${k}"]`);if(b&&canUseSkill(p,k))b.disabled=false}combatMarkers.markArcane({document,state,p,alive,acNum});let b=document.createElement('section');b.className='panel';b.innerHTML='<div class="eyebrow">Arcano · espacio y proyectiles</div><small>Recorrido este turno: '+(p.acTravel||0)+' · Suerte: '+effectiveAttr(p,7)+'</small>';if(selected==='acVolley')b.innerHTML+='<label>Munición<select id="acAmmo">'+AC_AMMO.map(k=>`<option value="${k}" ${k===acAmmo?'selected':''}>${wildAmmoName(k)} (${wildAmmoCount(p,k)})</option>`).join('')+'</select></label>';if(selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+state.party.filter(a=>alive(a)&&distance(p,a)<=acVisionRange(p,acRawMove(p)+acR(p,'acSky')+acN(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===acTarget(p)?'selected':''}>${esc(a.name)}</option>`).join('')+'</select></label>';if(selected==='acCollision')b.innerHTML+='<label>Dirección<select id="acDir">'+[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]].map((d,i)=>`<option value="${d}" ${String(d)===String(acDirection)?'selected':''}>${['↖','↑','↗','←','→','↙','↓','↘'][i]}</option>`).join('')+'</select></label>';if(acOmni)b.innerHTML+=`<small>Omnicorte: ${acOmni.left} cortes restantes.</small><button id="acContinue">Elegir siguiente objetivo</button><button id="acStop">Finalizar Omnicorte</button>`;if(acCopies(p).some(f=>f.acUbi)&&!p.acUsed?.ubiSwap)b.innerHTML+='<button id="acUSwap">Intercambiar con reflejo</button>';right.prepend(b);if($('#acAmmo'))$('#acAmmo').onchange=e=>{acAmmo=e.target.value;render()};if($('#acAlly'))$('#acAlly').onchange=e=>{acAlly=e.target.value;render()};if($('#acDir'))$('#acDir').onchange=e=>{acDirection=e.target.value.split(',').map(Number);render()};if($('#acContinue'))$('#acContinue').onclick=()=>{selected='acOmniNext';render()};if($('#acStop'))$('#acStop').onclick=()=>{acOmni=null;selected='move';render()};if($('#acUSwap'))$('#acUSwap').onclick=()=>{selected='acUbiSwap';render()};};
 
 const acDescription=skillDescription;skillDescription=function(p,k,n=acN(p,k)){if(!ARC[k])return acDescription(p,k,n);let text=ARC[k][4];if(k==='acDis'||k==='acVoid')text=`${n+3} daño base + arma y Astucia`+(k==='acVoid'?'; crítico garantizado; una vez por turno.':'.');if(k==='acVolley')text=`${Math.min(5,3+Number(n>=3)+Number(n>=5))} proyectiles; daño normal +${2+Number(n>=2)+Number(n>=4)} cada uno; una vez por turno.`;if(k==='acExtract'||k==='acEmbed')text=`${n+(k==='acEmbed'?2:0)} daño por proyectil; `+(k==='acExtract'?'recupera munición.':'destruye munición.');return text;};
 
@@ -1200,7 +1165,6 @@ const ac110Repair=repairAllowed;repairAllowed=function(p){return !(p?.cls==='arc
 const ac110Collect=collectStones;collectStones=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Collect()};
 const ac110Tach=useTach;useTach=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Tach()};
 const ac110Rest=restAction;restAction=function(){if(acStarReady(current()))return;return ac110Rest()};
-const ac110Render=render;render=function(){let p=state?.phase==='battle'?current():null;if(acStarReady(p))selected='acStar';else if(selected==='acStar')selected='move';ac110Render();if(mode!=='battle'||state?.phase!=='battle'||p?.cls!=='arcanista')return;let right=$('.right');if(!right)return;renderArcaneStatus(p,{$,document,right,acStarCount,acStarRange,acFade,acStarReady,acBlind,discard:()=>{p.acStars=0;selected='move';save();render()}})};
 
 // v0.11.1 — Afinidades de Teurgo y Zahorí exclusivamente.
 RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu en total; conserva +1 FV al descansar.','+6 Espíritu en total; Descansar recupera +2 FV.'];
@@ -1241,11 +1205,6 @@ const leadPending=pendingReserved;pendingReserved=function(p){
  return leadPending(p)
 };
 // 0.60.3 · Eco
-
-
-
-
-
 
 const ecoOptions=talentOptions;talentOptions=p=>p.cls==='mistico'?['echoBond','echoBond2',...ecoKeys,...ECHO_PASSIVES]:ecoOptions(p);
 function ecoRecover(p){if(p.cls!=='mistico')return 0;let total=Math.floor(effectiveAttr(p,8)/3)*(p.ecoSelfActive?2:1),n=Math.min(Math.max(0,getStats(p).fv-p.fv),total);if(n>0){p.fv+=n;log(p.name+' · Eco recupera '+n+' FV.')}let bonus=(total-n)*echoRank(p,'ecoOverflow');if(bonus)log(p.name+' · Persistencia +'+bonus+' de daño.');return bonus}
@@ -1313,10 +1272,7 @@ function beginMysticTurn(p){if(p?.cls==='mistico'){p.ecoCleansed=false;ecoClear(
 function endMysticTurn(){ecoRestore();let p=current();if(p?.cls==='mistico'&&!p.windPending){endSelf28(p);acFadeFinish(p);p.acFadeThisTurn=false;p.wolf=p.tiger=p.bear=false;p.wolfTurns=0}return endArcaneStarsTurn()};
 const ecoNew=newEncounter;newEncounter=function(){for(let p of state.party){delete p.copyAlly;p.ecoSelfActive=false;p.ecoStars=0;ecoClear(p);delete p.ecoAfter29;p.ecoSelfUsed=false;p.ecoRestFreeUsed=false;p.ecoCasts={};p.ecoCleansed=false;p.ecoSeen=[];p.ecoNext=0;p.ecoStars=0;p.imitationUsed=false;p.firstImitation=null;p.secondImitation=false}return ecoNew()};
 const ecoCheck=check;check=function(){ecoRestore();resolveResonance();checkLinks();let b=ecoCheck();if(state.phase!=='battle')state.party.forEach(ecoClear);return b};
-const ecoRender=render;render=function(){ecoRestore();resolveResonance();checkLinks();ecoRender();if(state?.phase!=='battle'||mode!=='battle')return;
- let p=current();if(p?.cls!=='mistico')return;
- renderEchoStatus(p,{document,ecoSource,C,effectiveAttr,wisdomFree,ecoRanks,S,hasTalent});
-};
+
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
 const ecoKeys=TALENT_GROUPS.mistico.echo;
 function echoRank(p,k){let ts=ecoCtx?.p===p?ecoCtx.old.talents:p?.talents;return ts?.includes(k+'3')?3:ts?.includes(k+'2')?2:ts?.includes(k)?1:0}
@@ -1574,16 +1530,7 @@ act=function(x,y){
  }
  p.casting=null;p.digCritReady=b.crit;selected='move';check();save();render()
 };
-const travelRender=render;
-render=function(){
- const b=state?.phase==='battle'&&current()?.burrow;
- if(b)selected='emerge';
- travelRender();
- if(b&&state.phase==='battle'){
-  document.querySelectorAll('.right button:not([data-x]),[data-skill],#endTurn,#end').forEach(el=>el.disabled=true);
-  $('.right')?.insertAdjacentHTML('afterbegin','<div class="card"><strong>Emerger</strong> · Elige una casilla iluminada a un máximo de '+b.radius+' casillas del origen ('+(b.x+1)+', '+(b.y+1)+'). Conservas tus acciones.</div>')
- }
-};
+
 const auraUse=canUseSkill;
 canUseSkill=function(p,k){
  if(p&&usesAura(p)&&skillPool(p).includes(k)){
@@ -1804,19 +1751,7 @@ canUseSkill=function(p,k){
  if(barbarianSkills.includes(k)&&p.cls==='mistico'&&!p.empower&&p.fv<1)return false;
  return baUseOld(p,k)
 };
-const barbRender=render;
-render=function(){
- barbRender();if(state?.phase!=='battle'||mode!=='battle'||!['headhunter','maneuver','separate'].includes(selected))return;
- const p=current(),b=document.querySelector('[data-skill="'+selected+'"]');if(!b)return;
- if(selected==='separate'){
-  combatOverlays.markSeparation({document,p,selected,enemies:state.enemies,valid,separationLanding});
-  b.insertAdjacentHTML('afterend','<small>Destino marcado en turquesa. '+(!barbChoice(p)?'Sin munición · solo salto.':hasTalent(p,'baAcrobat2')&&rank(p,'headhunter')?'Rebanacabezas gratis · Nv. '+rank(p,'headhunter')+' · +3 daño':hasTalent(p,'baAcrobat')?'Lanzamiento normal · +3 daño':'Lanzamiento normal')+'</small>');
-  if(!barbChoice(p))return
- }
- const box=document.createElement('div');box.className='campsection';
- box.innerHTML='<strong>Elige una arrojadiza</strong><div class="flex">'+barbAmmo(p).map(k=>'<button class="smallbtn '+(barbChoice(p)===k?'primary':'')+'" data-ba-ammo="'+k+'">'+wildAmmoName(k)+' ×'+wildAmmoCount(p,k)+' · Alc. '+ammoRange(p,k)+'</button>').join('')+'</div>';
- b.after(box);box.querySelectorAll('button').forEach(el=>el.onclick=()=>{p.baAmmo=el.dataset.baAmmo;render()})
-};
+
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
 function coneEnemies(p,x,y){
  const dx=x-p.x,dy=y-p.y,r=getStats(p).move+2+combatRank(p,'baVoice');
@@ -1830,7 +1765,7 @@ let bouncePick=null,bounceTarget=null;
 function choosingBounce(p){
  return bouncePick&&selected==='maneuver'&&bouncePick.p===p&&bouncePick.round===state.round&&bouncePick.ammo===barbChoice(p)&&alive(bouncePick.first)
 }
-const aimValid=valid,aimAct=act,aimRender=render;
+const aimValid=valid,aimAct=act;
 valid=function(p,k,x,y){
  if(k==='maneuver'&&choosingBounce(p)){
   const f=bouncePick.first;
@@ -1851,24 +1786,7 @@ act=function(x,y){
  if(!bounceOptions(first).length)return aimAct(x,y);
  bouncePick={p,first,round:state.round,ammo:barbChoice(p)};render()
 };
-render=function(){
- if(state?.phase!=='battle'||!choosingBounce(current()))bouncePick=null;
- aimRender();
- if(state?.phase!=='battle'||mode!=='battle')return;
- if(bouncePick){
-  const s=document.querySelector('#app .status small');
-  if(s){
-   const b=document.createElement('button');b.textContent='Cambiar objetivo inicial';
-   b.onclick=()=>{bouncePick=null;render()};
-   s.textContent='Maniobra · Desde '+bouncePick.first.name+' elige el enemigo que recibirá el rebote. ';s.append(b)
-  }
-  const b=document.querySelector('[data-skill="maneuver"]');
-  if(b){b.textContent='Elige el rebote · Pulsa aquí para volver';b.onclick=()=>{bouncePick=null;render()}}
- }
- if(selected==='shout'){
-  combatOverlays.markCone({document,p:current(),valid,coneEnemies,at});
- }
-};
+
 function barbTechnique(p,k,t,x,y){
  const n=rank(p,k)||1;(p.used??={})[k]=true;
  if(k==='baShock'){
@@ -2037,18 +1955,7 @@ pendingReserved=function(p){
  if(alive(p)&&['focusShot','heavyShot'].some(k=>loadedShot(p,k)&&canUseSkill(p,k)&&state.enemies.some(t=>alive(t)&&valid(p,k,t.x,t.y))))return true;
  return aimPending23(p)||(!!p.baDirector&&availableSkills(p).some(k=>freeShout(p,k)&&canUseSkill(p,k)))
 };
-const shotRender23=render;
-render=function(){
- shotRender23();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current();
- combatMarkers.markChallenge({document,state,alive,challenged});
- if(!isShot(selected))return;
- const b=document.querySelector('[data-skill="'+selected+'"]');if(!b)return;
- const box=document.createElement('div');box.className='campsection';
- box.innerHTML='<strong>Elige el arma del disparo</strong><div class="flex">'+shotOptions(p).map(a=>'<button class="smallbtn '+(shotChoice(p)===a?'primary':'')+'" data-shot="'+a+'">'+esc(shotName(p,a))+' · Alc. '+(shotReach(p,a)+(selected==='sniper'?4:0))+'</button>').join('')+'</div>';
- b.after(box);box.querySelectorAll('button').forEach(el=>el.onclick=()=>{p.baShotWeapon=el.dataset.shot;render()})
-};
+
 function isShout24(k){return ['stampede','baHymn','baProvoke','baShock','shout','baFury','roar','cry'].includes(k)}
 function freeShout(p,k){return p?.baDirector&&k!=='baHymn'&&isShout24(k)}
 const priorDefinition24=skillDef;
@@ -2114,7 +2021,7 @@ function spin25(p){
   log('Filotormenta · elige una casilla contigua o pulsa sobre ti para seguir girando.')
  }else{delete p.spin25;delete p.spinBonus25;delete p.spinCast25}
 }
-const oldValid25=valid,oldAct25=act,oldRender25=render,oldPending25=pendingReserved;
+const oldValid25=valid,oldAct25=act,oldPending25=pendingReserved;
 pendingReserved=function(p){return !!p?.spin25||!!(alive(p)&&rank(p,'adrenaline')&&valid(p,'adrenaline',p.x,p.y))||oldPending25(p)};
 function endSpinTurn(){if(!current()?.spin25)return endMysticTurn()};
 valid=function(p,k,x,y){
@@ -2130,15 +2037,7 @@ act=function(x,y){
  try{spin25(p)}finally{action24=null;p.casting=null;p.castBonus=0}
  selected='move';check();save();render()
 };
-render=function(){
- const spin=state?.phase==='battle'&&current()?.spin25;
- if(spin)selected='move';
- oldRender25();
- if(!spin||mode!=='battle')return;
- document.querySelectorAll('#app button:not([data-x]):not(#saveBtn)').forEach(b=>b.disabled=true);
- const hint=document.querySelector('#app .status small');
- if(hint)hint.textContent='Filotormenta · quedan '+spin+' giros. Pulsa sobre ti para girar aquí o avanza una casilla.';
-};
+
 function rush26(n){return n<3?0:n}
 function guard26(n){return n===1?1:n>=4?3:2}
 function duration26(n){return n===5?4:n>=3?3:2}
@@ -2268,7 +2167,7 @@ function beginCrystalTurn(p){
  }
  return beginCombatTalentTurn(p)
 };
-const valid31=valid,act31=act,render31=render,pending31=pendingReserved,use31=canUseSkill;
+const valid31=valid,act31=act,pending31=pendingReserved,use31=canUseSkill;
 canUseSkill=function(p,k){return !p?.sleep31&&use31(p,k)};
 valid=function(p,k,x,y){
  if(p?.sleep31)return false;
@@ -2287,21 +2186,6 @@ act=function(x,y){
 pendingReserved=function(p){
  return (ossFree31(p,'evBone')&&['evBurst','evBone'].some(k=>canUseSkill(p,k)&&(k==='evBurst'||state.party.some(a=>alive(a)&&!a.bone31&&distance(p,a)<=abilityRange(p,k)))))||pending31(p)
 };
-render=function(){
- if(selected!=='evBone')bonePick31=null;
- render31();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current();
- if(selected==='evBone'){
-  const hint=document.querySelector('#app .status small');
-  if(hint)hint.textContent=chosen31(p)?'Elige a quién proteger. Cambia de habilidad para cancelar.':'Elige un esqueleto aliado para sacrificar.'
- }
- combatOverlays.markSanctuary({document,at,zone31});
-};
-
-
-
-
 
 function weapon32(p,k){return p?.weapon32?.k===k?p.weapon32.n:0}
 function enchantDesc32(k,n){
@@ -2433,28 +2317,6 @@ pendingReserved=function(p){
  }
  return pending32(p)
 };
-const render32=render;
-render=function(){
- render32();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current(),t=launcher32(p);
- combatOverlays.markDevices({document,state,t,distance,center34,S,cap35});
- const right=document.querySelector('.right');
- if(!right||!alive(p)||(!t&&selected!=='turret'))return;
- const box=document.createElement('section'),keys=barbAmmo(p);
- box.className='panel';
- const full=t&&t.rounds32.length>=cap35(t);
- box.innerHTML='<div class="eyebrow">Torreta automática</div><p>'+(t?'Cargador '+t.rounds32.length+'/'+cap35(t)+' · Alcance '+t.range+'<br>'+esc(t.rounds32.map(a=>a.name).join(' → ')||'Sin munición'):'Elige la primera arrojadiza. Se consume al colocar la torreta.')+'</p>'+
- (t?'<small>Cargar transfiere una unidad de tu inventario sin gastar acciones. La munición cargada queda en la torreta.</small>':'')+
- '<div class="flex">'+keys.map(k=>'<button class="smallbtn '+(!t&&ammo32(p)===k?'primary':'')+'" data-load32="'+k+'" '+(full?'disabled':'')+'>'+(t?'Cargar ':'')+esc(wildAmmoName(k))+' ×'+wildAmmoCount(p,k)+'</button>').join('')+'</div>';
- right.prepend(box);
- box.querySelectorAll('[data-load32]').forEach(b=>b.onclick=()=>{
-  const k=b.dataset.load32;
-  if(current()!==p||!wildAmmoCount(p,k))return;
-  if(t)load32(p,t,k);else p.ammo32=k;
-  save();render()
- })
-};
 
 function isShot33(k){return ['pulse','enIntense','enCharged'].includes(k)}
 function base33(k,n){return k==='pulse'?2+n:k==='enIntense'?4+2*n:7+3*n}
@@ -2507,25 +2369,6 @@ function shoot33(p,t,k){
   log('Disparo rápido · '+S[key][0]+' contra '+q.name);fire(q,key)
  }finally{p.casting=k;p.castBonus=bonus;delete p.forcePulse33;delete p.extraBoost33;delete p.pulseCrit33}
 }
-const render33=render;
-render=function(){
- render33();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current(),right=document.querySelector('.right');
- if(!right||p?.cls!=='encantador'||weaponFamily(p.weapon)!==3)return;
- const r=echoRank(p,'enRapid'),a=echoRank(p,'enAlt');
- if(!r&&!a)return;
- const box=document.createElement('section');box.className='panel';
- box.innerHTML='<h3>Pistola de pulsos</h3>'+(r?'<p>Disparo rápido · '+(p.rapid33||0)+' / '+(r===1?4:3)+'</p>':'');
- for(const k of ['pulse','enIntense'].slice(0,a)){
-  if(!rank(p,k))continue;
-  const b=document.createElement('button'),on=useAmmo33(p,k);
-  b.disabled=!ammoReady33(p,k);b.className=on?'primary':'';
-  b.textContent=(k==='pulse'?'Normal · Piedra':'Intensificado · Cuchillo')+(p.altUsed33?.[k]?' (usado)':on?' ✓ Volver a FV':' en vez de FV');
-  b.onclick=()=>{(p.ammoChoice33??={})[k]=!on;save();render()};box.appendChild(b)
- }
- right.prepend(box)
-};
 
 function explosive34(k){return ['enGrenade','enContact','enProximity'].includes(k)}
 function limit34(k,n){return k==='enGrenade'?[0,3,4,6,7,9][n]:1+Math.floor((n-1)/2)}
@@ -2592,39 +2435,8 @@ function reload35(p,t,k){
  if(!alive(p)||!alive(t)||current()!==p||state.phase!=='battle'||unit?.owner!==p.id||!barbAmmo(p).includes(k)||unit.rounds32.length>=cap35(unit))return;
  storeShot35(p,unit,k)
 }
-const renderOld35=render;
-render=function(){
- renderOld35();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current(),right=document.querySelector('.right');
- if(!right||!alive(p))return;
- const carriers=state.party.filter(a=>alive(a)&&a.enShoulder?.owner===p.id);
- if(!carriers.length&&selected!=='enShoulder')return;
- const box=document.createElement('section');box.className='panel';
- box.innerHTML='<h3>Torretas de hombro</h3>';
- const keys=barbAmmo(p);
- function row(t){
-  const u=t?.enShoulder,caption=document.createElement('p');
-  caption.textContent=t?t.name+' · '+u.rounds32.length+'/'+cap35(u)+' · alcance '+reach35(u.n)+' · '+(u.rounds32.map(s=>s.name).join(' → ')||'Sin munición'):'Elige el primer proyectil antes de instalar la torreta.';
-  box.appendChild(caption);
-  for(const k of keys){
-   const b=document.createElement('button');
-   b.className='smallbtn '+(!t&&ammo35(p)===k?'primary':'');
-   b.textContent=(t?'Cargar ':'')+wildAmmoName(k,p)+' ×'+wildAmmoCount(p,k);
-   b.disabled=!!u&&u.rounds32.length>=cap35(u);
-   b.onclick=()=>{if(current()!==p)return;if(t)reload35(p,t,k);else p.ammo35=k;save();render()};
-   box.appendChild(b)
-  }
- }
- if(selected==='enShoulder')row(null);
- if(carriers.length)box.insertAdjacentHTML('beforeend','<small>Cada recarga transfiere un proyectil de tu inventario sin gastar acciones.</small>');
- carriers.forEach(row);
- if(!keys.length)box.insertAdjacentHTML('beforeend','<p>No quedan arrojadizas.</p>');
- right.prepend(box)
-};
+
 const EN37=['enTime','enSuit','enMaster'];
-
-
 
 function free37(p,k){return k==='pulse'&&p?.bullets37>0&&weaponFamily(p.weapon)===3}
 const use37=canUseSkill,def37=skillDef;
@@ -2650,10 +2462,6 @@ function cast37(p,k,t,x,y){
   const amount=strike38(p,e,p.level);log('Eyección · '+amount+' de daño a '+e.name)
  }
 }
-
-
-
-
 
 function gear38(k){return k==='enHarpoon'||k==='enDismantle'}
 function length38(n){return 1+Math.floor((n-1)/2)}
@@ -2775,25 +2583,7 @@ function tow38(p,path){
  }
  if(!alive(t))delete p.line38
 }
-const render38=render;
-render=function(){
- render38();
- if(mode!=='battle'||state?.phase!=='battle')return;
- const p=current(),right=document.querySelector('.right');if(!p||!right)return;
- const t=hook38(p);
- if(t){
-  const b=document.createElement('button');b.textContent='Soltar arpón · '+t.name+' · Gratis';
-  b.onclick=()=>{if(current()!==p)return;delete p.line38;selected='move';save();render()};right.prepend(b)
- }
- const rows=[];
- for(const e of state.enemies.filter(alive)){
-  if(e.strip38)rows.push(e.name+' · Desmantelador · '+e.armorDur+' de durabilidad');
-  if(e.marks38?.[p.id])rows.push(e.name+' · Sabotaje · '+e.marks38[p.id]+' crítico(s)');
- }
- if(rows.length){
-  const box=document.createElement('section');box.className='panel';box.innerHTML=rows.map(s=>'<p>'+esc(s)+'</p>').join('');right.prepend(box)
- }
-};
+
 function detonate39(p,due){
   for(const g of due){
    center34(g);
@@ -2802,9 +2592,6 @@ function detonate39(p,due){
    for(const e of hits)log('Granada de '+p.name+' · '+strike38(p,e,g.power)+' de daño a '+e.name)
   }
 }
-
-
-
 
 function rounds39(n){return Math.ceil(n/2)}
 function left39(p){return rounds39(rank(p,'enMissile'))+(p.reserve39||0)-(p.shots39||0)}
@@ -2880,8 +2667,6 @@ function apply41(t,change){
   }else t[k]=Math.min(next[k],(t[k]||0)+added)
  }
 }
-
-
 
 function boost44(p){return Math.floor(effectiveAttr(p,3)*[0,.5,.75,1][echoRank(p,'enOver')])}
 function free44(p,k){return !!(p&&Object.hasOwn(enchants32,k)&&echoRank(p,'enArt')>(p.art44||0))}
@@ -2962,14 +2747,6 @@ valid=function(p,k,x,y){
  const old=aim44;aim44={p,k,extra:f.reach,ammo:normalThrow(k)||WILD_BLADES.includes(k)};
  try{return valid44(p,k,x,y)}finally{aim44=old}
 };
-const oldRender44=render;
-render=function(){
- oldRender44();if(mode!=='battle'||state?.phase!=='battle')return;
- const flares=state.party.map(p=>p.flare44).filter(Boolean);
- combatOverlays.markFlares({document,flares,distance});
- renderEnemyStatusPanel({document,state,alive,enemyBudget33,enemyMove,esc});
-};
-
 
 function cap45(p){const n=rank(p,'enImprove');return n?n+1:0}
 function power45(p){return (auraLoading||state)?.phase==='battle'?p?.forge45||0:0}
@@ -3021,72 +2798,7 @@ function beginOverdriveTurn(p){
  if((p.cls==='encantador'||linked)&&alive(p))charge46(p,Math.floor(effectiveAttr(p,8)/3));
  if(p.drive46>=3&&alive(p))convert46(p,0);return result
 };
-const renderBase49=render;
-let menuTurn49=null;
-function group49(k){
- if(normalThrow(k)||k==='gel')return 2;
- return ['move','hit','rest','repair','collectStones','enEject','tach'].includes(k)?0:1;
-}
-render=function(){
- renderBase49();
- if(mode!=='battle'||state?.phase!=='battle'){menuTurn49=null;return}
- const box=document.querySelector('.combat49');
- if(!box?.children?.length)return;
- const p=current();
- if(menuTurn49?.actor!==p||menuTurn49.round!==state.round||menuTurn49.enemies!==state.enemies)
-  menuTurn49={actor:p,round:state.round,enemies:state.enemies,group:0,page:0,last:'move'};
- const ui=menuTurn49;
- const gel=document.querySelector('[data-item="gel"]');
- if(gel){
-  const row=gel.closest('.itemrow');
-  gel.classList.add('skill');
-  gel.textContent='Gel congelante'+' ×'+(p.inventory?.gel||0)+' · Alcance '+skillDef(p,'gel')[2];
-  gel.classList.toggle('selected',selected==='gel');
-  box.append(gel);row?.remove();
- }
- const buttons=[...box.querySelectorAll('[data-skill],#tach,[data-item="gel"]')];
- const key=b=>b.dataset.skill||b.dataset.item||b.id;
- const groups=[0,1,2].map(n=>buttons.filter(b=>group49(key(b))===n));
- const size=6;
- if(ui.last!==selected){
-  const g=group49(selected),idx=groups[g].findIndex(b=>key(b)===selected);
-  if(idx>=0){ui.group=g;ui.page=Math.floor(idx/size)}
-  ui.last=selected;
- }
- const heading=box.querySelector('.eyebrow'),bar=document.createElement('div');
- bar.className='bar49';heading.after(bar);
- function draw(g,page=0){
-  const list=groups[g],pages=Math.ceil(list.length/size);
-  ui.group=g;ui.page=Math.max(0,Math.min(page,pages-1));
-  heading.textContent=['Acciones','Habilidades','Arrojadizos'][g];
-  box.querySelectorAll('.open49').forEach(b=>b.remove());
-  bar.replaceChildren();bar.hidden=!g;
-  buttons.forEach(b=>b.hidden=true);
-  const link=(host,label,fn,disabled=false)=>{
-   const b=document.createElement('button');b.type='button';b.textContent=label;b.disabled=disabled;b.onclick=fn;host.append(b);return b
-  };
-  if(g){
-   link(bar,'← Volver',()=>{
-    if(group49(selected)===g&&!p.windPending&&!acStarReady(p)){
-     selected='move';ui.last='move';ui.group=0;ui.page=0;render()
-    }else draw(0)
-   });
-   if(pages>1){
-    link(bar,'‹',()=>draw(g,ui.page-1),ui.page===0).setAttribute('aria-label','Página anterior');
-    const count=document.createElement('span');count.textContent=(ui.page+1)+' / '+pages;bar.append(count);
-    link(bar,'›',()=>draw(g,ui.page+1),ui.page===pages-1).setAttribute('aria-label','Página siguiente');
-   }
-  }else{
-   for(const n of [1,2]){
-    const b=link(box,n===1?'Habilidades':'Arrojadizos',()=>draw(n),!groups[n].length);
-    b.className='open49';
-    const mark=document.createElement('span');mark.textContent=groups[n].length+'  ›';b.append(mark)
-   }
-  }
-  (g?list.slice(ui.page*size,(ui.page+1)*size):list).forEach(b=>b.hidden=false);
- }
- draw(ui.group,ui.page);
-};
+
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
 const { pick52, agility53 } = enemyStats;
 function profile50(role,magic){return enemyGeneration.profile50(role,magic,C)}
@@ -3459,11 +3171,7 @@ valid=function(p,k,x,y,...args){
  }
  return check62(p,k,x,y,...args)
 };
-const show62=render;
-render=function(...args){
- show62(...args);if(state?.phase!=='battle')return;
- combatOverlays.markEnemyHazards({document,state,foes62,alive});
-};
+
 const child63=(e,k)=>state.enemies.filter(a=>alive(a)&&a.owner57===e.id&&a.kind63===k);
 function spawn63(e,k){
  const c=herbalCell61(e);if(!c||state.enemies.length>=80)return false;
@@ -3723,6 +3431,227 @@ function setup(){
  renderCharacterNavigation(true);
  relabelSkillPointText($('#app'));
 }
+const viewContext={
+ get $(){return $},
+ get abilityRange(){return abilityRange},
+ get AC_AMMO(){return AC_AMMO},
+ get acAlly(){return acAlly}, set acAlly(value){acAlly=value},
+ get acAmmo(){return acAmmo}, set acAmmo(value){acAmmo=value},
+ get acBlind(){return acBlind},
+ get acCopies(){return acCopies},
+ get acDirection(){return acDirection}, set acDirection(value){acDirection=value},
+ get acFade(){return acFade},
+ get acN(){return acN},
+ get acNum(){return acNum},
+ get acOmni(){return acOmni}, set acOmni(value){acOmni=value},
+ get acR(){return acR},
+ get acRawMove(){return acRawMove},
+ get acStarCount(){return acStarCount},
+ get acStarRange(){return acStarRange},
+ get acStarReady(){return acStarReady},
+ get act(){return act},
+ get acTarget(){return acTarget},
+ get activeHerbal(){return activeHerbal},
+ get acVisionRange(){return acVisionRange},
+ get adaptationFree(){return adaptationFree},
+ get airLimit(){return airLimit},
+ get airZone(){return airZone},
+ get alert(){return platform.alert},
+ get alive(){return alive},
+ get allocate(){return allocate},
+ get allocationUI(){return allocationUI},
+ get allUnits(){return allUnits},
+ get ammo32(){return ammo32},
+ get ammo35(){return ammo35},
+ get ammoDamage(){return ammoDamage},
+ get ammoRange(){return ammoRange},
+ get ammoReady33(){return ammoReady33},
+ get ARM(){return ARM},
+ get at(){return at},
+ get attack57(){return attack57},
+ get availableSkills(){return availableSkills},
+ get barbAmmo(){return barbAmmo},
+ get barbChoice(){return barbChoice},
+ get bindCombatTiles(){return bindCombatTiles},
+ get bindEquipmentExtra(){return bindEquipmentExtra},
+ get bindTalents(){return bindTalents},
+ get bindWisdom(){return bindWisdom},
+ get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
+ get border50(){return border50},
+ get bouncePick(){return bouncePick}, set bouncePick(value){bouncePick=value},
+ get burnText(){return burnText},
+ get C(){return C},
+ get camp(){return camp},
+ get canUseSkill(){return canUseSkill},
+ get canWeapon(){return canWeapon},
+ get cap35(){return cap35},
+ get center34(){return center34},
+ get challenged(){return challenged},
+ get chaosRisk(){return chaosRisk},
+ get checkLinks(){return checkLinks},
+ get choosingBounce(){return choosingBounce},
+ get chosen31(){return chosen31},
+ get chosenHead(){return chosenHead},
+ get CJ_FAMILIAR_PASSIVE(){return CJ_FAMILIAR_PASSIVE},
+ get CJ_ITEMS(){return CJ_ITEMS},
+ get CJ_SPEC(){return CJ_SPEC},
+ get clawCount(){return clawCount},
+ get clearTimeout(){return platform.cancelSchedule},
+ get collectStones(){return collectStones},
+ get combatMarkers(){return combatMarkers},
+ get combatOverlays(){return combatOverlays},
+ get coneEnemies(){return coneEnemies},
+ get current(){return current},
+ get defaultWeapon(){return defaultWeapon},
+ get desktop(){return desktop},
+ get detail50(){return detail50},
+ get distance(){return distance},
+ get distCount(){return distCount},
+ get distExtra(){return distExtra},
+ get document(){return platform.document},
+ get draft(){return draft},
+ get earthBear(){return earthBear},
+ get earthBearReduction(){return earthBearReduction},
+ get earthGuard(){return earthGuard},
+ get earthRank(){return earthRank},
+ get echoRank(){return echoRank},
+ get echoStarReady(){return echoStarReady},
+ get ecoRanks(){return ecoRanks},
+ get ecoRestore(){return ecoRestore},
+ get ecoSource(){return ecoSource},
+ get effectiveAttr(){return effectiveAttr},
+ get endTurn(){return endTurn},
+ get enemyBudget33(){return enemyBudget33},
+ get enemyMove(){return enemyMove},
+ get equipmentPicker(){return equipmentPicker},
+ get esc(){return esc},
+ get evBonus(){return evBonus},
+ get evCorpse(){return evCorpse},
+ get evImmobile(){return evImmobile},
+ get evLabel(){return evLabel},
+ get evSkeletons(){return evSkeletons},
+ get evWallAxis(){return evWallAxis}, set evWallAxis(value){evWallAxis=value},
+ get face29(){return face29},
+ get familiarOf(){return familiarOf},
+ get fireRank(){return fireRank},
+ get foes62(){return foes62},
+ get free37(){return free37},
+ get getStats(){return getStats},
+ get greatClawCount(){return greatClawCount},
+ get normalThrow(){return normalThrow},
+ get hasLearned(){return hasLearned},
+ get hasOffShield(){return hasOffShield},
+ get hasTalent(){return hasTalent},
+ get headLimit(){return headLimit},
+ get headRange(){return headRange},
+ get headsOf(){return headsOf},
+ get herbalBreaksAt(){return herbalBreaksAt},
+ get hook38(){return hook38},
+ get icon50(){return icon50},
+ get initialTalent(){return initialTalent},
+ get initState(){return initState},
+ get isShot(){return isShot},
+ get isUlt(){return isUlt},
+ get itemAllowed(){return itemAllowed},
+ get ITEMS(){return ITEMS},
+ get itemUse(){return itemUse},
+ get launcher32(){return launcher32},
+ get load(){return load},
+ get load32(){return load32},
+ get MAPS(){return MAPS},
+ get mode(){return mode}, set mode(value){mode=value},
+ get normalizeEquipment(){return normalizeEquipment},
+ get normChoice(){return normChoice}, set normChoice(value){normChoice=value},
+ get normEffectOptions(){return normEffectOptions},
+ get normEnemy(){return normEnemy},
+ get normFV(){return normFV},
+ get normMax(){return normMax},
+ get normRank(){return normRank},
+ get normTarget(){return normTarget}, set normTarget(value){normTarget=value},
+ get painCount(){return painCount},
+ get pendingBurn(){return pendingBurn},
+ get pendingReserved(){return pendingReserved},
+ get petActions(){return petActions},
+ get petElements(){return petElements},
+ get petHas(){return petHas},
+ get petRemaining(){return petRemaining},
+ get portrait(){return portrait},
+ get PORTRAITS(){return PORTRAITS},
+ get quickFree(){return quickFree},
+ get rank(){return rank},
+ get rankedFVCost(){return rankedFVCost},
+ get reach35(){return reach35},
+ get reachable(){return reachable},
+ get reload35(){return reload35},
+ get remaining(){return remaining},
+ get render(){return render},
+ get renderArcaneStatus(){return renderArcaneStatus},
+ get renderCombatTiles(){return renderCombatTiles},
+ get renderDistortionStatus(){return renderDistortionStatus},
+ get renderEarthStatus(){return renderEarthStatus},
+ get renderEchoStatus(){return renderEchoStatus},
+ get renderEnemyStatusPanel(){return renderEnemyStatusPanel},
+ get resolveResonance(){return resolveResonance},
+ get restAction(){return restAction},
+ get restValue(){return restValue},
+ get roster50(){return roster50},
+ get S(){return S},
+ get save(){return save},
+ get selectBattleAction(){return selectBattleAction},
+ get selected(){return selected}, set selected(value){selected=value},
+ get separationLanding(){return separationLanding},
+ get setTimeout(){return platform.schedule},
+ get setup(){return setup},
+ get shotChoice(){return shotChoice},
+ get shotName(){return shotName},
+ get shotOptions(){return shotOptions},
+ get shotReach(){return shotReach},
+ get showUnit(){return showUnit},
+ get skillDef(){return skillDef},
+ get skillPool(){return skillPool},
+ get specs(){return specs},
+ get start(){return start},
+ get state(){return state}, set state(value){state=value},
+ get stormAmmo(){return stormAmmo},
+ get stormAmmoNeeded(){return stormAmmoNeeded},
+ get stormBreathCost(){return stormBreathCost},
+ get stormDragon(){return stormDragon},
+ get stormMain(){return stormMain},
+ get stormPets(){return stormPets},
+ get stormRank(){return stormRank},
+ get stormSelectedPet(){return stormSelectedPet},
+ get strip51(){return strip51},
+ get talentUI(){return talentUI},
+ get THROW_ITEMS(){return THROW_ITEMS},
+ get trimWisdom(){return trimWisdom},
+ get useAmmo33(){return useAmmo33},
+ get useConjItem(){return useConjItem},
+ get usesAura(){return usesAura},
+ get useTach(){return useTach},
+ get valid(){return valid},
+ get validImport(){return validImport},
+ get vineBound(){return vineBound},
+ get wall(){return wall},
+ get waterRank(){return waterRank},
+ get WEAP(){return WEAP},
+ get weaponFamily(){return weaponFamily},
+ get WILD_BLADES(){return WILD_BLADES},
+ get wildAmmoCount(){return wildAmmoCount},
+ get wildAmmoName(){return wildAmmoName},
+ get wildAmmoOptions(){return wildAmmoOptions},
+ get wildBladePreview(){return wildBladePreview},
+ get wildChoice(){return wildChoice}, set wildChoice(value){wildChoice=value},
+ get wildNeuroTotal(){return wildNeuroTotal},
+ get wildPoisonTotal(){return wildPoisonTotal},
+ get wildRank(){return wildRank},
+ get wildSelected(){return wildSelected},
+ get wildSupplyChoice(){return wildSupplyChoice}, set wildSupplyChoice(value){wildSupplyChoice=value},
+ get wisdomFree(){return wisdomFree},
+ get wisdomUI(){return wisdomUI},
+ get zeroAttrs(){return zeroAttrs},
+ get zone31(){return zone31},
+};
+render=composeBattleRenderer(render,viewContext);
 const renderProgressionBase=render;
 render=createViewRenderer(renderProgressionBase,()=>({
  $,mode,desktop,state,selected,current,canUseBeggarCore,
@@ -3783,7 +3712,7 @@ const { validImport, validLearned, validTalentId } = saveValidation.createSaveVa
 });
 let {save,load,openCampaign,importCampaign}=saveSession.createSaveSession({
  getSession:()=>({state,slot,expedition,desktopActive:!!desktop,creating}),
- getRepository:()=>desktop.repo,getStorage:()=>localStorage,makeId:()=>crypto.randomUUID(),
+ getRepository:()=>desktop.repo,getStorage:platform.getStorage,makeId:platform.makeId,
  maps:MAPS,initState,validImport,syncPartyAura,ecoRestore,resolveResonance,checkLinks,report:message=>desktop?.shell.report(message)
 });
 const combatDamageContext = {
@@ -3868,7 +3797,7 @@ const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
 
 function campContext(){
  return renderCampContext({
-  $,
+  $,document:platform.document,
   desktop,
   state,
   getState:()=>state,
@@ -3888,7 +3817,7 @@ function showLibrary(){
   portraits:PORTRAITS,
   escape:esc,
   create:()=>{
-  desktop.shell.report('');creating=true;slot=crypto.randomUUID();expedition='Expedición de Cazal';
+  desktop.shell.report('');creating=true;slot=platform.makeId();expedition='Expedición de Cazal';
   draft=[makeApprentice()];desktop.creator.reset();showCreator()
  },open:c=>{
   try{state=openCampaign(c.id);slot=c.id;expedition=c.title;
@@ -3932,10 +3861,10 @@ const {equipmentText,strengthBadge,armText,gearSlotInfo,equipmentPicker,equipmen
  equipCap:(...a)=>equipCap(...a),equipLv:(...a)=>equipLv(...a),canUpgrade:(...a)=>canUpgrade(...a),gearPrice:(...a)=>gearPrice(...a),relicCap:(...a)=>relicCap(...a)
 });
 const {renderCharacterNavigation}=createLegacyNavigation({
- C,playerProgression,getDocument:()=>document,getDraft:()=>draft,getState:()=>state,
+ C,playerProgression,getDocument:()=>platform.document,getDraft:()=>draft,getState:()=>state,
  remaining:(...a)=>remaining(...a),wisdomFree:(...a)=>wisdomFree(...a),
  initialTalent:(...a)=>initialTalent(...a),portrait:(...a)=>portrait(...a),
- esc,hasLearned:(...a)=>hasLearned(...a),getWindow:()=>window
+ esc,hasLearned:(...a)=>hasLearned(...a),getWindow:()=>platform.window
 });
 const characterOperations = characterActions.createCharacterActions({
   WEAP, FIRE_SKILLS, AIR_SKILLS, WATER_SKILLS, EARTH_SKILLS,
@@ -3948,7 +3877,7 @@ const characterOperations = characterActions.createCharacterActions({
 });
 const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
   picker:gearPickerState, actions:characterOperations,
-  getDocument:()=>document, getDraft:()=>draft, getState:()=>state,
+  getDocument:()=>platform.document, getDraft:()=>draft, getState:()=>state,
   setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
   gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
 });
@@ -3957,7 +3886,7 @@ const campOperations=campActions.createCampActions({
  addRelic:(game,key)=>relicSystem.addRelic(game,key),talentOptions:p=>talentOptions(p),canTalent:(...a)=>canTalent(...a)
 });
 const campServices={
- $,getState:()=>state,getDocument:()=>document,refresh:camp,save:(...a)=>save(...a),
+ $,getState:()=>state,getDocument:()=>platform.document,refresh:camp,save:(...a)=>save(...a),
  actions:campOperations,esc,setTab:value=>{campTab=value},setRelicMessage:value=>{relicMessage=value}
 };
 const renderParty=createCampPartyView({
@@ -3969,7 +3898,7 @@ const renderShop=createCampShopView({
 });
 const renderProgression=createCampInventoryView({
  ...campServices,REL,BOOKS,ATTR,TRAITS,PLAYER_PROGRESSION_RULES,traitSystem,relicCap,relicDefinition,equippedRelicKeys:p=>relicSystem.equippedRelicKeys(p,state?.relicInventory),relicRecord,
- equipRelic,unequipRelic,bookResult,addBook,progressionClamp,traitCounts,getRelicMessage:()=>relicMessage,confirm:message=>confirm(message)
+ equipRelic,unequipRelic,bookResult,addBook,progressionClamp,traitCounts,getRelicMessage:()=>relicMessage,confirm:platform.confirm
 });
 const renderCamp=createCampView({
  ...campServices,MAPS,getTab:()=>campTab,setMode:value=>{mode=value},newEncounter:()=>newEncounter(),setup:()=>setup(),
@@ -3992,8 +3921,35 @@ function startApp(services) {
     render,
     rules,
     save,
-    confirm: message => confirm(message)
+    confirm: platform.confirm
   });
 }
 
-export { startApp };
+// END LEGACY ENGINE
+const inBattle = () => state?.phase === "battle" && mode === "battle";
+const onBoard = (x,y) => Number.isInteger(x) && Number.isInteger(y) && x>=0 && x<10 && y>=0 && y<10;
+const canTarget = (x,y) => Boolean(inBattle() && onBoard(x,y) && current() && valid(current(),selected,x,y));
+return Object.freeze({
+  mount: startApp,
+  snapshot: () => state ? structuredClone(state) : null,
+  status: () => ({mode, selected, creating}),
+  refresh: () => render(),
+  save: () => state ? save() : false,
+  selectAction: key => {
+    if(!inBattle() || typeof key !== 'string') return false;
+    const p=current();
+    if(!alive(p) || !skillDef(p,key) || !canUseSkill(p,key)) return false;
+    selectBattleAction(key);
+    return true;
+  },
+  canTarget,
+  act: (x,y) => {if(inBattle() && onBoard(x,y))return act(x,y)},
+  endTurn: () => {if(inBattle())return endTurn()}
+});
+}
+
+export function startApp(services, platform) {
+  const game=createGame(platform);
+  game.mount(services);
+  return game;
+}
