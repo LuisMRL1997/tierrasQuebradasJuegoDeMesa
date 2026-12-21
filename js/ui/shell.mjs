@@ -21,7 +21,8 @@ export class Shell {
   measure(){this.pages=Math.max(1,Math.ceil((this.root.scrollWidth-this.frame.clientWidth-1)/this.stride())+1);this.go(this.page);}
   go(n){this.page=Math.min(this.pages-1,Math.max(0,n));this.root.style.setProperty('--offset',`${-this.page*this.stride()}px`);
     document.querySelector('#prevPage').disabled=!this.page;document.querySelector('#nextPage').disabled=this.page>=this.pages-1;
-    document.querySelector('#folio').textContent=`Página ${this.page+1} de ${this.pages}`;}
+    document.querySelector('#folio').textContent=`Página ${this.page+1} de ${this.pages}`;
+    const footer=document.querySelector('#console > footer');if(footer)footer.hidden=this.pages<=1;}
   show(key,context,buttons=[]){
     if(key!==this.scene){this.page=0;this.scene=key;}
     document.querySelector('#context').textContent=context;

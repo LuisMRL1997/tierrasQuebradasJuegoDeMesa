@@ -2,13 +2,13 @@
 <html lang="es"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tierras Quebradas · Archivo de Cazal</title>
-<link rel="stylesheet" href="./css/game.css"><link rel="stylesheet" href="./css/shell.css"><link rel="stylesheet" href="./css/library.css">
+<link rel="stylesheet" href="./css/game.css"><link rel="stylesheet" href="./css/shell.css"><link rel="stylesheet" href="./css/library.css"><link rel="stylesheet" href="./css/creator.css"><link rel="stylesheet" href="./css/battle.css"><link rel="stylesheet" href="./css/battle-board.css"><link rel="stylesheet" href="./css/menu.css">
 </head><body><main id="console">
 <header><div><div class="brand">Tierras Quebradas</div><div id="context" class="eyebrow" aria-live="polite"></div></div>
-<nav><button id="rulesBtn">Reglas</button><button id="homeBtn">Archivo</button></nav></header>
+<nav><button id="rulesBtn">Reglas</button><button id="homeBtn">Archivo</button><button id="menuBtn">Menú</button><span class="sync-pill" title="Guardado automático local en este navegador"><i aria-hidden="true"></i><span class="sync-pill__text">Sincronizado: Local [Navegador]</span></span></nav></header>
 <div id="message" role="status" hidden></div>
 <nav id="controls" aria-label="Controles de la escena" hidden></nav>
 <div id="window"><div id="app"></div></div>
 <footer><button id="prevPage" aria-label="Página anterior">←</button><span id="folio" aria-live="polite"></span><button id="nextPage" aria-label="Página siguiente">→</button></footer>
-</main><dialog id="duel"><div id="duelBody"></div><div id="duelKeys"></div></dialog>
+</main><dialog id="duel"><div id="duelBody"></div><div id="duelKeys"></div></dialog><dialog id="menuDialog" aria-label="Menú de juego"></dialog><dialog id="infoDialog" aria-label="Información de opción"></dialog>
 <script type="module" src="./js/main.mjs"></script></body></html>

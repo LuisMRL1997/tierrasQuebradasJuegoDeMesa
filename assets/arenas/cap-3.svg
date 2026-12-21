@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="c3-bg" cx="50%" cy="50%" r="68%">
+      <stop offset="0%" stop-color="#48433b"/>
+      <stop offset="56%" stop-color="#2e2a25"/>
+      <stop offset="100%" stop-color="#151311"/>
+    </radialGradient>
+    <radialGradient id="c3-torch" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffe08a" stop-opacity="0.92"/>
+      <stop offset="40%" stop-color="#e0842c" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#e0842c" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="c3-stone" width="90" height="90" patternUnits="userSpaceOnUse">
+      <rect width="90" height="90" fill="none" stroke="#181512" stroke-width="2.4"/>
+      <rect x="4" y="4" width="82" height="82" rx="7" fill="#5e574c" fill-opacity="0.26" stroke="#968974" stroke-opacity="0.2"/>
+      <path d="M16 18 L30 24 L25 36 M58 70 L76 62" stroke="#1b1815" stroke-width="1.5" fill="none" opacity="0.5"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#c3-bg)"/>
+  <rect x="48" y="48" width="904" height="904" fill="url(#c3-stone)"/>
+  <g stroke="#2a2621" stroke-width="20" fill="none">
+    <rect x="22" y="22" width="956" height="956" rx="12"/>
+  </g>
+  <g fill="#161412" stroke="#4b443b" stroke-width="3">
+    <path d="M0 390 Q38 415 38 500 Q38 585 0 610 Z"/>
+    <path d="M1000 390 Q962 415 962 500 Q962 585 1000 610 Z"/>
+  </g>
+  <circle cx="62" cy="74" r="145" fill="url(#c3-torch)"/>
+  <circle cx="938" cy="74" r="145" fill="url(#c3-torch)"/>
+  <circle cx="62" cy="926" r="145" fill="url(#c3-torch)"/>
+  <circle cx="938" cy="926" r="145" fill="url(#c3-torch)"/>
+  <g fill="#fff0b8">
+    <ellipse cx="56" cy="70" rx="6" ry="10"/><ellipse cx="944" cy="70" rx="6" ry="10"/>
+    <ellipse cx="56" cy="930" rx="6" ry="10"/><ellipse cx="944" cy="930" rx="6" ry="10"/>
+  </g>
+</svg>

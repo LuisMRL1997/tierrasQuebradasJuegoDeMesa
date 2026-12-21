@@ -43,7 +43,7 @@ export function bindNavigation({
     }
   };
 
-  $('#homeBtn').onclick = () => {
+  const goHome = () => {
     if (
       isCreating() &&
       !confirm('\u00bfSalir sin crear esta expedici\u00f3n?')
@@ -56,6 +56,15 @@ export function bindNavigation({
     setCreating(false);
     setup();
   };
+
+  $('#homeBtn').onclick = goHome;
+
+  desktop?.menu?.bind({
+    hasGame: () => Boolean(getState()),
+    isHome: () => getMode() === 'setup' && !isCreating(),
+    onSave: () => Boolean(getState() && save()),
+    onExit: goHome
+  });
 }
 
 export function renderCampContext({
@@ -122,9 +131,10 @@ export function renderCreator({
   desktop.creator.show({
     root:$('#app'),
     ...options,
+    exit:()=>$('#homeBtn')?.click(),
     navigation:(name,prev,next)=>desktop.shell.show(
       'creator:'+desktop.creator.hero+name,
-      `Creación · ${name}`,
+      `Creación de expedición · ${name}`,
       [
         ...(prev?[['← Paso',prev]]:[]),
         ...(next?[['Siguiente paso →',next]]:[])

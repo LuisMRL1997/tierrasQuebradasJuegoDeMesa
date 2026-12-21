@@ -33,6 +33,9 @@ export class SaveRepository {
   write(id, game, title) {
     this.storage.setItem(prefix+id, JSON.stringify({cover:cover(id,game,title,Date.now()), game}));
   }
+  remove(id) {
+    this.storage.removeItem(prefix+id);
+  }
   readLegacy() {
     return JSON.parse(this.storage.getItem(LEGACY_SAVE_KEY));
   }

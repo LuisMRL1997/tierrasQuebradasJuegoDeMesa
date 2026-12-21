@@ -9,6 +9,11 @@ const phases = {
 const icons = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   upload: '<path d="M12 16V4m0 0L7 9m5-5 5 5M5 15v4h14v-4"/>',
+  download: '<path d="M12 4v12m0 0-5-5m5 5 5-5M5 19h14"/>',
+  trash: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 12h10l1-12M9 7V4h6v3"/>',
+  dots: '<circle cx="12" cy="5" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="19" r="1.5" fill="currentColor"/>',
+  grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
   search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
   arrow: '<path d="M5 12h14m-5-5 5 5-5 5"/>'
 };
@@ -42,6 +47,52 @@ export function selectCampaigns(cards, {query = '', filter = 'all', sort = 'acti
       : b.updated - a.updated);
 }
 
+const classMeta = {
+  barbaro: {label: 'Bárbaro · Aura', mark: '⚔'},
+  encantador: {label: 'Encantador · Aura', mark: '⚙'},
+  mistico: {label: 'Místico · Eco', mark: '✦'},
+  evocador: {label: 'Hechicero · Éter', mark: '◈'},
+  aruspice: {label: 'Teurgo · Radiancia', mark: '✚'},
+  conjurador: {label: 'Zahorí · Barión', mark: '❖'},
+  arcanista: {label: 'Arcanista · Arcano', mark: '★'}
+};
+
+const showcaseFallback = [
+  {name: 'Bárbaro', cls: 'barbaro', portrait: 1, level: 1},
+  {name: 'Encantador', cls: 'encantador', portrait: 1, level: 1},
+  {name: 'Místico', cls: 'mistico', portrait: 1, level: 1},
+  {name: 'Hechicero', cls: 'evocador', portrait: 1, level: 1},
+  {name: 'Teurgo', cls: 'aruspice', portrait: 1, level: 1},
+  {name: 'Zahorí', cls: 'conjurador', portrait: 1, level: 1},
+  {name: 'Arcanista', cls: 'arcanista', portrait: 1, level: 1}
+];
+
+export function featuredShowcase(cards, count = 4) {
+  const result = [];
+  const usedClasses = new Set();
+  for (const card of cards) {
+    for (const member of card.group || []) {
+      if (result.length >= count) {
+        return result;
+      }
+      result.push(member);
+      if (member.cls) {
+        usedClasses.add(member.cls);
+      }
+    }
+  }
+  for (const fallback of showcaseFallback) {
+    if (result.length >= count) {
+      break;
+    }
+    if (!usedClasses.has(fallback.cls)) {
+      result.push(fallback);
+      usedClasses.add(fallback.cls);
+    }
+  }
+  return result;
+}
+
 function activityLabel(timestamp) {
   return new Intl.DateTimeFormat('es', {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
@@ -53,9 +104,12 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
   let query = '';
   let filter = 'all';
   let sort = 'activity';
+  let viewMode = 'grid';
+  let openMenuId = null;
   const columnCount = () => {
+    if (viewMode === 'list') return 1;
     const width = root.parentElement.clientWidth;
-    return width >= 880 ? 4 : width >= 620 ? 2 : 1;
+    return width >= 880 ? 3 : width >= 620 ? 2 : 1;
   };
   let columns = columnCount();
 
@@ -69,11 +123,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
 
   const activeCount = cards.filter(card => card.phase !== 'won').length;
   const explorerCount = cards.reduce((total, card) => total + card.group.length, 0);
-  const featured = cards[0]?.group.slice(0, 3) || [
-    {name: 'Bárbaro', cls: 'barbaro', portrait: 1},
-    {name: 'Arcanista', cls: 'arcanista', portrait: 1},
-    {name: 'Encantador', cls: 'encantador', portrait: 1}
-  ];
+  const featured = featuredShowcase(cards, 4);
 
   root.innerHTML = `
     <section class="archive-hero" aria-labelledby="archiveTitle">
@@ -91,15 +141,28 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           <span><strong>${activeCount}</strong> expediciones activas</span>
           <span><strong>${explorerCount}</strong> exploradores</span>
           <span><strong>Local</strong> en este navegador</span>
-          ${cards.length ? `<button id="resume" class="resume-link">Continuar última ${icon('arrow')}</button>` : ''}
         </div>
+        ${cards.length ? `<div class="archive-resume-row"><button id="resume" class="resume-link">Continuar última expedición ${icon('arrow')}</button></div>` : ''}
       </div>
       <div class="archive-art" aria-label="Exploradores destacados">
-        ${featured.map((member, index) => `
-          <figure style="--card-order:${index}">
-            <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}" alt="Retrato de ${e(member.name)}">
-            <figcaption>${e(member.name)}</figcaption>
-          </figure>`).join('')}
+        ${featured.map((member, index) => {
+          const meta = classMeta[member.cls] || {label: 'Explorador', mark: '◈'};
+          const lvl = member.level || 1;
+          return `<figure style="--card-order:${index}">
+            <div class="showcase-media">
+              <span class="showcase-badge" aria-hidden="true">${meta.mark}</span>
+              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}" alt="Retrato de ${e(member.name)}">
+              <div class="showcase-meta">
+                <span>Nivel ${lvl}</span>
+                <i aria-hidden="true"></i>
+              </div>
+            </div>
+            <figcaption>
+              <strong>${e(member.name)}</strong>
+              <small>${e(meta.label)}</small>
+            </figcaption>
+          </figure>`;
+        }).join('')}
       </div>
     </section>
 
@@ -120,46 +183,80 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
         <button data-filter="active" aria-pressed="false">En curso (${activeCount})</button>
         <button data-filter="won" aria-pressed="false">Completadas (${cards.length - activeCount})</button>
       </div>
-      <label class="campaign-sort">Ordenar
-        <select id="campaignSort">
-          <option value="activity">Última actividad</option>
-          <option value="title">Nombre</option>
-        </select>
-      </label>
+      <div class="library-controls">
+        <label class="campaign-sort">Ordenar:
+          <select id="campaignSort">
+            <option value="activity">Última actividad</option>
+            <option value="title">Nombre</option>
+          </select>
+        </label>
+        <div class="view-toggle" role="group" aria-label="Vista de expediciones">
+          <button type="button" data-view-mode="grid" aria-pressed="true" title="Vista en cuadrícula">${icon('grid')}</button>
+          <button type="button" data-view-mode="list" aria-pressed="false" title="Vista en lista">${icon('list')}</button>
+        </div>
+      </div>
     </div>
     <div id="campaignResults"></div>`;
 
   const results = root.querySelector('#campaignResults');
 
+  function downloadCampaign(card) {
+    try {
+      const game = repo.read(card.id);
+      const blob = new Blob([JSON.stringify(game, null, 2)], {type: 'application/json'});
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      const slug = normalize(card.title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'expedicion';
+      link.download = `${slug}.json`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    } catch {
+      report('No se pudo exportar esta campaña.');
+    }
+  }
+
   function campaignCard(card) {
     const originalIndex = cards.indexOf(card);
     const progress = campaignProgress(card, maps.length);
+    const chapter = maps[card.stage]?.title || 'Misión desconocida';
+    const names = card.group.map(member => member.name).filter(Boolean).slice(0, 2).join(', ');
+    const menuOpen = openMenuId === card.id;
     return `
-      <article class="save-card">
-        <div class="save-card__heading">
-          <div>
-            <h3>${e(card.title)}</h3>
-            <p title="${e(maps[card.stage]?.title || 'Misión desconocida')}">${e(maps[card.stage]?.title || 'Misión desconocida')}</p>
-          </div>
+      <article class="save-card ${viewMode === 'list' ? 'save-card--list' : ''}">
+        <div class="save-card__banner">
           <span class="phase-badge phase-${e(card.phase)}" title="${e(phases[card.phase] || 'Desconocida')}">${card.phase === 'won' ? 'Completada' : card.phase === 'lost' ? 'Derrotada' : 'En curso'}</span>
-        </div>
-        <div class="party-faces" aria-label="Grupo de ${e(card.title)}">
-          ${card.group.map(member => `
-            <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}"
-              alt="Retrato de ${e(member.name)}" title="${e(member.name)}">`).join('')}
-          <span>${card.group.length} ${card.group.length === 1 ? 'explorador' : 'exploradores'}</span>
-        </div>
-        <div class="campaign-progress">
-          <div><span>Progreso de campaña</span><strong>${progress}%</strong></div>
-          <div class="progress-track" role="progressbar" aria-label="Progreso de ${e(card.title)}"
-            aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
-            <i style="width:${progress}%"></i>
+          <div class="save-card__menu-wrap">
+            <button type="button" class="save-card__more" data-card-menu="${e(card.id)}" aria-expanded="${menuOpen}" aria-label="Opciones de ${e(card.title)}">${icon('dots')}</button>
+            ${menuOpen ? `<div class="save-card__popover" role="menu">
+              <button type="button" role="menuitem" data-download="${originalIndex}">${icon('download')} Descargar</button>
+              <button type="button" role="menuitem" class="is-danger" data-delete="${originalIndex}">${icon('trash')} Borrar</button>
+            </div>` : ''}
           </div>
+          <p class="save-card__chapter" title="${e(chapter)}">${e(chapter)}</p>
         </div>
-        <small>Última actividad: ${activityLabel(card.updated)}</small>
-        <button data-open="${originalIndex}" class="campaign-open">
-          ${card.phase === 'won' ? 'Ver campaña' : 'Continuar partida'} ${icon('arrow')}
-        </button>
+        <div class="save-card__body">
+          <h3>${e(card.title)}</h3>
+          <div class="party-faces" aria-label="Grupo de ${e(card.title)}">
+            ${card.group.map(member => `
+              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}"
+                alt="Retrato de ${e(member.name)}" title="${e(member.name)}">`).join('')}
+            <span>${card.group.length} ${card.group.length === 1 ? 'Explorador' : 'Exploradores'}${names ? ` (${e(names)})` : ''}</span>
+          </div>
+          <div class="campaign-progress">
+            <div><span>Progreso de campaña:</span><strong>${progress}%</strong></div>
+            <div class="progress-track" role="progressbar" aria-label="Progreso de ${e(card.title)}"
+              aria-valuemin="0" aria-valuemax="100" aria-valuenow="${progress}">
+              <i style="width:${progress}%"></i>
+            </div>
+          </div>
+          <div class="save-card__meta">
+            <small>Última actividad: ${activityLabel(card.updated)}</small>
+            <small>Región: Cazal</small>
+          </div>
+          <button data-open="${originalIndex}" class="campaign-open">
+            ${card.phase === 'won' ? 'Ver campaña' : 'Continuar partida'} ${icon('arrow')}
+          </button>
+        </div>
       </article>`;
   }
 
@@ -187,9 +284,10 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
 
     const createCard = `
       <button class="create-card" data-create>
-        ${icon('plus')}
+        <span class="create-card__crest" aria-hidden="true">${icon('plus')}</span>
         <strong>Crear nueva expedición</strong>
         <span>Comienza una nueva travesía en Cazal</span>
+        <i class="create-card__flourish" aria-hidden="true"></i>
       </button>`;
     const slots = [...visible.map(campaignCard), ...(showCreate ? [createCard] : [])];
     const pages = [];
@@ -198,7 +296,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     }
     results.innerHTML = pages.map(page => `
       <section class="campaign-page" aria-label="Grupo de expediciones">
-        <div class="campaign-grid" style="--campaign-columns:${columns}">${page.join('')}</div>
+        <div class="campaign-grid ${viewMode === 'list' ? 'campaign-grid--list' : ''}" style="--campaign-columns:${columns}">${page.join('')}</div>
       </section>`).join('');
     results.querySelectorAll('[data-open]').forEach(button => {
       button.onclick = () => open(cards[+button.dataset.open]);
@@ -206,7 +304,47 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     results.querySelectorAll('[data-create]').forEach(button => {
       button.onclick = create;
     });
+    results.querySelectorAll('[data-card-menu]').forEach(button => {
+      button.onclick = event => {
+        event.stopPropagation();
+        const id = button.dataset.cardMenu;
+        openMenuId = openMenuId === id ? null : id;
+        renderResults();
+      };
+    });
+    results.querySelectorAll('[data-download]').forEach(button => {
+      button.onclick = event => {
+        event.stopPropagation();
+        openMenuId = null;
+        downloadCampaign(cards[+button.dataset.download]);
+        renderResults();
+      };
+    });
+    results.querySelectorAll('[data-delete]').forEach(button => {
+      button.onclick = event => {
+        event.stopPropagation();
+        const card = cards[+button.dataset.delete];
+        openMenuId = null;
+        if (!card || !confirm(`¿Borrar la campaña «${card.title}» de este navegador?`)) {
+          renderResults();
+          return;
+        }
+        repo.remove(card.id);
+        library({root, repo, maps, portraits, escape: e, open, create, importGame, report});
+      };
+    });
   }
+
+  root.querySelectorAll('[data-view-mode]').forEach(button => {
+    button.onclick = () => {
+      viewMode = button.dataset.viewMode;
+      columns = columnCount();
+      root.querySelectorAll('[data-view-mode]').forEach(item => {
+        item.setAttribute('aria-pressed', item === button);
+      });
+      renderResults();
+    };
+  });
 
   root.querySelector('#newGame').onclick = create;
   if (cards.length) root.querySelector('#resume').onclick = () => open(cards[0]);

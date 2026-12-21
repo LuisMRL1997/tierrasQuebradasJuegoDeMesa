@@ -30,9 +30,11 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
 | Preparar el motor heredado para las pruebas | `tests/helpers/engine-source.cjs` | `pruebas.cjs` |
 | Archivo de campañas (inicio, importar) | `js/ui/library.mjs` | `tests/e2e/expedition.py` |
-| Creación de héroes por pasos | `js/ui/creator.mjs` | `tests/e2e/expedition.py` |
+| Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
-| Vistas de combate y confirmación de órdenes | `js/ui/battle.mjs`, `js/ui/dialog.mjs` | `tests/e2e/expedition.py` |
+| Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
+| Vistas de combate, fases y tablero 2.5D de estatuas | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs`, `js/ui/miniature-art.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/unit/miniatures.test.mjs`, `tests/e2e/expedition.py` |
+| Catálogo de miniaturas y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
 | Datos de clases, habilidades, talentos, equipo, mapas | `js/data/` | `pruebas.cjs` |

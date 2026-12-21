@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaignProgress, selectCampaigns} from '../../js/ui/library.mjs';
+import {campaignProgress, featuredShowcase, selectCampaigns} from '../../js/ui/library.mjs';
 
 const maps = [{title: 'I · Escuela'}, {title: 'II · Ruinas'}, {title: 'III · Cámara'}];
 const cards = [
@@ -24,4 +24,12 @@ test('los filtros y la búsqueda usan campañas, misiones y exploradores reales'
   assert.deepEqual(selectCampaigns(cards, {query: 'córà'}, maps).map(c => c.id), ['b']);
   assert.deepEqual(selectCampaigns(cards, {query: 'cámara'}, maps).map(c => c.id), ['c']);
   assert.deepEqual(selectCampaigns(cards, {sort: 'title'}, maps).map(c => c.id), ['a', 'b', 'c']);
+});
+
+test('la vitrina de portada siempre muestra 4 cartas priorizando exploradores guardados', () => {
+  const single = [{id: 'x', group: [{name: 'Aprendiz', cls: 'barbaro', portrait: 1}]}];
+  const showcase = featuredShowcase(single, 4);
+  assert.equal(showcase.length, 4);
+  assert.equal(showcase[0].name, 'Aprendiz');
+  assert.equal(new Set(showcase.map(m => m.cls)).size, 4);
 });

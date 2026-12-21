@@ -6,32 +6,35 @@ export class CombatPlayback {
   events=[]; last=null; recording=false;
   begin(s,unit,action){
     if(this.recording)return;
-    this.events=[];this.before=snapshot(s);this.source=unit?.name||'Campo';this.action=action;this.side=this.sideOf(s,unit);
+    this.events=[];this.before=snapshot(s);this.source=unit?.name||'Campo';this.sourceId=unit?.id||null;this.action=action;this.side=this.sideOf(s,unit);
     this.recording=true;
   }
   actor(s,unit,action){
     if(!this.recording)return;
     this.label(s,unit,action);
-    this.events.push({source:this.source,side:this.side,action,round:s.round});
+    this.events.push({source:this.source,side:this.side,action,x:unit?.x,y:unit?.y,round:s.round});
   }
   sideOf(s,unit){return s.enemies.includes(unit)?'Enemigo':s.party.includes(unit)?'Aliado':s.fam.includes(unit)?'Familiar':'Resolución';}
   label(s,unit,action){
     if(!this.recording)return;
-    this.checkpoint(s);this.source=unit?.name||'Campo';this.side=this.sideOf(s,unit);this.action=action;
+    this.checkpoint(s);this.source=unit?.name||'Campo';this.sourceId=unit?.id||null;this.side=this.sideOf(s,unit);this.action=action;
   }
   impact(s,t,before,attacker){
     if(!this.recording)return;
-    const source=this.source,side=this.side;this.source=attacker?.name||source;if(attacker)this.side=this.sideOf(s,attacker);
-    if(before===t.hp)this.events.push({source:this.source,side:this.side,action:this.action,target:t.name,from:before,to:t.hp,round:s.round});
-    this.checkpoint(s);this.source=source;this.side=side;
+    const source=this.source,sourceId=this.sourceId,side=this.side;this.source=attacker?.name||source;if(attacker){this.sourceId=attacker.id;this.side=this.sideOf(s,attacker);}
+    const src=this.before?.get(this.sourceId);
+    if(before===t.hp)this.events.push({source:this.source,side:this.side,action:this.action,target:t.name,from:before,to:t.hp,x:t.x,y:t.y,fromX:src?.x,fromY:src?.y,round:s.round});
+    this.checkpoint(s);this.source=source;this.sourceId=sourceId;this.side=side;
   }
   checkpoint(s,detail=''){
     if(!this.recording)return;
     const after=snapshot(s);let changed=false;
+    const src=this.before?.get(this.sourceId)||after.get(this.sourceId);
     for(const [id,u] of after){
       const old=this.before.get(id);if(!old)continue;
       if(u.hp!==old.hp||u.x!==old.x||u.y!==old.y){
-        this.events.push({source:this.source,side:this.side,action:this.action,target:u.name,from:old.hp,to:u.hp,x:u.x,y:u.y,moved:u.x!==old.x||u.y!==old.y,detail,round:s.round});
+        const moved=u.x!==old.x||u.y!==old.y;
+        this.events.push({source:this.source,side:this.side,action:this.action,target:u.name,from:old.hp,to:u.hp,x:u.x,y:u.y,fromX:moved?old.x:src?.x,fromY:moved?old.y:src?.y,moved,detail,round:s.round});
         changed=true;
       }
     }

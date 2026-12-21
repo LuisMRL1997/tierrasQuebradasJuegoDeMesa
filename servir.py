@@ -7,6 +7,10 @@ from pathlib import Path
 class GameFiles(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript"}
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-store")
+        super().end_headers()
+
 
 if __name__ == "__main__":
     handler = partial(GameFiles, directory=Path(__file__).resolve().parent)

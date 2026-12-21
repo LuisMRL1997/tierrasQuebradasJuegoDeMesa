@@ -24,7 +24,7 @@ class Server(ThreadingHTTPServer):
 def fit(page):
     assert page.evaluate("""() => document.documentElement.scrollHeight <= innerHeight+1
       && document.documentElement.scrollWidth <= innerWidth+1"""), "Document overflows"
-    for selector in ["header", "#controls:not([hidden])", "footer"]:
+    for selector in ["header", "#controls:not([hidden])", "footer:not([hidden])"]:
         for b in page.locator(selector).all():
             box = b.bounding_box()
             assert box and box["y"] >= -1 and box["y"] + box["height"] <= page.viewport_size["height"]+1
@@ -58,12 +58,14 @@ def compare_playback(page, fixture):
             page.clock.run_for(90000)
         elif mode=="manual":
             page.get_by_text("Pausar",exact=True).click()
+            assert not page.locator("#duel").is_visible(), "La reproducción no debe abrir la modal narrativa"
             for _ in range(120):
-                if not page.locator("#duel").is_visible():
+                if not page.locator("#battlePlayback").is_visible():
                     break
                 page.get_by_role("button",name="Siguiente",exact=True).click()
         else:
             page.get_by_role("button",name="Omitir",exact=True).click()
+        assert not page.locator("#battlePlayback").is_visible()
         assert not page.locator("#duel").is_visible()
         outcomes.append(page.evaluate("""title=>{
             const key=Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:')&&JSON.parse(localStorage[k]).cover.title===title);
@@ -107,18 +109,24 @@ def run(page, url):
     page.goto(url)
     assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()
     page.click("#newGame")
+    assert page.locator(".creator-shell select").count() == 0, "El creador no debe usar elementos <select>"
+    fit(page)
     page.fill("#heroName", "Ada")
     forward = page.get_by_role("button", name="Siguiente paso →")
     forward.click()
+    fit(page)
     for _ in range(5):
-        reach(page, '[data-alloc="0,0,1"]').click()
+        page.locator('[data-alloc="0,0,1"]').click()
+    assert "+" in page.locator(".paper-sheet").inner_text()
     forward.click()
-    reach(page, "[data-wisdom]:enabled").click()
+    page.locator("[data-wisdom]:enabled").first.click()
     forward.click()
-    reach(page, "[data-talent]").click()
+    page.locator("[data-talent]").first.click()
     forward.click()
+    fit(page)
     forward.click()
-    reach(page, "#start").click()
+    fit(page)
+    page.locator("#start").click()
     for section in ["party","shop","journal","relics","books","traits"]:
         page.select_option("select[aria-label='Sección del refugio']",section)
         fit(page)
@@ -126,7 +134,7 @@ def run(page, url):
     check_camp_purchases(page)
     page.get_by_role("button",name="Misión",exact=True).click()
     reach(page, "#go").click()
-    if page.locator("#duel").is_visible():
+    if page.locator("#battlePlayback").is_visible():
         page.get_by_text("Omitir", exact=True).click()
     if page.locator(".tile.move").count():
         before=page.evaluate("JSON.stringify(localStorage)")
@@ -135,7 +143,7 @@ def run(page, url):
         assert page.evaluate("JSON.stringify(localStorage)") == before
         reach(page,".tile.move").click()
         page.get_by_text("Confirmar",exact=True).click()
-        if page.locator("#duel").is_visible():
+        if page.locator("#battlePlayback").is_visible():
             page.get_by_text("Omitir",exact=True).click()
     for width, height in [(320,568),(390,844),(844,390),(768,1024),(1366,768)]:
         page.set_viewport_size({"width":width,"height":height})
@@ -145,9 +153,10 @@ def run(page, url):
     battle_fixture=page.evaluate("""()=>JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
     page.get_by_role("button", name="Fin de turno", exact=True).click()
     page.get_by_role("button", name="Pausar", exact=True).click()
+    assert not page.locator("#duel").is_visible()
     stored = page.evaluate("JSON.stringify(localStorage)")
     page.get_by_text("Siguiente",exact=True).click()
-    if page.locator("#duel").is_visible():
+    if page.locator("#battlePlayback").is_visible():
         page.get_by_text("Omitir",exact=True).click()
     assert page.evaluate("JSON.stringify(localStorage)") == stored
     page.click("#homeBtn")
@@ -173,25 +182,25 @@ def run(page, url):
         if phase=="won":
             assert page.locator("#newGame").is_visible()
         else:
-            if page.locator("#duel").is_visible():
+            if page.locator("#battlePlayback").is_visible():
                 page.get_by_text("Omitir",exact=True).click()
             assert page.locator(".board").count()==1
     page.set_viewport_size({"width":320,"height":568})
     page.click("#newGame")
     for i in range(4):
-        reach(page,"#heroName").fill(f"Aprendiz de nombre largo {i}")
+        page.locator("#heroName").fill(f"Aprendiz de nombre largo {i}")
         for _ in range(5):
             forward.click()
         if i<3:
-            reach(page,"#addHero").click()
+            page.locator("#addHero").click()
     assert page.locator("#addHero").is_disabled()
-    assert page.locator("#activeHero option").count()==4
+    assert page.locator("[data-hero]").count()==4
     page.click("#rulesBtn")
     fit(page)
     page.click("#rulesBtn")
-    assert page.locator("#activeHero").input_value()=="3"
-    reach(page,'[data-fix="0,1"]').click()
-    assert page.locator("#activeHero").input_value()=="0"
+    assert page.locator('[data-hero="3"][aria-pressed="true"]').count()==1
+    page.locator('[data-fix="0,1"]').click()
+    assert page.locator('[data-hero="0"][aria-pressed="true"]').count()==1
     fit(page)
     assert not errors, errors
 
