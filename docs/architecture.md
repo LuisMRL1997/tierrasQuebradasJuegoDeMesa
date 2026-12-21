@@ -540,3 +540,43 @@ historica de guardado y actualizacion.
 
 La fase no introduce cambios intencionados de balance, reglas,
 formato de guardado ni diseno visual.
+
+
+## Fase 4.3 - Refugio, tienda, inventario y equipamiento
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/ui/camp.mjs` | Pantalla del refugio, diario, navegación, recompensa visible y entrenamiento. |
+| `js/ui/camp-party.mjs` | Fichas del grupo y enlace con los controles compartidos de la fase 4.2. |
+| `js/ui/camp-shop.mjs` | Inventarios individuales, mercader, filtros de armadura y compra de bolsas y reliquias. |
+| `js/ui/camp-inventory.mjs` | Pantallas de reliquias, libros y rasgos. |
+| `js/systems/camp-actions.mjs` | Compras, destinatario, niveles de bolsas, equipamiento heredado y condiciones de avance. |
+
+Las operaciones sobre el JSON de campaña reciben la partida explícitamente.
+Los eventos consultan la partida vigente y mantienen la secuencia histórica
+de modificación, guardado y actualización. Las reglas de reliquias, libros
+y rasgos siguen en sus respectivos sistemas de dominio; los selectores
+compartidos de equipo siguen en los módulos de la fase 4.2.
+
+Se eliminan las cinco redefiniciones encadenadas de camp, partyCamp y shopCamp
+y la antigua pantalla de resultados que ya no se utilizaba. Se conserva
+la navegación entre fases y la presentación final del mercader. El selector
+de reliquias consulta ahora `relicSystem.equippedRelicKeys` con el inventario
+vigente: la referencia anterior no estaba definida y fallaba cuando había
+reliquias disponibles sin dueño.
+
+### Verificación
+
+- 14 pruebas unitarias nuevas; 115 pruebas unitarias y de integración aprobadas.
+- Regresiones del motor y huellas deterministas de las fases anteriores conservadas.
+- Comparación puntual con develop (9deb0aa): 18 estados del mercader,
+  incluyendo compras repetidas, cambios de destinatario, bolsas bloqueadas
+  y compras sobre saldo insuficiente, con los mismos efectos y cero tiradas.
+- Se añade al recorrido E2E una compra de consumible y otra de reliquia,
+  con equipamiento y desequipamiento de la unidad y comprobación del saldo.
+  Recorrido E2E ejecutado correctamente en Windows.
+- Pendiente revisión visual, foco y dispositivos reales.
+
+`game.mjs` queda en 4220 líneas y `pruebas.cjs` en 2066.
+Los demás archivos de código añadidos quedan por debajo de 1000 líneas.
+No se cambian intencionadamente reglas, balance, catálogos ni formato de guardado.

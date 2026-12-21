@@ -48,7 +48,11 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `pruebas.cjs` |
 | Repertorios enemigos | `js/systems/enemy-repertoires.mjs` | `pruebas.cjs` |
 | Reliquias, libros, rasgos y recompensas | `js/systems/` (módulo correspondiente) | `pruebas.cjs` |
-| Reglas de combate todavía no extraídas y refugio | `js/game.mjs` (heredado) | `pruebas.cjs` |
+| Refugio, diario, avance y entrenamiento | `js/ui/camp.mjs`, `js/systems/camp-actions.mjs` | `tests/unit/camp-actions.test.mjs`, `tests/unit/camp-views.test.mjs` |
+| Fichas y controles del grupo en el refugio | `js/ui/camp-party.mjs`, `js/ui/character-events.mjs` | `tests/unit/character-events.test.mjs`, `tests/e2e/expedition.py` |
+| Tienda, bolsas e inventarios individuales | `js/ui/camp-shop.mjs`, `js/systems/camp-actions.mjs` | `tests/unit/camp-actions.test.mjs`, `tests/unit/camp-views.test.mjs` |
+| Páginas de reliquias, libros y rasgos | `js/ui/camp-inventory.mjs` | `tests/unit/camp-views.test.mjs`, `tests/e2e/expedition.py` |
+| Reglas de combate todavía no extraídas | `js/game.mjs` (heredado) | `pruebas.cjs` |
 | Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
 
 Seguir siempre el recorrido **entrada → módulo que decide → efecto observable**, y corregir el módulo dueño de la regla en vez de duplicarla en la vista. Si se crea un módulo o una regla cambia de dueño, añadir su fila a esta tabla en la misma entrega.
@@ -69,7 +73,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4273 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4220 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -125,7 +129,7 @@ Quitar cada punto de la lista en la entrega que lo resuelva.
 
 1. **Dos pestañas pueden sobrescribirse la misma campaña.** Guardar una revisión por campaña y, si cambió desde que se abrió, ofrecer recargar o guardar como copia.
 2. **Sin espacio para guardar no se puede volver al Archivo.** Ofrecer reintentar, exportar copia o salir sin guardar.
-3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: vistas de refugio, vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
+3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
 4. **Sustituir la evaluación de texto de `pruebas.cjs`** por pruebas que importen módulos reales, a medida que el motor se divide.
 5. **Validar en un móvil físico** teclado virtual, áreas seguras y zoom al 200 %.
 
