@@ -289,6 +289,53 @@ No se incorporan dependencias externas.
 La reducción de `game.mjs` es de 4621 a 4617 líneas. El beneficio principal es la separación de responsabilidades y la eliminación de redefiniciones dinámicas.
 
 
+## Daño, curación y protección (fase 3.3)
+
+### Módulos
+
+- `js/systems/combat-damage.mjs`: resolución del daño base, salvamentos, armadura, escudos, inmunidades, protecciones enemigas, canalización y efectos reactivos.
+- `js/systems/combat-healing.mjs`: curación general, recuperación de PS enemigos, selección del aliado herido, curación directa y Parasitación.
+
+Los módulos reciben las dependencias del motor mediante `createCombatDamage(context, deps)` y `createCombatHealing(context, deps)`.
+
+Los accesores del contexto consultan siempre el estado vigente. Los módulos no importan `game.mjs`, no acceden al DOM ni administran la persistencia.
+
+### Orden de resolución
+
+Se sustituyen 13 redefiniciones dinámicas de `damage()` por funciones explícitas. Se conserva el encadenamiento original, incluidos los efectos previos y posteriores, las llamadas recursivas y las salidas anticipadas.
+
+Las defensas, el deterioro de armadura, los salvamentos, las redirecciones y las protecciones mantienen su comportamiento anterior.
+
+El punto de entrada `damage()` permanece en `game.mjs` para coordinar los eventos de reliquias y registrar los impactos de combate. Las operaciones específicas de clases que todavía no se han extraído se inyectan como dependencias.
+
+### Equivalencia y pruebas
+
+La referencia se obtuvo del commit `83507d9`, correspondiente a la fase 3.2 integrada en develop.
+
+La prueba permanente se encuentra en `tests/regression/damage-equivalence.cjs` y se ejecuta mediante `node pruebas.cjs`.
+
+- 2980 estados completos.
+- 40 tiradas aleatorias.
+- Siete clases de personajes.
+- Daño, penetración, salvamentos, armadura, escudos y muerte.
+- Redirecciones, reliquias, curación y efectos periódicos.
+
+SHA-256 de los estados:
+
+`bf679820043778338dd2dda84d218e7a5f402dffabf272e2a934554eb9c0df8b`
+
+SHA-256 de las tiradas:
+
+`269943e246e966293d8b08f3000c5bc82f55654a13c9480551380a7505c1ffbf`
+
+Las pruebas comparan el comportamiento histórico, pero no constituyen una cobertura exhaustiva de todas las combinaciones de habilidades, estados y talentos.
+
+### Alcance y trabajo posterior
+
+No se modifican intencionadamente las reglas, el balance ni el formato de guardado. La modularización de los estados y efectos temporales pertenece a la fase 3.4.
+
+La reducción del archivo `game.mjs` es de 4679 a 4588 líneas. Los módulos extraídos conservan dependencias explícitas respecto a las operaciones todavía presentes en el motor.
+
 ## Responsabilidades que siguen en `game.mjs`
 
 `js/game.mjs` sigue siendo el motor principal: estado de campaña, coordinación del combate, interfaz, progresión, persistencia y resolución general de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento se centralizan en `js/data/`. La inteligencia artificial enemiga se delega en `js/systems/enemy-ai.mjs`, mientras que el motor conserva las operaciones de combate que consume dicho sistema. La coordinación base de turnos e iniciativa se delega en `js/systems/combat-turns.mjs`.
@@ -322,8 +369,7 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 1. La fase 2.8 ya extrajo la progresión de niveles y el reparto de puntos a `js/data/player-progression.mjs` y `js/systems/player-progression.mjs`. La siguiente etapa sobre progresión (cuando se decida diseñarla) será incorporar experiencia grupal que invoque `advancePartyLevel(party)`.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento, así como `player-progression.mjs`, `player-attributes.mjs` y `player-stats.mjs`, con sus módulos reales.
-3. Las fases 3.1 y 3.2 han separado la inteligencia artificial enemiga y la coordinación base de turnos. Las siguientes etapas del refactor del motor son:
-   - Fase 3.3: daño, curación y protección.
+3. Las fases 3.1, 3.2 y 3.3 han separado la inteligencia artificial enemiga, la coordinación base de turnos y los sistemas de daño, protección y curación. Las siguientes etapas del refactor del motor son:
    - Fase 3.4: estados y efectos temporales.
    - Fase 3.5: persistencia y migraciones.
    - Fase 4: separación de la interfaz y la lógica del motor.
