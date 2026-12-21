@@ -7,6 +7,69 @@ const app=fs.readFileSync(path.join(__dirname,'js','game.mjs'),'utf8')
 const assert=require('node:assert').strict;
 const crypto=require('node:crypto');
 async function run(){
+ const [playerAttributes,playerStats]=await Promise.all([
+  import('./js/systems/player-attributes.mjs'),
+  import('./js/systems/player-stats.mjs')
+ ]);
+ // Fórmulas base sin estado global, equipo ni efectos de combate.
+ {
+  const values=Object.freeze([6,5,4,10,5,6,12,10,9,10]);
+  const options={level:5,cls:'evocador',weapon:3,agile:true,masteryHP:0,
+   rush:1,reflex:true,extraCrit:2,slots:3};
+  const base=playerStats.baseStats(values,options);
+  assert.deepEqual(base,{
+   hp:23,dmg:8,fv:9,hpRegen:1,durBonus:1,general:4,single:5,area:3,
+   regen:2,actions:3,move:7,saves:2,critEvery:6,crit:13,reduction:3,relicSlots:3,armor:0
+  });
+  const echo=playerStats.baseStats(values,{...options,cls:'mistico',agile:false});
+  assert.equal(echo.dmg,11);
+  assert.equal(echo.reduction,1);
+  assert.equal(echo.actions,2);
+  assert.equal(echo.move,6);
+ }
+ const [enemyRepertoires,enemyCatalog]=await Promise.all([
+  import('./js/systems/enemy-repertoires.mjs'),
+  import('./js/data/enemy-repertoires.mjs')
+ ]);
+ const {FAMILIARS:specs57,MASTERY_LABELS:labels57,ONCE_PER_COMBAT:once62,MELEE_ONLY:close62,
+  SUMMONER_PROFILES:schools63,ENEMY_PROFILES:decks62,RADIANCE_POOLS:pools61}=enemyCatalog;
+ // Reconstruir en pruebas el formato posicional de la fase 2.5 para comparar los datos completos.
+ {
+  const decks={},caps=[],schools={};
+  for(const [cls,roles] of Object.entries(decks62)){
+   decks[cls]=Object.values(roles).map(({talent,cap,skills})=>{
+    caps.push(cap);
+    return [talent,skills.join(' ')];
+   });
+  }
+  for(const [role,{talent,cap,skills}] of Object.entries(schools63)){
+   schools[role]=[talent,cap,skills.join(' ')];
+  }
+  const previous=[specs57,labels57,pools61,decks,caps,[...once62],[...close62],schools];
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(previous)).digest('hex'),
+   '42154523c83c1c9ebf7eba3f2dcac2271b805119c201be3b5aac602e8f74aa16');
+  const never=()=>assert.fail('Un guardado existente no debe volver a sortear habilidades');
+  const legacy={master57:true,enemyClass:'aruspice',archetype:'centinela',
+   rad61:{skills:['wolf','bear'],spent:['wolf'],used:['bear','wolf'],form:'wolf',wolfTurns:2}};
+  enemyRepertoires.learn(legacy,{},id=>id==='wolf',never);
+  assert.deepEqual(legacy.rad61,{skills:['bear'],spent:[],used:['bear']});
+  const old={master57:true,enemyClass:'arcanista',archetype:'hostigador',maxFV:9,fv:2,
+   ai62:{skills:['acPush','invalid'],talent:'Firmamento',rank:2,turn:4,spent:[],used:['acPush']}};
+  enemyRepertoires.learn(old,{acPush:true},()=>false,never);
+  assert.deepEqual(old.ai62,{skills:['acPush'],talent:'Firmamento',rank:2,turn:4,spent:[],used:['acPush']});
+  assert.deepEqual([old.maxFV,old.fv],[9,2]);
+  const duplicate={master57:true,enemyClass:'conjurador',archetype:'centinela',level:13};
+  const a={...duplicate},b={...duplicate};
+  for(const e of [a,b])enemyRepertoires.learn(e,{},()=>false,()=>0);
+  assert.deepEqual(a.ai62,b.ai62);
+  for(const key of ['skills','spent','used'])assert.notEqual(a.ai62[key],b.ai62[key]);
+  console.log('Fase 2.6: catálogos, migración y aislamiento de repertorios OK');
+ }
+ const [enemyGeneration,enemyStats,{hp52}]=await Promise.all([
+  import('./js/systems/enemy-generation.mjs'),
+  import('./js/systems/enemy-stats.mjs'),
+  import('./js/data/enemy-stats.mjs')
+ ]);
  const [relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem]=await Promise.all([
   import('./js/systems/relics.mjs'),
   import('./js/systems/books.mjs'),
@@ -293,7 +356,7 @@ const sim="const nodes={};function stub(){return new Proxy({innerHTML:'',style:{
 function probar(fn){
  const test=fn.toString();
  const fresh=Object.fromEntries(Object.entries(base).map(([key,value])=>[key,structuredClone(value)]));
- new Function('require','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
+ new Function('require','playerAttributes','playerStats','enemyRepertoires','specs57','labels57','once62','close62','schools63','decks62','pools61','enemyGeneration','enemyStats','hp52','relicSystem','bookSystem','effectSystem','traitSystem','rewardSystem','PORTRAITS','C','ATTR','S','WEAP','WREQ','WEAPON_ATTRS',
   'WEAPON_FAMILY','SPELL_ADJUSTMENT_093','COSTS_55',
   'LEGACY_WEAPON_REQUIREMENTS_55','LEGACY_ARMOR_REQUIREMENTS_55','LEGACY_OFFHAND_REQUIREMENTS_55','ARMOR_BUCKETS_55',
   'OFFHAND','ARM','MAPS','ADESC','POINTS','TAL','TALENT_GROUPS','SIGN',
@@ -303,7 +366,7 @@ function probar(fn){
   'RANGE_RULES','FIXED_WEAPON_SKILLS','EV_SKILLS','ARC','enchants32','tech32',
   'aruspiceTalents','conjuradorTalents',
   sim+'\n'+app+'\n'+test.slice(test.indexOf('{')+1,test.lastIndexOf('}')))(
-   require,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
+   require,playerAttributes,playerStats,enemyRepertoires,specs57,labels57,once62,close62,schools63,decks62,pools61,enemyGeneration,enemyStats,hp52,relicSystem,bookSystem,effectSystem,traitSystem,rewardSystem,fresh.PORTRAITS,fresh.C,fresh.ATTR,fresh.S,fresh.WEAP,fresh.WREQ,
    fresh.WEAPON_ATTRS,fresh.WEAPON_FAMILY,fresh.SPELL_ADJUSTMENT_093,fresh.COSTS_55,
    fresh.LEGACY_WEAPON_REQUIREMENTS_55,fresh.LEGACY_ARMOR_REQUIREMENTS_55,fresh.LEGACY_OFFHAND_REQUIREMENTS_55,fresh.ARMOR_BUCKETS_55,
    fresh.OFFHAND,fresh.ARM,fresh.MAPS,
@@ -761,6 +824,78 @@ probar(function colisionTalentosWild() {
  assert.equal(second,without,'the same talent cannot add its bonus twice in one turn');
  console.log('Talentos Wild: descripción, aislamiento por clase, efectos y migración heredada OK');
 });
+probar(function regression27(){
+ const assert=require('node:assert/strict');
+ const hash=require('node:crypto').createHash('sha256');
+ let count=0;
+ const talents={
+  aruspice:['devotion2','deer','wildAruspice2'],conjurador:['earth','earthSkin2','cjAdapt'],
+  barbaro:['baPower2','baReflex'],evocador:['evLead2','evStrike3'],
+  arcanista:['acLuck','acSky2'],encantador:['enGenius2','enOver','enRes','enPerfect2'],
+  mistico:['ecoAdapt','ecoKnow','ecoSpeed2','ecoVar','ecoLegacy','ecoSym2']
+ };
+ function hero(cls,id,level){
+  return {id,cls,name:cls,level,attrs:ATTR.map((_,i)=>(i*7+level)%17),weapon:0,
+   gear:{armor:1,relics:[]},hp:8,fv:5,x:1,y:1,learned:{},talents:[],offhand:'none'};
+ }
+ function record(p){
+  const attributes=ATTR.map((_,i)=>effectiveAttr(p,i));
+  const stats=getStats(p);
+  assert(Object.values(stats).every(Number.isFinite),p.cls);
+  hash.update(JSON.stringify([p.cls,p.level,attributes,stats,strengthTotal(p),wisdom(p),
+   armContribution(p,true),armContribution(p,false,true),skill58(p,'shout'),skill58(p,'hit')])+'\n');
+  count++;
+ }
+ for(const cls of Object.keys(C))for(const level of [1,3,5,7,10,13,20,32]){
+  for(const weapon of [0,3])for(const mode of ['draft','camp','battle','spent','loading']){
+   const p=hero(cls,'p0',level),a=hero('barbaro','p1',9),m=hero('mistico','p2',7);
+   p.weapon=weapon;
+   a.talents=[partyAuraKeys[0],partyAuraKeys[1],partyAuraKeys[4]+'2'];
+   a.auraSpent=mode==='spent';
+   m.talents=['echoBond','echoBond2','ecoSym2'];
+   m.copyAlly=p.id;m.x=2;
+   state={phase:mode==='camp'?'camp':'battle',party:[p,a,m],fam:[],enemies:[],stage:2,round:1,
+    traits:['constitution','dynamism','dynamism','illumination'],relicInventory:[]};
+   if(mode==='draft'){
+    draft=[p,a];delete p.id;delete a.id;state=null;record(p);continue;
+   }
+   p.talents=talents[cls].slice();
+   p.bookAttrs=ATTR.map((_,i)=>i%3);
+   p.gear.armor=level%5;
+   p.gear.relics=weapon?['colossusGauntlet','ancientBlood']:['lens','ward'];
+   p.hp=level%2?1:30;
+   if(cls==='mistico'){
+    p.copyAlly=a.id;p.ecoSeen=['x','y'];p.copyEnemy={armor:2,agility:3,luck:5};
+   }
+   if(cls==='aruspice')p[['wolf','bear','tiger'][level%3]]=true;
+   if(mode!=='camp'){
+    Object.assign(p,{distortionMarks:level%6,acFadeLoads:level%4,acHasteMove:1,
+     earthDazedActive:2,earthGuard:1,armorBroken:true,bone31:1,baOrch:2,
+     suit37:level%2===1,master37:2,forge45:3,weapon32:{k:'enChannel',n:2},
+     armor32:{k:'enAdapt',n:3,master47:2,owner:p.id}});
+   }
+   if(mode==='loading'){
+    const saved=state;
+    // La carga puede tener una campaña distinta de la activa.
+    state={...saved,phase:'camp'};
+    auraContext(saved,()=>record(p));state=saved;
+   }else record(p);
+  }
+ }
+ for(const cls of Object.keys(C)){
+  const p=hero('mistico','p0',12),q=hero(cls,'p1',7);
+  p.talents=talents.mistico.slice();p.copyAlly=q.id;
+  state={phase:'battle',party:[p,q],fam:[],enemies:[],stage:1};
+  ecoCtx={p,old:{cls:p.cls,talents:p.talents,learned:p.learned}};
+  p.cls=cls;p.talents=talents[cls].slice();
+  try{record(p)}finally{ecoRestore()}
+ }
+ assert.equal(count,567);
+ // Referencia obtenida en 2.6 antes de extraer las fórmulas.
+ assert.equal(hash.digest('hex'),'e6f901443c26400f858020a105c8587fe0f4ba9c24685218ca4f15e51942e93b');
+ console.log('Fase 2.7: 567 fichas, atributos y daños idénticos a 2.6 OK');
+});
+
 probar(function checks58() {
 {
 const assert=require('assert').strict;
@@ -864,6 +999,93 @@ console.log('Campaign spawn, import, persistence and turn OK')
 }
 
 });
+probar(function regression26(){
+ const assert=require('node:assert/strict');
+ const hash=require('node:crypto').createHash('sha256');
+ const previous=Math.random;
+ let seed=2601,calls=0,count=0;
+ Math.random=()=>{
+  calls++;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/4294967296;
+ };
+ try{
+  for(const cls of Object.keys(colors50))for(const role of Object.keys(types50)){
+   if((role==='mistico')!==(cls==='mistico'))continue;
+   for(const level of [1,3,4,5,6,7,9,10,12,13,15,20,100]){
+    const e={...profile50(role,cls),level,master57:cls!=='mistico',fv:3,maxFV:6};
+    learnEnemySkills(e);
+    hash.update(JSON.stringify([calls,e])+'\n');
+    count++;
+    const loaded=JSON.parse(JSON.stringify(e)),before=calls;
+    learnEnemySkills(loaded);
+    assert.deepEqual(loaded,e);
+    assert.equal(calls,before);
+   }
+  }
+ }finally{Math.random=previous}
+ assert.equal(count,481);
+ assert.equal(calls,1421);
+ // Referencia obtenida con el motor 2.5 antes de mover el aprendizaje.
+ assert.equal(hash.digest('hex'),'b82a728e5a033279f8cf1b6bd573ee14e9412e3d9e846265751f85b2a99520a1');
+ console.log('Fase 2.6: 481 perfiles por nivel, 1421 tiradas y recargas sin nuevos sorteos OK');
+});
+
+probar(function regression25(){
+ const assert=require('node:assert/strict');
+ const previous=Math.random;
+ const hash=require('node:crypto').createHash('sha256');
+ let seed=250041,calls=0,count=0;
+ Math.random=()=>{
+  calls++;
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+  return seed/4294967296;
+ };
+ // Mismas tiradas que en 2.4. Incluir el consumo acumulado después de cada generación.
+ function record(value){hash.update(JSON.stringify([calls,value])+'\n')}
+ try{
+  for(const role of Object.keys(types50))for(const cls of Object.keys(colors50)){
+   if((role==='mistico')!==(cls==='mistico')){
+    assert.throws(()=>profile50(role,cls),/Combinación enemiga inválida/);
+    continue;
+   }
+   for(const level of [1,4,5,13,32,100]){
+    const e={...profile50(role,cls),aberration:level!==13};
+    generate52(e,level);
+    assert(valid52(e));
+    assert(valid52(JSON.parse(JSON.stringify(e))));
+    record(e);
+    count++;
+   }
+  }
+  for(const stage of [0,1,2,3])for(const size of [2,3,7]){
+   state={party:[{level:1},{level:stage*4+1}]};
+   const group=Array.from({length:size},(_,i)=>({id:'e'+i,name:'Jefe',aberration:i!==0}));
+   assignEnemies50(group,stage);
+   assert(group.every(e=>valid52(e)));
+   record(group);
+  }
+ }finally{Math.random=previous}
+ assert.equal(count,222);
+ assert.equal(calls,2245);
+ assert.equal(hash.digest('hex'),'d2b98bb6d636bcc7b5fdbcbc090cc4c9965e400825df068bd429412f9ebd6fab');
+ // La fuente explícita debe controlar también el equipo y las tiradas de munición.
+ const sample=()=>{
+  const e=enemyGeneration.profile50('hostigador','arcanista',C);
+  enemyGeneration.generate52(e,13,enemyRules,()=>0.72);
+  return e;
+ };
+ try{
+  Math.random=()=>{throw Error('Se ignoró la fuente aleatoria inyectada')};
+  const e=sample();
+  assert.deepEqual(e,sample());
+  assert(enemyGeneration.valid52(e,strengthUsed));
+  assert(!valid52({...e,ammo52:'inexistente'}));
+  assert(!valid52({...e,gear:{...e.gear,medallion56:e.strength+1}}));
+ }finally{Math.random=previous}
+ console.log('Fase 2.5: 222 enemigos y 12 grupos idénticos a 2.4, 2245 tiradas OK');
+});
+
 probar(function checksEnemy58() {
 {
 const assert=require('assert'),rand=Math.random;
@@ -967,12 +1189,13 @@ probar(function radianciaEnemiga(){
  draft=[{name:'Lucas',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']}];
  start();newEncounter();const p=state.party[0];state.enemies=[];state.walls=[];Object.assign(p,{hp:500,x:1,y:1});p.attrs[4]=100;
  function make(role,n=13){const e={id:'e'+state.enemies.length,x:2,y:1,...profile50(role,'aruspice'),aberration:true};generate52(e,n);state.enemies.push(e);init57();return e}
+ const ultimate61={centinela:'wolf',devastador:'bloodcorrupt',duelista:'wolf',hostigador:'bloodcorrupt',zahori:'corona',auxiliar:'corona'};
  for(const role of Object.keys(pools61)){
  for(const n of [1,3,4,6,7,9,10,12,13,16]){
  state.enemies=[];const e=make(role,n),s=e.rad61.skills;
  assert.equal(new Set(s).size,Math.min(5,Math.ceil(n/3))+(role==='hostigador'?1:0));
  assert.ok(!s.includes('scratch')||s.includes('tiger'));
- Math.random=()=>.099;delete e.rad61;learn61(e);Math.random=()=>.5;
+ Math.random=()=>.099;delete e.rad61;enemyRepertoires.learnRadiance(e);Math.random=()=>.5;
  assert.equal(e.rad61.skills.includes(ultimate61[role]),false);
  e.hp-=2;e.fv=0;start57(e);assert.equal(e.hp,e.max-2+Math.min(n,2));assert.equal(e.fv,0);
  order51();e.maxFV=e.fv=50;e.maxActions=3;p.hp=500;enemies51([e]);assert.ok(Number.isFinite(p.hp));
@@ -992,7 +1215,7 @@ probar(function radianciaEnemiga(){
 probar(function guardarRadiancia(){
  const assert=require('node:assert/strict');Math.random=()=>.5;
  draft=[{name:'Lucas',cls:'barbaro',attrs:[5,0,0,0,0,0,0,0,0,0],level:1,portrait:1,weapon:0,gear:{armor:1},offhand:'none',learned:{charge:1},talents:['baIra']}];
- start();newEncounter();const e=state.enemies[0];Object.assign(e,profile50('auxiliar','aruspice'),{master57:true,level:13,fv:8,maxFV:8});delete e.rad61;learn61(e);
+ start();newEncounter();const e=state.enemies[0];Object.assign(e,profile50('auxiliar','aruspice'),{master57:true,level:13,fv:8,maxFV:8});delete e.rad61;enemyRepertoires.learnRadiance(e);
  assert.ok(cast61(e,'herbal',e));assert.ok(roster50().includes('Herbal'));order51();
  const x=JSON.parse(JSON.stringify(state));assert.ok(validImport(x));assert.deepEqual(initState(x).enemies[0].rad61,e.rad61);
  delete x.enemies[0].rad61;assert.ok(initState(x).enemies[0].rad61);
@@ -1077,10 +1300,10 @@ probar(function conjuradores63(){
   generate52(e,n);state.enemies.push(e);init57();order51();return [e,p,state.enemies[1]]
  }
  let runs=0,casts=0;
- for(const [role,[name,cap,ids]] of Object.entries(schools63)){
+ for(const [role,{talent:name,cap,skills:ids}] of Object.entries(schools63)){
   for(const n of [1,3,4,5,6,7,9,10,12,13,15,20]){
    const [e,p,pet]=setup63(role,n),r=e.ai62;
-   assert.equal(r.skills[0],ids.split(' ')[0]);assert.equal(r.rank,Math.min(cap,Math.floor(n/5)));
+   assert.equal(r.skills[0],ids[0]);assert.equal(r.rank,Math.min(cap,Math.floor(n/5)));
    assert.equal(new Set(r.skills).size,Math.min(5,Math.ceil(n/3)));assert(!r.skills.some(isUlt));
    const saved=JSON.parse(JSON.stringify(state));delete saved.enemies[0].ai62;
    assert.equal(initState(saved).enemies[0].ai62.skills[0],r.skills[0]);
@@ -1089,7 +1312,7 @@ probar(function conjuradores63(){
    }
    runs++
   }
-  for(const k of ids.split(' ')){
+  for(const k of ids){
    const [e,p,pet]=setup63(role,15);e.fv=e.maxFV=30;
    if(k!=='surf'){p.x=2;p.y=1;if(pet.x===2&&pet.y===1)pet.y=2}
    p.burn62={n:1,left:2};p.marks63=1;p.baReady=k==='purge';

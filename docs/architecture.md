@@ -24,14 +24,15 @@ Los catálogos están bajo `js/data/`:
 - `relics.mjs`: catálogo final de reliquias y eventos declarativos.
 - `progression.mjs`: reexporta los datos de `books.mjs`, `traits.mjs` y `rewards.mjs`.
 - `items.mjs` y `throwables.mjs`: consumibles, munición, armas arrojadizas y bolsas. `ITEMS` incluye los consumibles y las cinco claves arrojadizas; `THROW_ITEMS`, `THROW_SKILLS` y `AMMO_BAGS` describen sus habilidades, bonificaciones, alcance y bolsas.
-- `enemies.mjs`: colores y definiciones visuales de los siete arquetipos de campaña; la selección y configuración de enemigos sigue en el motor.
+- `enemies.mjs`: colores y definiciones visuales de los siete arquetipos de campaña.
+- `enemy-stats.mjs` y `enemy-equipment.mjs` contienen los porcentajes de salud, grupos de arquetipos, familias de armas del duelista y orden de la munición.
 - `catalogs.mjs`: punto de reexportación de todos los catálogos finales, incluidos los de equipamiento y las constantes históricas.
 
 `assets/portraits/` contiene las imágenes de retrato. `css/game.css` mantiene los estilos de la interfaz.
 
 ## Equipamiento: composición y compatibilidad
 
-`js/game.mjs` ya no construye catálogos de equipo. Importa los catálogos finales y las constantes históricas desde `js/data/` y conserva únicamente la lógica de uso: `weaponFamily`, `spellAdjustment`, `oldCost55`, `pieceCost55`, `migrate55`, combate, interfaz, IA y persistencia. La generación aleatoria del equipo individual de los enemigos permanece en el motor.
+`js/game.mjs` ya no construye catálogos de equipo. Importa los catálogos finales y las constantes históricas desde `js/data/` y conserva únicamente la lógica de uso: `weaponFamily`, `spellAdjustment`, `oldCost55`, `pieceCost55`, `migrate55`, combate, interfaz, IA y persistencia. La generación de equipo enemigo está en `js/systems/enemy-equipment.mjs`.
 
 Los catálogos finales se construyen una sola vez al cargar cada módulo de datos. Los generadores son puros e idempotentes: reciben las definiciones base, no las modifican y devuelven estructuras nuevas; mutar un resultado no afecta a los catálogos exportados ni a las definiciones base. Importar los módulos o iniciar varias partidas no duplica ni altera los catálogos.
 
@@ -87,9 +88,58 @@ El motor entrega el estado actual a los módulos de `js/systems/` en cada operac
 
 Para comprobar cambios ejecuta `node pruebas.cjs`. Las pruebas directas inyectan valores aleatorios en los límites del reparto 50/40/10. Las de integración cargan partidas antiguas y actuales, comprueban que se conservan las elecciones y el inventario, y rechazan identificadores duplicados. Se mantiene la versión 1 del formato de progresión.
 
+## Generación de enemigos (fase 2.5)
+
+El motor obtiene el nivel máximo del grupo y pasa las clases y reglas compartidas de armas, Fuerza y daño a los módulos. Las funciones de generación modifican el enemigo recibido sin acceder al estado global de la campaña.
+
+- `js/systems/enemy-generation.mjs` combina clase y arquetipo, conserva nombres de jefes y coordina las tiradas. El identificador de arquetipo `zahori` significa Taumaturgo. La clase `conjurador` se presenta como Zahorí. El místico solo se combina consigo mismo.
+- `js/systems/enemy-stats.mjs` determina atributos, puntos de salud, acciones, movilidad e iniciativa. Las invocaciones comparten las tiradas de Agilidad.
+- `js/systems/enemy-equipment.mjs` puntúa combinaciones, selecciona equipo y munición y valida el presupuesto. La Fuerza se suma al daño de arma antes del redondeo a distancia. El generador convierte el sobrante en Versatilidad.
+
+La fuente aleatoria se recibe como último argumento opcional y se resuelve en cada llamada. Incluso las posiciones de reserva que no se usan consumen tiradas. El orden de selección y los desempates afectan al resultado del encuentro.
+
+La prueba `regression25` reproduce la secuencia registrada antes de la extracción. Compara una huella de los objetos completos y el contador de tiradas tras cada caso. Incluye las 37 combinaciones válidas en seis niveles, los cruces inválidos y 12 grupos. Si cambia la huella, revisar la primera divergencia antes de modificar la referencia.
+
+La ejecución de críticos (`critical52`), la presentación, los turnos, la IA y la persistencia se mantienen en `game.mjs`.
+
+## Repertorios enemigos (fase 2.6)
+
+El catálogo `js/data/enemy-repertoires.mjs` agrupa los 24 perfiles de cuatro clases, seis escuelas de zahoríes y seis repertorios de Radiancia. El místico conserva su tratamiento especial. Incluye las etiquetas de maestría, familiares y conjuntos de técnicas de contacto y uso limitado.
+
+Para editar un perfil, buscar la clase y el arquetipo por sus claves internas. Cada perfil guarda su talento, límite de rango y lista de técnicas. El orden de las técnicas afecta al sorteo. Conservar la primera posición en las escuelas y en el perfil con `pulse`.
+
+`js/systems/enemy-repertoires.mjs` recibe el enemigo, el catálogo de habilidades, el filtro de definitivas y una fuente aleatoria opcional. Al iniciar un encuentro o restaurar una batalla, `game.mjs` llama a `learnEnemySkills`. Si el perfil ya existe, se filtran las entradas incompatibles sin volver a tirar ni sumar de nuevo las bonificaciones. El estado de uso pertenece a cada enemigo. Radiancia conserva la condición de aprender `tiger` antes de `scratch` y la técnica adicional del hostigador.
+
+El motor mantiene la aparición de familiares, los turnos, la IA, el lanzamiento de técnicas y la presentación. El formato de guardado conserva `rad61` y `ai62`.
+
+`node pruebas.cjs` compara la huella de las tablas con la fase 2.5 y reproduce 37 combinaciones en 13 niveles. Verifica las tiradas acumuladas, las recargas, el aislamiento de cada repertorio y la migración de definitivas antiguas.
+
+## Atributos y estadísticas del jugador (fase 2.7)
+
+El motor crea los dos sistemas una vez. Los accesores de `playerContext` consultan en cada cálculo la partida activa, el grupo en creación, la carga temporal, el préstamo del Eco y la visión sin Desvanecimiento. No se guarda una copia de la campaña en el módulo. Los sistemas reciben las reglas de talentos, equipo y combate que siguen en el motor.
+
+### Dónde cambiar una fórmula
+
+| Regla | Módulo y función |
+| --- | --- |
+| Atributos efectivos, equipo y sinergias | `player-attributes.mjs` · `effectiveAttr`, `equipmentBonus`, `synergy` |
+| Auras para creación, combate e importación | `player-attributes.mjs` · `partyAura`, `auraValue` |
+| Presupuesto de equipo y puntos de habilidad | `player-attributes.mjs` · `strengthTotal`, `wisdom` |
+| Umbrales de PS, FV, acciones, movimiento, regeneración, crítico y salvamentos | `player-stats.mjs` · `baseStats` |
+| Fuerza, alcance y daño de arma | `player-stats.mjs` · `weaponDamageBonus`, `armContribution` |
+| Versatilidad, Astucia y Destreza | `player-stats.mjs` · `versatilityDamage`, `singleDamage`, `areaDamage`, `dexBonus` |
+
+La Fuerza disponible para equipar objetos y el atributo efectivo de combate tienen fuentes distintas. El daño del arma incluye la Fuerza antes de aplicar la escala a distancia. La lente se suma después. El motor conserva la elección de ataques de contacto, la clasificación de áreas y la resolución contra el objetivo.
+
+### Orden del cálculo
+
+`getStats` calcula primero la ficha base, después el equipo y las formas, la distorsión y los efectos arcanos, las bonificaciones del Eco, el arma y la protección, y finalmente las reliquias. Ese orden conserva los mínimos de movimiento, la protección de zonas y las bonificaciones que dependen de la salud máxima. Durante una técnica prestada, las primeras etapas usan la ficha original del místico. Desde `echoBonuses` se usa el personaje en acción.
+
+`node pruebas.cjs` prueba directamente `baseStats` y reproduce 567 combinaciones de la fase 2.6. La referencia incluye los diez atributos, la ficha, los presupuestos y las contribuciones al daño. Cubre siete clases, ocho niveles, dos armas, cinco contextos y siete préstamos del Eco. Las pruebas de umbrales y combate siguen activas. Al cambiar una regla de balance, revisar el efecto esperado y las descripciones antes de actualizar la referencia.
+
 ## Responsabilidades que siguen en `game.mjs`
 
-`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, coordinación de la progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La configuración de enemigos y la generación aleatoria de su equipo individual siguen pendientes de extracción.
+`js/game.mjs` sigue siendo el motor principal: estado de campaña, combate, interfaz, coordinación de la progresión, persistencia, IA y resolución de habilidades y talentos. Las definiciones estáticas finales de talentos, habilidades y equipamiento ya se centralizan en `js/data/`; el motor importa esos catálogos para conservar la lógica de aprendizaje, descripción, combate y persistencia. La IA de combate sigue en el motor.
 
 Los módulos de datos no importan `game.mjs`. El motor los consume, evitando dependencias circulares.
 
@@ -118,7 +168,7 @@ La extracción conserva el comportamiento y los datos originales; estas observac
 
 ## Etapas pendientes
 
-1. Extraer las tablas restantes de configuración de enemigos y la generación aleatoria de su equipo individual; solo sus colores y datos visuales de arquetipo están separados hasta ahora.
+1. Separar en la fase 2.8 la experiencia, la subida de nivel y el reparto de puntos de los personajes.
 2. Proporcionar una superficie de pruebas modular y reemplazar progresivamente el adaptador de evaluación de fuente por imports ESM directos. Las pruebas comparan ya los catálogos compuestos de talentos, habilidades y equipamiento con sus módulos.
 3. En fases posteriores, modularizar por separado el motor de combate, la interfaz, la IA y la persistencia, sin mezclar esos cambios con la extracción de datos.
 4. Cualquier ampliación futura de armas, armaduras u objetos secundarios deberá preservar los índices históricos o añadir una migración explícita, además de actualizar las huellas de regresión.

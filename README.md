@@ -182,8 +182,10 @@ Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las p
 - `js/data/attributes.mjs`, `class-catalog.mjs`, `abilities.mjs`, `weapons.mjs`, `armor.mjs`, `maps.mjs` y `portraits.mjs` separan los catálogos.
 - `js/data/classes/` contiene las habilidades finales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
 - `js/data/talents.mjs` compone los talentos finales desde los módulos por clase de `js/data/classes/*/talents.mjs`; `relics.mjs`, `progression.mjs`, `items.mjs` y `throwables.mjs` contienen otros datos de campaña.
-- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; su selección y lógica continúan en el motor.
-- Los cinco módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
+- `js/systems/player-attributes.mjs` suma atributos, equipo, auras y rasgos. `js/systems/player-stats.mjs` calcula la ficha y las contribuciones al daño. Consulta el orden de las bonificaciones en [Arquitectura](docs/architecture.md).
+- `js/data/enemy-repertoires.mjs` define los perfiles enemigos. `js/systems/enemy-repertoires.mjs` selecciona las técnicas, calcula los rangos y restaura el aprendizaje de partidas guardadas.
+- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; los módulos de `js/systems/enemy-generation.mjs`, `enemy-stats.mjs` y `enemy-equipment.mjs` generan los grupos, sus estadísticas y su equipo. La IA de combate sigue en el motor.
+- Cinco módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
 - `docs/architecture.md` describe la estructura y las siguientes etapas de modularización.
 - Los retratos están en `assets/portraits/`.
 
