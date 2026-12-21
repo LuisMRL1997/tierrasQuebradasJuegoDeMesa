@@ -792,3 +792,47 @@ de pruebas ni haber convertido todas las reglas de clase en funciones puras.
 
 No se modifican intencionadamente las reglas, el balance, los catálogos,
 el formato de guardado, el estilo ni el consumo de azar.
+
+
+## Fase 5.3 - Habilidades y talentos de Radiancia
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/radiance-techniques.mjs` | Ejecución de habilidades, definitivas, transformaciones, descripciones y validación específica. |
+| `js/systems/radiance-mastery.mjs` | Maestría, sufrimiento, talentos, Purificación, sacrificio y sobreesfuerzo. |
+| `js/systems/radiance-herbal.mjs` | Vínculo, mantenimiento, Fotosíntesis, curación de Herbal, Última flor y Territorio salvaje. |
+| `js/systems/radiance-control.mjs` | Furia, desplazamiento de Enredadera y Zarza ardiente. |
+| `js/systems/radiance-combat.mjs` | Exportaciones de las cuatro fábricas. |
+
+Se generaliza el contexto de la fase 5.2 a `combatClassContext` por
+instancia. Se conectan los métodos extraídos de Aura y Radiancia
+directamente mediante bindings mutables para conservar las referencias
+históricas, sus reasignaciones y el adaptador de pruebas. Los 157
+reenvíos de Aura ya no hacen una llamada intermedia; las capas ya
+existentes siguen instalándose en sus posiciones originales.
+No se añaden dependencias externas ni redefiniciones.
+
+Se preservan la clave interna `aruspice`, las claves de habilidades y
+talentos y sus datos de persistencia. Los módulos no acceden directamente
+al DOM ni al almacenamiento. La validación común, el ciclo base de turnos,
+la resolución de daño compartido y los efectos periódicos permanecen en
+sus sistemas correspondientes. El motor conserva las capas históricas
+de coordinación y las reglas de las clases todavía pendientes.
+
+### Verificación
+
+- 18 pruebas unitarias nuevas para maestría, sufrimiento, transformación,
+  Enredadera, Zarza ardiente, Herbal, Purificación y sobreesfuerzo.
+- Una prueba determinista de la API medida primero en la fase 5.2:
+  87 entradas de objetivos/acciones/estados, 27 tiradas y hashes de estado,
+  de azar y de los registros de guardado idénticos en la fase 5.3.
+- 218 pruebas unitarias y de integración aprobadas.
+- Regresiones históricas, catálogos y huellas de equivalencia 3.1–3.5
+  conservados, al igual que las pruebas deterministas de 5.1 y 5.2.
+- `game.mjs`: 3183 líneas (108 menos); `pruebas.cjs`: 2066 líneas.
+- El usuario confirmó en Windows 199 pruebas y el recorrido E2E de la
+  fase 5.2. E2E de 5.3 pendiente: Chromium de Playwright no está instalado
+  en el entorno de desarrollo.
+
+No se modifican intencionadamente las reglas, balance, catálogos,
+formato de guardado, estilo ni consumo de azar.
