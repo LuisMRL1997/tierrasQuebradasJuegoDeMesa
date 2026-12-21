@@ -1,3 +1,16 @@
+## Refactorización del motor · Fase 3.5
+
+Se han modularizado la persistencia, la inicialización, la validación y las migraciones históricas de partidas.
+
+- `js/systems/save-class-migrations.mjs` y `save-equipment-migrations.mjs`: migraciones históricas de clases y equipo.
+- `js/systems/save-initialization.mjs`: inicialización y secuencia de migraciones.
+- `js/systems/save-validation.mjs`: validación de importaciones sobre una copia.
+- `js/systems/save-session.mjs`: coordinación de guardado, carga, apertura e importación mediante `SaveRepository`.
+
+Se mantienen las claves de almacenamiento, el formato JSON, los requisitos de validación históricos y la compatibilidad con el Archivo de campañas. La equivalencia determinista compara 1522 estados y 692 tiradas con la fase 3.4.
+
+Se eliminan 47 redefiniciones dinámicas de inicialización, validación y guardado. `game.mjs` pasa de 4549 a 4304 líneas; `pruebas.cjs` mantiene 2075. Las nuevas pruebas se alojan en `tests/`.
+
 ## Refactorización del motor · Fase 3.4
 
 Se han modularizado los estados, efectos periódicos y purgas de combate.

@@ -1,5 +1,5 @@
 const prefix = 'tq:campaign:';
-const legacyKey = 'tq-cazal-v5';
+export const LEGACY_SAVE_KEY = 'tq-cazal-v5';
 
 function cover(id, game, title, updated) {
   return {id, title, updated, stage:game.stage, phase:game.phase,
@@ -33,8 +33,14 @@ export class SaveRepository {
   write(id, game, title) {
     this.storage.setItem(prefix+id, JSON.stringify({cover:cover(id,game,title,Date.now()), game}));
   }
+  readLegacy() {
+    return JSON.parse(this.storage.getItem(LEGACY_SAVE_KEY));
+  }
+  writeLegacy(game) {
+    this.storage.setItem(LEGACY_SAVE_KEY, JSON.stringify(game));
+  }
   migrate() {
-    const raw = this.storage.getItem(legacyKey);
+    const raw = this.storage.getItem(LEGACY_SAVE_KEY);
     if (!raw || this.storage.getItem(prefix+'original')) return;
     const game = JSON.parse(raw);
     if (!Array.isArray(game?.party) || !game.party.length) throw Error('Guardado anterior ilegible.');

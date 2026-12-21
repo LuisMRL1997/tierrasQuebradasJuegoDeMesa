@@ -1,0 +1,217 @@
+// Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
+const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
+
+export function validTimeline51(x){
+ if(x.timeline51==null)return true;
+ if(!Array.isArray(x.timeline51)||!Array.isArray(x.order)||!Array.isArray(x.enemies))return false;
+ const ids=new Set([...x.party,...x.enemies].map(u=>u?.id)),seen=new Set();
+ for(const t of x.timeline51){
+  if(!t||!ids.has(t.id)||seen.has(t.id)||!Number.isFinite(t.ag))return false;
+  seen.add(t.id)
+ }
+ return x.order.every(id=>seen.has(id))&&x.enemies.every(e=>Number.isInteger(e?.agility)&&e.agility>=0)
+}
+
+export function createSaveValidation(context, deps) {
+  const {
+    C, MAPS, ATTR, weaponClassOK, strengthUsed, strengthTotal, effectiveAttr, combatRank,
+    hasTalent, ARM, relicCap, REL, WEAP, equipCap, S, ITEMS, CJ_ITEMS, valid52, OFFHAND,
+    AMMO_BAGS, TAL, skillPool, maxSkill26, rank, ULT, BA25, EN37, wisdomFree, hasLearned,
+    validSpecs, distMigrate, migrateFireStandard0103, stormMigrate, evMigrate, acMigrate,
+    ecoMigrate, migrateDex, auraContext, migrate40, migrate55, relicSystem, bookSystem,
+    traitSystem,
+  } = deps;
+
+  function validTalentId(p,k){
+    return Object.hasOwn(TAL,k)||(p.cls==='aruspice'&&k==='wild2')
+  }
+
+  function validLearned(p) {
+    return !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
+      Object.entries(p.learned).every(([k, n]) =>
+        skillPool(p).includes(k) && Number.isInteger(n) && n >= 1 && n <= maxSkill26(k)) &&
+      (!rank(p, 'scratch') || rank(p, 'tiger') > 0) &&
+      ULT.every(k => rank(p, k) <= 1) &&
+      ULT.filter(k => rank(p, k)).length <= 1 &&
+      ULT.every(k => !rank(p, k) || p.level >= ((BA25.includes(k) || EN37.includes(k)) ? 10 : 5)) &&
+      wisdomFree(p) >= 0 &&
+      (hasLearned(p) || (p.cls === 'encantador' && p.refund42 === true)) &&
+      (p.cls !== 'conjurador' || validSpecs(p));
+  }
+
+  function validateBaseState(x) {
+    if (!x || x.version !== 5 || !Array.isArray(x.party) ||
+        x.party.length < 1 || x.party.length > 4 ||
+        !integer(x.stage, 0, MAPS.length - 1) ||
+        !['camp', 'battle', 'victory', 'won', 'lost'].includes(x.phase) ||
+        !Array.isArray(x.log) || !x.log.every(l => typeof l === 'string')) return false;
+    if (!x.party.every((p, i) => validateHero(p, i, x))) return false;
+    if (x.gold !== undefined && !integer(x.gold)) return false;
+    if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
+    if (x.stock && (!Array.isArray(x.stock.armor) ||
+        !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||
+        !Array.isArray(x.stock.relic) ||
+        !x.stock.relic.every(k => Object.hasOwn(REL, k)))) return false;
+    if (x.phase === 'battle' && !validateBattle(x)) return false;
+    return true;
+  }
+
+  function validateHero(p, i, x) {
+    return p.id === 'p' + i &&
+      typeof p.name === 'string' &&
+      Object.hasOwn(C, p.cls) &&
+      Array.isArray(p.attrs) &&
+      p.attrs.length === ATTR.length &&
+      p.attrs.every(n => integer(n, 0, 100)) &&
+      integer(p.level, 1, 100) &&
+      weaponClassOK(p, p.weapon) &&
+      (!x.balance093 || strengthUsed(p) <= strengthTotal(p)) &&
+      integer(p.saves, 0, x.stats58
+        ? Math.floor(effectiveAttr(p, 9) / 10) + Number(!!combatRank(p, 'baReflex'))
+        : Math.floor((effectiveAttr(p, 1) + (hasTalent(p, 'agile') ? 2 : 0)) /
+          (x.balance === 1 ? 10 : 7)) + Number(!!combatRank(p, 'baReflex'))) &&
+      validLearned(p) &&
+      (p.burnPain === undefined || integer(p.burnPain)) &&
+      (p.chaosLoads === undefined || integer(p.chaosLoads)) &&
+      (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
+      integer(p.portrait, 1, 8) &&
+      integer(p.upgrade) &&
+      ['hp', 'fv', 'actions', 'attacks', 'tach', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
+      (!p.gear || validateHeroEquipment(p)) &&
+      (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
+      (!p.echo || Object.hasOwn(S, p.echo)) &&
+      (p.tp === undefined || integer(p.tp)) &&
+      (p.armorDur === undefined || integer(p.armorDur));
+  }
+
+  function validateHeroEquipment(p) {
+    return integer(p.gear.armor, 0, ARM.length - 1) &&
+      Array.isArray(p.gear.relics) &&
+      p.gear.relics.length <= relicCap(p) &&
+      p.gear.relics.every(k => Object.hasOwn(REL, k)) &&
+      new Set(p.gear.relics.filter(k => k !== 'none')).size ===
+        p.gear.relics.filter(k => k !== 'none').length &&
+      ['weaponLevels', 'armorLevels'].every(k => p.gear[k] &&
+        Object.entries(p.gear[k]).every(([id, n]) =>
+          integer(+id, 0, (k === 'weaponLevels' ? WEAP : ARM).length - 1) &&
+          integer(n, 0, equipCap(p))));
+  }
+
+  function validateBattle(x) {
+    if (!validTimeline51(x) || !x.enemies?.every?.(valid52) ||
+        !Array.isArray(x.order) || x.order.length !== x.party.length ||
+        !x.order.every(id => x.party.some(p => p.id === id)) ||
+        !integer(x.active, 0, x.order.length - 1) ||
+        !integer(x.round, 1) || !Array.isArray(x.enemies) ||
+        !Array.isArray(x.fam) || !Array.isArray(x.walls)) return false;
+    const units = [...x.party, ...x.enemies, ...x.fam];
+    if (!units.every(u => typeof u.name === 'string' && typeof u.id === 'string' &&
+        integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
+        (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
+        (!u.armorDur || integer(u.armorDur)))) return false;
+    return x.walls.every(w => integer(w.x, 0, 9) && integer(w.y, 0, 9) && integer(w.ttl, 1));
+  }
+
+  function validatePersonalInventory(x) {
+    if (!validateBaseState(x)) return false;
+    if (!x.personalInventory) return true;
+    return x.party.every(p =>
+      p.inventory && typeof p.inventory === 'object' &&
+      Object.entries(p.inventory).every(([k, n]) =>
+        Object.hasOwn(ITEMS, k) && Number.isSafeInteger(n) && n >= 0 && n <= 100000) &&
+      p.conjured && typeof p.conjured === 'object' &&
+      Object.entries(p.conjured).every(([k, a]) =>
+        Object.hasOwn(CJ_ITEMS, k) && Array.isArray(a) &&
+        a.every(n => Number.isSafeInteger(n) && n > 0 && n <= 100000)));
+  }
+
+  function validateOffhandEquipment(x){
+    return validatePersonalInventory(x)&&x.party.every(p=>p.offhand===undefined||Object.hasOwn(OFFHAND,p.offhand))
+  }
+
+  function validateAmmunition(x) {
+    return validateOffhandEquipment(x) && x.party.every(p =>
+      p.ammoBags === undefined || (p.ammoBags && typeof p.ammoBags === 'object' &&
+        !Array.isArray(p.ammoBags) && Object.entries(p.ammoBags).every(([k, n]) =>
+          Object.hasOwn(AMMO_BAGS, k) && Number.isInteger(n) && n >= 0 && n < AMMO_BAGS[k].counts.length)));
+  }
+
+  function validateDistortionState(x){
+    return validateAmmunition(distMigrate(x))
+  }
+
+  function validateFireState(x){
+    return validateDistortionState(migrateFireStandard0103(x))
+  }
+
+  function validateStormState(x){
+    return validateFireState(stormMigrate(x))
+  }
+
+  function validateEvocationState(x){
+    return validateStormState(evMigrate(x))
+  }
+
+  function validateEvocationControl(x) {
+    if (!validateEvocationState(x)) return false;
+    return (x.party || []).every(p =>
+      ['evNumbLoads', 'evActionDebt'].every(k => p[k] === undefined ||
+        (Number.isSafeInteger(p[k]) && p[k] >= 0 && (k !== 'evNumbLoads' || p[k] < 5))) &&
+      (p.evFrozenTurn === undefined || typeof p.evFrozenTurn === 'boolean'));
+  }
+
+  function validateArcaneState(x){
+    return validateEvocationControl(acMigrate(x))
+  }
+
+  function validateMysticState(x){
+    return validateArcaneState(ecoMigrate(x))
+  }
+
+  function validateDexterityState(x){
+    return validateMysticState(migrateDex(x))
+  }
+
+  function validateAuraState(x){
+    return auraContext(x,validateDexterityState)
+  }
+
+  function validateEnchantmentState(x){
+    return validateAuraState(migrate40(x))
+  }
+
+  function validateScaledEquipment(x){
+    return validateEnchantmentState(migrate55(x))
+  }
+
+  function validatePhysicalState(x) {
+    return validateScaledEquipment(x) && x.party.every(p =>
+      [p.physical59, p.berserk59, p.drive46].every(n => n === undefined || (Number.isSafeInteger(n) && n >= 0)) &&
+      (p.berserk59 || 0) <= (p.physical59 || 0));
+  }
+
+  function validImport(x){
+   if(!x||!Array.isArray(x.party))return false;
+   const candidate=JSON.parse(JSON.stringify(x));
+   if(candidate.progressionVersion===1){
+    if(!relicSystem.validateRelicInventory(candidate))return false;
+    const records=new Map(candidate.relicInventory.map(r=>[r.id,r]));
+    for(const p of candidate.party)if(p.gear?.relics)p.gear.relics=p.gear.relics.map(uid=>records.get(uid)?.key||uid);
+   }
+   const previous=context.state;
+   context.state=candidate;
+   let valid=false;
+   try{valid=validatePhysicalState(candidate)}finally{context.state=previous}
+   if(!valid)return false;
+   if(x.progressionVersion!==undefined&&x.progressionVersion!==1)return false;
+   if(x.progressionVersion===1){
+    if(!Array.isArray(x.relicInventory)||!x.books||!Array.isArray(x.traits)||!Array.isArray(x.traitChoices)||!Array.isArray(x.resolvedEncounters))return false;
+    if(!x.party.every(p=>bookSystem.validatePartyBookAttrs(p,ATTR.length)))return false;
+    if(!bookSystem.validateBookInventory(x.books))return false;
+    if(!traitSystem.validateTraitIds(x.traits)||!traitSystem.validateTraitChoices(x.traitChoices))return false;
+   }
+   return true
+  }
+
+  return { validImport, validLearned, validTalentId };
+}

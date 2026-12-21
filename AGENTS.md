@@ -21,7 +21,12 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 
 | Si el cambio trata de… | Empezar en | Prueba que lo cubre |
 | --- | --- | --- |
-| Guardar, cargar, migrar o listar campañas | `js/storage/saves.mjs` | `tests/integration/saves.test.mjs` |
+| Coordinar guardado, carga, apertura e importación de campañas | `js/systems/save-session.mjs` | `tests/integration/save-session.test.mjs` |
+| Guardar, leer o listar campañas | `js/storage/saves.mjs` | `tests/integration/saves.test.mjs` |
+| Inicializar campañas y aplicar migraciones en orden | `js/systems/save-initialization.mjs` | `tests/regression/persistence-equivalence.cjs` |
+| Validar importaciones, héroes, inventario e iniciativa | `js/systems/save-validation.mjs` | `tests/unit/save-validation.test.mjs` y equivalencia 3.5 |
+| Migrar habilidades, talentos y estados propios de clase | `js/systems/save-class-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
+| Migrar equipo, encantamientos y estadísticas históricas de enemigos | `js/systems/save-equipment-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Archivo de campañas (inicio, importar) | `js/ui/library.mjs` | `tests/e2e/expedition.py` |
 | Creación de héroes por pasos | `js/ui/creator.mjs` | `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
@@ -62,7 +67,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4549 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 4304 líneas) y `pruebas.cjs` (techo: 2075). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -89,13 +94,14 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 3.2: 1101 estados y 5331 tiradas idénticas a la fase 3.1.
 - Fase 3.3: 2980 estados y 40 tiradas idénticas a la fase 3.2.
 - Fase 3.4: 1193 estados idénticos a la fase 3.3, sin tiradas en los escenarios específicos de efectos.
+- Fase 3.5: 1522 estados y 692 tiradas idénticas a la fase 3.4.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
 ## Guardado local (etapa actual)
 
 - Claves de `localStorage`: `tq:campaign:<id>` guarda cada campaña junto con su portada en un único registro (la biblioteca se deriva de esos registros, sin índice aparte) y `tq-cazal-v5` es el guardado anterior a la biblioteca, que se copia una vez y **nunca se borra**.
-- Toda lectura y escritura de campañas pasa por `SaveRepository`, que recibe el almacenamiento desde `js/main.mjs`. El código nuevo no usa `localStorage` directamente, para poder sustituir el almacenamiento más adelante sin tocar las vistas. `js/game.mjs` conserva un acceso directo heredado que solo se usa cuando no hay servicios, es decir, en `pruebas.cjs`.
+- Toda lectura y escritura de campañas pasa por `SaveRepository`. `js/main.mjs` inyecta el repositorio de la biblioteca y `save-session.mjs` coordina la sesión. El motor solo inyecta el acceso al almacenamiento heredado cuando no hay servicios, como en `pruebas.cjs`.
 - Los guardados pertenecen al navegador y al origen, puerto incluido. Cambiar de puerto parece «perder» las partidas: usar siempre el de `servir.py` y, para mover una partida, exportar e importar su JSON.
 - Las pruebas usan almacenamiento en memoria o un perfil vacío, con datos ficticios. No leer, modificar ni borrar partidas reales del usuario.
 - Un cambio en la forma del estado guardado necesita migración en la carga, validación en la importación y una prueba con un guardado de la forma anterior.
@@ -116,7 +122,7 @@ Quitar cada punto de la lista en la entrega que lo resuelva.
 
 1. **Dos pestañas pueden sobrescribirse la misma campaña.** Guardar una revisión por campaña y, si cambió desde que se abrió, ofrecer recargar o guardar como copia.
 2. **Sin espacio para guardar no se puede volver al Archivo.** Ofrecer reintentar, exportar copia o salir sin guardar.
-3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: persistencia heredada, vistas de refugio, vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
+3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: vistas de refugio, vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
 4. **Sustituir la evaluación de texto de `pruebas.cjs`** por pruebas que importen módulos reales, a medida que el motor se divide.
 5. **Validar en un móvil físico** teclado virtual, áreas seguras y zoom al 200 %.
 
