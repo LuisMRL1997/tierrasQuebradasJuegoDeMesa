@@ -16,7 +16,7 @@ export function bindNavigation({
 
   const closeRules = () => {
     if (getLastMode() === 'setup') {
-      setup();
+      setup(desktop?.homeMenu?.view);
     } else {
       render();
     }
@@ -61,7 +61,7 @@ export function bindNavigation({
 
   desktop?.menu?.bind({
     hasGame: () => Boolean(getState()),
-    isHome: () => getMode() === 'setup' && !isCreating(),
+    isHome: () => getMode() === 'setup' && !isCreating() && (!desktop.homeMenu || desktop.homeMenu.view === 'root'),
     onSave: () => Boolean(getState() && save()),
     onExit: goHome
   });
@@ -109,9 +109,17 @@ export function renderLibrary({
   escape,
   create,
   open,
-  importGame
+  importGame,
+  back,
+  view,
+  archive
 }) {
-  desktop.shell.show('archive','Archivo de campañas');
+  if (desktop.homeMenu && view !== 'archive') {
+    renderHomeMenu({ $, desktop, view, archive: () => archive() });
+    return;
+  }
+  if (desktop.homeMenu) desktop.homeMenu.view = 'archive';
+  desktop.shell.show('archive', 'Archivo de campañas', back ? [['Volver al menú principal', back]] : []);
   desktop.library({
     root:$('#app'),
     repo:desktop.repo,
@@ -122,6 +130,13 @@ export function renderLibrary({
     create,
     open,
     importGame
+  });
+}
+
+function renderHomeMenu({ $, desktop, view, archive }) {
+  desktop.homeMenu.show(view, {
+    archive,
+    manual: () => $('#rulesBtn').click()
   });
 }
 

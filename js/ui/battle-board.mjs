@@ -2,6 +2,7 @@
 // No altera reglas ni eventos del motor; solo enriquece la presentación de cada casilla.
 
 import { getArenaForStage, miniatureImagePath, resolveMiniature } from '../data/miniatures.mjs';
+import { classThemeAttributes } from '../data/class-themes.mjs';
 import { renderMiniatureSvg } from './miniature-art.mjs';
 import { escapeHtml } from './battle-phases.mjs';
 
@@ -81,6 +82,7 @@ export function enhanceBattleBoard({ board, center, state, activeActor, at }) {
     const status = unitStatusTag(unit, isActive, isEnemy);
     const hpLabel = unit.max ? `${unit.hp}/${unit.max}` : `${unit.hp}`;
     const shortName = String(unit.name || miniature.name).split(' · ')[0];
+    const themeAttrs = classThemeAttributes(unit);
 
     // Conservar posibles insignias de minas/granadas/coordenadas del motor
     const preserved = [...tile.querySelectorAll('.coord, small[style]')].map(el => el.outerHTML).join('');
@@ -96,10 +98,10 @@ export function enhanceBattleBoard({ board, center, state, activeActor, at }) {
       : renderMiniatureSvg(miniature, { side, active: isActive });
 
     tile.innerHTML = `${preserved}
-      <div class="statue-figure statue-figure--${side} ${isActive ? 'is-active' : ''}" data-statue="${miniature.id}">
+      <div class="statue-figure statue-figure--${side} ${isActive ? 'is-active' : ''}" data-statue="${miniature.id}" ${themeAttrs}>
         ${figureHtml}
       </div>
-      <div class="statue-plate statue-plate--${side} ${isActive ? 'is-active' : ''}">
+      <div class="statue-plate statue-plate--${side} ${isActive ? 'is-active' : ''}" ${themeAttrs}>
         <span class="statue-plate__name">${escapeHtml(shortName)}</span>
         <span class="statue-plate__hp">♥ ${escapeHtml(hpLabel)} PS</span>
         ${status ? `<span class="statue-plate__tag">${escapeHtml(status)}</span>` : ''}

@@ -20,13 +20,13 @@ export const MENU_TEXT = {
   es: {
     menuBtn: 'Menú',
     rulesBtn: 'Reglas',
-    homeBtn: 'Archivo',
+    homeBtn: 'Inicio',
     syncPill: 'Sincronizado: Local [Navegador]',
     title: 'Menú de juego',
     subtitle: 'Ajustes de sesión y apariencia guardados en este navegador.',
     sectionSession: 'Sesión y partida',
     saveBtn: 'Guardar partida',
-    exitBtn: 'Salir al Archivo',
+    exitBtn: 'Salir al inicio',
     closeBtn: 'Cerrar',
     sectionTheme: 'Color del tema',
     sectionFont: 'Fuente de texto',
@@ -38,18 +38,18 @@ export const MENU_TEXT = {
     savedOk: 'Partida guardada en este navegador.',
     savedNone: 'No hay una campaña activa para guardar todavía.',
     savedError: 'No se pudo guardar la partida en este navegador.',
-    alreadyHome: 'Ya estás en el Archivo. Tus campañas quedan guardadas en este navegador.'
+    alreadyHome: 'Ya estás en el menú principal. Tus campañas quedan guardadas en este navegador.'
   },
   en: {
     menuBtn: 'Menu',
     rulesBtn: 'Rules',
-    homeBtn: 'Archive',
+    homeBtn: 'Home',
     syncPill: 'Synced: Local [Browser]',
     title: 'Game Menu',
     subtitle: 'Session and appearance preferences saved in this browser.',
     sectionSession: 'Session & Save',
     saveBtn: 'Save game',
-    exitBtn: 'Exit to Archive',
+    exitBtn: 'Exit to Home',
     closeBtn: 'Close',
     sectionTheme: 'Color theme',
     sectionFont: 'Text font',
@@ -61,7 +61,7 @@ export const MENU_TEXT = {
     savedOk: 'Game saved in this browser.',
     savedNone: 'There is no active campaign to save yet.',
     savedError: 'Could not save the game in this browser.',
-    alreadyHome: 'You are already in the Archive. Your campaigns stay saved in this browser.'
+    alreadyHome: 'You are already at the main menu. Your campaigns stay saved in this browser.'
   }
 };
 

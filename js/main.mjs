@@ -7,6 +7,7 @@ import { Creator } from './ui/creator.mjs';
 import { SettingsMenu } from './ui/menu.mjs';
 import { CombatPlayback } from './combat/playback.mjs';
 import { BattleView } from './ui/battle.mjs';
+import { HomeMenu } from './ui/home-menu.mjs';
 
 const shell = new Shell();
 const combat = new CombatPlayback();
@@ -22,6 +23,7 @@ startApp({
   combat,
   battle,
   library,
+  homeMenu: new HomeMenu(shell),
   menu,
   busy: () => document.querySelector('#duel').open || document.querySelector('#menuDialog').open,
   creator: new Creator(),

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaignProgress, featuredShowcase, selectCampaigns} from '../../js/ui/library.mjs';
+import {campaignProgress, campaignClassMeta, featuredShowcase, selectCampaigns} from '../../js/ui/library.mjs';
 
 const maps = [{title: 'I · Escuela'}, {title: 'II · Ruinas'}, {title: 'III · Cámara'}];
 const cards = [
@@ -32,4 +32,11 @@ test('la vitrina de portada siempre muestra 4 cartas priorizando exploradores gu
   assert.equal(showcase.length, 4);
   assert.equal(showcase[0].name, 'Aprendiz');
   assert.equal(new Set(showcase.map(m => m.cls)).size, 4);
+});
+
+test('las portadas muestran el nombre de clase sin repetir el tipo de energía', () => {
+  assert.equal(campaignClassMeta('encantador').label, 'Encantador');
+  assert.equal(campaignClassMeta('barbaro').label, 'Bárbaro');
+  assert.equal(campaignClassMeta('arcanista').label, 'Arcanista');
+  assert.equal(campaignClassMeta('constructor').label, 'Explorador');
 });

@@ -2647,10 +2647,10 @@ function endRelicTurn(...args){
  }
  return endSpinTurn(...args)
 };
-function setup(){
+function setup(view='root'){
  if(desktop){
   if(creating)showCreator();
-  else showLibrary();
+  else showLibrary(view);
   return;
  }
  draft.forEach(p=>{normalizeEquipment(p);trimWisdom(p)});
@@ -3036,10 +3036,10 @@ function campContext(){
   render
  });
 }
-function showLibrary(){
+function showLibrary(view='archive'){
  mode='setup';creating=false;state=null;slot=null;desktop.overview=true;desktop.battle.reset();
  renderLibrary({
-  $,
+  $,view,back:desktop.homeMenu?()=>setup():null,archive:showLibrary,
   desktop,
   maps:MAPS,
   portraits:PORTRAITS,
