@@ -2,7 +2,6 @@
 // Mantiene solo estado de interfaz; las reglas viven en el motor.
 import {
   STEP_LABELS,
-  STEP_SUBTITLES,
   buildBaselineHero,
   computeStatDeltas,
   filterSkillItems,
@@ -21,6 +20,7 @@ import {
   renderGearStep,
   renderIdentityStep,
   renderReviewStep,
+  renderRoster,
   renderSidebar,
   renderSkillsStep,
   renderStepper,
@@ -68,7 +68,7 @@ export class Creator {
     } else {
       this.scrollMemory.bodyTop = 0;
     }
-    if (prevSide) {
+    if (prevSide && this.scrollMemory.hero === this.hero) {
       this.scrollMemory.sideTop = prevSide.scrollTop;
     } else {
       this.scrollMemory.sideTop = 0;
@@ -194,6 +194,10 @@ export class Creator {
 
     root.innerHTML = `<div class="creator-shell">
       ${renderStepper({ order, currentStep: this.step, missingSteps, escape: e })}
+      <div class="creator-step-head">
+        <h1>${e(stepTitle)}</h1>
+        <p>${e(stepHint)}</p>
+      </div>
       <div class="creator-layout">
         ${renderSidebar({
           party,
@@ -204,17 +208,13 @@ export class Creator {
           attrData,
           skillCount,
           chosenTalent,
-          missingByHero,
+          gearData,
           sidebarOpen: this.sidebarOpen,
           escape: e
         })}
         <section class="creator-workspace" aria-label="${e(STEP_LABELS[this.step])}">
           <div class="creator-step-body">
-            <header class="creator-step-head">
-              <div class="creator-eyebrow">PASO ${position + 1} / 6 · ${e(STEP_SUBTITLES[this.step])}</div>
-              <h1>${e(stepTitle)}</h1>
-              <p>${e(stepHint)}</p>
-            </header>
+            ${renderRoster({ party, heroIndex, classes, portraits, missingByHero, escape: e })}
             ${stepBodyHtml}
           </div>
           <div class="creator-footer" role="region" aria-label="Navegación de pasos">
@@ -255,9 +255,10 @@ export class Creator {
       }
     };
 
-    on('#toggleSidebar', 'onclick', () => {
+    on('#toggleSidebar', 'onclick', ({ currentTarget }) => {
       this.sidebarOpen = !this.sidebarOpen;
-      api.refresh();
+      currentTarget.setAttribute('aria-expanded', this.sidebarOpen);
+      currentTarget.closest('.creator-sidebar').classList.toggle('is-open', this.sidebarOpen);
     });
 
     root.querySelectorAll('[data-jump-step]').forEach(btn => {
@@ -307,7 +308,10 @@ export class Creator {
       const caption = root.querySelector('#heroCaption');
       if (caption) {
         caption.textContent = hero.name || 'Aprendiz';
+        caption.title = caption.textContent;
       }
+      const mobileName = root.querySelector('#toggleSidebar strong');
+      if (mobileName) mobileName.textContent = hero.name || 'Aprendiz';
       const rosterName = root.querySelector(`[data-hero="${heroIndex}"] strong`);
       if (rosterName) {
         rosterName.textContent = `${heroIndex + 1}. ${hero.name || 'Aprendiz'}`;

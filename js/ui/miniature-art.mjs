@@ -212,9 +212,9 @@ export function renderMiniatureSvg(miniature, { side = 'ally', active = false } 
   const baseSide = side === 'enemy' ? '#261014' : side === 'familiar' ? '#122622' : '#1f1a14';
   return `<svg class="statue-svg" viewBox="0 0 64 68" aria-hidden="true" focusable="false">
     <ellipse cx="32" cy="61" rx="24" ry="6.5" fill="rgba(0,0,0,0.58)"/>
-    <path d="M10 55 L10 59 A22 6 0 0 0 54 59 L54 55 Z" fill="${baseSide}" stroke="${rim}" stroke-width="1.1"/>
-    <ellipse cx="32" cy="55" rx="22" ry="6" fill="${baseTop}" stroke="${rim}" stroke-width="1.4"/>
-    <ellipse cx="32" cy="54.5" rx="17" ry="4" fill="none" stroke="${rim}" stroke-opacity="0.45" stroke-width="1"/>
+    <path class="statue-base-side" d="M10 55 L10 59 A22 6 0 0 0 54 59 L54 55 Z" fill="${baseSide}" stroke="${rim}" stroke-width="1.1"/>
+    <ellipse class="statue-base-top" cx="32" cy="55" rx="22" ry="6" fill="${baseTop}" stroke="${rim}" stroke-width="1.4"/>
+    <ellipse class="statue-base-rim" cx="32" cy="54.5" rx="17" ry="4" fill="none" stroke="${rim}" stroke-opacity="0.45" stroke-width="1"/>
     ${statueBody(miniature.shape, miniature.primary, miniature.secondary, miniature.glow)}
   </svg>`;
 }

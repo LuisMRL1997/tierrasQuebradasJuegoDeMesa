@@ -1,0 +1,112 @@
+const modes = {
+  root: {
+    title: 'Tierras Quebradas',
+    copy: 'Forma tu grupo y explora Cazal, encuentro a encuentro.',
+    options: [
+      ['solo', 'En solitario', 'Abre una expedición guardada o comienza una nueva.'],
+      ['online', 'Online', 'Consulta los modos multijugador previstos.'],
+      ['tutorial', 'Tutorial', 'Aprende a moverte, combatir y preparar al grupo.']
+    ]
+  },
+  solo: {
+    title: 'En solitario',
+    copy: 'Tus expediciones se guardan localmente en este navegador.',
+    options: [
+      ['archive', 'Campaña (Expedición)', 'Abrir el Archivo de campañas.'],
+      ['solo-infinite', 'Juego infinito', 'Próximamente']
+    ]
+  },
+  online: {
+    title: 'Online',
+    copy: 'Los modos en línea aún no están disponibles.',
+    options: [
+      ['online-campaign', 'Campaña (Expedición)', 'Próximamente'],
+      ['online-infinite', 'Juego infinito', 'Próximamente']
+    ]
+  }
+};
+
+const previews = {
+  'solo-infinite': ['Juego infinito', 'El modo infinito en solitario aún está en preparación.', 'solo', 'En solitario'],
+  'online-campaign': ['Campaña (Expedición)', 'La campaña en línea aún está en preparación.', 'online', 'Online'],
+  'online-infinite': ['Juego infinito', 'El modo infinito en línea aún está en preparación.', 'online', 'Online']
+};
+
+const tutorial = [
+  ['Crea tu expedición', 'Elige una clase, un retrato y un nombre. Reparte atributos, aprende una habilidad, elige un talento y revisa el equipo. Puedes reunir hasta cuatro héroes.'],
+  ['Acciones libres en tu turno', 'Pulsa Mover y elige una casilla dorada del tablero. Elige un ataque y apunta a una casilla roja. Confirma la acción en el panel. Puedes alternar movimiento y ataques mientras te queden acciones; cuando termines, pulsa Fin de turno.'],
+  ['Recursos: PS, FV y energía de clase', 'Los puntos de salud (PS) indican cuánto daño puedes resistir. La fuerza de voluntad (FV) alimenta las técnicas de clase. Consulta su coste y las advertencias antes de gastar o forzar tu energía.'],
+  ['Refugio y progresión', 'Entre encuentros, vuelve al refugio para ajustar el equipo, gastar puntos de mejora, comprar objetos o revisar el diario antes de seguir.']
+];
+
+const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>`;
+const compass = `<svg class="home-compass" viewBox="0 0 180 180" fill="none" stroke="currentColor" aria-hidden="true">
+  <circle cx="90" cy="90" r="70"/><circle cx="90" cy="90" r="61" stroke-dasharray="1 5"/>
+  <path d="M90 7l14 68 69 15-69 14-14 69-14-69L7 90l69-15z M90 7v166 M7 90h166 M54 54l72 72m0-72-72 72"/>
+  <path fill="currentColor" d="M90 7l14 68-14 15z M173 90l-69 14-14-14z M90 173l-14-69 14-14z M7 90l69-15 14 15z"/>
+  <circle cx="90" cy="90" r="9" fill="var(--bg)"/>
+</svg>`;
+
+function title(text) {
+  return `<h1 id="homeTitle" tabindex="-1">${text}</h1>`;
+}
+
+function renderModes(view) {
+  const { title: heading, copy, options } = modes[view];
+  return `<div class="home-menu__body home-menu__modes">
+    <div class="home-lead">${compass}${title(heading)}<p>${copy}</p></div>
+    <nav class="home-options" aria-label="${view === 'root' ? 'Modos de juego' : heading}">
+      ${options.map(([key, label, detail]) => `<button type="button" class="home-option" data-home="${key}">
+        <strong>${label}</strong><small>${detail}</small>${arrow}
+      </button>`).join('')}
+    </nav>
+  </div>${view === 'root' ? '' : '<div class="home-menu__foot"><button type="button" data-home="root">Volver al menú principal</button></div>'}`;
+}
+
+function renderPreview(view) {
+  const [heading, copy, parent, parentLabel] = previews[view];
+  return `<div class="home-menu__body home-menu__preview">
+    <article>${title(heading)}<strong>Próximamente</strong><p>${copy}</p></article>
+  </div><div class="home-menu__foot"><button type="button" data-home="${parent}">Volver a ${parentLabel}</button></div>`;
+}
+
+function renderTutorial() {
+  return `<div class="home-menu__body home-tutorial">
+    ${title('Tutorial')}
+    <p>Cuatro pasos para jugar tu primera expedición.</p>
+    <ol>${tutorial.map(([heading, copy], index) => `<li>
+      <details name="tutorial-step" ${index === 0 ? 'open' : ''}>
+        <summary><span aria-hidden="true">${index + 1}</span>${heading}</summary>
+        <p>${copy}</p>
+      </details>
+    </li>`).join('')}</ol>
+  </div>
+  <div class="home-menu__foot">
+    <button type="button" data-home="root">Volver al menú principal</button>
+    <button type="button" data-home="manual">Abrir Manual completo</button>
+    <button type="button" class="btn-primary" data-home="archive">Ir a Campaña</button>
+  </div>`;
+}
+
+export class HomeMenu {
+  constructor(shell) {
+    this.shell = shell;
+    this.view = 'root';
+  }
+
+  show(view, actions, focus = false) {
+    if (view !== 'tutorial' && !Object.hasOwn(modes, view) && !Object.hasOwn(previews, view)) view = 'root';
+    this.view = view;
+    const content = Object.hasOwn(modes, view) ? renderModes(view)
+      : view === 'tutorial' ? renderTutorial() : renderPreview(view);
+    const { root } = this.shell;
+    root.innerHTML = `<section class="home-menu" aria-labelledby="homeTitle">${content}</section>`;
+    for (const button of root.querySelectorAll('[data-home]')) {
+      const target = button.dataset.home;
+      button.onclick = actions[target] || (() => this.show(target, actions, true));
+    }
+    this.shell.report('');
+    this.shell.show(`home:${view}`, view === 'tutorial' ? 'Cómo jugar' : 'Menú principal');
+    if (focus) root.querySelector('#homeTitle')?.focus({ preventScroll: true });
+  }
+}

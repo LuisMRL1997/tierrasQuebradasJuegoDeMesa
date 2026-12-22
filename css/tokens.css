@@ -1,4 +1,12 @@
 :root {
+  --class-accent: #abb6c2;
+  --class-border: #53616d;
+  --class-glow: #abb6c255;
+  --class-surface: #18212a;
+  --class-ink: #e6eaf0;
+  --battle-enemy: #e05262;
+}
+:root {
   --iron: #0d1318;
   --obsidian: #0b1015;
   --slate: #131b22;

@@ -1,8 +1,24 @@
+import { CLASS_THEMES } from './class-themes.mjs';
+
+function codex(energyTitle, loreIntro, { darkAspect, overexertion } = {}) {
+  return {
+    energyTitle,
+    lore: [loreIntro, darkAspect, overexertion].filter(Boolean).join(' '),
+    loreIntro,
+    darkAspect,
+    overexertion
+  };
+}
+
 export const C = {
   "aruspice": {
     "name": "Teurgo",
     "energy": "Radiancia",
-    "color": "#e4c15b",
+    "color": CLASS_THEMES.aruspice.accent,
+    ...codex("Radiancia", "Canalizan una energía dorada que les permite sanar heridas, potenciar otras magias, controlar la vegetación y generar llamas sagradas.", {
+      darkAspect: "Su faceta oscura, el Pecado, se especializa en el sufrimiento y la manipulación de la sangre y la carne.",
+      overexertion: "El abuso de la Radiancia provoca un intenso calor corporal."
+    }),
     "mark": "✦",
     "role": "Sanación y apoyo",
     "attrs": [
@@ -49,7 +65,11 @@ export const C = {
   "conjurador": {
     "name": "Zahorí",
     "energy": "Barión",
-    "color": "#ef9a5c",
+    "color": CLASS_THEMES.conjurador.accent,
+    ...codex("Barión", "Conjuran los elementos de la naturaleza, como el fuego, el agua, el hielo, la tierra y la electricidad. Pueden invocar familiares elementales y combinar distintas afinidades.", {
+      darkAspect: "Su faceta oscura, el Caos, altera las propiedades naturales de los elementos.",
+      overexertion: "El abuso del Barión provoca mareos, náuseas y agotamiento."
+    }),
     "mark": "◆",
     "role": "Elementos y familiares",
     "attrs": [
@@ -73,7 +93,11 @@ export const C = {
   "evocador": {
     "name": "Hechicero",
     "energy": "Éter",
-    "color": "#74d6ac",
+    "color": CLASS_THEMES.evocador.accent,
+    ...codex("Éter", "Crean barreras protectoras, estructuras cristalinas y manifestaciones espectrales. Poseen una estrecha conexión con el mundo espiritual y pueden preservar la vida.", {
+      darkAspect: "Su faceta oscura, la nigromancia, permite controlar espíritus, reanimar cadáveres y poseer a los vivos.",
+      overexertion: "El abuso del Éter provoca frío e inmovilidad."
+    }),
     "mark": "⬡",
     "role": "Protección y liberación",
     "attrs": [
@@ -124,7 +148,11 @@ export const C = {
   "arcanista": {
     "name": "Arcanista",
     "energy": "Energía Arcana",
-    "color": "#8dbaff",
+    "color": CLASS_THEMES.arcanista.accent,
+    ...codex("Arcano", "Manipulan el espacio y el tiempo mediante la telequinesis, la teletransportación y la creación de singularidades.", {
+      darkAspect: "Su faceta oscura, el Abismo, permite absorber energía y alterar la realidad.",
+      overexertion: "El uso excesivo del Arcano provoca la pérdida progresiva de los sentidos."
+    }),
     "mark": "✧",
     "role": "Daño y espacio-tiempo",
     "attrs": [
@@ -174,7 +202,8 @@ export const C = {
   "barbaro": {
     "name": "Bárbaro",
     "energy": "Aura",
-    "color": "#d6aa73",
+    "color": CLASS_THEMES.barbaro.accent,
+    ...codex("Aura interna", "Canalizan el Aura a través de sus cuerpos para adquirir fuerza, velocidad, agilidad y resistencia sobrehumanas. Despiertan su poder mediante el entrenamiento y la disciplina, aunque sus reservas de energía se agotan rápidamente."),
     "mark": "⚔",
     "role": "Combate y gritos",
     "attrs": [
@@ -221,7 +250,8 @@ export const C = {
   "encantador": {
     "name": "Encantador",
     "energy": "Aura",
-    "color": "#e9cf95",
+    "color": CLASS_THEMES.encantador.accent,
+    ...codex("Aura externa", "Canalizan el Aura hacia objetos inanimados, otorgándoles propiedades sobrenaturales. Destacan por su ingenio y capacidad inventiva, desarrollando armas, armaduras y dispositivos tecnológicos potenciados mediante la magia."),
     "mark": "⚙",
     "role": "Artilugios y drones",
     "attrs": [
@@ -274,7 +304,11 @@ export const C = {
   "mistico": {
     "name": "Místico",
     "energy": "Eco",
-    "color": "#c6a6f2",
+    "color": CLASS_THEMES.mistico.accent,
+    ...codex("Eco", "Reproducen las facultades de otros magos mediante vínculos afectivos.", {
+      darkAspect: "Su poder nace de la admiración y el afecto, aunque su faceta oscura les permite apropiarse de poderes ajenos y adoptar la apariencia de otras personas.",
+      overexertion: "Su mayor peligro es perder su propia identidad."
+    }),
     "mark": "◎",
     "role": "Imitación de magia",
     "attrs": [

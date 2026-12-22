@@ -35,6 +35,7 @@ export function createInlineConfirmation({ root, board, center, document }) {
       onConfirm();
     };
     host.prepend(card);
+    if (host === panelBody) host.scrollTop = 0;
   };
 }
 

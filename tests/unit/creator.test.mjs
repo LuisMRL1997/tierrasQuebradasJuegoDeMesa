@@ -1,8 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { C } from '../../js/data/class-catalog.mjs';
 import {
   renderAttributesStep,
   renderIdentityStep,
+  renderReviewStep,
+  renderRoster,
   renderSidebar
 } from '../../js/ui/creator-steps.mjs';
 import {
@@ -122,6 +125,30 @@ test('cada tarjeta de clase y atributo expone un botón ? independiente con su i
   assert.match(attrHtml, /data-card-info-body="Aumenta el daño físico\."/);
 });
 
+test('la identidad separa el nombre de clase de su fuente de poder y muestra el códice seleccionado', () => {
+  const hero = { name: 'Ada', cls: 'encantador', portrait: 1, attrs: [] };
+  const options = { classes: C, portraits: {}, escape: String };
+  const html = renderIdentityStep({ hero, ...options });
+  const card = html.match(/data-pick-class="encantador"[\s\S]*?<\/button>/)[0];
+  assert.match(card, /<strong>Encantador<\/strong>/);
+  assert.doesNotMatch(card, /Aura/);
+  assert.match(html, /Códice de clase: Encantador/);
+  assert.match(html, /Aura externa/);
+  const codex = html.match(/<section class="creator-section class-codex"[\s\S]*?<\/section>/)[0];
+  assert.match(codex, /Canalizan el Aura hacia objetos inanimados/);
+  assert.doesNotMatch(codex, /Faceta oscura|<dt>Riesgo<\/dt>/);
+  const theurge = renderIdentityStep({ hero: { ...hero, cls: 'aruspice' }, ...options });
+  assert.match(theurge, /<dt>Faceta oscura<\/dt><dd>Su faceta oscura, el Pecado/);
+  assert.match(theurge, /<dt>Riesgo<\/dt><dd>El abuso de la Radiancia provoca un intenso calor corporal\./);
+
+  const review = renderReviewStep({
+    ...options, party: [hero], heroIndex: 0, title: 'Prueba', attrData: { rows: [], remaining: 0 },
+    skillData: { cards: [] }, talentData: { cards: [] }, gearData: { slots: [] }, problems: []
+  });
+  assert.match(review, /Ada \(Encantador\)/);
+  assert.doesNotMatch(review, /· Aura/);
+});
+
 test('reordena y elimina integrantes de la expedición preservando el héroe activo', () => {
   const party = [{ name: 'A' }, { name: 'B' }, { name: 'C' }];
 
@@ -149,9 +176,9 @@ test('reordena y elimina integrantes de la expedición preservando el héroe act
   assert.equal(party.length, 1);
 });
 
-test('la barra lateral muestra botones de reordenar y eliminar cuando hay más de un integrante', () => {
+test('la banda de expedición conserva cuatro ranuras y permite gestionar a sus integrantes', () => {
   const esc = s => String(s ?? '');
-  const html = renderSidebar({
+  const html = renderRoster({
     party: [
       { name: 'Ada', cls: 'barbaro', portrait: 1, attrs: [0, 0, 0, 0] },
       { name: 'Bram', cls: 'barbaro', portrait: 2, attrs: [0, 0, 0, 0] }
@@ -159,14 +186,37 @@ test('la barra lateral muestra botones de reordenar y eliminar cuando hay más d
     heroIndex: 0,
     classes: { barbaro: { name: 'Bárbaro', color: '#c48341' } },
     portraits: { barbaro: ['a.png', 'b.png'] },
-    deltas: [],
-    attrData: { rows: [] },
-    skillCount: 0,
-    chosenTalent: '',
     missingByHero: [[], []],
-    sidebarOpen: false,
     escape: esc
   });
   assert.equal((html.match(/data-remove-hero=/g) || []).length, 2);
   assert.equal((html.match(/data-move-hero=/g) || []).length, 4);
+  assert.equal((html.match(/data-add-hero/g) || []).length, 1);
+  assert.equal((html.match(/roster-slot--empty/g) || []).length, 1);
+});
+
+test('la ficha refleja las tres ranuras de equipo y todos los atributos en secciones estables', () => {
+  const party = [{ name: 'Ada', cls: 'barbaro', portrait: 1, attrs: [5, 0, 0, 0, 0, 0] }];
+  const view = {
+    party, heroIndex: 0, classes: C, portraits: {}, deltas: [],
+    attrData: { rows: Array.from({ length: 6 }, (_, index) => ({ name: `Atributo ${index + 1}`, index })) },
+    skillCount: 0, chosenTalent: '', sidebarOpen: true, escape: value => String(value).replace(/</g, '&lt;')
+  };
+  const gearData = { slots: [
+    { slotKey: 'armor', label: 'Armadura', name: 'Cuero', costText: '1 F' },
+    { slotKey: 'weapon', label: 'Arma principal', name: 'Espada', costText: '1 F' },
+    { slotKey: 'offhand', label: 'Mano secundaria', name: 'Sin equipo', costText: '0 F' }
+  ] };
+  const before = renderSidebar({ ...view, gearData });
+  const equipped = { slots: gearData.slots.map((slot, index) => index === 2 ? { ...slot, name: '<Broquel>', costText: '1 F' } : slot) };
+  const after = renderSidebar({ ...view, gearData: equipped });
+  for (const html of [before, after]) {
+    assert.equal((html.match(/data-sheet-slot=/g) || []).length, 3);
+    assert.equal((html.match(/class="sheet-attr-row"/g) || []).length, 6);
+    assert.match(html, /aria-controls="creatorSheet"/);
+    assert.match(html, /class="sidebar-scroll"[^>]*tabindex="0"/);
+  }
+  assert.match(before, /Sin equipo/);
+  assert.match(after, /&lt;Broquel>/);
+  assert.doesNotMatch(after, /data-gear-open/);
 });

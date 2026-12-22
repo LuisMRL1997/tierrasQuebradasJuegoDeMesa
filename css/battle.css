@@ -1,4 +1,4 @@
-/* Flujo visual de combate por fases (Obsidiana y Oro, sin scroll del documento) */
+/* Combate táctico de acciones libres, sin scroll del documento. */
 
 #app:has(.battlegrid[data-view="Tablero"]) {
   column-width: auto;
@@ -20,152 +20,19 @@
   overflow: hidden;
 }
 
-/* --- Barra superior de 5 fases --- */
-.battle-phases-wrap {
-  flex: none;
-  width: 100%;
-}
-
-.battle-phases {
-  flex: none;
-  width: 100%;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 4px 6px 9px;
-  border-radius: 9px;
-  border: 1px solid rgb(217 170 91 / 38%);
-  background: rgb(14 21 28 / 65%);
-  overflow: visible;
-  transition: border-color .18s ease, box-shadow .18s ease;
-}
-
-.battle-phases--enemy {
-  flex-direction: row-reverse;
-  border: 1.5px solid #e05252;
-  background: linear-gradient(90deg, rgb(64 16 20 / 72%) 0%, rgb(34 12 16 / 78%) 100%);
-  box-shadow: 0 0 18px rgb(224 82 82 / 34%), inset 0 0 0 1px rgb(255 138 138 / 22%);
-}
-
-.battle-phases--enemy .bp-arrow {
-  color: #f38383;
-}
-
-#app .battle-phases--enemy .bp-node {
-  border-color: rgb(224 82 82 / 48%);
-  background: linear-gradient(180deg, #2a161a 0%, #1a0f12 100%);
-  color: #e4c0c0;
-}
-
-#app .battle-phases--enemy .bp-node.is-active {
-  color: #fff3f3;
-  background: linear-gradient(180deg, #862127 0%, #581519 55%, #751c21 100%);
-  border-color: #ff7a7a;
-  box-shadow: inset 0 0 0 1px rgb(255 200 200 / 45%), 0 0 16px rgb(224 82 82 / 52%);
-}
-
-.battle-phases--enemy .bp-node__tag {
-  background: #ff6e6e;
-  color: #24080a;
-}
-
 .battle-stage.is-enemy-turn .center,
 .battle-stage.is-enemy-turn .bp-panel {
-  border-color: #e05252;
+  border-color: var(--battle-enemy);
   box-shadow: inset 0 0 0 1px rgb(255 138 138 / 25%), 0 0 18px rgb(224 82 82 / 28%);
 }
 
-.battle-phases::-webkit-scrollbar {
-  display: none;
-}
-
-#app .bp-node {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex: 1 1 0;
-  min-width: 0;
-  padding: 7px 10px;
-  border-radius: 7px;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: .04em;
-  color: #b7c2cb;
-  background: linear-gradient(180deg, #1b252e 0%, #121920 100%);
-  border: 1px solid var(--gold-line-soft);
-  box-shadow: var(--card-frame);
-  white-space: nowrap;
-}
-
-#app .bp-node__label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#app .bp-node.is-done {
-  color: #bfe9d2;
-  background: linear-gradient(180deg, #19382c 0%, #11261e 100%);
-  border-color: rgb(94 186 142 / 55%);
-}
-
-#app .bp-node.is-active {
-  color: #fff6df;
-  background: linear-gradient(180deg, #5d4621 0%, #3d2e16 55%, #553e1b 100%);
-  border-color: var(--gold-bright);
-  box-shadow: inset 0 0 0 1px rgb(255 241 200 / 45%), 0 0 16px rgb(217 170 91 / 38%);
-}
-
-.bp-node__tag {
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  transform: translateX(-50%);
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--gold-bright);
-  color: #1c1409;
-  font-size: 8.5px;
-  font-weight: 800;
-  letter-spacing: .06em;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-
-.bp-node__check {
-  position: absolute;
-  top: -5px;
-  right: -4px;
-  width: 15px;
-  height: 15px;
-  border-radius: 50%;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: #2f9664;
-  color: #f2fff8;
-  font-size: 9px;
-  font-weight: 800;
-  border: 1px solid #8ae0b5;
-}
-
-.bp-arrow {
-  flex: none;
-  color: var(--gold-line);
-  font-size: 13px;
-  font-weight: 700;
-}
-
-/* --- Área principal: tablero + panel lateral de fase --- */
+/* --- Tablero y panel lateral --- */
 .battle-stage {
   flex: 1;
   width: 100%;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(300px, 345px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 34%);
   gap: 16px;
   align-items: stretch;
   overflow: hidden;
@@ -551,7 +418,7 @@ button.bp-target-alert.is-in-range:hover {
   background: linear-gradient(180deg, #471c22 0%, #271216 100%);
 }
 
-/* --- Columna derecha: orden de turno + panel de fase --- */
+/* --- Orden de turno y panel de acciones --- */
 .battle-side {
   display: flex;
   flex-direction: column;
@@ -596,17 +463,6 @@ button.bp-target-alert.is-in-range:hover {
   white-space: nowrap;
 }
 
-.battle-order-unit.is-current strong {
-  color: var(--gold-bright);
-}
-
-.battle-order-unit em {
-  font-style: normal;
-  color: var(--archive-muted);
-  font-weight: 500;
-  font-size: 11px;
-}
-
 .battle-order-arrow {
   color: var(--gold-bright);
   font-weight: 700;
@@ -625,18 +481,6 @@ button.bp-target-alert.is-in-range:hover {
   overflow: hidden;
 }
 
-.bp-panel__head {
-  flex: none;
-  padding: 10px 12px;
-  text-align: center;
-  font-family: Georgia, "Times New Roman", serif;
-  font-size: 13px;
-  letter-spacing: .07em;
-  color: var(--gold-bright);
-  background: linear-gradient(180deg, rgb(217 170 91 / 14%), transparent);
-  border-bottom: 1px solid var(--gold-line-soft);
-}
-
 .bp-panel__body {
   flex: 1;
   min-height: 0;
@@ -646,16 +490,6 @@ button.bp-target-alert.is-in-range:hover {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.bp-callout {
-  padding: 8px 10px;
-  border-radius: 8px;
-  background: rgb(217 170 91 / 10%);
-  border: 1px solid var(--gold-line);
-  color: #efe5cf;
-  font-size: 12.5px;
-  line-height: 1.38;
 }
 
 .bp-meta-line {
@@ -801,54 +635,102 @@ button.bp-target-alert.is-in-range:hover {
   font-size: 12.5px;
 }
 
-/* --- Responsive (tableta, móvil vertical y apaisado bajo) --- */
-@media (max-width: 899px), (max-height: 519px) {
-  .battle-phases {
-    gap: 3px;
-    padding: 0;
-  }
-  #app .bp-node {
-    padding: 4px 6px;
-    font-size: 10px;
-  }
-  .bp-node__tag {
-    display: none;
-  }
+.battle-turn-wrap { flex: none; }
+
+.battle-turn {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 7px 10px;
+  border: 1px solid var(--class-accent);
+  border-radius: 9px;
+  background: var(--class-surface);
+}
+
+.battle-turn--enemy {
+  flex-direction: row-reverse;
+  border-color: var(--battle-enemy);
+  box-shadow: inset 0 0 0 1px var(--battle-enemy);
+}
+
+.battle-turn__actor { flex: 1; min-width: 0; display: grid; line-height: 1.25; }
+.battle-turn__actor strong { color: var(--class-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.battle-turn__side { color: var(--archive-text); font-size: .7rem; font-weight: 750; }
+.battle-turn--enemy .battle-turn__actor { text-align: end; }
+.battle-turn--enemy .battle-turn__side { color: #ffb3bb; }
+.battle-turn--enemy .battle-order-card { flex-direction: row-reverse; }
+.battle-turn .bp-stats-strip { margin: 0; gap: 4px; }
+.battle-turn .bp-stat-chip { color: var(--archive-text); }
+.battle-turn .bp-stat-chip strong { color: var(--class-ink); }
+.battle-turn .battle-order-card { min-width: 0; padding: 0; border: 0; box-shadow: none; background: none; }
+.battle-turn .battle-order-unit { background: var(--class-surface); border: 1px solid var(--class-border); padding: 4px 6px; border-radius: 5px; }
+.battle-turn .battle-order-unit strong { color: var(--class-ink); }
+
+.bp-panel {
+  background: linear-gradient(var(--class-surface), #0f161d 80%);
+  border-color: var(--class-accent);
+}
+
+.bp-movement {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 6px 9px;
+  border-bottom: 1px solid var(--class-border);
+}
+
+.bp-movement p {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--archive-text);
+  font-size: .75rem;
+  line-height: 1.25;
+}
+
+#app .bp-movement button { padding: 5px 9px; }
+.bp-movement small { color: var(--class-ink); }
+.bp-panel__body { display: block; scrollbar-color: var(--class-border) transparent; }
+.bp-panel__body h2 { margin: 0 0 6px; color: var(--class-ink); font-size: 1rem; }
+.bp-panel__body .bp-target-alert { margin-bottom: 6px; }
+.bp-panel__body > * + * { margin-top: 7px; }
+.bp-panel__body :is(.bp-live-card, .bp-confirm-card) { margin-bottom: 7px; }
+.bp-support, .bp-turn-summary { border-top: 1px solid var(--class-border); padding-top: 6px; }
+.bp-panel__body summary { color: var(--archive-text); padding: 4px; cursor: pointer; }
+.bp-support summary span { color: var(--class-ink); margin-inline-start: 4px; font-variant-numeric: tabular-nums; }
+.bp-support[open] .bp-cards { margin-top: 4px; }
+.bp-summary ul { margin: 4px 0; padding-inline-start: 1.25rem; }
+.bp-panel__foot { flex-direction: row; padding: 5px 8px; }
+
+@media (max-width: 790px) {
+  .battle-turn { flex-wrap: wrap; gap: 4px 7px; padding: 4px 6px; }
+  .battle-turn .battle-order-card { flex-basis: 100%; justify-content: start; gap: 4px; }
+  .battle-turn .battle-order-unit { padding: 2px 5px; }
+  .battle-stage { gap: 6px; }
+}
+
+@media (max-width: 640px) and (orientation: portrait) {
+  .battle-turn__actor { flex-basis: 100%; grid-template-columns: auto minmax(0, 1fr) auto; align-items: baseline; gap: 5px; }
+  .battle-turn--enemy .battle-turn__actor { direction: rtl; }
+  .battle-turn--enemy .battle-turn__actor > * { direction: ltr; }
+  .battle-turn .bp-stat-chip { padding: 2px 4px; font-size: .68rem; }
   .battle-stage {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) auto;
-    gap: 6px;
-  }
-  .battle-order-card {
-    display: none;
-  }
-  .bp-panel {
-    max-height: 120px;
-  }
-  .bp-panel__head {
-    padding: 4px 8px;
-    font-size: 11px;
-  }
-  .bp-panel__body {
-    padding: 5px 8px;
-    gap: 4px;
-  }
-  .bp-panel__foot {
-    padding: 5px 8px;
-    flex-direction: row;
-  }
-  #app .bp-panel__foot button {
-    padding: 5px 8px;
-    font-size: 11px;
+    grid-template-rows: minmax(0, 1fr) minmax(0, .9fr);
   }
 }
 
-@media (max-height: 450px) {
-  .battle-phases,
-  .battle-side {
-    display: none;
-  }
-  .battle-stage {
-    grid-template-rows: minmax(0, 1fr);
-  }
+@media (max-width: 640px) and (max-height: 650px) and (orientation: portrait) {
+  .battle-turn { line-height: 1.2; }
+  .battle-stage { grid-template-rows: minmax(0, .65fr) minmax(0, 1.35fr); }
+  .bp-movement { padding: 3px 7px; }
+  #app .bp-movement button { padding: 3px 7px; }
+  #app .bp-card, #app .bp-panel__foot button { padding: 5px 8px; }
+}
+
+@media (max-height: 519px) {
+  .battle-turn { padding-block: 3px; gap: 4px; }
+  .battle-turn .battle-order-unit { padding-block: 2px; }
+  .bp-panel__body { padding: 5px 8px; }
+  #app .bp-panel__foot button { padding: 5px 8px; }
 }

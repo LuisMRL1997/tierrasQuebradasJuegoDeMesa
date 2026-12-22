@@ -32,6 +32,20 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 /* --- Modelos globales de tarjetas (oscura enmarcada y pergamino) --- */
 #app :is(.panel,.unit,.spell-card,.talent,.shopitem,.gear-choice,.gear-summary,.expedition-card){background:var(--card-bg);border:1px solid var(--gold-line);border-radius:8px;box-shadow:var(--card-frame);color:var(--archive-text)}
 #app :is(.spell-card.learned,.talent.selected,.unit.active){border-color:var(--gold-bright);box-shadow:inset 0 0 0 2px rgb(217 174 102 / 26%),0 0 18px rgb(217 174 102 / 22%)}
+#app :is(.camp-hero,.unit)[data-class-theme] {
+  background: linear-gradient(var(--class-surface), #151d24 75%);
+  border-color: var(--class-border);
+}
+
+#app .unit[data-class-theme].active {
+  border-color: var(--class-accent);
+  box-shadow: inset 0 0 0 1px var(--class-border), 0 4px 16px var(--class-glow);
+}
+
+.camp-hero__name {
+  color: var(--class-ink);
+  margin: 0;
+}
 .archive,.save-card,.card-id{background:var(--card-paper-bg);border:1px solid var(--gold-bright);border-left:4px solid var(--copper);border-radius:8px;color:var(--ink)}
 .archive h1{font-size:clamp(24px,7cqh,60px);line-height:1.04;margin:8px 0}.archive .eyebrow,.save-card .eyebrow,.card-id .eyebrow{color:#685235}
 .archive{position:relative;isolation:isolate}.archive-art{display:flex;justify-content:flex-end;margin:4px 18px 16px 0}

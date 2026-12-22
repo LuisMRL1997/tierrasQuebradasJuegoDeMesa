@@ -48,14 +48,18 @@ export function selectCampaigns(cards, {query = '', filter = 'all', sort = 'acti
 }
 
 const classMeta = {
-  barbaro: {label: 'Bárbaro · Aura', mark: '⚔'},
-  encantador: {label: 'Encantador · Aura', mark: '⚙'},
-  mistico: {label: 'Místico · Eco', mark: '✦'},
-  evocador: {label: 'Hechicero · Éter', mark: '◈'},
-  aruspice: {label: 'Teurgo · Radiancia', mark: '✚'},
-  conjurador: {label: 'Zahorí · Barión', mark: '❖'},
-  arcanista: {label: 'Arcanista · Arcano', mark: '★'}
+  barbaro: {label: 'Bárbaro', mark: '⚔'},
+  encantador: {label: 'Encantador', mark: '⚙'},
+  mistico: {label: 'Místico', mark: '✦'},
+  evocador: {label: 'Hechicero', mark: '◈'},
+  aruspice: {label: 'Teurgo', mark: '✚'},
+  conjurador: {label: 'Zahorí', mark: '❖'},
+  arcanista: {label: 'Arcanista', mark: '★'}
 };
+
+export function campaignClassMeta(key) {
+  return Object.hasOwn(classMeta, key) ? classMeta[key] : {label: 'Explorador', mark: '◈'};
+}
 
 const showcaseFallback = [
   {name: 'Bárbaro', cls: 'barbaro', portrait: 1, level: 1},
@@ -146,7 +150,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
       </div>
       <div class="archive-art" aria-label="Exploradores destacados">
         ${featured.map((member, index) => {
-          const meta = classMeta[member.cls] || {label: 'Explorador', mark: '◈'};
+          const meta = campaignClassMeta(member.cls);
           const lvl = member.level || 1;
           return `<figure style="--card-order:${index}">
             <div class="showcase-media">

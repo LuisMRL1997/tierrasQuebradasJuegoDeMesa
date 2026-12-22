@@ -18,7 +18,7 @@ function memoryStorage() {
 function fakeDoc() {
   const nodes = {
     '#rulesBtn': { textContent: 'Reglas' },
-    '#homeBtn': { textContent: 'Archivo' },
+    '#homeBtn': { textContent: 'Inicio' },
     '#menuBtn': { textContent: 'Menú', onclick: null },
     '.sync-pill__text': { textContent: 'Sincronizado: Local [Navegador]' },
     '#menuDialog': null
@@ -53,7 +53,7 @@ test('applyPrefs actualiza tema, fuente, escala e idioma en el documento', () =>
   assert.equal(doc.documentElement.dataset.scale, 'large');
   assert.equal(doc.documentElement.lang, 'en');
   assert.equal(doc.nodes['#rulesBtn'].textContent, 'Rules');
-  assert.equal(doc.nodes['#homeBtn'].textContent, 'Archive');
+  assert.equal(doc.nodes['#homeBtn'].textContent, 'Home');
   assert.equal(doc.nodes['#menuBtn'].textContent, 'Menu');
 });
 

@@ -193,6 +193,37 @@
   color: #24080a;
 }
 
+.statue-figure[data-class-theme]:not([data-class-theme="neutral"]) {
+  filter: drop-shadow(0 3px 5px var(--class-glow)) drop-shadow(0 5px 5px rgb(0 0 0 / 72%));
+}
+
+.statue-figure[data-class-theme]:not([data-class-theme="neutral"]) :is(.statue-base-side, .statue-base-top, .statue-base-rim) {
+  stroke: var(--class-accent);
+}
+
+.statue-figure[data-class-theme]:not([data-class-theme="neutral"]) :is(.statue-base-side, .statue-base-top) {
+  fill: var(--class-surface);
+}
+
+.statue-figure[data-class-theme]:not([data-class-theme="neutral"]):has(.statue-img)::after {
+  content: "";
+  position: absolute;
+  inset: auto 21% 1%;
+  height: 12%;
+  border: 1px solid var(--class-accent);
+  border-top-color: transparent;
+  border-radius: 50%;
+}
+
+.statue-plate[data-class-theme]:not([data-class-theme="neutral"]) {
+  border-color: var(--class-accent);
+  background: var(--class-surface);
+}
+
+.statue-plate[data-class-theme]:not([data-class-theme="neutral"]) .statue-plate__name {
+  color: var(--class-ink);
+}
+
 @media (max-width: 899px), (max-height: 519px) {
   .arena-banner {
     display: none;

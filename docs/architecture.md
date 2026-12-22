@@ -2,9 +2,9 @@
 
 ## Marco de expediciones
 
-`js/main.mjs` inyecta la biblioteca (`js/storage/saves.mjs`), las vistas (`js/ui/`) y el registrador (`js/combat/playback.mjs`) al arrancar el motor. Cada campaña guarda su portada y su partida en un único registro; la biblioteca deriva las portadas de esos registros y mantiene intacta la clave v5 original. Un JSON importado crea una campaña independiente.
+`js/main.mjs` inyecta el repositorio (`js/storage/saves.mjs`), las vistas (`js/ui/`) y el registrador (`js/combat/playback.mjs`) al arrancar el motor. `home-menu.mjs` administra el menú inicial, los modos próximos y el Tutorial; recibe las acciones para abrir el Archivo de campañas o el manual existente. `navigation.mjs` coordina el retorno del manual y el acceso desde la cabecera. Cada campaña guarda su portada y su partida en un único registro; la biblioteca deriva las portadas de esos registros y mantiene intacta la clave v5 original. Un JSON importado crea una campaña independiente.
 
-El motor resuelve órdenes sin esperar a animaciones. El registrador conserva instantáneas escalares durante una orden; las vistas de combate reproducen esos resultados sin acceso de escritura a los PS. El marco pagina por la altura disponible; el asistente de creación (`js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css` y `css/creator-steps.css`) usa un espacio fijo de dos columnas con scroll interno en sus contenedores y una tarjeta de impacto en vivo calculada con `api.stats` sobre la ficha base. El paso del asistente, la pestaña de combate y el número de página son estados distintos. Ver [guía visual](../guia_visual.md) y [reglas de desarrollo y pruebas](../AGENTS.md).
+El motor resuelve órdenes sin esperar a animaciones. El registrador conserva instantáneas escalares durante una orden; las vistas de combate reproducen esos resultados sin acceso de escritura a los PS. El marco pagina por la altura disponible; el asistente de creación (`js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css` y `css/creator-steps.css`) separa el selector del grupo de la ficha individual. La ficha muestra el impacto calculado con `api.stats` sobre la ficha base y reutiliza las tres ranuras del selector de equipo sin ejecutar sus reglas. Tiene la altura acotada y se desplaza solo su contenido de detalle. El paso del asistente, la pestaña de combate y el número de página son estados distintos. Ver [guía visual](../guia_visual.md) y [reglas de desarrollo y pruebas](../AGENTS.md).
 
 ## Entrada y módulos
 
@@ -14,6 +14,7 @@ Los catálogos están bajo `js/data/`:
 
 - `attributes.mjs`: nombres de atributos, descripciones visibles y puntos iniciales.
 - `class-catalog.mjs`: metadatos, listas finales de habilidades disponibles, definitivas y mejoras de las siete clases, además de sus descripciones distintivas.
+- `class-themes.mjs`: paleta común del creador, refugio, fichas y combate. Resuelve las claves `cls`/`magic` y ofrece un tema neutro para unidades sin clase conocida.
 - `classes/<clase>/abilities.mjs`: definiciones estáticas de habilidades por clase. El catálogo conserva 28 arúspice, 69 conjurador, 35 evocador, 37 arcanista, 28 bárbaro, 35 encantador y 8 místico.
 - `common-abilities.mjs`: acciones y habilidades iniciales compartidas.
 - `abilities.mjs`: compone las 253 entradas del catálogo `S` en el orden histórico y exporta las 204 reglas de alcance y 33 clasificaciones de daño fijo.
@@ -35,6 +36,8 @@ Los catálogos están bajo `js/data/`:
 - `catalogs.mjs`: punto de reexportación de todos los catálogos finales, incluidos los de equipamiento y las constantes históricas.
 
 `assets/portraits/` contiene las imágenes de retrato. `css/game.css` mantiene los estilos de la interfaz.
+
+En combate, `battle-phases.mjs` proyecta el encabezado y el panel unificado sin imponer una secuencia de fases. `battle.mjs` conecta el movimiento, la selección de técnicas y el soporte a los controles originales del motor; omitir o pausar la reproducción no vuelve a ejecutar ninguna orden. El modo visual se deriva de la técnica seleccionada y las casillas disponibles se consultan a la validación del motor. `battle-board.mjs` aplica el tema de cada unidad a su placa y peana.
 
 ## Equipamiento: composición y compatibilidad
 
