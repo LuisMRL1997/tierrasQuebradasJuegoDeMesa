@@ -1,4 +1,84 @@
+## Refactorización del motor · Fase 3.5
+
+Se han modularizado la persistencia, la inicialización, la validación y las migraciones históricas de partidas.
+
+- `js/systems/save-class-migrations.mjs` y `save-equipment-migrations.mjs`: migraciones históricas de clases y equipo.
+- `js/systems/save-initialization.mjs`: inicialización y secuencia de migraciones.
+- `js/systems/save-validation.mjs`: validación de importaciones sobre una copia.
+- `js/systems/save-session.mjs`: coordinación de guardado, carga, apertura e importación mediante `SaveRepository`.
+
+Se mantienen las claves de almacenamiento, el formato JSON, los requisitos de validación históricos y la compatibilidad con el Archivo de campañas. La equivalencia determinista compara 1522 estados y 692 tiradas con la fase 3.4.
+
+Se eliminan 47 redefiniciones dinámicas de inicialización, validación y guardado. `game.mjs` pasa de 4549 a 4304 líneas; `pruebas.cjs` mantiene 2075. Las nuevas pruebas se alojan en `tests/`.
+
+## Refactorización del motor · Fase 3.4
+
+Se han modularizado los estados, efectos periódicos y purgas de combate.
+
+- `js/systems/combat-periodic.mjs`: quemaduras, hemorragias, venenos, parásitos y resolución de otros daños periódicos.
+- `js/systems/combat-status.mjs`: inmunidades, cargas temporales, alteraciones y ciclo de efectos de turno.
+- `js/systems/combat-dispel.mjs`: opciones y resolución de purgas, incluidas las marcas de Disformidad.
+- Eliminadas once redefiniciones dinámicas: cinco de `clawEnd()`, tres de `normEffectOptions()`, dos de `conjPurge()` y una de `conjurerBurnEnd()`.
+- Conservados el orden de resolución, las reglas y las claves históricas de guardado.
+
+La prueba determinista registra 1193 estados idénticos a la fase 3.3 y cero tiradas en estos escenarios. Se añaden seis pruebas unitarias de efectos y purgas. Las reglas específicas de aplicación de muchas habilidades permanecen en el motor.
+
+`game.mjs` pasa de 4588 a 4549 líneas. Ejecutar `node pruebas.cjs` y las pruebas de módulos descritas en `AGENTS.md`.
+
+## Refactorización del motor · Fase 3.3
+
+Se ha modularizado el sistema de daño, protección y curación.
+
+- `js/systems/combat-damage.mjs`: resolución de daño, defensas, salvamentos, protecciones y efectos reactivos.
+- `js/systems/combat-healing.mjs`: curación, recuperación de PS y Parasitación.
+- Eliminadas las 13 redefiniciones dinámicas de `damage()`.
+- Conservados el orden de resolución, las reglas de combate, el balance y el formato de guardado.
+- La coordinación de reliquias y reproducción visual permanece en el motor.
+
+La nueva prueba determinista registra 2980 estados y 40 tiradas, idénticos a la fase 3.2.
+
+Ejecutar las regresiones mediante `node pruebas.cjs`.
+
+## Refactorización del motor · Fase 3.2
+
+Se ha modularizado el sistema de turnos e iniciativa en `js/systems/combat-turns.mjs`.
+
+- Orden de iniciativa y construcción de la línea temporal.
+- Avance de turnos de personajes y enemigos.
+- Finalización de rondas y renovación de acciones.
+- Coordinación base del inicio y final del turno.
+- Compatibilidad con el flujo de rondas heredado.
+- Eliminación de 29 redefiniciones dinámicas: 19 de inicio de turno, 8 de final de turno y 2 de ronda enemiga.
+
+Las mecánicas específicas de clases, talentos y efectos conservan su orden de ejecución original.
+
+La prueba permanente de equivalencia compara 1101 estados de combate y 5331 tiradas aleatorias con la fase 3.1. Todos los resultados registrados coinciden.
+
+`game.mjs` pasa de 4621 a 4617 líneas. El objetivo principal de esta fase es reducir el acoplamiento y hacer explícito el flujo de turnos.
+
+
+## Refactorización del motor · Fase 3.1
+
+Se ha modularizado la inteligencia artificial de los enemigos en `js/systems/enemy-ai.mjs`.
+
+- Selección y prioridad de objetivos.
+- Decisiones de movimiento y desplazamiento.
+- Selección y ejecución de habilidades enemigas.
+- Gestión de acciones y secuencia de actuación.
+- Comportamiento de arquetipos, clases y familiares.
+
+Se conservan las reglas de combate, los catálogos, el balance y el formato de guardado.
+
+La comparación determinista con la fase 2.8 (`81f2338`) reproduce 708 estados de combate y 6.411 tiradas aleatorias con resultados idénticos.
+
+Todas las pruebas automatizadas anteriores se mantienen y superan correctamente mediante `node pruebas.cjs`.
+
+El motor principal `js/game.mjs` pasa de 4.947 a 4.621 líneas.
+
+
 # Tierras Quebradas · 0.60.3
+
+**Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](AGENTS.md).
 
 ## Enemigos de campaña
 
@@ -130,7 +210,7 @@ Sobremarcha suma una carga por cada tres puntos de Maestría al empezar el turno
 Al importar una partida anterior se recuperan las acciones restringidas pendientes del turno activo. Si había 3 o 4 cargas guardadas se convierten al nuevo umbral al reanudar el turno del personaje. Las acciones normales ya concedidas permanecen disponibles.
 
 
-Extrae el ZIP y sirve la carpeta con un servidor HTTP local (por ejemplo, `python -m http.server 8000`); después abre `http://localhost:8000`. Los módulos ES no se cargan al abrir `index.html` directamente como archivo. En GitHub Pages, abre la URL publicada. Conserva una copia de tu partida exportada antes de importarla. Si cambias de carpeta o navegador, puede que tengas que importar el archivo de guardado.
+Los módulos ES no se cargan abriendo `index.html` directamente como archivo. En GitHub Pages, abre la URL publicada. Los guardados locales pertenecen al navegador y al origen (incluido el puerto); si cambias de origen o dispositivo, exporta primero la campaña y luego importa el JSON.
 
 ## Atributos y combate
 
@@ -180,10 +260,13 @@ Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las p
 - `js/main.mjs` inicia la aplicación y `js/game.mjs` contiene la lógica.
 - `js/data/catalogs.mjs` agrupa los exports de datos.
 - `js/data/attributes.mjs`, `class-catalog.mjs`, `abilities.mjs`, `weapons.mjs`, `armor.mjs`, `maps.mjs` y `portraits.mjs` separan los catálogos.
-- `js/data/classes/` contiene las habilidades iniciales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
+- `js/data/classes/` contiene las habilidades finales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
 - `js/data/talents.mjs` compone los talentos finales desde los módulos por clase de `js/data/classes/*/talents.mjs`; `relics.mjs`, `progression.mjs`, `items.mjs` y `throwables.mjs` contienen otros datos de campaña.
-- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; su selección y lógica continúan en el motor.
-- La extracción de las habilidades finales por clase y las ampliaciones históricas de equipo sigue pendiente; consulta [docs/architecture.md](docs/architecture.md).
+- `js/data/player-progression.mjs` centraliza las reglas de subida de nivel y puntos iniciales (reutilizando `POINTS`). `js/systems/player-progression.mjs` aplica la progresión del grupo, la concesión y el reparto de puntos de atributo y el gasto de puntos de talento sin acceder al DOM ni al estado global.
+- `js/systems/player-attributes.mjs` suma atributos, equipo, auras y rasgos. `js/systems/player-stats.mjs` calcula la ficha y las contribuciones al daño. Consulta el orden de las bonificaciones y la preparación para experiencia futura en [Arquitectura](docs/architecture.md).
+- `js/data/enemy-repertoires.mjs` define los perfiles enemigos. `js/systems/enemy-repertoires.mjs` selecciona las técnicas, calcula los rangos y restaura el aprendizaje de partidas guardadas.
+- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; los módulos de `js/systems/enemy-generation.mjs`, `enemy-stats.mjs` y `enemy-equipment.mjs` generan los grupos, sus estadísticas y su equipo. La IA de combate sigue en el motor.
+- Cinco módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
 - `docs/architecture.md` describe la estructura y las siguientes etapas de modularización.
 - Los retratos están en `assets/portraits/`.
 

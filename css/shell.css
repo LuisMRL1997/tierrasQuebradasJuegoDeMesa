@@ -1,0 +1,78 @@
+@import url("./tokens.css");
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% 0,#1b2631 0,#0b1015 62%);font-family:"Trebuchet MS",system-ui,sans-serif;color:var(--archive-text)}
+#console{width:min(100%,1180px);height:var(--visible-height,100dvh);min-height:0;margin:auto;padding:max(6px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:6px}
+#console header{position:relative;flex:none;margin:0;padding:8px 2px 7px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--gold-line);border-bottom:1px solid var(--gold-line-soft)}
+#console header::before{content:"";position:absolute;top:-5px;left:50%;width:10px;height:10px;transform:translateX(-50%) rotate(45deg);background:var(--obsidian);border:1px solid var(--gold-bright);box-shadow:0 0 10px rgb(244 213 147 / 45%)}
+#console footer{flex:none;margin:0;padding:5px 0;display:flex;align-items:center;justify-content:center;gap:1rem;border-top:1px solid var(--gold-line-soft)}
+.brand,.archive h1,.save-card h2,.card-id h2{font-family:Georgia,"Times New Roman",serif}
+.brand{display:inline-flex;align-items:center;gap:10px;font-size:clamp(16px,2.2vw,22px);letter-spacing:.09em;text-transform:uppercase;color:var(--gold-bright);text-shadow:0 1px 12px rgb(217 170 91 / 32%)}
+.brand::before{content:"❖";display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;font-size:15px;color:var(--gold-bright);border:1px solid var(--copper);transform:rotate(45deg);box-shadow:inset 0 0 0 3px var(--obsidian),inset 0 0 0 4px var(--gold-line),0 0 12px rgb(217 170 91 / 28%)}
+#console header>div{min-width:0}#console header nav,#controls,#duelKeys{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sync-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px;font-size:12px;color:#b8c4cd;background:rgb(16 24 31 / 88%);border:1px solid var(--gold-line-soft);border-radius:6px;white-space:nowrap}
+.sync-pill i{width:7px;height:7px;border-radius:50%;background:var(--signal);box-shadow:0 0 8px rgb(79 209 139 / 75%)}
+/* --- Modelos globales de botones (marco doble dorado / acero) --- */
+#console button,#duel button{position:relative;padding:7px 14px;font-size:14px;border-radius:6px;color:var(--archive-text);background:var(--btn-secondary-bg);border:1px solid var(--gold-line);box-shadow:var(--btn-secondary-shadow);transition:border-color .15s,background .15s,box-shadow .15s,transform .12s}
+#console button:hover:not(:disabled),#duel button:hover:not(:disabled){background:var(--btn-secondary-bg-hover);border-color:var(--gold-bright);color:#fff7e6}
+#console button.primary,#duel button.primary,#console .btn-primary{background:var(--btn-primary-bg);color:#1d150b;border:1px solid var(--gold-bright);box-shadow:var(--btn-primary-shadow);font-weight:750}
+#console button.primary:hover:not(:disabled),#duel button.primary:hover:not(:disabled),#console .btn-primary:hover:not(:disabled){background:var(--btn-primary-bg-hover);border-color:#fff2d1;color:#1d150b;box-shadow:inset 0 0 0 2px rgb(92 56 14 / 45%),inset 0 0 0 3px rgb(255 248 228 / 65%),0 0 22px rgb(235 186 98 / 42%)}
+#console header nav button{background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;padding:7px 12px;color:#cfc7b4;letter-spacing:.03em}
+#console header nav button:hover:not(:disabled){background:linear-gradient(180deg,transparent,rgb(217 174 102 / 14%));border-bottom-color:var(--copper);color:var(--gold-bright)}
+#console header nav button::after{content:"";position:absolute;left:50%;bottom:-4px;width:5px;height:5px;transform:translateX(-50%) rotate(45deg);background:var(--gold-bright);opacity:0;transition:opacity .15s}
+#console header nav button:hover:not(:disabled)::after,body:has(.archive-hero) #homeBtn::after{opacity:1}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #65badf;outline-offset:-3px}
+#context,#folio,.card-id b,#duel{font-variant-numeric:tabular-nums}
+#context{letter-spacing:.1em;font-size:11px;color:var(--archive-muted);overflow-wrap:anywhere;margin-left:34px}
+#window{flex:1;min-height:0;position:relative;overflow:clip;container-type:size}
+#app{position:relative;left:var(--offset,0px);height:100%;width:100%;column-width:100cqw;column-gap:var(--gap);column-fill:auto;overflow-wrap:anywhere}
+#app :is(.setupgrid,.campgrid,.shopgrid,.battlegrid,.left,.right,.cards48,.team48,.sheet48,.gear-list,.gear-options,.gear-picker,.combat49,.log,.rules,.spellbook,.panel,.campsection,.alloc,.stats,.initiative51,.expedition-card,.rules-grid){display:block;overflow:visible;max-height:none;min-width:0}
+#app [hidden],#console [hidden]{display:none!important}
+#app :is(.gear-choice,.gear-summary,.attr-row,.spell-card,.talent,.shopitem,.itemrow,.unit,.skill,.party-faces span,button,label){break-inside:avoid}
+#app :is(.card-id,.unit,.spell-card,.shopitem,.talent,.save-card,.archive){margin:0 0 8px;padding:clamp(8px,2.2cqh,18px)}
+/* --- Modelos globales de tarjetas (oscura enmarcada y pergamino) --- */
+#app :is(.panel,.unit,.spell-card,.talent,.shopitem,.gear-choice,.gear-summary,.expedition-card){background:var(--card-bg);border:1px solid var(--gold-line);border-radius:8px;box-shadow:var(--card-frame);color:var(--archive-text)}
+#app :is(.spell-card.learned,.talent.selected,.unit.active){border-color:var(--gold-bright);box-shadow:inset 0 0 0 2px rgb(217 174 102 / 26%),0 0 18px rgb(217 174 102 / 22%)}
+#app :is(.camp-hero,.unit)[data-class-theme] {
+  background: linear-gradient(var(--class-surface), #151d24 75%);
+  border-color: var(--class-border);
+}
+
+#app .unit[data-class-theme].active {
+  border-color: var(--class-accent);
+  box-shadow: inset 0 0 0 1px var(--class-border), 0 4px 16px var(--class-glow);
+}
+
+.camp-hero__name {
+  color: var(--class-ink);
+  margin: 0;
+}
+.archive,.save-card,.card-id{background:var(--card-paper-bg);border:1px solid var(--gold-bright);border-left:4px solid var(--copper);border-radius:8px;color:var(--ink)}
+.archive h1{font-size:clamp(24px,7cqh,60px);line-height:1.04;margin:8px 0}.archive .eyebrow,.save-card .eyebrow,.card-id .eyebrow{color:#685235}
+.archive{position:relative;isolation:isolate}.archive-art{display:flex;justify-content:flex-end;margin:4px 18px 16px 0}
+.card-browse{display:flex;align-items:center;justify-content:space-between;padding:6px 0;font-variant-numeric:tabular-nums}
+@media(min-width:760px) and (min-height:520px){.archive{min-height:240px;display:grid;align-content:center;padding-right:38%!important}.archive-art{position:absolute;right:3%;top:18%}.card-id img{width:110px}}
+@media(max-height:450px){.archive-art{float:right}.archive-art img{height:48px}}
+.party-faces,.card-id{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.party-faces span{display:inline-flex;align-items:center;gap:4px}.party-faces img,.card-id img{width:clamp(36px,10cqh,85px);aspect-ratio:1;object-fit:cover;border:2px solid var(--copper);border-radius:6px}
+#app label{display:block;font-size:14px;margin:4px 0}#app input,#app select{max-width:100%;font-size:16px;background:#0e151b;border:1px solid var(--gold-line);border-radius:6px;color:var(--archive-text)}
+#app .expedition-card{max-width:740px;margin:auto}#app .expedition-card>h3{color:var(--gold-bright)}
+#controls{border-bottom:1px solid var(--gold-line-soft);padding-bottom:5px}#controls button[aria-pressed=true]{background:var(--btn-primary-bg);color:#1d150b;border-color:var(--gold-bright);box-shadow:var(--btn-primary-shadow);font-weight:750}
+#app .board{width:min(100cqw,calc(100cqh - 4rem));height:min(100cqw,calc(100cqh - 4rem));margin:auto;aspect-ratio:1;break-inside:avoid;grid-template-rows:repeat(var(--rows,10),minmax(0,1fr));grid-template-columns:repeat(var(--cols,10),minmax(0,1fr))}
+.duel-status{font-size:.88rem;line-height:1.25;margin:0 0 6px}
+.sector-map{display:grid;grid-template-columns:repeat(2,7px);gap:1px}.sector-map i{height:7px;background:#44515a}.sector-map i.lit{background:var(--gold-bright)}
+#app .alloc-row{break-inside:avoid}
+#app .tile{padding:0;min-height:0;min-width:0;aspect-ratio:auto;border-radius:0;box-shadow:none}#app .center:has(.board){padding:0;border:none;background:transparent;box-shadow:none}
+#app .board .token{max-width:100%;max-height:100%}#app .log{height:auto}
+#folio{font-size:.85rem;color:var(--archive-muted)}
+#message{background:#2a2216;border:1px solid var(--gold-line);border-radius:6px;padding:5px 10px;color:var(--gold-bright)}
+#duel{width:min(92vw,520px);max-height:94dvh;background:var(--card-paper-bg);color:var(--ink);border:2px solid var(--copper);border-radius:10px;box-shadow:inset 0 0 0 3px rgb(255 247 227 / 55%),0 20px 44px rgb(0 0 0 / 60%)}#duel::backdrop{background:rgb(6 10 14 / 78%)}#duel h2{font:bold clamp(18px,4vw,30px) Georgia,serif;color:var(--ink)}
+#duel[open]{height:min(280px,94dvh);display:flex;flex-direction:column;gap:6px;overflow-wrap:anywhere}
+#duelBody{min-height:0;flex:1;display:flex;flex-direction:column;gap:4px}#duelBody h2{margin:0}
+.duel-copy{min-height:0;flex:1;container-type:size;overflow:clip}.duel-copy p{position:relative;height:100%;width:100%;column-width:100cqw;column-fill:auto;column-gap:0;margin:0}
+#duelBody nav{display:flex;align-items:center;gap:.6rem;font-size:.85rem}
+#app .hero:has(#go){background:var(--card-paper-bg);color:var(--ink);border:1px solid var(--gold-bright);border-left:5px solid var(--copper);border-radius:8px;box-shadow:0 12px 26px rgb(3 7 11 / 34%)}
+#app .hero:has(#go) :is(.eyebrow,.gold,.chapter){color:#69522c}
+#campbody :is(.shopitem,.spell-card,.talent,.gear-choice){border-radius:8px;border-inline-start:3px solid var(--copper)}
+#campbody .stats span{display:inline-block;margin:2px 4px 2px 0}
+@media(max-width:760px){.sync-pill{display:none}#context{margin-left:0}}
+@media(max-height:450px){#console{gap:2px}#console .brand{display:none}#console header,#console footer{padding:1px}#console header nav button,#controls button{padding:4px 7px}.card-id img{width:36px}.sync-pill{display:none}}
+@media(max-width:480px){#console{--gap:8px}#console header nav button{padding:4px}.card-id{gap:6px}#controls button{font-size:12px;padding:5px}}

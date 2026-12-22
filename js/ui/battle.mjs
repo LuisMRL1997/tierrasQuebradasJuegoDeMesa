@@ -1,0 +1,415 @@
+import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
+import { describe } from '../combat/playback.mjs';
+import { enhanceBattleBoard } from './battle-board.mjs';
+import {
+  classifyCombatButtons,
+  findNearestTarget,
+  renderTurnHeader,
+  renderUnifiedActionPanel
+} from './battle-phases.mjs';
+
+function nextInOrder(state, actor) {
+  const live = [...state.party, ...state.enemies].filter(unit => unit.hp > 0);
+  const order = (state.timeline51 || state.order.map(id => ({ id })))
+    .map(({ id }) => live.find(unit => unit.id === id))
+    .filter(Boolean);
+  const nextActor = order[(order.indexOf(actor) + 1) % order.length];
+  return { nextActor, nextIsEnemy: state.enemies.includes(nextActor) };
+}
+
+function sectorAt(x, y) {
+  return Math.floor(x / 5) + 2 * Math.floor(y / 5);
+}
+
+export class BattleView {
+  constructor(shell, recorder) {
+    this.shell = shell;
+    this.recorder = recorder;
+    this.reset();
+  }
+
+  reset() {
+    this.stopPlayback?.(false);
+    this.tab = 'Tablero';
+    this.zone = 0;
+    this.lastSkill = null;
+    this.layout = null;
+    this.turnActorKey = null;
+    this.turnEvents = [];
+    this.supportOpen = false;
+    this.recorder.clear();
+  }
+
+  run(state, p, action, fn, done) {
+    this.stopPlayback?.(false);
+    const actorKey = this.turnActorKey;
+    const events = this.turnEvents;
+    this.recorder.begin(state, p, action);
+    let batch;
+    try {
+      fn();
+    } finally {
+      batch = this.recorder.finish(state);
+    }
+    if (batch.length) {
+      const own = batch.filter(ev => p && ev.side === 'Aliado' && ev.source === p.name);
+      own.forEach(ev => {
+        const text = describe(ev);
+        events.push(text === ev.action ? text : `${ev.action} · ${text}`);
+      });
+    }
+    this.play(batch, state, () => done(actorKey));
+  }
+
+  play(batch, state, done) {
+    if (!batch.length) {
+      done();
+      return;
+    }
+    const board = this.shell.root.querySelector('.board');
+    const center = this.shell.root.querySelector('.center');
+    const stage = this.shell.root.querySelector('.battle-stage');
+    const header = this.shell.root.querySelector('.battle-turn-wrap');
+    const panelBody = this.shell.root.querySelector('.bp-panel__body');
+    if (!board || !center) {
+      done();
+      return;
+    }
+    const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
+    let index = 0;
+    let timer;
+    let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.shell.root.querySelector('#battlePlayback')?.remove();
+    const bar = document.createElement('div');
+    bar.id = 'battlePlayback';
+    bar.className = host === panelBody ? 'bp-live-card' : 'battle-playback-bar';
+    bar.setAttribute('role', 'status');
+    host.prepend(bar);
+    if (host === panelBody) host.scrollTop = 0;
+    const turnHeader = header?.innerHTML;
+
+    const clearMarks = () => {
+      board.querySelectorAll('.pb-origin,.pb-actor,.pb-move,.pb-hit,.pb-miss,.pb-heal').forEach(el => {
+        el.classList.remove('pb-origin', 'pb-actor', 'pb-move', 'pb-hit', 'pb-miss', 'pb-heal');
+      });
+      board.querySelectorAll('.pb-float').forEach(el => el.remove());
+    };
+
+    const stop = (refresh = true) => {
+      clearTimeout(timer);
+      clearMarks();
+      stage?.classList.remove('is-enemy-turn');
+      if (header) header.innerHTML = turnHeader;
+      bar.remove();
+      this.stopPlayback = null;
+      if (refresh && board.isConnected) done();
+    };
+    this.stopPlayback = stop;
+
+    const next = () => {
+      clearTimeout(timer);
+      if (++index >= batch.length) {
+        stop();
+      } else {
+        draw();
+      }
+    };
+
+    const markTile = (x, y, cls, badgeText = '') => {
+      if (x === undefined || y === undefined) {
+        return;
+      }
+      const tile = board.querySelector(`.tile[data-x="${x}"][data-y="${y}"]`);
+      if (!tile) {
+        return;
+      }
+      tile.classList.add(cls);
+      if (badgeText) {
+        const badge = document.createElement('span');
+        badge.className = `pb-float pb-float--${cls}`;
+        badge.textContent = badgeText;
+        tile.append(badge);
+      }
+    };
+
+    const draw = () => {
+      clearTimeout(timer);
+      clearMarks();
+      const e = batch[index];
+      const isEnemy = e.side === 'Enemigo';
+      stage?.classList.toggle('is-enemy-turn', isEnemy);
+      bar.classList.toggle('bp-live-card--enemy', isEnemy);
+      if (header) {
+        const enemy = isEnemy && state.enemies.find(unit => unit.name === e.source);
+        header.innerHTML = isEnemy ? renderTurnHeader({
+          actor: enemy || { name: e.source },
+          ...nextInOrder(state, enemy),
+          isEnemy: true
+        }) : turnHeader;
+      }
+      const delta = e.from !== undefined ? e.to - e.from : 0;
+      if (e.fromX !== undefined && e.fromY !== undefined && (e.fromX !== e.x || e.fromY !== e.y)) {
+        markTile(e.fromX, e.fromY, e.moved ? 'pb-origin' : 'pb-actor', e.moved ? '' : '⚔');
+      }
+      if (e.x !== undefined && e.y !== undefined) {
+        if (delta < 0) {
+          markTile(e.x, e.y, 'pb-hit', `⚔ ${delta} PS`);
+        } else if (delta > 0) {
+          markTile(e.x, e.y, 'pb-heal', `+${delta} PS`);
+        } else if (e.moved) {
+          markTile(e.x, e.y, 'pb-move', `→ (${e.x + 1},${e.y + 1})`);
+        } else if (e.from !== undefined) {
+          markTile(e.x, e.y, 'pb-miss', '⚔ 0 PS');
+        } else {
+          markTile(e.x, e.y, 'pb-origin');
+        }
+      }
+
+      const detail = describe(e);
+      const resolution = detail === e.action ? detail : `${e.action} · ${detail}`;
+      bar.innerHTML = `<div class="bp-live-card__head">
+          <span class="battle-playback-bar__step">${index + 1}/${batch.length}</span>
+          <strong></strong>
+        </div>
+        <p class="bp-live-card__copy"></p>
+        <div class="battle-playback-bar__keys">
+          <button type="button" data-pb-pause></button>
+          <button type="button" data-pb-next>Siguiente</button>
+          <button type="button" data-pb-skip>Omitir</button>
+        </div>`;
+      bar.querySelector('strong').textContent = `${e.side} · ${e.source}`;
+      bar.querySelector('.bp-live-card__copy').textContent = resolution;
+      const pauseBtn = bar.querySelector('[data-pb-pause]');
+      pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
+      pauseBtn.onclick = () => {
+        paused = !paused;
+        draw();
+      };
+      bar.querySelector('[data-pb-next]').onclick = next;
+      bar.querySelector('[data-pb-skip]').onclick = () => stop();
+
+      if (!paused) {
+        timer = setTimeout(next, 1100);
+      }
+    };
+    draw();
+  }
+
+  show({ state, p, stats, skill, currentSkill, refresh, at, valid, exportSave }) {
+    const root = this.shell.root;
+    const $ = s => root.querySelector(s);
+    const board = $('.board');
+    const center = $('.center');
+    const right = $('.right');
+    const left = $('.left');
+    if (!board || !center || !right || !left) {
+      return;
+    }
+    const grid = $('.battlegrid');
+
+    const actorKey = `${state.stage}:${state.round}:${p.id}`;
+    if (this.turnActorKey !== actorKey) {
+      this.turnActorKey = actorKey;
+      this.turnEvents = [];
+      this.supportOpen = false;
+      this.zone = sectorAt(p.x, p.y);
+    }
+
+    if (this.lastSkill !== currentSkill) {
+      if (this.lastSkill !== null && this.tab !== 'Tablero') {
+        this.tab = board.querySelector('.move,.target') ? 'Tablero' : 'Cartas';
+      }
+      this.lastSkill = currentSkill;
+    }
+
+    const end = $('#end');
+    const run = (action, fn) => this.run(state, p, action, fn, previousActor => {
+      if (state.phase === 'battle' && previousActor === this.turnActorKey) {
+        refresh();
+      }
+    });
+    if (end) {
+      const fn = end.onclick;
+      end.onclick = () => {
+        this.tab = 'Tablero';
+        run('Fin de turno', () => fn.call(end));
+      };
+    }
+
+    const showInlineConfirm = createInlineConfirmation({ root, board, center, document });
+
+    const rightButtons = [...right.querySelectorAll('button')];
+    for (const b of rightButtons) {
+      const fn = b.onclick;
+      if (!fn) {
+        continue;
+      }
+      const action = b.querySelector('strong')?.textContent || b.textContent.trim();
+      if (['rest', 'repair', 'collectStones'].includes(b.dataset.skill) || b.matches('#tach,[data-item]:not([data-item=gel])')) {
+        b.onclick = ev => {
+          showInlineConfirm({
+            title: action,
+            copy: `${p.name} · ${p.hp}/${stats.hp} PS · ${p.fv} FV. ¿Aplicar esta acción?`,
+            onCancel: () => refresh(),
+            onConfirm: () => run(action, () => fn.call(b, ev))
+          });
+        };
+      } else {
+        b.onclick = ev => {
+          if (b.dataset.skill === currentSkill && board.querySelector('.move,.target')) {
+            this.tab = 'Tablero';
+          }
+          run(action, () => fn.call(b, ev));
+        };
+      }
+    }
+
+    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run });
+
+    const classified = classifyCombatButtons(rightButtons, currentSkill);
+    const order = nextInOrder(state, p);
+
+    const isAiming = currentSkill !== 'move';
+    const moveCount = classified.moveBtn && !classified.moveBtn.disabled
+      ? [...board.children].filter(tile => valid(p, 'move', +tile.dataset.x, +tile.dataset.y)).length
+      : 0;
+    const targetTiles = [...board.querySelectorAll('.target')];
+    const targetCoords = isAiming ? targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y })) : [];
+    const nearestTarget = findNearestTarget(p, state.enemies, targetCoords);
+
+    const header = document.createElement('div');
+    header.className = 'battle-turn-wrap';
+    const stageWrap = document.createElement('div');
+    stageWrap.className = 'battle-stage';
+    const sideWrap = document.createElement('aside');
+    sideWrap.className = 'battle-side';
+
+    center.before(header, stageWrap);
+    stageWrap.append(center, sideWrap);
+
+    const renderActionChrome = () => {
+      board.classList.toggle('is-aiming', isAiming);
+      if (isAiming && nearestTarget) {
+        const nearestTile = board.querySelector(`.tile[data-x="${nearestTarget.x}"][data-y="${nearestTarget.y}"]`);
+        nearestTile?.classList.add(nearestTarget.inRange ? 'is-nearest-target' : 'is-nearest-enemy');
+      }
+      header.innerHTML = renderTurnHeader({ actor: p, stats, ...order });
+      sideWrap.innerHTML = renderUnifiedActionPanel({
+        actor: p,
+        moveBtn: classified.moveBtn,
+        combatButtons: classified.combat,
+        supportButtons: classified.support,
+        supportOpen: this.supportOpen,
+        turnEvents: this.turnEvents,
+        moveCount,
+        nearestTarget,
+        canAim: isAiming,
+        canEndTurn: Boolean(end && !end.disabled)
+      });
+      const support = sideWrap.querySelector('.bp-support');
+      support.ontoggle = () => { this.supportOpen = support.open; };
+
+      sideWrap.querySelectorAll('[data-aim-tile]').forEach(btn => {
+        btn.onclick = () => {
+          const [tx, ty] = btn.dataset.aimTile.split(',').map(Number);
+          const tile = board.querySelector(`.tile[data-x="${tx}"][data-y="${ty}"]`);
+          if (tile?.hidden) {
+            this.zone = sectorAt(tx, ty);
+            draw();
+          }
+          tile?.click();
+        };
+      });
+      sideWrap.querySelectorAll('[data-proxy-btn]').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.proxyBtn);
+          const realBtn = rightButtons[idx];
+          if (realBtn && !realBtn.disabled) {
+            const focused = document.activeElement === btn;
+            realBtn.click();
+            if (focused && !btn.isConnected) root.querySelector(`[data-proxy-btn="${idx}"]`)?.focus({ preventScroll: true });
+          }
+        };
+      });
+      const confirmEnd = sideWrap.querySelector('[data-confirm-end]');
+      if (confirmEnd) {
+        confirmEnd.onclick = () => {
+          if (end && !end.disabled) {
+            end.click();
+          }
+        };
+      }
+      const openHistory = sideWrap.querySelector('[data-open-history]');
+      if (openHistory) {
+        openHistory.onclick = () => {
+          this.tab = 'Historial';
+          draw();
+        };
+      }
+    };
+
+    const draw = () => {
+      const tab = this.tab;
+      grid.dataset.view = tab;
+      for (const child of root.children) {
+        child.hidden = child !== $('.battlegrid');
+      }
+      left.hidden = tab !== 'Grupo';
+      center.hidden = !['Tablero', 'Grupo'].includes(tab);
+      right.hidden = !['Cartas', 'Historial', 'Grupo'].includes(tab);
+      for (const node of right.children) {
+        node.hidden = tab === 'Historial' ? !node.querySelector('.log') : tab === 'Grupo' ? true : !!node.querySelector('.log');
+      }
+      for (const node of center.children) {
+        const isBoardContent = node === board || node.classList.contains('arena-banner');
+        node.hidden = tab === 'Tablero' ? !isBoardContent : isBoardContent;
+      }
+      header.hidden = tab !== 'Tablero';
+      sideWrap.hidden = tab !== 'Tablero';
+      stageWrap.hidden = !['Tablero', 'Grupo'].includes(tab);
+
+      const boardSpace = Math.min(center.clientWidth, center.clientHeight) || 245;
+      const small = tab === 'Tablero' && boardSpace < 245;
+      const size = small ? 5 : 10;
+      const z = small ? this.zone : 0;
+      board.style.setProperty('--rows', size);
+      board.style.setProperty('--cols', size);
+      for (const tile of board.children) {
+        const x = +tile.dataset.x;
+        const y = +tile.dataset.y;
+        tile.hidden = small && sectorAt(x, y) !== z;
+      }
+
+      if (tab === 'Tablero') {
+        enhanceBattleBoard({ board, center, state, activeActor: p, at });
+      }
+
+      this.shell.show(
+        'battle:' + tab,
+        `Combate ${state.stage + 1} · Ronda ${state.round}`,
+        [
+          ...['Tablero', 'Cartas', 'Grupo', 'Historial'].map(t => [t, () => { this.tab = t; draw(); }, t === tab]),
+          ...(small && tab === 'Tablero' ? [[`Sector ${z + 1}/4`, () => { this.zone = (z + 1) % 4; draw(); }]] : []),
+          ...(tab === 'Grupo' ? [['Exportar', exportSave]] : []),
+          ...(tab === 'Tablero' ? [] : [['Fin de turno', () => { if (end && !end.disabled) end.click(); }]])
+        ]
+      );
+      if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
+      if (small && tab === 'Tablero') {
+        const map = document.createElement('div');
+        map.className = 'sector-map';
+        map.setAttribute('aria-label', 'Minimapa de sectores');
+        for (let n = 0; n < 4; n++) {
+          const cell = document.createElement('i');
+          cell.classList.toggle('lit', z === n);
+          map.append(cell);
+        }
+        this.shell.tools.append(map);
+      }
+    };
+
+    renderActionChrome();
+    draw();
+    this.layout = draw;
+  }
+}

@@ -1,0 +1,455 @@
+"""Run with Python + Playwright. Set PW_CHANNEL=msedge to use installed Edge."""
+import json
+import os
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+class Handler(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript"}
+
+    def log_message(self, *args):
+        pass
+
+
+class Server(ThreadingHTTPServer):
+    # Browsers open several connections at once for the class catalogs.
+    request_queue_size=64
+
+
+def fit(page):
+    assert page.evaluate("""() => document.documentElement.scrollHeight <= innerHeight+1
+      && document.documentElement.scrollWidth <= innerWidth+1"""), "Document overflows"
+    for selector in ["#console > header", "#controls:not([hidden])", "#console > footer:not([hidden])"]:
+        for b in page.locator(selector).all():
+            box = b.bounding_box()
+            assert box and box["y"] >= -1 and box["y"] + box["height"] <= page.viewport_size["height"]+1, (selector, box, page.viewport_size)
+
+
+VIEWPORTS = [(320, 568), (390, 844), (844, 390), (768, 1024), (1366, 768)]
+
+
+def fit_control(page, selector, frame="#window"):
+    control = page.locator(selector).first
+    control.scroll_into_view_if_needed()
+    assert control.evaluate("""(element, selector) => {
+        const r = element.getBoundingClientRect(), f = document.querySelector(selector).getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.left >= f.left - 1 && r.right <= f.right + 1
+          && r.top >= f.top - 1 && r.bottom <= f.bottom + 1;
+    }""", frame), f"Control recortado: {selector} ({page.viewport_size})"
+    return control
+
+
+def screenshot(page, name):
+    folder = os.environ.get("TQ_E2E_ARTIFACTS")
+    if folder:
+        page.screenshot(path=Path(folder) / f"{name}.png")
+
+
+def enter_archive(page):
+    page.get_by_role("button", name="En solitario").click()
+    page.get_by_role("button", name="Campaña (Expedición)").click()
+    page.wait_for_selector("#newGame")
+
+
+def return_to_archive(page):
+    page.click("#homeBtn")
+    enter_archive(page)
+
+
+def check_home(page):
+    for width, height in VIEWPORTS:
+        page.set_viewport_size({"width": width, "height": height})
+        for destination in ("solo", "online", "tutorial"):
+            fit_control(page, f'[data-home="{destination}"]')
+        fit(page)
+    screenshot(page, "menu-inicial")
+
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.matches(':focus-visible')")
+    page.get_by_role("button", name="Online").click()
+    for name in ["Campaña (Expedición)", "Juego infinito"]:
+        page.get_by_role("button", name=name).click()
+        assert page.get_by_text("Próximamente", exact=True).is_visible()
+        page.get_by_role("button", name="Volver a Online").click()
+    page.get_by_role("button", name="Volver al menú principal").click()
+    page.get_by_role("button", name="En solitario").click()
+    page.get_by_role("button", name="Juego infinito").click()
+    assert page.get_by_text("Próximamente", exact=True).is_visible()
+    page.get_by_role("button", name="Volver a En solitario").click()
+    page.get_by_role("button", name="Volver al menú principal").click()
+    page.get_by_role("button", name="Tutorial").click()
+    for width, height in VIEWPORTS:
+        page.set_viewport_size({"width": width, "height": height})
+        fit_control(page, '[data-home="manual"]')
+        fit_control(page, '[data-home="archive"]')
+        fit(page)
+    page.locator(".home-tutorial summary").filter(has_text="Acciones libres en tu turno").click()
+    assert page.get_by_text("Pulsa Mover", exact=False).is_visible()
+    screenshot(page, "tutorial")
+    page.get_by_role("button", name="Abrir Manual completo").click()
+    assert page.locator(".rules").is_visible()
+    page.get_by_role("button", name="Volver", exact=True).first.click()
+    assert page.get_by_role("heading", name="Tutorial", exact=True).is_visible()
+    page.get_by_role("button", name="Ir a Campaña").click()
+    assert page.locator("#newGame").is_visible()
+    page.get_by_role("button", name="Volver al menú principal").click()
+    enter_archive(page)
+    page.set_viewport_size({"width": 390, "height": 844})
+
+
+def check_class_codex(page):
+    for key, color in [("encantador", "#f4f7fb"), ("arcanista", "#3b82f6"), ("barbaro", "#b46a3c")]:
+        page.locator(f'[data-pick-class="{key}"]').click()
+        codex = page.locator(f'.class-codex[data-class-theme="{key}"]')
+        codex.scroll_into_view_if_needed()
+        assert codex.is_visible()
+        assert codex.evaluate("(e) => getComputedStyle(e).getPropertyValue('--class-accent')") == color
+        assert page.locator(f'.paper-sheet[data-class-theme="{key}"]').count() == 1
+        assert page.locator(f'.roster-row[data-class-theme="{key}"]').count() == 1
+        screenshot(page, f"codice-{key}")
+
+
+def sheet_size(page):
+    width, height = page.locator(".paper-sheet").evaluate("element => [element.offsetWidth, element.offsetHeight]")
+    assert width > 0 and height > 0
+    return width, height
+
+
+def check_creator_layout(page):
+    assert page.locator("[data-pick-class]").count() == 7
+    assert page.locator(".creator-workspace .roster-card").count() == 1
+    assert page.locator(".sheet-gear [data-sheet-slot]").count() == 3
+    for width, height in [(320, 568), (390, 844), (844, 390), (768, 1024)]:
+        page.set_viewport_size({"width": width, "height": height})
+        toggle = page.locator("#toggleSidebar")
+        toggle.focus()
+        page.keyboard.press("Enter")
+        assert toggle.get_attribute("aria-expanded") == "true"
+        fit_control(page, "#creatorSheet")
+        size = sheet_size(page)
+        assert page.locator(".sidebar-scroll").evaluate("node => node.scrollHeight > node.clientHeight")
+        if width == 390:
+            page.locator(".sidebar-scroll").evaluate("(node) => node.scrollTop = 0")
+            screenshot(page, "creador-ficha-390")
+        page.locator(".sidebar-scroll").focus()
+        page.keyboard.press("End")
+        assert sheet_size(page) == size
+        fit(page)
+        toggle.press("Enter")
+        assert toggle.get_attribute("aria-expanded") == "false"
+
+    page.set_viewport_size({"width": 1024, "height": 677})
+    page.locator(".creator-step-body").evaluate("(node) => node.scrollTop = 0")
+    page.locator(".sidebar-scroll").evaluate("(node) => node.scrollTop = 0")
+    assert page.locator(".roster-list").evaluate("(node) => new Set([...node.children].map(slot => slot.offsetTop)).size") == 1
+    screenshot(page, "creador-referencia-1024")
+    fit(page)
+    return sheet_size(page)
+
+
+def check_equipped_summary(page, size):
+    slot = page.locator('[data-sheet-slot="armor"]')
+    name = slot.locator("dd strong")
+    initial = name.inner_text()
+    picker = page.locator('[data-gear-open$=",armor"]')
+    picker.click()
+    selected = page.locator('[data-gear-pick*=",armor,"].selected').get_attribute("data-gear-pick")
+    choice = page.locator('[data-gear-pick*=",armor,"]:enabled:not(.selected)').first
+    expected = choice.locator("strong").inner_text()
+    assert expected != initial
+    choice.click()
+    assert name.inner_text() == expected
+    assert sheet_size(page) == size
+    screenshot(page, "creador-equipo-1024")
+    if picker.get_attribute("aria-expanded") != "true":
+        picker.click()
+    page.locator(f'[data-gear-pick="{selected}"]').click()
+    assert name.inner_text() == initial
+
+
+def check_free_combat(page, fixture):
+    def active_hero():
+        return page.evaluate("""() => {
+          const key = Object.keys(localStorage).find(k => k.startsWith('tq:campaign:')
+            && JSON.parse(localStorage[k]).cover.title === 'Combate libre');
+          const game = JSON.parse(localStorage[key]).game;
+          const tile = document.querySelector('.tile.current');
+          return game.party.find(hero => hero.x === +tile.dataset.x && hero.y === +tile.dataset.y);
+        }""")
+
+    return_to_archive(page)
+    page.set_viewport_size({"width": 1366, "height": 768})
+    page.locator('input[type=file]').set_input_files({
+        "name": "Combate libre.json", "mimeType": "application/json", "buffer": json.dumps(fixture).encode()
+    })
+    page.wait_for_selector(".board")
+    before = active_hero()
+    page.locator('[data-action-card="hit"]').click()
+    assert page.locator(".board.is-aiming").count() == 1
+    target = page.locator("button[data-aim-tile]")
+    target.click()
+    assert page.locator(".bp-panel #battleConfirm").is_visible()
+    page.get_by_role("button", name="Confirmar", exact=True).click()
+    if page.locator("#battlePlayback").is_visible():
+        page.get_by_role("button", name="Omitir", exact=True).click()
+    after_hit = active_hero()
+    assert after_hit["actions"] + after_hit.get("physical59", 0) < before["actions"] + before.get("physical59", 0)
+    move = page.get_by_role("button", name="Mover", exact=True)
+    move.click()
+    assert move.get_attribute("aria-pressed") == "true"
+    assert page.locator(".board.is-aiming").count() == 0
+    assert page.locator(".tile.move").count() > 0
+    destination = page.locator(".tile.move").first
+    x, y = destination.evaluate("e => [+e.dataset.x, +e.dataset.y]")
+    destination.click()
+    page.get_by_role("button", name="Confirmar", exact=True).click()
+    if page.locator("#battlePlayback").is_visible():
+        page.get_by_role("button", name="Omitir", exact=True).click()
+    moved = active_hero()
+    assert [moved["x"], moved["y"]] == [x, y]
+    assert page.locator(".bp-summary").count() == 1
+    screenshot(page, "combate-ataque-antes-de-mover")
+
+
+def reach(page, selector):
+    control = page.locator(selector).first
+    page.locator("#prevPage").evaluate("(b)=>{while(!b.disabled)b.click()}")
+    for _ in range(150):
+        inside = control.evaluate("""e=>{const r=e.getBoundingClientRect(),f=document.querySelector('#window').getBoundingClientRect();
+          return r.width>0&&r.left>=f.left-1&&r.right<=f.right+1&&r.top>=f.top-1&&r.bottom<=f.bottom+1}""")
+        if inside:
+            return control
+        if page.locator("#nextPage").is_disabled():
+            break
+        page.click("#nextPage")
+    raise AssertionError(f"Control not reachable: {selector}")
+
+
+def compare_playback(page, fixture):
+    page.clock.install()
+    outcomes=[]
+    for mode in ["automático","manual","omitir"]:
+        return_to_archive(page)
+        name="Reproducción "+mode
+        page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
+        page.wait_for_selector(".board")
+        page.evaluate("()=>{let seed=21;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}")
+        page.get_by_role("button",name="Fin de turno",exact=True).click()
+        if mode=="automático":
+            page.clock.run_for(90000)
+        elif mode=="manual":
+            page.get_by_text("Pausar",exact=True).click()
+            assert not page.locator("#duel").is_visible(), "La reproducción no debe abrir la modal narrativa"
+            for _ in range(120):
+                if not page.locator("#battlePlayback").is_visible():
+                    break
+                page.get_by_role("button",name="Siguiente",exact=True).click()
+        else:
+            page.get_by_role("button",name="Omitir",exact=True).click()
+        assert not page.locator("#battlePlayback").is_visible()
+        assert not page.locator("#duel").is_visible()
+        outcomes.append(page.evaluate("""title=>{
+            const key=Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:')&&JSON.parse(localStorage[k]).cover.title===title);
+            return JSON.parse(localStorage[key]).game;
+        }""",name))
+    assert outcomes[0]==outcomes[1]==outcomes[2], "La reproducción alteró el resultado"
+
+
+def check_camp_purchases(page):
+    def game():
+        return page.evaluate("""() => JSON.parse(localStorage[
+          Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
+
+    page.select_option("select[aria-label='Sección del refugio']", "shop")
+    before = game()
+    assert page.locator('[data-bag="knife"]').is_disabled()
+    reach(page, '[data-buy="item,bread"]').click()
+    bought = game()
+    assert bought["gold"] == before["gold"] - 3
+    assert bought["party"][0]["inventory"]["bread"] == before["party"][0]["inventory"].get("bread", 0) + 1
+    reach(page, '[data-progression-buy="adaptMedal"]').click()
+    bought = game()
+    assert bought["gold"] == before["gold"] - 15
+    relic = next(r for r in bought["relicInventory"] if r["key"] == "adaptMedal")
+
+    page.select_option("select[aria-label='Sección del refugio']", "relics")
+    reach(page, f'[data-relic-add="{relic["id"]}"]').click()
+    assert relic["id"] in game()["party"][0]["gear"]["relics"]
+    reach(page, f'[data-relic-remove="{relic["id"]}"]').click()
+    after = game()
+    assert relic["id"] not in after["party"][0]["gear"]["relics"]
+    assert relic in after["relicInventory"]
+    assert after["gold"] == bought["gold"]
+
+
+def run(page, url):
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
+    page.add_init_script("let seed=431; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)")
+    page.goto(url)
+    check_home(page)
+    assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()
+    page.click("#newGame")
+    check_class_codex(page)
+    card_size = check_creator_layout(page)
+    assert page.locator(".creator-shell select").count() == 0, "El creador no debe usar elementos <select>"
+    fit(page)
+    page.fill("#heroName", "Nombre de prueba muy largo")
+    assert sheet_size(page) == card_size
+    page.fill("#heroName", "Ada")
+    forward = page.get_by_role("button", name="Siguiente paso →")
+    forward.click()
+    fit(page)
+    for _ in range(5):
+        page.locator('[data-alloc="0,0,1"]').click()
+    assert "+" in page.locator(".paper-sheet").inner_text()
+    assert sheet_size(page) == card_size
+    forward.click()
+    page.locator("[data-wisdom]:enabled").first.click()
+    forward.click()
+    page.locator("[data-talent]").first.click()
+    forward.click()
+    fit(page)
+    check_equipped_summary(page, card_size)
+    forward.click()
+    fit(page)
+    page.locator("#start").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    for section in ["party","shop","journal","relics","books","traits"]:
+        page.select_option("select[aria-label='Sección del refugio']",section)
+        fit(page)
+        assert page.locator("#campbody").is_visible()
+    check_camp_purchases(page)
+    page.get_by_role("button",name="Misión",exact=True).click()
+    reach(page, "#go").click()
+    if page.locator("#battlePlayback").is_visible():
+        page.get_by_text("Omitir", exact=True).click()
+    if page.locator(".tile.move").count():
+        before=page.evaluate("JSON.stringify(localStorage)")
+        reach(page,".tile.move").click()
+        page.get_by_text("Cancelar",exact=True).click()
+        assert page.evaluate("JSON.stringify(localStorage)") == before
+        reach(page,".tile.move").click()
+        page.get_by_text("Confirmar",exact=True).click()
+        if page.locator("#battlePlayback").is_visible():
+            page.get_by_text("Omitir",exact=True).click()
+    for width, height in VIEWPORTS:
+        page.set_viewport_size({"width":width,"height":height})
+        page.wait_for_timeout(80)
+        fit(page)
+        for selector in [".bp-movement button", "[data-confirm-end]", "[data-open-history]"]:
+            fit_control(page, selector)
+        fit_control(page, ".bp-cards button", ".bp-panel__body")
+        fit_control(page, ".bp-support summary", ".bp-panel__body").click()
+        assert page.locator(".bp-support").get_attribute("open") is not None
+        page.locator(".bp-support summary").click()
+        screenshot(page, f"combate-{width}x{height}")
+        reach(page, ".tile.current:not([hidden])") if page.locator(".tile.current:not([hidden])").count() else reach(page,".tile:not([hidden])")
+    battle_fixture=page.evaluate("""()=>JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
+    close_tile = page.locator(".board").evaluate("""board => {
+      const current = board.querySelector('.tile.current');
+      if (!current) return null;
+      const adjacent = [...board.querySelectorAll('.tile:not(.wall):not(.ally):not(.enemy):not(.current)')].find(tile =>
+        Math.max(Math.abs(+tile.dataset.x - +current.dataset.x), Math.abs(+tile.dataset.y - +current.dataset.y)) === 1
+        && !tile.classList.contains('tile--statue'));
+      return adjacent ? [+adjacent.dataset.x, +adjacent.dataset.y] : null;
+    }""")
+    if close_tile:
+        x, y = close_tile
+        free_fixture = json.loads(json.dumps(battle_fixture))
+        enemy = next(enemy for enemy in free_fixture["enemies"] if enemy["hp"] > 0)
+        enemy.update(x=x, y=y)
+        current = page.locator(".tile.current").evaluate("e => [Number(e.dataset.x), Number(e.dataset.y)]")
+        hero = next(hero for hero in free_fixture["party"] if [hero["x"], hero["y"]] == current)
+        hero["actions"] = max(hero["actions"], 2)
+    else:
+        free_fixture = None
+    page.get_by_role("button", name="Fin de turno", exact=True).click()
+    page.get_by_role("button", name="Pausar", exact=True).click()
+    assert not page.locator("#duel").is_visible()
+    stored = page.evaluate("JSON.stringify(localStorage)")
+    for _ in range(30):
+        if page.locator(".battle-turn--enemy").count() or not page.locator("#battlePlayback").count():
+            break
+        page.get_by_text("Siguiente",exact=True).click()
+    assert page.locator(".battle-turn--enemy").is_visible()
+    assert page.locator(".battle-stage.is-enemy-turn").is_visible()
+    screenshot(page, "turno-enemigo")
+    if page.locator("#battlePlayback").is_visible():
+        page.get_by_text("Omitir",exact=True).click()
+    assert page.evaluate("JSON.stringify(localStorage)") == stored
+    return_to_archive(page)
+    game = page.evaluate("""()=>JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
+    page.locator('input[type=file]').set_input_files({"name":"copia.json","mimeType":"application/json","buffer":json.dumps(game).encode()})
+    page.wait_for_selector(".board")
+    return_to_archive(page)
+    assert page.locator(".save-card").count()==2
+    page.locator('input[type=file]').set_input_files({"name":"error.json","mimeType":"application/json","buffer":b"{}"})
+    page.wait_for_selector("#message:not([hidden])")
+    assert page.locator(".save-card").count()==2
+    page.reload()
+    enter_archive(page)
+    page.click("#resume")
+    assert page.locator(".board").count()==1
+    compare_playback(page,battle_fixture)
+    for phase, action in [("lost","Reintentar"),("victory","Siguiente encuentro"),("won","Volver al inicio")]:
+        return_to_archive(page)
+        fixture={**game,"phase":phase}
+        page.locator('input[type=file]').set_input_files({"name":phase+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
+        page.wait_for_selector("#go")
+        assert action in page.locator("#go").inner_text()
+        reach(page,"#go").click()
+        if phase=="won":
+            if not page.locator("#newGame").count():
+                enter_archive(page)
+            assert page.locator("#newGame").is_visible()
+        else:
+            if page.locator("#battlePlayback").is_visible():
+                page.get_by_text("Omitir",exact=True).click()
+            assert page.locator(".board").count()==1
+    assert free_fixture is not None, "La prueba necesita una casilla libre junto al héroe"
+    page.emulate_media(reduced_motion="reduce")
+    try:
+        check_free_combat(page, free_fixture)
+    finally:
+        page.emulate_media(reduced_motion="no-preference")
+    return_to_archive(page)
+    page.set_viewport_size({"width":320,"height":568})
+    page.click("#newGame")
+    for i in range(4):
+        page.locator("#heroName").fill(f"Aprendiz de nombre largo {i}")
+        for _ in range(5):
+            forward.click()
+        if i<3:
+            page.locator("#addHero").click()
+    assert page.locator("#addHero").is_disabled()
+    assert page.locator("[data-hero]").count()==4
+    page.click("#rulesBtn")
+    manual = page.locator(".rules").inner_text()
+    for chapter in ["Cómo jugar", "Teurgos enemigos", "Acciones físicas", "Tempestad.", "Guardado."]:
+        assert chapter in manual, chapter
+    fit(page)
+    page.click("#rulesBtn")
+    assert page.locator('[data-hero="3"][aria-pressed="true"]').count()==1
+    page.locator('[data-fix="0,1"]').click()
+    assert page.locator('[data-hero="0"][aria-pressed="true"]').count()==1
+    fit(page)
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    root=Path(__file__).resolve().parents[2]
+    server=Server(("127.0.0.1",0),partial(Handler,directory=root))
+    threading.Thread(target=server.serve_forever,daemon=True).start()
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))
+        run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}")
+        browser.close()
+    server.shutdown()
+    print("Menú, tutorial, códice, expedición, combate libre y cinco ventanas OK")

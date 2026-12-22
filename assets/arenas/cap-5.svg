@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="c5-bg" cx="50%" cy="50%" r="68%">
+      <stop offset="0%" stop-color="#283148"/>
+      <stop offset="56%" stop-color="#181e30"/>
+      <stop offset="100%" stop-color="#0b0e18"/>
+    </radialGradient>
+    <radialGradient id="c5-rune" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#98d8ff" stop-opacity="0.88"/>
+      <stop offset="45%" stop-color="#4e78d9" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#4e78d9" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="c5-stone" width="90" height="90" patternUnits="userSpaceOnUse">
+      <rect width="90" height="90" fill="none" stroke="#101524" stroke-width="2.2"/>
+      <rect x="4" y="4" width="82" height="82" rx="6" fill="#324062" fill-opacity="0.24" stroke="#6d8fd6" stroke-opacity="0.22"/>
+      <circle cx="45" cy="45" r="10" fill="none" stroke="#7cb6ff" stroke-opacity="0.12"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#c5-bg)"/>
+  <rect x="48" y="48" width="904" height="904" fill="url(#c5-stone)"/>
+  <rect x="22" y="22" width="956" height="956" rx="12" fill="none" stroke="#222c46" stroke-width="20"/>
+  <circle cx="500" cy="500" r="320" fill="none" stroke="#6ca8f0" stroke-opacity="0.14" stroke-width="3" stroke-dasharray="14 10"/>
+  <circle cx="68" cy="70" r="145" fill="url(#c5-rune)"/>
+  <circle cx="932" cy="70" r="145" fill="url(#c5-rune)"/>
+  <circle cx="68" cy="930" r="145" fill="url(#c5-rune)"/>
+  <circle cx="932" cy="930" r="145" fill="url(#c5-rune)"/>
+  <g fill="#c2ecff">
+    <polygon points="60,54 68,66 60,78 52,66"/>
+    <polygon points="940,54 948,66 940,78 932,66"/>
+    <polygon points="60,922 68,934 60,946 52,934"/>
+    <polygon points="940,922 948,934 940,946 932,934"/>
+  </g>
+</svg>

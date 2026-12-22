@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <radialGradient id="c2-bg" cx="50%" cy="50%" r="65%">
+      <stop offset="0%" stop-color="#3e3934"/>
+      <stop offset="58%" stop-color="#272421"/>
+      <stop offset="100%" stop-color="#141210"/>
+    </radialGradient>
+    <radialGradient id="c2-lamp" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#ffb868" stop-opacity="0.8"/>
+      <stop offset="45%" stop-color="#c46b28" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#c46b28" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="c2-tile" width="90" height="90" patternUnits="userSpaceOnUse">
+      <rect width="90" height="90" fill="none" stroke="#181614" stroke-width="2.2"/>
+      <rect x="5" y="5" width="80" height="80" rx="5" fill="#4f4840" fill-opacity="0.22" stroke="#857869" stroke-opacity="0.16"/>
+      <circle cx="14" cy="14" r="2" fill="#231f1c"/><circle cx="76" cy="76" r="2" fill="#231f1c"/>
+    </pattern>
+  </defs>
+  <rect width="1000" height="1000" fill="url(#c2-bg)"/>
+  <rect x="50" y="50" width="900" height="900" fill="url(#c2-tile)"/>
+  <g stroke="#5a4332" stroke-width="10" opacity="0.55" fill="none">
+    <line x1="18" y1="0" x2="18" y2="1000"/><line x1="982" y1="0" x2="982" y2="1000"/>
+    <rect x="28" y="28" width="944" height="944" rx="10" stroke="#36312c" stroke-width="16"/>
+  </g>
+  <circle cx="68" cy="76" r="125" fill="url(#c2-lamp)"/>
+  <circle cx="932" cy="76" r="125" fill="url(#c2-lamp)"/>
+  <circle cx="68" cy="924" r="125" fill="url(#c2-lamp)"/>
+  <circle cx="932" cy="924" r="125" fill="url(#c2-lamp)"/>
+  <g fill="#ffd08a">
+    <circle cx="60" cy="72" r="7"/><circle cx="940" cy="72" r="7"/>
+    <circle cx="60" cy="928" r="7"/><circle cx="940" cy="928" r="7"/>
+  </g>
+</svg>

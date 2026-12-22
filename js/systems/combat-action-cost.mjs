@@ -1,0 +1,114 @@
+// Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
+
+export function spendBase(context, p, k){
+  const {
+    skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree,
+    fireRank, skillPool, isShout24, isShot, payShot, freePath, evBonus, evPay, burnPenalty,
+    usesAura, syncPartyAura, acFadeGain, evOverexert, chaosCount, immune31, hasTalent
+  } = context;
+  delete p.baExtra26;
+  let cost=skillDef(p,k)[3];
+  if(k==='enCharged')p.actions--;
+  if(useAmmo33(p,k)){
+    wildConsume(p,k==='pulse'?'throwStone':'throwKnife');
+    (p.altUsed33??={})[k]=true;
+    delete p.ammoChoice33[k]
+  }
+  if(geniusFree(p,k)){
+    p.geniusUsed=true;
+    log(p.name+' · Ingenio: habilidad sin coste de FV.')
+  }
+  p.chaosDue=0;
+  p.casting=k;
+  p.castBonus=0;
+  p.burnDue=0;
+  p.burnUnits=0;
+  p.castOver=false;
+  p.castMagic=cost>0;
+  if(adaptationFree(p,k)){
+    p.adapted??=[];
+    p.adapted.push(k);
+    cost=0;
+    log(p.name+' · Adaptación: transformación gratuita.');
+  }else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45===2)){
+    cost=0;
+    p.castBonus=p.empower;
+    p.empower=0;
+    log(p.name+' consume Potenciación.');
+  }
+  if(context.action24){
+    context.action24.cost=cost;
+    context.action24.skill=skillPool(p).includes(k)
+  }
+  if(isShout24(k))p.baSongs=(p.baSongs||0)+1;
+  if(context.action24&&k==='turret')context.action24.skill=true;
+  if(context.EN37.includes(k)){
+    p.ultUsed=true;
+    p.actions-=2
+  }
+  if(context.BA25.includes(k))p.ultUsed=true;
+  if(k==='bladeStorm')p.actions-=2;else if(isShot(k))payShot(p,k);else if(k==='pummel'&&p.baFreeCast){
+    delete p.baFreeCast;
+    log(p.name+' · Paliza sin gastar acción.')
+  }else if(freePath(p,k)){
+    log(p.name+' · Aparición: Senda sin gastar acción.')
+  }else if(evBonus(p,k))evPay(p,k);else if(k==='arrival'&&quickFree(p,k)){
+    p.talTurn.quickFire=true;
+    log(p.name+' · Magia rápida: sin gastar acción.');
+  }else if(!['tiger','bear','wolf','bloodPrice'].includes(k))p.actions--;
+  if(['tiger','bear','wolf'].includes(k))p.bloodPower=0;
+  if(p.cls==='aruspice'&&cost>p.fv){
+    p.burnUnits=cost-p.fv;
+    p.burnDue=burnPenalty(p);
+    p.castOver=true;
+    p.fv=0;
+    return;
+  }
+  if(usesAura(p)&&cost>0&&p.fv===cost){
+    p.fv=0;
+    p.auraSpent=true;
+    syncPartyAura();
+    log(p.name+' gasta su última FV al usar '+context.S[k][0]+'. Aura agotada hasta el próximo combate.');
+    return
+  }
+  if(cost>0&&p.fv<cost){
+    let deficit=cost-p.fv;
+    p.fv=0;
+    let n=3*deficit;
+    if(p.cls==='arcanista'){
+      acFadeGain(p,deficit);
+      p.castOver=true;
+    }else if(p.cls==='evocador'){
+      evOverexert(p,deficit);
+      p.castOver=true;
+    }else if(p.cls==='conjurador'){
+      p.chaosLoads=chaosCount(p)+deficit;
+      p.chaosDue=deficit;
+      p.castOver=true;
+      log(p.name+' acumula '+deficit+' carga(s) de inestabilidad · Total ×'+p.chaosLoads+'.')
+    }else if(!immune31(p)){
+      p.hp=Math.max(0,p.hp-n);
+      log(p.name+' sufre '+n+' de daño por sobreesfuerzo.')
+    }
+  }else p.fv-=cost;
+  if(p.cls==='arcanista'&&cost>0)p.tach++;
+  if(cost>0&&hasTalent(p,'focus')&&p.fv===0&&!p.focusUsed){
+    p.fv=1;
+    p.focusUsed=true;
+    log(p.name+' recupera voluntad por Concentración.');
+  }
+}
+
+export function spendRelicAction(context, delegate, p, k, ...args){
+  if(k==='relicDrain'){
+    p.casting=k;
+    p.castBonus=0;
+    p.relicBattle.beggarCore=true;
+    return
+  }
+  if(k==='move'&&context.effectSystem.consumeHourglassMove(p)){
+    p.casting=k;
+    return
+  }
+  return delegate(p,k,...args)
+}
