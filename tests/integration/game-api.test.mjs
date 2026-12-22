@@ -362,3 +362,139 @@ test('equivalencia 5.3: combate de Radiancia', () => {
     });
   } finally {Math.random=originalRandom}
 });
+
+// Referencia capturada antes de extraer las escuelas de Barión (fase 5.3).
+const baryonReference={
+  "fire": {
+    "entries": 17,
+    "randomCalls": 22,
+    "stateHash": "5044a45127adcbcac74c4b888406d857d125903f575ce068aa9a0266d52cea1b",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "f2e65c6b6e9954534f0401a9571dc68e55d4f5cc4ef1522430c48a38dd79c7dc"
+  },
+  "air": {
+    "entries": 28,
+    "randomCalls": 26,
+    "stateHash": "9c18b91bd8e40e50c186e4f3622fc0abed4e9dd27dd812b36d3b0bd847dfcf1b",
+    "randomHash": "2f4ce3cbd1410c2ee55537414a56e1b9be1ac436daf9f1f3f9e2117b66ee44b5",
+    "saveHash": "454218e504545a0cf5cff2bc1c0c8445342ccc83fec19ce2e3c3ac0353641c04"
+  },
+  "water": {
+    "entries": 50,
+    "randomCalls": 21,
+    "stateHash": "77115843d95d98fa09801223cbda3952da273cd54cbb00361a99ca91d39b2e82",
+    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
+    "saveHash": "66847cbfc87cd6f732fccff4b88d753ead649ee7d7bfa4bbd84a582341225476"
+  },
+  "earth": {
+    "entries": 53,
+    "randomCalls": 22,
+    "stateHash": "d9d2309e4124961d2d43731dc58370200aac3cfdafb646996c767cf9ef28c3fc",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "8f81e75a7474eac9ed51be9fb348aee982cbf05534c14aa13f20ee409ca2f281"
+  },
+  "wild": {
+    "entries": 93,
+    "randomCalls": 31,
+    "stateHash": "e6ae3e8cb75d4743177c9887a0415d5e14326a9a63ca6532f6676ef6bd06d783",
+    "randomHash": "a16e9c82fba6c7223c92f248c353f2713a59e2ffc66266d50a154dfceb380cad",
+    "saveHash": "ba800ef84288d0a21de246ea27e5952a8d038614f98e0349ff3fbc4462f58525"
+  },
+  "normality": {
+    "entries": 51,
+    "randomCalls": 24,
+    "stateHash": "2b0c7f2a1cd6b78a487bbb0cffd29b9791d3cc96a2b25a3eb102b8a2b874a123",
+    "randomHash": "c558f3c58b74bb599a6d5ad61b3585ab0f3cf1edb1715f6e092f6b687874a198",
+    "saveHash": "6bf1b62d08be0c0ed31c937935346bef6e195cdc97f8df4b7b5f9605de1e4c37"
+  },
+  "distortion": {
+    "entries": 42,
+    "randomCalls": 22,
+    "stateHash": "d0b27d5954d4bd3461f17d8e4d3e0a90a922af97f0fd2a533ab180434ccf7caf",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "b40815ceebace59f818763d7f5935ba8301f30e4e6e29f7b7ad4b60b0862f57e"
+  }
+};
+const baryonSchools=[
+  ['fire','fireball'], ['air','vortex'], ['water','waterlash'],
+  ['earth','stonehit'], ['wild','poisonblade'], ['normality','protoray'],
+  ['distortion','curse']
+];
+for(const [school,standard] of baryonSchools){
+  test('equivalencia 5.4: Barión '+school,()=>{
+    const f=fixture(), originalRandom=Math.random;
+    let seed=741923;
+    const rolls=[],trace=[],acted=[];
+    Math.random=()=>{
+      seed=seed*16807%2147483647;
+      const value=seed/2147483647;
+      rolls.push(value);
+      return value;
+    };
+    try{
+      const game=startApp(f.services,f.platform);
+      f.library.create();
+      Object.assign(f.creator.party[0],{
+        name:'Zoe',cls:'conjurador',weapon:0,
+        attrs:[0,0,1,0,4,0,0,0,0,0],
+        learned:{summon:1},talents:[school]
+      });
+      f.creator.refresh();
+      assert.deepEqual(f.creator.missing(f.creator.party[0]),[]);
+      f.creator.start();
+      assert.equal(game.snapshot().party.length,1);
+      f.document.querySelector('#go').onclick();
+      for(let i=0;i<24&&game.status().mode==='battle';i++){
+        const s=game.snapshot();
+        const p=s.party.find(p=>p.id===s.order[s.active]);
+        if(!p)break;
+        const enemies=s.enemies.filter(e=>e.hp>0);
+        const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+        const nearest=c=>Math.min(...enemies.map(e=>dist(c,e)));
+        let action=false;
+        const summon='familiar_'+school;
+        const hasPet=s.fam.some(q=>q.owner===p.id&&q.hp>0);
+        const actions=i===0?[summon]:[standard,'famHit','move',...(hasPet?[]:[summon]),'hit','rest'];
+        for(const key of actions){
+          if(key==='rest'&&p.fv>=4)continue;
+          if(!game.selectAction(key)){
+            trace.push([key,false]);
+            continue;
+          }
+          const targets=[];
+          for(let y=0;y<10;y++)for(let x=0;x<10;x++){
+            if(game.canTarget(x,y))targets.push({x,y});
+          }
+          trace.push([key,targets,game.snapshot()]);
+          if(!targets.length)continue;
+          if(key==='move'){
+            targets.sort((a,b)=>nearest(a)-nearest(b));
+            if(nearest(targets[0])>=nearest(p))continue;
+          }else if(key.startsWith('familiar_')){
+            targets.sort((a,b)=>nearest(a)-nearest(b));
+          }
+          const {x,y}=targets[0],before=game.snapshot();
+          game.act(x,y);
+          const after=game.snapshot();
+          trace.push([key,x,y,after]);
+          if(JSON.stringify(before)!==JSON.stringify(after)){
+            acted.push(key);
+            action=true;
+            break;
+          }
+        }
+        if(!action){
+          game.endTurn();
+          trace.push(['end',game.snapshot()]);
+        }
+      }
+      assert.ok(acted.includes('familiar_'+school),JSON.stringify(acted));
+      const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      const result={entries:trace.length,randomCalls:rolls.length,
+        stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+      assert.ok(acted.includes('famHit'));
+      if(school!=='wild')assert.ok(acted.includes(standard));
+      assert.deepEqual(result,baryonReference[school]);
+    }finally{Math.random=originalRandom}
+  });
+}

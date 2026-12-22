@@ -71,6 +71,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Agotamiento de Aura, Ira, técnicas, talentos y guardia del bárbaro | `js/systems/aura-rules.mjs`, `barbarian-*.mjs` vía `aura-combat.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Dispositivos, pulsos, robots, equipo, encantamientos y Sobremarcha del encantador | `js/systems/enchanter-*.mjs` vía `aura-combat.mjs` | `tests/unit/aura-combat.test.mjs`, `pruebas.cjs` |
 | Radiancia: habilidades, sacrificio, maestría, sufrimiento, Herbal y control | `js/systems/radiance-*.mjs` vía `radiance-combat.mjs` | `tests/unit/radiance-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
+| Barión: escuelas, riesgo, familiares y Tempestad | `js/systems/baryon-*.mjs` vía `baryon-combat.mjs` | `tests/unit/baryon-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Reglas de combate todavía no extraídas | `js/game.mjs` (heredado) | `pruebas.cjs` |
 | Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
 
@@ -92,7 +93,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 3183 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 3152 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -124,6 +125,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 5.1: la equivalencia por la API real conserva 37 entradas de objetivos/acciones/estados, 26 tiradas y todos los registros de guardado de la fase 4.6.
 - Fase 5.2: 97 entradas de objetivos/acciones/estados, 32 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.1 en un combate de bárbaro y encantador.
 - Fase 5.3: 87 entradas de objetivos/acciones/estados, 27 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.2 en un combate de Radiancia.
+- Fase 5.4: 334 entradas de objetivos/acciones/estados, 168 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.3 en siete combates de Barión.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 

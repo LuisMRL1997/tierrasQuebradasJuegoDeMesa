@@ -839,3 +839,44 @@ de coordinación y las reglas de las clases todavía pendientes.
 
 No se modifican intencionadamente las reglas, balance, catálogos,
 formato de guardado, estilo ni consumo de azar.
+
+## Fase 5.4 - Habilidades y talentos de Barión
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/baryon-rules.mjs` | Especializaciones, riesgo caótico, invocación fallida y operaciones comunes. |
+| `js/systems/baryon-fire.mjs` | Fuego, quemaduras, Ignición y detonación. |
+| `js/systems/baryon-air.mjs` | Aire, Corte de viento, zonas, vínculos y atontamiento. |
+| `js/systems/baryon-water.mjs` | Agua, alcance cuerpo a cuerpo, cabezas de Hidra y géiseres. |
+| `js/systems/baryon-earth.mjs` | Tierra, guardia, represalia, control y resistencia. |
+| `js/systems/baryon-wild.mjs` | Salvaje, munición, toxinas, corrosión y arañas. |
+| `js/systems/baryon-normality.mjs` | Normalidad, supresión, erosión de Voluntad y reglas de magia enemiga. |
+| `js/systems/baryon-distortion.mjs` | Disformidad, marcas, corrupción, mutaciones e invocaciones. |
+| `js/systems/baryon-familiars.mjs` | Movimiento, acciones, mantenimiento, familiares, dragón y pasivas. |
+| `js/systems/baryon-tempest.mjs` | Tempestad, Confluencia elemental y aliento de dragón. |
+| `js/systems/baryon-combat.mjs` | Exportaciones de las diez fábricas. |
+
+Las fábricas reciben el contexto vigente del motor; las capas históricas
+se instalan en el orden original y capturan su delegado anterior.
+No se añaden capas ni dependencias de ejecución. Las reglas compartidas,
+tablas históricas, selección de interfaz, persistencia y coordinación
+de los turnos permanecen donde estaban. Los sistemas no acceden al DOM
+ni al almacenamiento directamente; las acciones de familiar notifican
+la reproducción mediante un callback.
+
+### Verificación
+
+- Diez pruebas unitarias nuevas para las reglas de Barión.
+- Siete escenarios deterministas de la API, capturados en 5.3 antes de la
+  extracción: 334 entradas de objetivos/acciones/estados, 168 tiradas,
+  huellas de estado, azar y registros de guardado idénticas. Incluyen
+  familiares de las siete escuelas y habilidades estándar de seis.
+- 235 pruebas unitarias y de integración aprobadas.
+- Regresiones históricas, catálogos y equivalencias anteriores conservados,
+  incluidos 72 encuentros, 30 técnicas, Legión, cabezas y oso.
+- `game.mjs`: 3152 líneas (31 menos); `pruebas.cjs`: 2066 líneas.
+- Recorrido E2E pendiente de comprobar en Windows: Playwright está
+  disponible en el entorno de desarrollo, pero Chromium no está instalado.
+
+No se modifican intencionadamente las reglas, balance, catálogos, formato
+de guardado, estilo ni consumo de azar.
