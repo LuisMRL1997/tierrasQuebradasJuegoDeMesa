@@ -880,3 +880,42 @@ la reproducción mediante un callback.
 
 No se modifican intencionadamente las reglas, balance, catálogos, formato
 de guardado, estilo ni consumo de azar.
+
+## Fase 5.5 - Habilidades y talentos de Éter
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/ether-techniques.mjs` | Validación, resolución de técnicas, Proyectil gemelo y mantenimiento de invocaciones. |
+| `js/systems/ether-protection.mjs` | Escudos, rotura, Preservación y daño periódico etéreo. |
+| `js/systems/ether-resonance.mjs` | Marcas por lanzador y orden de las represalias. |
+| `js/systems/ether-necromancy.mjs` | Cadáveres, esqueletos, muros y posesión. |
+| `js/systems/ether-spectral.mjs` | Senda espectral, Aparición, movimiento, miedo y Materialización. |
+| `js/systems/ether-mastery.mjs` | Maestría, reflejo, sobreesfuerzo y deuda de acciones. |
+| `js/systems/ether-rites.mjs` | Santuario, Osamenta, protección temporal y Sacrificio final. |
+| `js/systems/ether-combat.mjs` | Exportaciones de las siete fábricas. |
+
+Se conserva la clave interna `evocador`, los catálogos y las claves de
+persistencia. Las fábricas reciben el contexto vigente del motor y sus
+capas se conectan en el orden histórico. Las reglas compartidas de coste,
+daño, estados periódicos, selección de objetivos y coordinación de
+turnos no se trasladan indiscriminadamente al dominio de Éter.
+No se añaden capas ni dependencias de ejecución.
+
+### Verificación
+
+- Doce pruebas unitarias nuevas; 250 pruebas unitarias y de integración
+  aprobadas sobre la base de 5.4.
+- Regresiones históricas, catálogos y huellas de equivalencia anteriores
+  conservados (`node pruebas.cjs`).
+- Tres escenarios deterministas de la API medidos antes de la extracción:
+  114 entradas de objetivos/acciones/estados, 77 tiradas y huellas
+  idénticas de estados, azar y registros de guardado.
+- `game.mjs`: 3019 líneas (133 menos); `pruebas.cjs`: 2066 líneas.
+- Los módulos no acceden directamente al DOM ni al almacenamiento.
+- Validación local sobre la base de la fase 5.4. La integración con los
+  cambios posteriores de interfaz debe validarse en el repositorio actualizado.
+- E2E pendiente en Windows: el ejecutable Chromium de Playwright no está
+  disponible en el entorno de desarrollo.
+
+No se modifican intencionadamente reglas, balance, catálogos, formato
+de guardado, estilo ni consumo de azar.

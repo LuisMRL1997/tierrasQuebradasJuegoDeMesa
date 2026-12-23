@@ -1,3 +1,4 @@
+import * as etherCombat from './systems/ether-combat.mjs';
 import * as baryonCombat from './systems/baryon-combat.mjs';
 import * as radianceCombat from './systems/radiance-combat.mjs';
 import * as auraCombat from './systems/aura-combat.mjs';
@@ -76,6 +77,52 @@ const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext={
+ get act31(){return act31},
+ get acTarget(){return acTarget},
+ get aegis31(){return aegis31},
+ get beginCombatTalentTurn(){return beginCombatTalentTurn},
+ get beginEvocationTurn(){return beginEvocationTurn},
+ get beginStormTurn(){return beginStormTurn},
+ get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
+ get cast31(){return cast31},
+ get chosen31(){return chosen31},
+ get descriptions31(){return descriptions31},
+ get distAuto(){return distAuto},
+ get distBoss(){return distBoss},
+ get dur31(){return dur31},
+ get EV_FIELDS(){return EV_FIELDS},
+ get EV_ONCE(){return EV_ONCE},
+ get EV_SKILLS(){return EV_SKILLS},
+ get EV_TAL(){return EV_TAL},
+ get EV_TURN(){return EV_TURN},
+ get EV_TWIN_AMMO(){return EV_TWIN_AMMO},
+ get EV_ULT(){return EV_ULT},
+ get evCorpse(){return evCorpse},
+ get evCrystals(){return evCrystals},
+ get evDetonate(){return evDetonate},
+ get evMap(){return evMap},
+ get evMist(){return evMist},
+ get evOwner(){return evOwner},
+ get evPeriodic(){return evPeriodic}, set evPeriodic(value){evPeriodic=value},
+ get evRank(){return evRank},
+ get evRes(){return evRes},
+ get evShieldSet(){return evShieldSet},
+ get evSkeletons(){return evSkeletons},
+ get evSpawn(){return evSpawn},
+ get evTick(){return evTick},
+ get evWallAxis(){return evWallAxis},
+ get evWallCells(){return evWallCells},
+ get freePath(){return freePath},
+ get grantPath(){return grantPath},
+ get isBone31(){return isBone31},
+ get normEnemyCast(){return normEnemyCast},
+ get normEnemyDamage(){return normEnemyDamage},
+ get ossFree31(){return ossFree31},
+ get pending31(){return pending31},
+ get skeleton31(){return skeleton31},
+ get use31(){return use31},
+ get valid31(){return valid31},
+ get wall(){return wall},
  get abilityRange(){return abilityRange},
  get after62(){return after62},
  get AIR_SKILLS(){return AIR_SKILLS},
@@ -598,6 +645,37 @@ let {
  stormRank, STORM_STANDARD, stormBaseKey, stormCombo, stormAmmoNeeded, stormAmmo,
  stormBreathCost, stormComboRange, stormComponents, beginStormTurn
 }=tempestBaryon;
+const techniquesEther=etherCombat.createEtherTechniques(combatClassContext);
+let {
+ evRank, evOwner, evN, evCrit, evCanFree, evArea, beginEvocationTurn, evTwinAmmo,
+ evTwinShot
+}=techniquesEther;
+const necromancyEther=etherCombat.createEtherNecromancy(combatClassContext);
+let {
+ evSkeletons, evMap, evCorpse, evWallCells, evSpawn, evPossessedTurn
+}=necromancyEther;
+const protectionEther=etherCombat.createEtherProtection(combatClassContext);
+let {
+ evShieldSet, evShieldAbsorb, evShieldBurst, evPreserve, evTick
+}=protectionEther;
+const resonanceEther=etherCombat.createEtherResonance(combatClassContext);
+let {
+ evRes, evDetonate, evOffense
+}=resonanceEther;
+const spectralEther=etherCombat.createEtherSpectral(combatClassContext);
+let {
+ freePath, grantPath, spectralStart, spectralMove, spectralStrike, fearCut, breaksPath
+}=spectralEther;
+const masteryEther=etherCombat.createEtherMastery(combatClassContext);
+let {
+ evMastery, evNumb, evDebt, evLoseActions, evOverexert, beginEvocationControlTurn,
+ evStrikeRank
+}=masteryEther;
+const ritesEther=etherCombat.createEtherRites(combatClassContext);
+let {
+ descriptions31, havens31, zone31, skeleton31, isBone31, ossFree31, chosen31, purge31,
+ cast31, beginCrystalTurn
+}=ritesEther;
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
 
@@ -1182,135 +1260,44 @@ const EV_MELEE=['evchill','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_TAL=talentFamily(TALENT_GROUPS.evocador.entries);
 
-function evRank(p,k){return p?.cls==='evocador'?(hasTalent(p,k+'2')?2:hasTalent(p,k)?1:0):0}
-const evTalOptions=talentOptions;talentOptions=function(p){return p.cls==='evocador'?Object.entries(EV_TAL).flatMap(([k,v])=>v[2]?[k,k+'2']:[k]):evTalOptions(p)};
+talentOptions=techniquesEther.evTalOptionsLayer(talentOptions);
 
-function evOwner(id){return state.party.find(p=>p.id===id)}
-function evN(p,k){return rank(p,k)||1}
-function evCrit(p){return (p.attacks+1)%getStats(p).critEvery===0}
-function evSkeletons(p){return state.fam.filter(f=>f.evSkeleton&&f.owner===p.id&&alive(f))}
-function evMap(t,k){return t[k]??={}}
-function evShieldSet(p,t,prot,dur,repair=false){let s=t.evShield;if(repair&&s?.dur>0){s.dur=Math.min(s.max,s.dur+dur);log(t.name+' restaura su Escudo a '+s.dur+'/'+s.max+'.');return;}t.evShield={owner:p.id,prot,dur,max:dur};log(t.name+' · Escudo '+prot+' protección / '+dur+' durabilidad.');}
 let evPeriodic=false;
-function evShieldAbsorb(t,v){let s=t.evShield;if(!s?.dur||evPeriodic||wildPeriodic)return {v,broken:null};let n=Math.max(0,v-s.prot);s.dur--;let broken=null;if(s.dur<=0){broken=s;delete t.evShield;log(t.name+' · Escudo destruido.');}return {v:n,broken};}
-function evShieldBurst(t,s){if(!s||evAttackShieldOwner!==s.owner)return;let p=evOwner(s.owner),r=evRank(p,'evBurst');if(!r)return;for(const e of state.enemies.filter(e=>alive(e)&&distance(t,e)<=r)){evTick(e,p.level+(r===2?2:0),'Escudo resonante');}}
-function evPreserve(t){if(t.fallen31||alive(t)||!t.evPreserve)return;let q=t.evPreserve;delete t.evPreserve;let p=evOwner(q.owner),r=evRank(p,'evFortitude');t.hp=Math.min(getStats(t).hp,r?p.level:1);if(r===2)t.fv=Math.min(getStats(t).fv,t.fv+1);log(t.name+' sobrevive gracias a Preservación.');}
-function evTick(t,n,label){if(!alive(t)||n<=0)return 0;let old=evPeriodic,wp=wildPeriodic,ctx=normContext;evPeriodic=true;wildPeriodic=true;normContext=null;try{let v=damage(t,n,t.armor||0);log(t.name+' · '+label+': '+v+' daño.');return v;}finally{evPeriodic=old;wildPeriodic=wp;normContext=ctx;}}
 function evCrystals(p,t,count){return combatStatusSystem.evCrystals(p,t,count)}
 function evMist(p,t,count){return combatStatusSystem.evMist(p,t,count)}
-function evRes(p,t,n,extra=0,add=false){if(!alive(t))return;let q=evMap(t,'evRes'),r=evRank(p,'evPersist'),num=1+r+extra,old=q[p.id];q[p.id]={damage:n+1+(evRank(p,'evProtect')===2?p.level:0),count:add&&old?Math.min(5,old.count+1):Math.max(num,old?.count||0)};}
-function evDetonate(t,id){let q=t.evRes?.[id];if(!q||!alive(t))return false;if(--q.count<=0)delete t.evRes[id];evTick(t,q.damage,'Resonancia');return true;}
-function evOffense(e,t){if(!alive(e))return;
- for(const [id,q] of Object.entries(e.wither31||{})){const p=evOwner(id);if(p)evMist(p,e,q.loads)}
-for(const [id,q] of Object.entries(e.evRes||{})){let p=evOwner(id);if(p&&(alive(p)||t.id===id)&&(t.id===id||evRank(p,'evProtect')&&(t.evShield?.owner===id||evAttackShieldOwner===id)))evDetonate(e,id);if(!alive(e))return;}
- for(const [id,q] of Object.entries(e.evMortify||{})){let p=evOwner(id);if(q.hits<1+Number(evRank(p,'evTorment')===2)){q.hits++;evTick(e,q.damage,'Mortificar');}if(!alive(e))return;}
- for(const [id,q] of Object.entries(e.evTear||{})){evTick(e,q.damage,'Desgarro espiritual');if(alive(e)&&evRank(evOwner(id),'evDetach')===2)evMist(evOwner(id),e,1);if(!alive(e))return;}}
 let evAttackShieldOwner=null;
 function evEndEffects(t){return combatPeriodicSystem.evEndEffects(t)}
 function evImmobile(e){return combatStatus.evImmobile(e)}
 function evAnchor(t){return combatStatus.evAnchor(t)}
-function evCorpse(k,x,y){let a=k==='evraise'?state.enemies:state.party;return a.find(t=>!alive(t)&&t.x===x&&t.y===y&&!t.fallen31&&!t.evCorpseUsed&&!t.distFormer&&!t.distHostile)}
 let evWallAxis='h';
-function evWallCells(x,y){return [-1,0,1].map(n=>({x:x+(evWallAxis==='h'?n:0),y:y+(evWallAxis==='v'?n:0)}));}
-function evSpawn(p,x,y,props){let id=distId('fev'+p.id+'_');let f={id,owner:p.id,x,y,manual:true,magicalSummon:true,armor:0,range:1,move:2,acted:false,moved:false,...props};state.fam.push(f);return f;}
-function evCanFree(p,k){return k==='evpath'&&evRank(p,'evTransit')===2&&!p.evCombatUsed?.[k]||k==='evguard'&&(p.evCombatUsed?.[k]||0)<evRank(p,'evFreeGuard');}
-const evCan=canUseSkill;canUseSkill=function(p,k){if(!Object.hasOwn(EV_SKILLS,k))return evCan(p,k);if(p.cls!=='evocador'||!personalUsable(p)||!rank(p,k)||(p.actions<1&&!freePath(p,k)&&!ossFree31(p,k))||normBlocked(p,k))return false;if(EV_ULT.includes(k)&&(p.level<5||p.ultUsed))return false;if(EV_ONCE.includes(k)&&p.evCombatUsed?.[k])return false;if(EV_TURN.includes(k)&&p.used?.[k])return false;if(isBone31(k)&&!state.fam.some(t=>skeleton31(t)&&distance(p,t)<=abilityRange(p,k)))return false;if(k==='evraise'&&evSkeletons(p).length>=1+evRank(p,'evArmy'))return false;if(k==='evprison'&&state.enemies.filter(e=>alive(e)&&e.evPrison?.[p.id]).length>=1+Number(evRank(p,'evChains')===2))return false;return true;};
-const evValid=valid;valid=function(p,k,x,y){if(!Object.hasOwn(EV_SKILLS,k))return evValid(p,k,x,y);if(!canUseSkill(p,k)||distance(p,{x,y})>skillDef(p,k)[2])return false;let t=at(x,y),d=EV_SKILLS[k];if(k==='evHaven')return x>=0&&x<10&&y>=0&&y<10&&!wall(x,y);
-if(k==='evBurst')return skeleton31(t);
-if(k==='evBone')return chosen31(p)&&alive(t)&&state.party.includes(t)&&!t.bone31;
-if(k==='evFinal')return alive(t)&&t!==p&&state.party.includes(t)&&!t.final31;
-if(k==='evSleep')return alive(t)&&state.party.includes(t)&&!t.sleep31;
-if(k==='evwall')return evWallCells(x,y).every(c=>free(c.x,c.y)&&distance(p,c)<=skillDef(p,k)[2]);if(k==='evraise'||k==='evrevive')return free(x,y)&&!!evCorpse(k,x,y);if(d[1]==='ally')return alive(t)&&t.id.startsWith('p')&&(k!=='evpreserve'||!t.evPreserve);if(d[1]==='self')return t===p;if(!alive(t)||!normEnemy(t))return false;if(k==='evpossess')return !distBoss(t)&&!t.evPossess&&state.enemies.some(e=>e!==t&&alive(e));if(k==='evprison')return !t.evPrison?.[p.id];return true;};
-const evDesc=skillDescription;skillDescription=function(p,k,n=evN(p,k)){if(!Object.hasOwn(EV_SKILLS,k))return evDesc(p,k,n);let d={...descriptions31(p,n),evshield:`${n} protección, ${n+2} durabilidad; se desgasta por golpe. No se acumula.`,evwall:`3 segmentos de ${2*n+1+(evRank(p,'evWallTal')?2:0)} PS; un muro activo.`,evpreserve:'Evita una muerte, dejando 1 PS (o más con Fortaleza espiritual).',evanchor:'Libera de inmovilización e impide nuevos anclajes hasta tu turno.',evcrystal:`${n} daño inicial + arma y Astucia; 1 cristal. Al final del turno explotan por N² (máx. 3, 4 con talento).`,evlance:`${2*n+4} daño inicial + arma y Astucia; 2 cristales e inmovilización un turno.`,evpath:EV_SKILLS.evpath[4]+' Una vez por turno.',evchill:`${n+1} daño + arma y Astucia; −1 movimiento y −${n} daño del próximo ataque.`,evmist:`${n+1} daño + arma y Astucia; 1 carga de Entumecimiento (${5-evRank(p,'evDeepMist')} para aturdir).`,evprison:`Inmoviliza 2 turnos; ${n+1+(evRank(p,'evChains')?p.level:0)} daño al final de cada turno.`,evraise:`Esqueleto: ${n+1+(evRank(p,'evBones')?p.level:0)} PS, ${n} daño, 2 movimiento; 1 FV disponible para mantener.`,evmortify:`Durante 2 turnos, primera acción ofensiva: ${n+1+(evRank(p,'evTorment')?p.level:0)} daño.`,evshock:`${n+2} daño + arma y Astucia; Resonancia: ${n+1+(evRank(p,'evProtect')===2?p.level:0)} daño de represalia.`,evimpact:`${2*n} daño + arma y Astucia; activa una Resonancia propia.`,evguard:`${n+1} daño + arma y Astucia; escudo 1/${n+1} o restaura ${n+1} durabilidad.`,evwave:`${n+1} daño + arma y Astucia a enemigos en radio ${1+Number(evRank(p,'evExpand')>0)}; Resonancia.`,evrupture:`${n+2} daño + arma y Astucia; ${1+Number(evRank(p,'evFracture')>0)} carga(s) de Entumecimiento.`,evtear:`${2*n+3} daño inicial + arma y Astucia; ${n+1} daño por ataque durante 2 turnos.`,evrain:`Enemigos en radio movimiento +3: ${p.level} daño base + arma y Astucia, 3 cristales.`,evrevive:`Reanima un aliado con hasta ${p.level+3} PS, 0 FV.`,evpossess:'Controla un turno enemigo; elige su objetivo y tipo de ataque. No funciona en jefes.'}[k];return d+(EV_ONCE.includes(k)?' · Una vez por combate.':EV_TURN.includes(k)?' · Una vez por turno.':'')+(evCanFree(p,k)?' · Próximo uso sin FV.':'');};
-const evDef=skillDef;skillDef=function(p,k){if(!Object.hasOwn(EV_SKILLS,k)){let d=evDef(p,k);return k==='move'&&p.evPath&&d?[d[0],d[1],d[2]+(p.evPath.bonus||0),d[3],d[4]]:d;}let d=EV_SKILLS[k],cost=evCanFree(p,k)?0:rankedFVCost(p,k);return [d[0],d[1],abilityRange(p,k),cost+normMax(p,'normInterf'),skillDescription(p,k)];};
-function evArea(p,t,n,label){return airDamage(p,t,n+weaponPower(p)+area58(p)+(p.castBonus||0),label)}
-const evAdvanced=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!Object.hasOwn(EV_SKILLS,k))return evAdvanced(p,k,t,x,y,st);let n=evN(p,k),crit=evCrit(p),hit=(b)=>{let v=hurt(p,t,b);return alive(t)&&!t.dodged;};p.used[k]=true;p.evCombatUsed??={};p.evCombatUsed[k]=(p.evCombatUsed[k]||0)+1;if(EV_ULT.includes(k))p.ultUsed=true;switch(k){
- case'evAegis':case'evHaven':case'evBurst':case'evWither':case'evBone':case'evGrowth':case'evSleep':case'evDivine':case'evFinal':cast31(p,k,t,x,y,n);break;
- case'evshield':evShieldSet(p,t,n,n+2);break;
- case'evwall':{let cells=evWallCells(x,y);for(const f of state.fam)if(f.evWall&&f.owner===p.id)f.hp=0;let hp=2*n+1+(evRank(p,'evWallTal')?2:0);for(const c of cells)evSpawn(p,c.x,c.y,{name:'Muro de cristal',icon:'▥',evWall:true,hp,max:hp,dmg:0,move:0,armor:Number(evRank(p,'evWallTal')===2)});break;}
- case'evpreserve':t.evPreserve={owner:p.id};break;
- case'evanchor':t.evAnchor={owner:p.id};t.root=0;delete t.evLance;delete t.evPrison;break;
- case'evpath':grantPath(p,t);break;
- case'evcrystal':{let r=evRank(p,'evCrystalRes'),c=t.evCrystal?.count||0;if(hit(1+(c&&r?(r===2?c:1):0)))evCrystals(p,t,1+Number(crit&&evRank(p,'evCritCrystal')>0));evTwinShot(p,t);break;}
- case'evlance':if(hit(n+5)){t.evLance=1;evCrystals(p,t,2+Number(crit&&evRank(p,'evCritCrystal')===2));}break;
- case'evchill':if(hit(2))t.evChill={move:1,damage:n};break;
- case'evmist':if(hit(2))evMist(p,t,1);break;
- case'evprison':evMap(t,'evPrison')[p.id]={turns:2,damage:n+1+(evRank(p,'evChains')?p.level:0)};break;
- case'evraise':{let dead=evCorpse(k,x,y);if(!dead)break;dead.evCorpseUsed=true;let hp=n+1+(evRank(p,'evBones')?p.level:0);evSpawn(p,x,y,{name:'Esqueleto',icon:'💀',evSkeleton:true,hp,max:hp,dmg:n,armor:Number(evRank(p,'evBones')===2)});break;}
- case'evmortify':evMap(t,'evMortify')[p.id]={turns:2,damage:n+1+(evRank(p,'evTorment')?p.level:0),hits:0};break;
- case'evshock':if(hit(3))evRes(p,t,n,crit?evRank(p,'evCritRes'):0);if(!p.talTurn.evDefShock&&evRank(p,'evDefShock')){p.talTurn.evDefShock=true;if(p.evShield)p.evShield.dur=Math.min(p.evShield.max,p.evShield.dur+evRank(p,'evDefShock'));}break;
- case'evimpact':if(hit(n+1)&&evDetonate(t,p.id)&&evRank(p,'evRepercussion'))for(const e of state.enemies.filter(e=>e!==t&&alive(e)&&distance(e,t)<=1))evTick(e,evRank(p,'evRepercussion')===2?p.level:1,'Repercusión');break;
- case'evguard':hit(2);evShieldSet(p,p,1,n+1,true);break;
- case'evwave':for(const e of state.enemies.filter(e=>alive(e)&&distance(e,p)<=1+Number(evRank(p,'evExpand')>0))){evArea(p,e,n+1,'Onda etérea');if(!e.dodged)evRes(p,e,evN(p,'evshock'),0,evRank(p,'evExpand')===2);}break;
- case'evrupture':if(hit(3)&&evMist(p,t,1+Number(evRank(p,'evFracture')>0))&&evRank(p,'evFracture')===2)evTick(t,p.level,'Fractura espiritual');break;
- case'evtear':if(hit(n+4)){evMap(t,'evTear')[p.id]={turns:2,damage:n+1};if(evRank(p,'evDetach'))evMist(p,t,2);}break;
- case'evrain':for(const e of state.enemies.filter(e=>alive(e)&&distance(p,e)<=st.move+3)){evArea(p,e,p.level,'Lluvia de cristales');if(!e.dodged)evCrystals(p,e,3);}break;
- case'evrevive':{let a=evCorpse(k,x,y);if(a){a.hp=Math.min(getStats(a).hp,p.level+3);a.fv=0;a.actions=state.order.indexOf(a.id)>state.active?getStats(a).actions:0;a.root=0;a.slow=0;a.stun=0;log(a.name+' vuelve a la vida.');}break;}
- case'evpossess':t.evPossess={owner:p.id,target:null,magic:false,destination:'auto',ready:false};log(t.name+' queda poseído durante su siguiente turno.');break;
- }};
+canUseSkill=techniquesEther.evCanLayer(canUseSkill);
+valid=techniquesEther.evValidLayer(valid);
+skillDescription=techniquesEther.evDescLayer(skillDescription);
+skillDef=techniquesEther.evDefLayer(skillDef);
+advancedAct=techniquesEther.evAdvancedLayer(advancedAct);
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
-function evPossessedTurn(e){let q=e.evPossess;if(!q)return false;delete e.evPossess;let p=evOwner(q.owner);if(!alive(p))return false;let targets=state.enemies.filter(t=>alive(t)&&t!==e),t=targets.find(t=>t.id===q.target)||targets.sort((a,b)=>distance(e,a)-distance(e,b))[0];if(!t)return true;if(!e.root&&!evImmobile(e)&&q.destination!=='stay'){let cells=reachable(e,enemyMove(e)),c=q.destination&&q.destination!=='auto'?cells.find(a=>a.x+','+a.y===q.destination):distance(e,t)>enemyRange(e)?cells.sort((a,b)=>distance(a,t)-distance(b,t))[0]:null;if(c&&(q.destination&&q.destination!=='auto'||distance(c,t)<distance(e,t))){enemyTravel(e,c);}}if(e.root)e.root--;if(alive(e)&&distance(e,t)<=enemyRange(e)){let magic=!!q.magic&&normEnemyCast(e);if(alive(e)&&(!e.disarmed26||magic)){evAttackShieldOwner=t.evShield?.owner;let v=normEnemyDamage(e,t,Math.max(0,attack57(e,magic)+(magic?Math.floor((e.cunning||0)/2)+(e.spell53||0):0)-(e.corrupt||0)-calmValue(e)-enemyAirWeak(e)-(e.evChill?.damage||0)-fearCut(e)),magic);log(e.name+' poseído golpea a '+t.name+' por '+v+'.');evOffense(e,t);evAttackShieldOwner=null;}}return true;}
-const evMoveEnemy=enemyMove;enemyMove=function(e){return Math.max(e.spFearMove?0:1,evMoveEnemy(e)-(e.evChill?.move||0))};
-const evReach=reachable;reachable=function(p,max){if(p?.evPath&&p.id.startsWith('p')){let a=[];for(let x=0;x<10;x++)for(let y=0;y<10;y++)if(free(x,y)&&distance(p,{x,y})<=max)a.push({x,y,d:distance(p,{x,y})});return a;}return evReach(p,max);};
-const evAct=act;act=function(x,y){let p=current(),k=selected,path=p?.evPath,move=path&&k==='move'&&valid(p,k,x,y);let r=evAct(x,y);if(move){delete p.evPath;save();render();}return r;};
-function beginEvocationTurn(p){if(!alive(p))return;for(const t of [...state.party,...state.enemies,...state.fam]){if(t.evRes)delete t.evRes[p.id];for(const k of ['evAnchor'])if(t[k]?.owner===p.id)delete t[k];if(t.evShield?.owner===p.id&&evRank(p,'evRepair'))t.evShield.dur=Math.min(t.evShield.max,t.evShield.dur+evRank(p,'evRepair'));}beginStormTurn(p);if(p.cls==='evocador'){let units=evSkeletons(p);for(const f of units.slice(Math.max(0,p.fv))){f.hp=0;log(f.name+' desaparece por falta de Voluntad.');}for(const f of units){f.acted=false;f.moved=false;}}};
-const evAuto=autoFamiliar;autoFamiliar=function(p){if(p?.cls==='evocador'){for(const f of evSkeletons(p))distAuto(p,f);return;}return evAuto(p);};
-const evMain=stormMain;stormMain=function(p,game=state){return evMain(p,game).filter(f=>!f.evWall&&!f.evSkeleton)};
-const evNormShield=normShield;normShield=function(t){return evNormShield(t)||!!t.evShield?.dur};
-const evCheck=check;check=function(){if(state?.phase==='battle'){for(const f of state.fam)if((f.evWall||f.evSkeleton)&&!alive(evOwner(f.owner)))f.hp=0;}return evCheck();};
+enemyMove=spectralEther.evMoveEnemyLayer(enemyMove);
+reachable=spectralEther.evReachLayer(reachable);
+act=spectralEther.evActLayer(act);
+autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
+stormMain=necromancyEther.evMainLayer(stormMain);
+normShield=protectionEther.evNormShieldLayer(normShield);
+check=techniquesEther.evCheckLayer(check);
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
-const evNew=newEncounter;newEncounter=function(){for(const p of state.party)for(const k of EV_FIELDS)delete p[k];return evNew();};
-const evPending=pendingReserved;pendingReserved=function(p){return evPending(p)||state.enemies.some(e=>alive(e)&&e.evPossess?.owner===p?.id&&!e.evPossess.ready);};
+newEncounter=techniquesEther.evNewLayer(newEncounter);
+pendingReserved=techniquesEther.evPendingLayer(pendingReserved);
 
 // v0.10.7 — Maestría y sobreesfuerzo propios del Éter.
-function evMastery(p){return (p?.cls==='evocador'||adapted(p)==='evocador')?Math.floor((effectiveAttr(p,8)||0)/3):0;}
-function evNumb(p){return Number.isSafeInteger(p?.evNumbLoads)?Math.max(0,p.evNumbLoads):0;}
-function evDebt(p){return Number.isSafeInteger(p?.evActionDebt)?Math.max(0,p.evActionDebt):0;}
-function evLoseActions(p){
- let lost=Math.min(Math.max(0,p.actions||0),evDebt(p));
- if(!lost)return 0;
- p.actions-=lost;p.evActionDebt=evDebt(p)-lost;
- if(p.actions===0)p.evFrozenTurn=true;
- log(p.name+' · Entumecimiento: pierde '+lost+' acción(es); quedan '+p.evActionDebt+' pendientes.');
- return lost;
-}
-function evOverexert(p,deficit){
- if(p.cls!=='evocador'||deficit<=0)return;
- let total=evNumb(p)+deficit,cycles=Math.floor(total/5);
- p.evNumbLoads=total%5;p.evActionDebt=evDebt(p)+5*cycles;
- log(p.name+' gana '+deficit+' carga(s) de Entumecimiento propio · '+p.evNumbLoads+'/5.');
- if(cycles){log(p.name+' queda congelado: '+5*cycles+' acciones de penalización.');evLoseActions(p);}
-}
-function beginEvocationControlTurn(p){if(!alive(p))return;p.evFrozenTurn=false;beginEvocationTurn(p);if(['evocador','mistico'].includes(p.cls)&&alive(p))evLoseActions(p);};
 // Reflect only a landed melee attack, not a ranged shot from an adjacent tile or periodic damage.
-const ev107EnemyDamage=normEnemyDamage;normEnemyDamage=function(e,t,n,magic){
- const reflect=alive(t)&&alive(e)&&n>0&&distance(e,t)===1&&(e.range||1)===1?evMastery(t):0;
- let v=ev107EnemyDamage(e,t,n,magic);
- if(reflect&&!t.dodged&&alive(e))evTick(e,reflect,'Maestría de Éter · reflejo');
- return v;
-};
-const ev107Personal=personalUsable;personalUsable=function(p){return !p?.evFrozenTurn&&ev107Personal(p);};
-const ev107Can=canUseSkill;canUseSkill=function(p,k){return !p?.evFrozenTurn&&ev107Can(p,k);};
-const ev107Valid=valid;valid=function(p,k,x,y){return !p?.evFrozenTurn&&ev107Valid(p,k,x,y);};
-const ev107New=newEncounter;newEncounter=function(){for(const p of state.party){delete p.evNumbLoads;delete p.evActionDebt;delete p.evFrozenTurn;}return ev107New();};
+normEnemyDamage=masteryEther.ev107EnemyDamageLayer(normEnemyDamage);
+personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
+canUseSkill=masteryEther.ev107CanLayer(canUseSkill);
+valid=masteryEther.ev107ValidLayer(valid);
+newEncounter=masteryEther.ev107NewLayer(newEncounter);
 
 // v0.10.8 — Proyectil gemelo: un lanzamiento físico por Misil de cristal.
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
-function evTwinAmmo(p,t){return EV_TWIN_AMMO.find(k=>wildAmmoCount(p,k)>0&&(!t||distance(p,t)<=ammoRange(p,k)));}
-function evTwinShot(p,t){
- if(!evRank(p,'evTwin')||!alive(t)||!normEnemy(t))return;
- const k=evTwinAmmo(p,t);if(!k)return;
- const n=Math.max(0,ammoDamage(p,k,false)-distDamageCut(p));
- wildConsume(p,k);
- // El proyectil físico no es magia ni una habilidad adicional. Conserva la mitigación normal.
- const ctx=normContext;normContext=null;
- try{const d=presenceHit(p,t,n);log(p.name+' · Proyectil gemelo ('+wildAmmoName(k)+'): '+d+' daño a '+t.name+'.');}
- finally{normContext=ctx;}
-}
-const ev108Desc=skillDescription;skillDescription=function(p,k,n=evN(p,k)){
- const desc=ev108Desc(p,k,n);if(k!=='evcrystal'||!evRank(p,'evTwin'))return desc;
- return desc+' · Proyectil gemelo: +1 arrojadiza física si hay munición y alcance; no gasta otra acción ni FV.';
-};
+skillDescription=techniquesEther.ev108DescLayer(skillDescription);
 
 // v0.10.9 — Arcano
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
@@ -1442,7 +1429,6 @@ const affOptions=talentOptions;talentOptions=function(p){let a=affOptions(p);if(
 
 function cjAdaptBonus(p){return p.cls==='conjurador'&&hasTalent(p,'cjAdapt')?[0,2,5,9][Math.min(3,specs(p).length)]+(hasTalent(p,'tempestSpec')?5:0):0}
 
-function evStrikeRank(p){return p?.cls==='evocador'&&hasTalent(p,'evStrike3')?3:evRank(p,'evStrike')}
 function freeEchoRest(p){return p?.cls==='mistico'&&echoRank(p,'ecoRest')===2&&!p.ecoRestFreeUsed&&!p.evFrozenTurn}
 function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
 
@@ -1663,46 +1649,7 @@ const balanceDef=skillDef;skillDef=function(p,k){
  d=d.slice();d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Fuerza) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Fuerza) +'+armContribution(p,false))+' · Destreza +'+dexBonus(p)+' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];return d
 };
 
-function freePath(p,k){return k==='evpath'&&evRank(p,'evApparition')===2&&!p.evCombatUsed?.evpath}
-function grantPath(p,t,initial=false){
- t.evPath={owner:p.id,bonus:1+Number(evRank(p,'evTransit')>0),waiting:initial||p!==t,
- power:2+area58(p),level:p.level,chill:evRank(p,'evFrost'),fear:evRank(p,'evFear'),material:evRank(p,'evMaterial')};
- log(t.name+' · '+(initial?'Aparición':'Senda espectral')+' activa.')
-}
-function spectralStart(){
- for(let p of state.party){delete p.spMarks;if(alive(p)&&evRank(p,'evApparition'))grantPath(p,p,true)}
-}
-function spectralMove(p,x,y){
- let path=p.evPath;if(!path)return;
- delete p.evPath;
- let owner=evOwner(path.owner)||p,steps=distance(p,{x,y}),seen=new Set();
- for(let i=1;i<steps;i++){
- let t=at(Math.round(p.x+(x-p.x)*i/steps),Math.round(p.y+(y-p.y)*i/steps));
- if(!t||!state.enemies.includes(t)||seen.has(t))continue;
- seen.add(t);let v=presenceHit(p,t,path.power??(2+area58(owner)));log(p.name+' atraviesa a '+t.name+' · '+v+' de daño.');
- if(!alive(t))continue;
- if(path.chill)evMist(owner,t,path.chill);
- if(path.fear){t.spFearHit=true;if(path.fear===2)t.spFearMove=true}
- if(path.material&&!t.spSpent)(p.spMarks??={})[t.id]=path.material===2?3+path.level:3
- }
-}
-function spectralStrike(p,t,k){
- if(!t||t.spSpent||!p.spMarks?.[t.id])return 0;
- let b=p.spMarks[t.id];t.spSpent=true;for(let a of state.party)if(a.spMarks)delete a.spMarks[t.id];
- log(p.name+' · Materialización +'+b+' contra '+t.name+'.');return b
-}
-function fearCut(e){if(!e.spFearHit)return 0;delete e.spFearHit;return 1}
-function breaksPath(p,k,x,y){
- if(k==='move'||k==='evpath')return false;
- if(['hit','charge','bird','jet','teleport','acUbiSwap','acStar','echoBlow','echoCast','throwConj','evwave','evrain','roar','chrono','vortex','airblast','airzone','geyser','tidal','quake','corona','bloodcorrupt','acChrono','acHyper','acHole','acOmni','acZone','acVoid','demonsacrifice','dragonbreath','windcopy','gel'].includes(k)||Object.hasOwn(THROW_SKILLS,k))return true;
- if(k==='acTeleport')return acTarget(p)===p;
- let t=at(x,y);return !!t&&state.enemies.includes(t)&&!['famMove','famHit','headHit','headLash'].includes(k)
-}
-const spAction=act;act=function(x,y){
- let p=current(),k=selected;
- if(p?.evPath&&valid(p,k,x,y)&&breaksPath(p,k,x,y))delete p.evPath;
- return spAction(x,y)
-}
+act=spectralEther.spActionLayer(act);
 const spTarget=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){
  const forced=challenged(e);
  if(forced&&!hidden29(e,forced))return forced.burrow?null:forced;
@@ -1858,22 +1805,6 @@ canUseSkill=function(p,k){
  return use29(p,k)
 };
 const aegis31=n=>[0,1,1,2,2,3][n],dur31=n=>[0,2,3,3,4,4][n];
-function descriptions31(p,n){
- const move=getStats(p).move;
- return {
- evAegis:'Radio '+(move+2)+' · Escudo de protección '+aegis31(n)+' y durabilidad '+dur31(n)+'. Repara escudos activos.',
- evHaven:'Zona de radio 2 durante dos turnos. +'+n+' protección a aliados y −1 movimiento enemigo. Reemplaza tu Santuario anterior.',
- evBurst:'Sacrifica un esqueleto aliado. Inflige '+(2*n+1)+' + Astucia a enemigos en radio 2.',
- evBone:'Elige un esqueleto aliado y después un compañero o a ti mismo. +'+n+' protección hasta el fin del combate. Una por personaje.',
- evWither:'Durante dos turnos enemigos, cada acción ofensiva genera '+Math.ceil(n/2)+' de Entumecimiento espiritual.',
- evGrowth:'Incrusta '+(n>=3?2:1)+' cristal(es) ahora y '+(n===5?2:1)+' al comenzar tus siguientes '+(2+Math.floor(n/2))+' turnos.',
- evSleep:'Invulnerable y sin acciones hasta comenzar el siguiente turno del objetivo. Sobre ti termina el turno.',
- evDivine:'Inmune al daño y a nuevos efectos negativos hasta tu próximo turno. Puedes seguir actuando.',
- evFinal:'Muere sin posibilidad de reanimación en este combate. Purga los efectos negativos de otro aliado y lo vuelve invulnerable durante dos fases enemigas.'
- }
-}
-function havens31(){return state?.phase==='battle'?state.party.map(p=>p.haven31).filter(Boolean):[]}
-function zone31(t){return Math.max(0,...havens31().map(h=>distance(t,h)<=2?h.n:0))}
 // Track entry into the zone separately from physical distance for bleeding.
 function zoneReach31(p,max){
  return combatActions.findZoneReach({
@@ -1881,76 +1812,12 @@ function zoneReach31(p,max){
  }, p, max);
 }
 function immune31(p){return combatStatus.immune31(p)}
-function skeleton31(t){return alive(t)&&t.evSkeleton&&state.fam.includes(t)&&!t.distHostile}
-function isBone31(k){return k==='evBone'||k==='evBurst'}
-function ossFree31(p,k){return isBone31(k)&&evRank(p,'evOssuary')===2&&!p.ossUsed31}
 let bonePick31=null;
-function chosen31(p){
- const b=bonePick31;
- return b&&b.owner===p&&b.round===state.round&&skeleton31(b.unit)&&distance(p,b.unit)<=abilityRange(p,'evBone')?b.unit:null
-}
-function purge31(p){
- for(const q of normEffectOptions(p,true))q.clear();
- for(const k of ['root','stun','slow','corrupt','earthDazedActive','airDaze','evNumbLoads','evActionDebt','acFadeLoad','acFadeLoads','bleedTurns'])p[k]=0;
- for(const k of ['evLance','evPrison','evFrozenTurn','evChill','bindingVines','normRootMagic','baWeak','baKicked','evMist','evTear','evMortify','evCrystal','evRes','acGravity','acSlow','acSheep','baRends','spFearMove','spFearHit'])delete p[k]
-}
-function cast31(p,k,t,x,y,n){
- switch(k){
- case 'evAegis':{
-  const r=getStats(p).move+2;
-  for(const a of state.party)if(alive(a)&&distance(p,a)<=r)evShieldSet(p,a,aegis31(n),dur31(n),true);
-  break
- }
- case 'evHaven':p.haven31={x,y,n,left:2};break;
- case 'evWither':evMap(t,'wither31')[p.id]={loads:Math.ceil(n/2),turns:2};break;
- case 'evGrowth':evCrystals(p,t,n>=3?2:1);evMap(t,'growth31')[p.id]={left:2+Math.floor(n/2),count:n===5?2:1};break;
- case 'evBone':case 'evBurst':{
-  const f=k==='evBurst'?t:chosen31(p);bonePick31=null;f.hp=0;
-  if(k==='evBone')t.bone31=n;
-  else for(const e of state.enemies)if(alive(e)&&distance(e,f)<=2)presenceHit(p,e,2*n+1+area58(p)+(p.castBonus||0));
-  if(evRank(p,'evOssuary'))recoverBattleFV(p,1,'Osamenta');
-  break
- }
- case 'evSleep':t.sleep31=true;if(t===p)p.actions=0;break;
- case 'evDivine':p.divine31=true;break;
- case 'evFinal':
-  purge31(t);t.final31=2;
-  delete p.evPreserve;delete p.divine31;delete p.final31;
-  p.fallen31=true;p.evCorpseUsed=true;p.hp=0;p.actions=0;break
- }
- log(p.name+' · '+S[k][0]+(t&&t!==p?' · '+t.name:''))
-}
-function beginCrystalTurn(p){
- if(alive(p)){
-  delete p.sleep31;delete p.divine31;delete p.ossUsed31;
-  if(p.haven31&&--p.haven31.left<=0)delete p.haven31;
-  for(const t of state.enemies){
-   const q=t.growth31?.[p.id];if(!q)continue;
-   if(alive(t))evCrystals(p,t,q.count);
-   if(--q.left<=0||!alive(t))delete t.growth31[p.id]
-  }
- }
- return beginCombatTalentTurn(p)
-};
 const valid31=valid,act31=act,pending31=pendingReserved,use31=canUseSkill;
-canUseSkill=function(p,k){return !p?.sleep31&&use31(p,k)};
-valid=function(p,k,x,y){
- if(p?.sleep31)return false;
- if(k==='evBone'&&!chosen31(p))return canUseSkill(p,k)&&distance(p,{x,y})<=abilityRange(p,k)&&skeleton31(at(x,y));
- return valid31(p,k,x,y)
-};
-act=function(x,y){
- const p=current();
- if(selected==='evBone'&&!chosen31(p)){
-  if(valid(p,selected,x,y)){bonePick31={owner:p,round:state.round,unit:at(x,y)};render()}
-  return
- }
- if(selected!=='evBone')bonePick31=null;
- return act31(x,y)
-};
-pendingReserved=function(p){
- return (ossFree31(p,'evBone')&&['evBurst','evBone'].some(k=>canUseSkill(p,k)&&(k==='evBurst'||state.party.some(a=>alive(a)&&!a.bone31&&distance(p,a)<=abilityRange(p,k)))))||pending31(p)
-};
+canUseSkill=ritesEther.canUseSkillLayer;
+valid=ritesEther.validLayer;
+act=ritesEther.actLayer;
+pendingReserved=ritesEther.pendingReservedLayer;
 
 const oldDesc32=skillDescription,def32=skillDef,use32=canUseSkill,valid32=valid;
 skillDescription=enchanterDevices.describeDevices;

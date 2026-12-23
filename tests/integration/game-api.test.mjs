@@ -498,3 +498,109 @@ for(const [school,standard] of baryonSchools){
     }finally{Math.random=originalRandom}
   });
 }
+
+// Referencia capturada antes de extraer Éter (fase 5.4).
+const etherReference={
+  "evshield": {
+    "entries": 62,
+    "randomCalls": 29,
+    "stateHash": "5e06f3d6d1ebb6cc348b03f4ee5abebe88424e59d47e83c385a6f31353d2db3d",
+    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
+    "saveHash": "536d3f9737a09f3ab42f03df76e1ca5fbf802493ea386be50372bdb4e9db07af"
+  },
+  "evcrystal": {
+    "entries": 37,
+    "randomCalls": 30,
+    "stateHash": "c7be31f297fca37828bc689562b39a106598e3d69ab07d397488e8b52776f102",
+    "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
+    "saveHash": "dd876e332959304dffe1a8788857773769f2136670dbb69a6d1c6f6e0fa5c8f2"
+  },
+  "evshock": {
+    "entries": 15,
+    "randomCalls": 18,
+    "stateHash": "b45091aeaf2cfff2cb7fddbffeb3495f9e7367e769b1b119a2066f04435b27cf",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "288e0f95f70ab55697eb35126bc1a6f2a12740f61da59d3e1c0db3ae19bd31c8"
+  }
+};
+for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'],['evshock','evOssuary']]){
+  test('equivalencia 5.5: Éter '+skill,()=>{
+    const f=fixture(),originalRandom=Math.random;
+    let seed=682441;
+    const rolls=[],trace=[],acted=[];
+    Math.random=()=>{
+      seed=seed*16807%2147483647;
+      const value=seed/2147483647;
+      rolls.push(value);
+      return value;
+    };
+    try{
+      const game=startApp(f.services,f.platform);
+      f.library.create();
+      Object.assign(f.creator.party[0],{
+        name:'Ena',cls:'evocador',weapon:0,
+        attrs:[0,0,1,0,4,0,0,0,0,0],
+        learned:{[skill]:1},talents:[talent]
+      });
+      if(skill!=='evshock'){
+        f.creator.add();
+        Object.assign(f.creator.party[1],{
+        name:'Nox',cls:'evocador',weapon:0,
+        attrs:[0,0,1,0,4,0,0,0,0,0],
+        learned:{evcrystal:1},talents:['evTwin']
+        });
+      }
+      f.creator.refresh();
+      for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
+      f.creator.start();
+      assert.equal(game.snapshot().party.length,skill==='evshock'?1:2);
+      f.document.querySelector('#go').onclick();
+      for(let i=0;i<36&&game.status().mode==='battle';i++){
+        const s=game.snapshot(),p=s.party.find(p=>p.id===s.order[s.active]);
+        if(!p)break;
+        const enemies=s.enemies.filter(e=>e.hp>0);
+        const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+        const nearest=c=>Math.min(...enemies.map(e=>dist(c,e)));
+        let action=false;
+        for(const key of [p.id===s.party[0].id?skill:'evcrystal','move','hit','rest']){
+          if(key==='rest'&&p.fv>=4)continue;
+          if(!game.selectAction(key)){
+            trace.push([key,false]);
+            continue;
+          }
+          let targets=[];
+          for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(game.canTarget(x,y))targets.push({x,y});
+          trace.push([key,targets,game.snapshot()]);
+          if(!targets.length)continue;
+          if(key==='evshield'){
+            targets=targets.filter(c=>s.party.some(a=>a.x===c.x&&a.y===c.y&&!a.evShield?.dur));
+            if(!targets.length)continue;
+          }
+          if(key==='move'){
+            targets.sort((a,b)=>nearest(a)-nearest(b));
+            if(nearest(targets[0])>=nearest(p))continue;
+          }
+          const {x,y}=targets[0],before=game.snapshot();
+          game.act(x,y);
+          const after=game.snapshot();
+          trace.push([key,x,y,after]);
+          if(JSON.stringify(before)!==JSON.stringify(after)){
+            action=true;
+            acted.push(key);
+            break;
+          }
+        }
+        if(!action){
+          game.endTurn();
+          trace.push(['end',game.snapshot()]);
+        }
+      }
+      assert.ok(acted.includes(skill),JSON.stringify(acted));
+      if(skill!=='evshock')assert.ok(acted.includes('evcrystal'));
+      const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      const result={entries:trace.length,randomCalls:rolls.length,
+        stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+      assert.deepEqual(result,etherReference[skill]);
+    }finally{Math.random=originalRandom}
+  });
+}
