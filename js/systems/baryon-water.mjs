@@ -51,8 +51,8 @@ export function createBaryonWater(context) {
       if(r)for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,z)===1))(0,context.airDamage)(p,e,r===2?p.level+2:2,'Erupción')
     }
   }
-  function beginWaterTurn(p){
-    (0,context.beginAirTurn)(p);
+  function beginWaterTurn(next, p){
+    next(p);
     if(!(0,context.alive)(p))return;
     p.waterArmUsed=false;
     p.headActed=false;

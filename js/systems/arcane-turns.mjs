@@ -1,5 +1,5 @@
 export function createArcaneTurns(context) {
-  function beginArcaneTurn(p){
+  function beginArcaneTurn(next, p){
     if(!(0,context.alive)(p))return;
     delete p.acHasteMove;
     p.acUsed={};
@@ -10,7 +10,7 @@ export function createArcaneTurns(context) {
     if(p.acVamp&&--p.acVamp.turns<=0)delete p.acVamp;
     for(let f of (0,context.acCopies)(p))if(f.expires<=context.state.round||!f.acUbi)f.hp=0;
     context.state.acZones=(context.state.acZones||[]).filter(z=>z.expires>context.state.round);
-    (0,context.beginEvocationControlTurn)(p);
+    next(p);
     if(p.acHaste){
       p.actions+=p.acHaste.actions;
       p.acHasteMove=p.acHaste.move;
@@ -28,9 +28,9 @@ export function createArcaneTurns(context) {
     context.acOmni=null;
     return delegate()
   };
-  function endArcaneTurn(){
+  function endArcaneTurn(next){
     context.acOmni=null;
-    return (0,context.endDistortionTurn)()
+    return next()
   }
   return {
     beginArcaneTurn,

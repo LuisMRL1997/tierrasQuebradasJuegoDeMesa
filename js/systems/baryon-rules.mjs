@@ -75,8 +75,8 @@ export function createBaryonRules(context) {
       (0,context.log)(t.name+' · Disformidad: −1 daño como mínimo en su próximo ataque.');
     }
   }
-  function beginFamiliarTurn(p){
-    (0,context.beginBaseTurn)(p);
+  function beginFamiliarTurn(next, p){
+    next(p);
     if(!p)return;
     let f=familiarOf(p);
     if(f){

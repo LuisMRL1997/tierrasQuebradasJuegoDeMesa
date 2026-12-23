@@ -29,10 +29,10 @@ export function createEtherMastery(context) {
       evLoseActions(p);
     }
   }
-  function beginEvocationControlTurn(p){
+  function beginEvocationControlTurn(next, p){
     if(!(0,context.alive)(p))return;
     p.evFrozenTurn=false;
-    (0,context.beginEvocationTurn)(p);
+    next(p);
     if(['evocador','mistico'].includes(p.cls)&&(0,context.alive)(p))evLoseActions(p);
   }
   function evStrikeRank(p){

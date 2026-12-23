@@ -88,7 +88,7 @@ export function createEtherRites(context) {
     }
     (0,context.log)(p.name+' · '+context.S[k][0]+(t&&t!==p?' · '+t.name:''))
   }
-  function beginCrystalTurn(p){
+  function beginCrystalTurn(next, p){
     if((0,context.alive)(p)){
       delete p.sleep31;
       delete p.divine31;
@@ -101,7 +101,7 @@ export function createEtherRites(context) {
         if(--q.left<=0||!(0,context.alive)(t))delete t.growth31[p.id]
       }
     }
-    return (0,context.beginCombatTalentTurn)(p)
+    return next(p)
   }
   const canUseSkillLayer = function(p,k){
     return !p?.sleep31&&(0,context.use31)(p,k)

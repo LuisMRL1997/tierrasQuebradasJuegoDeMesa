@@ -132,7 +132,7 @@ export function createBaryonWild(context) {
     (0,context.log)(e.name+' recibe '+d+' daño de las espinas del escarabajo.');
     if(r===2)wildPoisonAdd(p,e);
   }
-  function beginWildTurn(p){
+  function beginWildTurn(next, p){
     context.wildEnemyPhase=false;
     if(p)for(const f of context.state.fam)if(f.spider&&f.owner===p.id&&(0,context.alive)(f)){
       f.hp=0;
@@ -140,19 +140,19 @@ export function createBaryonWild(context) {
     }
     context.wildChoice=null;
     context.wildSupplyChoice=null;
-    return (0,context.beginEarthTurn)(p)
+    return next(p)
   }
-  function endWildTurn(){
+  function endWildTurn(next){
     if(context.state?.phase==='battle'&&!(0,context.current)()?.windPending){
       let p=(0,context.current)();
       if((0,context.alive)(p))for(const f of context.state.fam.filter(f=>f.spider&&f.owner===p.id&&(0,context.alive)(f)))wildSpiderAttack(p,f);
     }
-    return (0,context.endFamiliarTurn)()
+    return next()
   }
-  function enemyWildRound(){
+  function enemyWildRound(next){
     context.wildEnemyPhase=true;
     try{
-      return (0,context.enemyBaseRound)()
+      return next()
     }finally{
       context.wildEnemyPhase=false
     }

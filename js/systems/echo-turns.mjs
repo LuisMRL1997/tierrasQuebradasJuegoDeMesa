@@ -1,14 +1,14 @@
 export function createEchoTurns(context) {
-  function beginMysticTurn(p){
+  function beginMysticTurn(next, p){
     if(p?.cls==='mistico'){
       p.ecoCleansed=false;
       (0,context.ecoClear)(p);
       p.ecoSpeedGranted=0
     }
-    return (0,context.beginArcaneStarsTurn)(p)
+    return next(p)
   }
 
-  function endMysticTurn(){
+  function endMysticTurn(next){
     (0,context.ecoRestore)();
     let p=(0,context.current)();
     if(p?.cls==='mistico'&&!p.windPending){
@@ -18,7 +18,7 @@ export function createEchoTurns(context) {
       p.wolf=p.tiger=p.bear=false;
       p.wolfTurns=0
     }
-    return (0,context.endArcaneStarsTurn)()
+    return next()
   }
 
   const encounterLayer = delegate => function(){

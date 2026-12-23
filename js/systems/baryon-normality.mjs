@@ -78,9 +78,9 @@ export function createBaryonNormality(context) {
       }
     }
   }
-  function beginNormalizationTurn(p){
+  function beginNormalizationTurn(next, p){
     context.combatStatusSystem.expireNormalization(p);
-    return (0,context.beginWildTurn)(p)
+    return next(p)
   }
   function normEnemyCast(e){
     if(e.owner57||(0,context.spent57)(e))return false;
