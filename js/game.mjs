@@ -1,3 +1,4 @@
+import * as arcaneCombat from './systems/arcane-combat.mjs';
 import * as etherCombat from './systems/ether-combat.mjs';
 import * as baryonCombat from './systems/baryon-combat.mjs';
 import * as radianceCombat from './systems/radiance-combat.mjs';
@@ -77,6 +78,47 @@ const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext={
+ get AC_AMMO(){return AC_AMMO},
+ get AC_ONCE(){return AC_ONCE},
+ get AC_TAL(){return AC_TAL},
+ get AC_TURN(){return AC_TURN},
+ get AC_ULT(){return AC_ULT},
+ get ARC(){return ARC},
+ get acAdjacent(){return acAdjacent},
+ get acAlly(){return acAlly}, set acAlly(value){acAlly=value},
+ get acAmmo(){return acAmmo},
+ get acBlind(){return acBlind},
+ get acCopies(){return acCopies},
+ get acCount(){return acCount},
+ get acDirection(){return acDirection},
+ get acFV(){return acFV},
+ get acFadeFinish(){return acFadeFinish},
+ get acHit(){return acHit},
+ get acN(){return acN},
+ get acNum(){return acNum},
+ get acOmni(){return acOmni}, set acOmni(value){acOmni=value},
+ get acOnce(){return acOnce},
+ get acR(){return acR},
+ get acRawMove(){return acRawMove},
+ get acRawVision(){return acRawVision}, set acRawVision(value){acRawVision=value},
+ get acRecover(){return acRecover},
+ get acShift(){return acShift},
+ get acSpawnCopies(){return acSpawnCopies},
+ get acStarCount(){return acStarCount},
+ get acStarRange(){return acStarRange},
+ get acStore(){return acStore},
+ get acToward(){return acToward},
+ get acUse(){return acUse},
+ get acVisionRange(){return acVisionRange},
+ get armContribution(){return armContribution},
+ get beginArcaneTurn(){return beginArcaneTurn},
+ get beginEvocationControlTurn(){return beginEvocationControlTurn},
+ get destiny27(){return destiny27},
+ get endArcaneTurn(){return endArcaneTurn},
+ get endDistortionTurn(){return endDistortionTurn},
+ get enemyWildRound(){return enemyWildRound},
+ get slow27(){return slow27},
+ get starTarget58(){return starTarget58}, set starTarget58(value){starTarget58=value},
  get act31(){return act31},
  get acTarget(){return acTarget},
  get aegis31(){return aegis31},
@@ -676,6 +718,35 @@ let {
  descriptions31, havens31, zone31, skeleton31, isBone31, ossFree31, chosen31, purge31,
  cast31, beginCrystalTurn
 }=ritesEther;
+const rulesArcane=arcaneCombat.createArcaneRules(combatClassContext);
+let {
+ acR, acN, acUse, acOnce, acTarget, acAdjacent
+}=rulesArcane;
+const projectilesArcane=arcaneCombat.createArcaneProjectiles(combatClassContext);
+let {
+ acCount, acNum, acStore, acRecover
+}=projectilesArcane;
+const offenseArcane=arcaneCombat.createArcaneOffense(combatClassContext);
+let {
+ acFV, destiny27, acHit
+}=offenseArcane;
+const controlArcane=arcaneCombat.createArcaneControl(combatClassContext);
+let {
+ slow27, acShift, acToward, acCopies, acSpawnCopies, prepare51, enemyArcaneRound
+}=controlArcane;
+const techniquesArcane=arcaneCombat.createArcaneTechniques(combatClassContext);
+const turnsArcane=arcaneCombat.createArcaneTurns(combatClassContext);
+let {
+ beginArcaneTurn, endArcaneTurn
+}=turnsArcane;
+const masteryArcane=arcaneCombat.createArcaneMastery(combatClassContext);
+let {
+ acFade, acFadeGain, acFadeRest, acFadeFinish, acVisionRange, acRawMove, acBlind
+}=masteryArcane;
+const starsArcane=arcaneCombat.createArcaneStars(combatClassContext);
+let {
+ acStarCount, acStarRange, acStarReady, beginArcaneStarsTurn, endArcaneStarsTurn, star58
+}=starsArcane;
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
 
@@ -1303,126 +1374,51 @@ skillDescription=techniquesEther.ev108DescLayer(skillDescription);
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
 const AC_TAL=talentFamily(TALENT_GROUPS.arcanista.entries);
 
-function acR(p,k){return p?.cls==='arcanista'?(hasTalent(p,k+'3')?3:hasTalent(p,k+'2')?2:Number(hasTalent(p,k))):0}
-const acTO=talentOptions;talentOptions=function(p){return p.cls==='arcanista'?Object.entries(AC_TAL).flatMap(([k,v])=>v[3]?[k,k+'2',k+'3']:v[2]?[k,k+'2']:[k]):acTO(p)};
+talentOptions=rulesArcane.talentOptionsLayer(talentOptions);
 const AC_AMMO=['throwStone',...WILD_AMMO];
 let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
-function acN(p,k){return rank(p,k)||1}function acCount(p){return Math.min(5,3+Number(acN(p,'acVolley')>=3)+Number(acN(p,'acVolley')>=5))}function acUse(p,k){return p.acUsed?.[k]||0}function acOnce(p,k){return p.acCombat?.[k]||0}function acActions(p,k){return k==='acWish'?4:k==='acGather'||k==='acVamp'||k==='acTeleport'&&!acUse(p,k)?0:1}
-function acTarget(p){return (state?.party||[]).find(a=>a.id===acAlly&&alive(a))||p}function acEmbedded(t,p){return t.acEmbedded?.[p.id]||{}}function acNum(t,p){return Object.values(acEmbedded(t,p)).reduce((a,b)=>a+b,0)}
-function acStore(p,t,k){if(k==='throwStone'||!alive(t)||t.dodged)return;let key=k==='throwConj'?'conjknives':THROW_SKILLS[k];if(!key)return;let m=(t.acEmbedded??={})[p.id]??={};m[key]=(m[key]||0)+1}
-function acRecover(p,t){for(const [k,n] of Object.entries(acEmbedded(t,p))){if(k==='conjknives'){let a=(p.conjured??={}).conjknives??=[];for(let i=0;i<n;i++)a.push(2)}else p.inventory[k]=(p.inventory[k]||0)+n;}if(t.acEmbedded)delete t.acEmbedded[p.id]}
-const acCan=canUseSkill;canUseSkill=function(p,k){if(acOmni?.owner===p?.id&&k!=='acOmniNext')return false;if(!Object.hasOwn(ARC,k))return acCan(p,k);if(p.cls!=='arcanista'||!personalUsable(p)||!rank(p,k)||normBlocked(p,k)||p.actions<acActions(p,k))return false;if(AC_ULT.includes(k)&&(p.level<5||p.ultUsed))return false;if(AC_ONCE.includes(k)&&acOnce(p,k))return false;if(AC_TURN.includes(k)&&acUse(p,k)>=(k==='acTeleport'&&acR(p,'acDouble')?2:1))return false;if(k==='acVolley'&&!AC_AMMO.some(a=>wildAmmoCount(p,a)>=acCount(p)))return false;return true};
-const acDef=skillDef;skillDef=function(p,k){if(!Object.hasOwn(ARC,k))return acDef(p,k);let d=ARC[k],n=acN(p,k),cost=k==='acTeleport'&&acOnce(p,k)<acR(p,'acJump')?0:rankedFVCost(p,k);let r=k==='acVolley'?ammoRange(p,acAmmo):k==='acTeleport'?getStats(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?getStats(p).move+2:abilityRange(p,k);if(d[1]!=='self'&&!AC_MELEE.includes(k))r+=acR(p,'acSky');return [d[0],d[1],r,cost+normMax(p,'normInterf'),d[4]+' · '+acActions(p,k)+' acción(es).']};
-const acValid=valid;valid=function(p,k,x,y){if(!Object.hasOwn(ARC,k))return acValid(p,k,x,y);if(!canUseSkill(p,k))return false;let d=skillDef(p,k),t=at(x,y),q={x,y};if(k==='acTeleport'){let a=acTarget(p);return free(x,y)&&distance(p,a)<=acVisionRange(p,acRawMove(p)+acR(p,'acSky')+acN(p,k))&&distance(a,q)<=d[2]}if(k==='acHyper')return distance(p,q)>0&&distance(p,q)<=d[2];if(k==='acVolley'&&wildAmmoCount(p,acAmmo)<acCount(p))return false;if(distance(p,q)>d[2])return false;if(d[1]==='self')return t===p;if(d[1]==='empty')return free(x,y);if(d[1]==='ally')return alive(t)&&t.id.startsWith('p');if(!alive(t)||!normEnemy(t))return false;if(['acWish','acSheep'].includes(k)&&distBoss(t))return false;if(['acExtract','acEmbed'].includes(k))return acNum(t,p)>0||k==='acExtract'&&acR(p,'acMass')&&state.enemies.some(e=>alive(e)&&distance(e,t)<=acR(p,'acMass')&&acNum(e,p));if(k==='acOmni')return acAdjacent(t).length>0;return true};
-function acAdjacent(t){let a=[];for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++)if((dx||dy)&&free(t.x+dx,t.y+dy))a.push({x:t.x+dx,y:t.y+dy});return a}
-function acFV(p,n){p.fv=Math.min(getStats(p).fv,p.fv+n)}
-function slow27(p,t){let list=state.enemies.filter(e=>e.acSlow?.[p.id]);while(list.length>=1+Number(acR(p,'acInertia')===2)){let e=list.shift();delete e.acSlow[p.id]}(t.acSlow??={})[p.id]=1+Number(acR(p,'acInertia')>0);}
-function destiny27(p){
- const rank=acR(p,'acDestiny');
- return rank?Math.floor(effectiveAttr(p,7)/(5-rank)):0
-}
-function contact27(p,t){
- if(acR(p,'acReap'))restore(p,1);
- const level=acR(p,'acLock');
- if(!level||!rank(p,'acSlow'))return;
- const combo=p.acLockState??={};
- combo.count=(combo.target===t.id?combo.count:0)+1;
- combo.target=t.id;
- if(combo.count<3&&!(level===3&&!combo.stunned))return;
- combo.count=0;
- if(!alive(t))return;
- if(level>=2&&!combo.stunned){
-  combo.stunned=true;earthControl(t,'stun',1);log('Bloqueo temporal · '+t.name+' pierde un turno.')
- }else{
-  slow27(p,t);log('Bloqueo temporal · Ralentizar sobre '+t.name+'.')
- }
-}
-function acHit(p,t,base,{forced=false,ignore=0,melee=false,rankBonus=true,weapon=true}={}){if(!alive(t))return 0;let st=getStats(p),k=p.casting,crit=forced;if(!forced){const step44=cover44(p,t);p.attacks+=step44;crit=p.attacks%st.critEvery<step44||!!p.acFirstCrit;if(p.acFirstCrit){p.acFirstCrit=false;p.attacks=0;}}let n=base+destiny27(p)+(melee?acR(p,'acReap'):0)+(melee?spectralStrike(p,t,k):0)+(weapon?armContribution(p,melee,true):0)+skill58(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?acN(p,k)-1:0);p.boost=0;if(crit)n+=st.crit;if(k==='acDis'&&crit&&acR(p,'acCrit')){n+=p.level;if(acR(p,'acCrit')===2)ignore=t.armor||0}if(melee&&p.acAmbush){n+=acR(p,'acAmbush')===2?p.level+2:2;p.acAmbush=false;}let old=t.hp,v=damage(t,Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p)),ignore),real=Math.min(old,v);if(melee&&real>0)contact27(p,t);p.acLastCrit=crit;if(crit&&!forced){if(acR(p,'acPerfect')&&!p.acPerfectUsed){p.acPerfectUsed=true;p.actions++}if(melee&&acR(p,'acFortune'))p.attacks++;}if(melee&&p.acVamp&&real>0){restore(p,Math.floor(real*p.acVamp.rate));if(crit&&acR(p,'acThirst')&&!p.talTurn.acThirst){p.talTurn.acThirst=true;acFV(p,1)}if(!alive(t)&&acR(p,'acThirst')===2&&!p.acExtended){p.acExtended=true;p.acVamp.turns++}}log(p.name+' · '+(ARC[k]?.[0]||'Arcano')+': '+v+' daño'+(crit?' (crítico)':'')+' a '+t.name);return real}
-function acShift(p,t,dx,dy,count,collision=0){if(evAnchor(t)||(!dx&&!dy))return 0;let moved=0;for(let i=0;i<count&&alive(t);i++){let x=t.x+dx,y=t.y+dy;if(!free(x,y)){let other=at(x,y);if(collision){presenceHit(p,t,collision);if(other&&normEnemy(other)&&p.casting==='acCollision')presenceHit(p,other,collision);if(acR(p,'acForce')===2&&!p.talTurn.acForce){p.talTurn.acForce=true;t.stun=Math.max(t.stun||0,1)}}break;}enemyTravel(t,{x,y},1);moved++}return moved}
-function acToward(t,c){return [Math.sign(c.x-t.x),Math.sign(c.y-t.y)]}
-function acCopies(p){return state.fam.filter(f=>f.acClone&&f.owner===p.id&&alive(f))}
-function acSpawnCopies(p,x,y,count,ubi=false){let cells=[{x,y},...Array.from({length:100},(_,i)=>({x:i%10,y:Math.floor(i/10)})).sort((a,b)=>distance(a,{x,y})-distance(b,{x,y}))];for(let c of cells){if(!count)break;if(!free(c.x,c.y))continue;evSpawn(p,c.x,c.y,{name:'Reflejo de '+p.name,icon:'✧',hp:1,max:1,dmg:0,move:0,acClone:true,acUbi:ubi,expires:state.round+(ubi?2:1)});count--}}
+
+canUseSkill=rulesArcane.canUseLayer(canUseSkill);
+skillDef=rulesArcane.definitionLayer(skillDef);
+valid=rulesArcane.targetLayer(valid);
+
 let acOmni=null;
-function acOmniHit(p,t){let c=acAdjacent(t).sort((a,b)=>distance(p,a)-distance(p,b))[0];if(!c)return;p.acTravel=(p.acTravel||0)+distance(p,c);p.x=c.x;p.y=c.y;acHit(p,t,p.level+3,{melee:true,rankBonus:false});acOmni.hits[t.id]=(acOmni.hits[t.id]||0)+1;acOmni.left--;}
-const acAdv=advancedAct;advancedAct=function(p,k,t,x,y,st){if(!Object.hasOwn(ARC,k))return acAdv(p,k,t,x,y,st);let n=acN(p,k),q={x,y},r=(a)=>acR(p,a),hit=(b,o={})=>acHit(p,t,b,o),area=(c,rad,b,extra)=>{for(let e of state.enemies.filter(e=>alive(e)&&distance(e,c)<=rad)){acHit(p,e,b,{rankBonus:false});if(alive(e)&&extra)extra(e)}};p.acUsed??={};p.acCombat??={};p.acUsed[k]=acUse(p,k)+1;p.acCombat[k]=acOnce(p,k)+1;if(AC_ULT.includes(k))p.ultUsed=true;switch(k){
-case'acDis':hit(4);if(r('acNova'))for(let e of state.enemies.filter(e=>e!==t&&alive(e)&&distance(e,t)<=1))presenceHit(p,e,p.level);break;
-case'acVoid':hit(4+(r('acDeep')===2?p.level+2:r('acDeep')?2:0),{forced:true});break;
-case'acDrain':{let v=hit(2);restore(p,Math.min(v,(n+1+(r('acVoracious')?2:0))*(r('acVoracious')===2&&p.acLastCrit?2:1)));if(!alive(t))acFV(p,r('acConsume'));break;}
-case'acGather':{let key=r('acCarve')?'knife':'stone';p.inventory[key]=(p.inventory[key]||0)+4+acN(p,'acGather');break;}
-case'acVolley':{let count=acCount(p),b=ammoDamage(p,acAmmo,false)+2+Number(n>=2)+Number(n>=4),ast=skill58(p)+destiny27(p);for(let i=0;i<count;i++){wildConsume(p,acAmmo);if(!alive(t))continue;damage(t,Math.max(0,b+battlePresence(p)+takeCry(p)+(i===0?ast:0)-distDamageCut(p)));acStore(p,t,acAmmo);}break;}
-case'acExtract':case'acEmbed':{let list=k==='acExtract'&&r('acMass')?state.enemies.filter(e=>alive(e)&&distance(e,t)<=r('acMass')):[t];for(let e of list){let num=acNum(e,p);if(!num)continue;if(k==='acExtract')acRecover(p,e);else delete e.acEmbedded[p.id];presenceHit(p,e,skill58(p,k)+destiny27(p)+num*(k==='acExtract'?n:n+2+Number(r('acPierce')>0)),k==='acEmbed'&&r('acPierce')===2?e.armor||0:0);}break;}
-case'acPush':case'acCollision':{hit(k==='acPush'?2:5+n-1);if(alive(t)){let dir=k==='acPush'?acToward(p,t):acDirection;acShift(p,t,...dir,(k==='acPush'?2:3)+Number(r('acForce')>0),k==='acPush'?2:3+n-1)}break;}
-case'acPull':{let m=acShift(p,t,...acToward(t,p),n+2);if(r('acViolent')&&m)presenceHit(p,t,m+destiny27(p)+(r('acViolent')===2&&distance(t,p)===1?p.level:0));break;}
-case'acTeleport':{let a=acTarget(p);if(a===p){p.acTravel=(p.acTravel||0)+distance(p,q);if(r('acAmbush')&&!p.talTurn.acAmbush){p.acAmbush=true;p.talTurn.acAmbush=true}}a.x=x;a.y=y;break;}
-case'acSlow':slow27(p,t);break;
-case'acHaste':if(t===p){p.actions+=2;p.acHasteMove=r('acDilation')}else t.acHaste={actions:2,move:r('acDilation')};break;
-case'acZone':(state.acZones??=[]).push({x,y,owner:p.id,radius:r('acExtreme')?2:1,rangeCut:Number(r('acExtreme')===2),expires:state.round+2});break;
-case'acSheep':t.acSheep=2;break;
-case'acClone':{let cap=1+Number(r('acMirage')>0),copies=acCopies(p);while(copies.length>=cap)copies.shift().hp=0;acSpawnCopies(p,x,y,Math.min(cap-copies.length,r('acMirage')===2?2:1));break;}
-case'acGravity':hit(3,{melee:true});if(alive(t))t.acGravity={damage:n,still:r('acPressure')*p.level,x:t.x,y:t.y};break;
-case'acSwap':{hit(n+1,{melee:true});if(alive(t)&&!evAnchor(t)){let a=p.x,b=p.y;p.x=t.x;p.y=t.y;enemyTravel(t,{x:a,y:b});p.acTravel=(p.acTravel||0)+1;}break;}
-case'acCollapse':hit(6+n-1+Math.min(5+n,p.acTravel||0)+(r('acDevastate')?p.level:0),{melee:true});if(p.acLastCrit&&r('acDevastate')===2)acFV(p,1);break;
-case'acHug':hit(3+(r('acHunger')&&t.hp<t.max/2?p.level:0),{melee:true});if(!alive(t)){acFV(p,1);if(r('acHunger')===2)restore(p,p.level)}break;
-case'acTouch':hit(3,{melee:true});if(p.acLastCrit){acFV(p,1);restore(p,n+1)}break;
-case'acVamp':p.acVamp={turns:2,rate:Math.min(1,.4+.1*n)};break;
-case'acSing':case'acHole':{let hole=k==='acHole';area(q,hole?3:2,hole?2*p.level:3+n,e=>{let dir=acToward(e,q);if(dir.some(Boolean))acShift(p,e,...dir,hole?3:r('acHorizon')?2:1);if((hole||r('acHorizon')===2)&&distance(e,q)<=1)e.root=Math.max(e.root||0,1)});break;}
-case'acChrono':for(let e of state.enemies.filter(alive))e.stun=Math.max(e.stun||0,1);break;
-case'acHyper':{let [dx,dy]=acToward(p,q);for(let i=1;i<=(p.acCastRange??acVisionRange(p,9));i++){let e=at(p.x+dx*i,p.y+dy*i);if(alive(e)&&normEnemy(e))acHit(p,e,8+2*p.level,{rankBonus:false})}break;}
-case'acWish':t.acErased=true;t.evCorpseUsed=true;t.hp=0;log(t.name+' desaparece de la existencia.');break;
-case'acOmni':acOmni={owner:p.id,left:5,hits:{}};acOmniHit(p,t);break;
-case'acUbi':acSpawnCopies(p,x,y,5,true);break;
-}};
-const acSpend=spend;spend=function(p,k){if(!Object.hasOwn(ARC,k))return acSpend(p,k);let need=acActions(p,k);p.acCastRange=skillDef(p,k)[2];acSpend(p,k);p.actions=Math.max(0,p.actions+1-need);};
-const acHurt=hurt;hurt=function(p,t,b,ignore=0,magic=true,ability=magic,recordHit=null){if(p.cls!=='arcanista'||p.casting!=='hit')return acHurt(p,t,b,ignore,magic,ability,recordHit);let crit=(p.attacks+1)%getStats(p).critEvery===0;if(p.acFirstCrit){p.attacks=getStats(p).critEvery-1;p.acFirstCrit=false;crit=true}let melee=distance(p,t)===1&&WEAP[p.weapon][2]===1;if(melee&&p.acAmbush){b+=acR(p,'acAmbush')===2?p.level+2:2;p.acAmbush=false}let old=t.hp,v=acHurt(p,t,b+(melee?acR(p,'acReap'):0),ignore,magic,ability);if(melee&&v>0)contact27(p,t);if(crit){if(acR(p,'acPerfect')&&!p.acPerfectUsed){p.acPerfectUsed=true;p.actions++}if(melee&&acR(p,'acFortune'))p.attacks++;}if(melee&&p.acVamp){restore(p,Math.floor(Math.min(old,v)*p.acVamp.rate));if(crit&&acR(p,'acThirst')&&!p.talTurn.acThirst){p.talTurn.acThirst=true;acFV(p,1)}if(!alive(t)&&acR(p,'acThirst')===2&&!p.acExtended){p.acExtended=true;p.acVamp.turns++}}return v};
-const acMove=enemyMove,acRange=enemyRange;enemyMove=function(e){return Math.max(1,acMove(e)-Math.max(0,...Object.values(e.acSlow||{})))};enemyRange=function(e){return Math.max(1,acRange(e)-Math.max(0,...Object.values(e.acSlow||{}))-Number((state.acZones||[]).some(z=>z.rangeCut&&distance(z,e)<=z.radius)))};
-const acReach=reachable;reachable=function(p,max){if(!normEnemy(p)||!(state.acZones||[]).length)return acReach(p,max);let queue=[{x:p.x,y:p.y,d:0}],best=new Map([[p.x+','+p.y,0]]);while(queue.length){queue.sort((a,b)=>a.d-b.d);let a=queue.shift();for(let dx=-1;dx<=1;dx++)for(let dy=-1;dy<=1;dy++){let x=a.x+dx,y=a.y+dy,k=x+','+y,d=a.d+((state.acZones||[]).some(z=>distance(z,{x,y})<=z.radius)?2:1);if((dx||dy)&&d<=max&&free(x,y)&&d<(best.get(k)??Infinity)){best.set(k,d);queue.push({x,y,d})}}}return [...best.entries()].filter(([k,d])=>d>0).map(([k,d])=>{let [x,y]=k.split(',').map(Number);return {x,y,d}})};
-function prepare51(e){if(e.acGravity){e.acGravity.x=e.x;e.acGravity.y=e.y;}if(e.acSheep){e.stun=Math.max(e.stun||0,1);if(--e.acSheep<=0)delete e.acSheep}}
-function enemyArcaneRound(){state.enemies.filter(alive).forEach(prepare51);return enemyWildRound()};
-const acChoose=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){let r=enemyRange(e),cells=e.root?[]:reachable(e,enemyMove(e));return targets.find(t=>t.acClone&&(distance(e,t)<=r||cells.some(c=>distance(c,t)<=r)))||acChoose(e,targets)};
-function beginArcaneTurn(p){if(!alive(p))return;delete p.acHasteMove;p.acUsed={};p.acTravel=0;p.acAmbush=false;acAlly=null;acOmni=null;if(p.acVamp&&--p.acVamp.turns<=0)delete p.acVamp;for(let f of acCopies(p))if(f.expires<=state.round||!f.acUbi)f.hp=0;state.acZones=(state.acZones||[]).filter(z=>z.expires>state.round);beginEvocationControlTurn(p);if(p.acHaste){p.actions+=p.acHaste.actions;p.acHasteMove=p.acHaste.move;delete p.acHaste}if(p.cls==='arcanista'&&!p.acStarted){p.acStarted=true;if(acR(p,'acChance'))p.attacks=2;if(acR(p,'acChance')===2)p.acFirstCrit=true}};
-const acNew=newEncounter;newEncounter=function(){state.acZones=[];for(let p of state.party)for(let k of Object.keys(p))if(k.startsWith('ac'))delete p[k];acOmni=null;return acNew()};
-const acOldAct=act;act=function(x,y){let p=current(),k=selected,t=at(x,y);if(acOmni?.owner===p.id&&k==='acOmniNext'){if(!alive(t)||!normEnemy(t)||distance(p,t)>acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))||(acOmni.hits[t.id]||0)>=2||!acAdjacent(t).length)return;p.casting='acOmni';let old=normContext;normContext=p;try{acOmniHit(p,t)}finally{normContext=old;p.casting=null}if(!acOmni.left||check()){acOmni=null;selected='move'}save();render();return}if(k==='acUbiSwap'){if(!t?.acUbi||t.owner!==p.id||p.acUsed?.ubiSwap)return;let a=p.x,b=p.y;p.x=t.x;p.y=t.y;t.x=a;t.y=b;(p.acUsed??={}).ubiSwap=1;selected='move';save();render();return}if(!valid(p,k,x,y))return acOldAct(x,y);if(p.cls==='arcanista'&&k==='move')p.acTravel=(p.acTravel||0)+(reachable(p,getStats(p).move).find(c=>c.x===x&&c.y===y)?.d||distance(p,{x,y}));if(p.cls==='arcanista'&&AC_AMMO.includes(k)){let before=t.hp;let result=acOldAct(x,y);if(t.hp<before)acStore(p,t,k);save();render();return result}let result=acOldAct(x,y);if(acOmni?.left&&state.phase==='battle'){selected='acOmniNext';render()}else if(acOmni){acOmni=null;}return result};
 
-const acV2=valid;valid=function(p,k,x,y){let t=at(x,y);if(k==='acOmniNext')return !!acOmni&&acOmni.owner===p.id&&alive(t)&&normEnemy(t)&&distance(p,t)<=acVisionRange(p,acRawMove(p)+2+acR(p,'acSky'))&&(acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;if(k==='acUbiSwap')return !!t?.acUbi&&t.owner===p.id&&!p.acUsed?.ubiSwap;return acV2(p,k,x,y)};
-const acPending=pendingReserved;pendingReserved=function(p){return acPending(p)||!!acOmni||['acGather','acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&canUseSkill(p,k)&&acActions(p,k)===0)};
-function endArcaneTurn(){acOmni=null;return endDistortionTurn()};
+advancedAct=techniquesArcane.advancedActionLayer(advancedAct);
+spend=rulesArcane.spendLayer(spend);
+hurt=offenseArcane.basicAttackLayer(hurt);
+enemyMove=controlArcane.enemyMoveLayer(enemyMove);enemyRange=controlArcane.enemyRangeLayer(enemyRange);
+reachable=controlArcane.reachableLayer(reachable);
 
-const acDescription=skillDescription;skillDescription=function(p,k,n=acN(p,k)){if(!ARC[k])return acDescription(p,k,n);let text=ARC[k][4];if(k==='acDis'||k==='acVoid')text=`${n+3} daño base + arma y Astucia`+(k==='acVoid'?'; crítico garantizado; una vez por turno.':'.');if(k==='acVolley')text=`${Math.min(5,3+Number(n>=3)+Number(n>=5))} proyectiles; daño normal +${2+Number(n>=2)+Number(n>=4)} cada uno; una vez por turno.`;if(k==='acExtract'||k==='acEmbed')text=`${n+(k==='acEmbed'?2:0)} daño por proyectil; `+(k==='acExtract'?'recupera munición.':'destruye munición.');return text;};
+chooseEnemyTarget=controlArcane.chooseEnemyLayer(chooseEnemyTarget);
+newEncounter=turnsArcane.newEncounterLayer(newEncounter);
+act=techniquesArcane.actionLayer(act);
+
+valid=rulesArcane.specialTargetLayer(valid);
+pendingReserved=rulesArcane.pendingLayer(pendingReserved);
+
+skillDescription=rulesArcane.descriptionLayer(skillDescription);
 
 // v0.11.0 — Arcano: Maestría y Desvanecimiento. Sin cambios en otras clases.
-function acFade(p){return ['arcanista','mistico'].includes(p?.cls)&&Number.isSafeInteger(p.acFadeLoads)?Math.max(0,p.acFadeLoads):0}
-function acStarCount(p){return p?.cls==='arcanista'?Math.floor(Math.max(0,effectiveAttr(p,8))/3):0}
-function acFadeGain(p,n){if(p.cls!=='arcanista'||n<=0)return;p.acFadeLoads=acFade(p)+n;p.acFadeThisTurn=true;p.acFadeQuiet=0;log(p.name+' · Desvanecimiento +'+n+' (×'+p.acFadeLoads+'). Movimiento y alcance −'+p.acFadeLoads+'.')}
-function acFadeRemove(p,why){if(!acFade(p))return false;p.acFadeLoads--;log(p.name+' · '+why+': elimina 1 carga de Desvanecimiento (quedan '+p.acFadeLoads+').');if(!p.acFadeLoads){p.acFadeQuiet=0;p.acFadeRestCount=0}return true}
-function acFadeRest(p){if(!acFade(p))return;p.acFadeRestCount=(p.acFadeRestCount||0)+1;if(p.acFadeRestCount>=2){p.acFadeRestCount=0;acFadeRemove(p,'Descanso')}}
-function acFadeFinish(p){if(!acFade(p)){p.acFadeQuiet=0;return}if(p.acFadeThisTurn){p.acFadeQuiet=0;return}p.acFadeQuiet=(p.acFadeQuiet||0)+1;if(p.acFadeQuiet>=2){p.acFadeQuiet=0;acFadeRemove(p,'Recuperación natural')}}
-// Compute every range from unpenalized movement, then subtract the load exactly once.
+
 let acRawVision=0;
-function acUnfaded(fn){acRawVision++;try{return fn()}finally{acRawVision--}}
-function acVisionRange(p,n){return Math.max(0,n-(acRawVision?0:acFade(p)))}
-function acRawMove(p){return acUnfaded(()=>getStats(p).move)}
-const ac110Range=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Range(p,k,n);if(k==='move')return getStats(p).move;return acVisionRange(p,acUnfaded(()=>ac110Range(p,k,n)))};
-const ac110Ammo=ammoRange;ammoRange=function(p,k){if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Ammo(p,k);return acVisionRange(p,acUnfaded(()=>ac110Ammo(p,k)))};
 
-const ac110Def=skillDef;skillDef=function(p,k){if(k==='acStar')return [S[k][0],'enemy',acStarRange(p),0,S[k][4]];if((p.cls!=='arcanista'&&!acFade(p))||acRawVision)return ac110Def(p,k);let d=acUnfaded(()=>ac110Def(p,k));if(!d)return d;if(k==='move')return [d[0],d[1],getStats(p).move,d[3],d[4]];return d[2]>0?[d[0],d[1],acVisionRange(p,d[2]),d[3],d[4]]:d};
-function acStarRange(p){return acVisionRange(p,acRawMove(p)+2)}
-function acStarReady(p){return p?.cls==='arcanista'&&alive(p)&&state?.phase==='battle'&&(p.acStars||0)>0&&state.enemies.some(t=>alive(t)&&distance(p,t)<=acStarRange(p))}
-// Complete loss of senses only when movement AND every learned directed reach are zero.
-function acBlind(p){if(p?.cls!=='arcanista'||!acFade(p)||getStats(p).move>0)return false;let ks=['hit',...Object.keys(p.learned||{}).filter(k=>ARC[k]&&ARC[k][1]!=='self')];if(p.inventory?.stone)ks.push('throwStone');if(p.inventory?.knife)ks.push('throwKnife');if(p.inventory?.shuriken)ks.push('throwShuriken');if(p.inventory?.disc)ks.push('throwDisc');if(p.inventory?.tomahawk)ks.push('throwTomahawk');if(p.conjured?.conjknives?.length)ks.push('throwConj');return !ks.some(k=>(skillDef(p,k)?.[2]||0)>0)&&!(acStarCount(p)&&acStarRange(p)>0)}
-const ac110Can=canUseSkill;canUseSkill=function(p,k){if(p?.cls!=='arcanista')return ac110Can(p,k);if(k==='acStar')return acStarReady(p);if(acStarReady(p))return false;if(acBlind(p))return k==='rest'&&ac110Can(p,k);if(k==='move'&&getStats(p).move===0)return false;let d=skillDef(p,k);if(d&&['enemy','empty','area','ally','any'].includes(d[1])&&d[2]===0&&d[1]!=='ally')return false;return ac110Can(p,k)};
-const ac110Valid=valid;valid=function(p,k,x,y){if(p?.cls!=='arcanista')return ac110Valid(p,k,x,y);if(k==='acStar'){let t=at(x,y);return acStarReady(p)&&alive(t)&&normEnemy(t)&&distance(p,t)<=acStarRange(p)}if(acStarReady(p)||acBlind(p)&&k!=='rest')return false;if(k==='acUbiSwap'&&distance(p,{x,y})>acVisionRange(p,9))return false;if(k==='acOmniNext'&&distance(p,{x,y})>acVisionRange(p,acRawMove(p)+2+acR(p,'acSky')))return false;return ac110Valid(p,k,x,y)};
-const ac110Act=act;act=function(x,y){let p=current();if(p?.cls==='arcanista'&&selected==='acStar'){if(!valid(p,'acStar',x,y))return;let t=at(x,y),old=normContext;p.acStars--;normContext=null;let v;try{v=star58(p,t)}finally{normContext=old}log(p.name+' · Lluvia de estrellas: '+v+' daño a '+t.name+' ('+p.acStars+' proyectil(es) restantes).');if(check()||!acStarReady(p)){p.acStars=0;selected='move'}save();render();return}if(p?.cls==='arcanista'&&!valid(p,selected,x,y))return;return ac110Act(x,y)};
-function beginArcaneStarsTurn(p){beginArcaneTurn(p);if(p.cls==='arcanista'&&alive(p)){p.acFadeThisTurn=false;p.acStars=acStarCount(p);if(!acStarReady(p))p.acStars=0;if(p.acStars)log(p.name+' · Lluvia de estrellas: selecciona '+p.acStars+' objetivo(s).')}};
-function endArcaneStarsTurn(){let p=current();if(state?.phase==='battle'&&p?.cls==='arcanista'&&!p.windPending){p.acStars=0;if(alive(p))acFadeFinish(p)}return endArcaneTurn()};
-const ac110Pending=pendingReserved;pendingReserved=function(p){return acStarReady(p)||ac110Pending(p)};
-// Direct inventory buttons also respect total blindness and the opening selection.
-const ac110Item=itemAllowed;itemAllowed=function(p,k,conj){return !(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))&&ac110Item(p,k,conj)};
-const ac110Throw=canThrow;canThrow=function(p,k){return !(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))&&ac110Throw(p,k)};
-const ac110Repair=repairAllowed;repairAllowed=function(p){return !(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))&&ac110Repair(p)};
-const ac110Collect=collectStones;collectStones=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Collect()};
-const ac110Tach=useTach;useTach=function(){let p=current();if(p?.cls==='arcanista'&&(acStarReady(p)||acBlind(p)))return;return ac110Tach()};
-const ac110Rest=restAction;restAction=function(){if(acStarReady(current()))return;return ac110Rest()};
+abilityRange=masteryArcane.rangeLayer(abilityRange);
+ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 
+skillDef=masteryArcane.definitionLayer(skillDef);
+
+
+canUseSkill=starsArcane.canUseLayer(canUseSkill);
+valid=starsArcane.targetLayer(valid);
+act=starsArcane.starActionLayer(act);
+pendingReserved=starsArcane.pendingLayer(pendingReserved);
+itemAllowed=starsArcane.itemLayer(itemAllowed);
+canThrow=starsArcane.throwLayer(canThrow);
+repairAllowed=starsArcane.repairLayer(repairAllowed);
+collectStones=starsArcane.collectLayer(collectStones);
+useTach=starsArcane.tachLayer(useTach);
+restAction=starsArcane.restLayer(restAction);
 // v0.11.1 — Afinidades de Teurgo y Zahorí exclusivamente.
 RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu en total; conserva +1 FV al descansar.','+6 Espíritu en total; Descansar recupera +2 FV.'];
 const affOptions=talentOptions;talentOptions=function(p){let a=affOptions(p);if(p.cls==='conjurador'&&specs(p).length&&!(p.level===1&&!p.id)&&!needsTempest(p))a.push('cjAdapt');return [...new Set(a)]};
@@ -2010,11 +2006,6 @@ function start57(e){start61(e);start62(e);
 const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
 function isArea58(p,k){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}
 let starTarget58=null;
-function star58(p,t){
- if(!alive(t))return 0;
- const prev=starTarget58;starTarget58=t;
- try{return battleHit(p,t,1)}finally{starTarget58=prev}
-}
 function round58(p,k){return k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus}
 let turretActive58=false;
 function turret58(p,e,n){
