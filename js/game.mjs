@@ -1,3 +1,4 @@
+import * as combatEncounter from './systems/combat-encounter.mjs';
 import * as echoCombat from './systems/echo-combat.mjs';
 import * as arcaneCombat from './systems/arcane-combat.mjs';
 import * as etherCombat from './systems/ether-combat.mjs';
@@ -808,7 +809,6 @@ let desktop=null,slot=null,expedition='',creating=false;
 function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.log=state.log.slice(0,70)}
 function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
 function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
-function newEncounter(){state.grenades34=[];state.mines32=[];for(const p of state.party)for(const key of Object.keys(p))if(key.endsWith('62')||key.endsWith('63'))delete p[key];for(const p of state.party)for(const k of ['pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38','bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33','altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32','physical59','berserk59','ammo32','speed32','crit32'])delete p[k];state.party.forEach(p=>{p.hp=Math.max(1,p.hp);for(const k of ['guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus','baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed','baPendingAction','baOpening','baCleaveHits','baCounterUsed'])delete p[k];delete p.geniusUsed;delete p.baScavenged;delete p.baIraPoints;delete p.baFurySpent;delete p.baFuryBoost;delete p.baIraCrit;delete p.baFinishers;delete p.baReady;delete p.baGuard;delete p.baTarget;delete p.baCry;delete p.baInactive;delete p.auraSpent;delete p.digs;delete p.burrow;delete p.digCritReady});state.party.forEach(p=>p.conjured={});state.conjured={};state.airZones=[];state.geysers=[];state.headSerial=0;state.party.forEach(p=>{p.bloodPower=0;p.conjuredUsed={};p.armorBroken=false;p.shieldRound=-1;resetEarth(p);p.waterArmUsed=false;p.headActed=false;p.headChosen=null;p.waterLashes=0;p.combustionUsed=false;p.windRepeated=false;p.windPending=false;p.airZoneFreeUsed=false;p.airMoveBonus=0});let map=MAPS[state.stage];state.phase='battle';state.round=1;state.party.forEach(reset45);state.fam=[];state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));state.party.forEach((p,i)=>{Object.assign(p,{x:1,y:2+i*2,hp:getStats(p).hp,fv:getStats(p).fv,actions:getStats(p).actions,boost:0,physBoost:0,shield:0,root:0,tach:0,attacks:0,armor:getStats(p).armor,armorDur:getStats(p).dur,focusUsed:false,heartUsed:false,slow:0,taunt:0,saves:getStats(p).saves,empower:0,tiger:false,bear:false,wolf:false,wolfTurns:0,ultUsed:false,furyUsed:false,birdUsed:false,subtle:false,seed:null,thorns:{},used:{},pain:{},burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,chaosDue:false,distortionMarks:0,adapted:[],judgmentUsed:false,territoryRound:0,territoryCount:0,renew:[],rejuv:[],talTurn:{}})});let n=Math.max(1,map.count+state.party.length-3);state.enemies=Array.from({length:n},(_,i)=>({id:'e'+i,name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0}));assignEnemies50(state.enemies,state.stage);for(const e of state.enemies)normInitEnemy(e,state.stage);init57();order51();state.active=0;selected='move';log(map.title+' — comienza el encuentro.');spectralStart();advance51(0)}
 const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>state);
 function reachable(p,max){
  return combatActions.findReachable({
@@ -1257,7 +1257,6 @@ const ammoCan098=canUseSkill;canUseSkill=function(p,k){if(k==='collectStones')re
 const ammoValid098=valid;valid=function(p,k,x,y){if(k==='collectStones')return canUseSkill(p,k)&&at(x,y)===p;if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){let t=at(x,y);return canThrow(p,k)&&!!t&&alive(t)&&t.id.startsWith('e')&&distance(p,t)<=ammoRange(p,k)}return ammoValid098(p,k,x,y)};
 const ammoAct098=act;act=function(x,y){let p=current(),k=selected;if(k==='collectStones'){if(valid(p,k,x,y))collectStones();return}if(k!=='throwConj'&&!Object.hasOwn(THROW_SKILLS,k))return ammoAct098(x,y);if(!valid(p,k,x,y))return;let t=at(x,y),n=Math.max(0,ammoDamage(p,k)+takeCry(p)-distDamageCut(p)),item=THROW_SKILLS[k];if(k==='throwConj')p.conjured.conjknives.shift();else p.inventory[item]--;evPay(p,k);powerProgress(p,k);let d=strike38(p,t,n+ecoRecover(p)+rawFlesh(p));log(p.name+' · '+(k==='throwConj'?'Cuchillo conjurado':THROW_ITEMS[item].name)+': '+d+' daño a '+t.name+'.');selected='move';check();save();render()};
 const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
-const ammoNew098=newEncounter;newEncounter=function(){for(const p of state.party)refillAmmo(p);return ammoNew098()};
 const ammoDesc098=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='conjknives')return `Entrega un cuchillo temporal a un aliado o a ti mismo. Daño del arma principal del destinatario +${CJ_ITEMS.conjknives.value+n-1}; alcance movimiento +1. Una vez por combate; consume una acción al lanzar.`;return ammoDesc098(p,k,n)};
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
@@ -1282,7 +1281,6 @@ canUseSkill=wildBaryon.wildCanLayer(canUseSkill);
 valid=wildBaryon.wildValidLayer(valid);
 advancedAct=wildBaryon.wildAdvancedLayer(advancedAct);
 act=wildBaryon.wildActLayer(act);
-newEncounter=wildBaryon.wildNewLayer(newEncounter);
 
 // 0.10.4 · Normalidad: supresión, disipación y erosión de Voluntad.
 const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
@@ -1306,7 +1304,6 @@ spend=normalityBaryon.normSpendLayer(spend);
 advancedAct=normalityBaryon.normAdvancedLayer(advancedAct);
 act=normalityBaryon.normActLayer(act);
 familiarOnHit=normalityBaryon.normHitLayer(familiarOnHit);
-newEncounter=normalityBaryon.normNewLayer(newEncounter);
 
 applyChaos=normalityBaryon.normChaosLayer(applyChaos);
 // 0.10.4 · Disformidad: mutaciones, corrupción progresiva e invocaciones.
@@ -1331,7 +1328,6 @@ advancedAct=distortionBaryon.distAdvancedLayer(advancedAct);
 familiarOnHit=distortionBaryon.distHitLayer(familiarOnHit);
 failedSummon=distortionBaryon.distFailLayer(failedSummon);
 check=distortionBaryon.distCheckLayer(check);
-newEncounter=distortionBaryon.distNewLayer(newEncounter);
 
 // 0.10.4 · Bola de fuego sustituye a Inmolación como habilidad estándar gratuita.
 // 0.10.4 · Confluencia elemental, vínculos múltiples y Tempestad.
@@ -1362,7 +1358,6 @@ valid=tempestBaryon.stormValidLayer(valid);
 
 advancedAct=tempestBaryon.stormAdvancedLayer(advancedAct);
 act=tempestBaryon.stormActLayer(act);
-newEncounter=tempestBaryon.stormNewLayer(newEncounter);
 check=tempestBaryon.stormCheckLayer(check);
 
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
@@ -1396,7 +1391,6 @@ stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
 check=techniquesEther.evCheckLayer(check);
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
-newEncounter=techniquesEther.evNewLayer(newEncounter);
 pendingReserved=techniquesEther.evPendingLayer(pendingReserved);
 
 // v0.10.7 — Maestría y sobreesfuerzo propios del Éter.
@@ -1405,7 +1399,6 @@ normEnemyDamage=masteryEther.ev107EnemyDamageLayer(normEnemyDamage);
 personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
 canUseSkill=masteryEther.ev107CanLayer(canUseSkill);
 valid=masteryEther.ev107ValidLayer(valid);
-newEncounter=masteryEther.ev107NewLayer(newEncounter);
 
 // v0.10.8 — Proyectil gemelo: un lanzamiento físico por Misil de cristal.
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
@@ -1432,7 +1425,6 @@ enemyMove=controlArcane.enemyMoveLayer(enemyMove);enemyRange=controlArcane.enemy
 reachable=controlArcane.reachableLayer(reachable);
 
 chooseEnemyTarget=controlArcane.chooseEnemyLayer(chooseEnemyTarget);
-newEncounter=turnsArcane.newEncounterLayer(newEncounter);
 act=techniquesArcane.actionLayer(act);
 
 valid=rulesArcane.specialTargetLayer(valid);
@@ -1508,7 +1500,6 @@ canUseSkill=echoBorrowing.canUseLayer(canUseSkill);
 valid=echoBorrowing.targetLayer(valid);
 act=echoActions.copiedActionLayer(act);
 
-newEncounter=echoTurns.encounterLayer(newEncounter);
 check=echoTurns.checkLayer(check);
 
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
@@ -1737,14 +1728,21 @@ skillDescription=enchanterMastery.describeForge;
 skillDef=enchanterMastery.defineForge;
 
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
-const { pick52, agility53 } = enemyStats;
+const { pick52 } = enemyStats;
+const {assignEnemies50, learnEnemySkills, init57, roll51, order51, summon53}=combatEncounter.createEncounterEnemies(
+ combatClassContext,{C,enemyRules,isUlt,specs57,labels57}
+);
+const {newEncounter}=combatEncounter.createEncounterSystem(combatClassContext,{
+ MAPS,resetRelicEffects:effectSystem.resetPartyRelicCombatEffects,emitRelicEvent,
+ resetEcho:echoTurns.resetEchoEncounter,resetArcane:turnsArcane.resetArcaneEncounter,
+ resetEtherMastery:masteryEther.resetEtherMasteryEncounter,resetEther:techniquesEther.resetEtherEncounter,
+ resetTempest:tempestBaryon.resetTempestEncounter,resetDistortion:distortionBaryon.resetDistortionEncounter,
+ resetNormality:normalityBaryon.resetNormalityEncounter,resetWild:wildBaryon.resetWildEncounter,
+ refillAmmo,resetEarth,reset45,assignEnemies50,init57,order51,spectralStart,advance51
+});
 function profile50(role,magic){return enemyGeneration.profile50(role,magic,C)}
 function generate52(e,level){return enemyGeneration.generate52(e,level,enemyRules)}
 function valid52(e){return enemyGeneration.valid52(e,strengthUsed)}
-function assignEnemies50(enemies,stage){
- const level=Math.max(...state.party.map(p=>p.level||1));
- enemyGeneration.assignEnemies50(enemies,stage,level,C,enemyRules)
-}
 function border50(e){if(e.pet57)return ';border:3px dashed '+colors50.conjurador;
  return types50[e.archetype]&&colors50[e.enemyClass]?';border:3px solid '+colors50[e.enemyClass]+';box-shadow:0 0 0 1px #98a2ad':''
 }
@@ -1754,10 +1752,6 @@ function icon50(e){if(e.kind63)return e.kind63==='head'?'🐉':e.kind63==='bug'?
 }
 function detail50(e){return renderEnemyDetail(e,{types50,enemyMove})}
 function roster50(){return renderEnemyRoster({state,alive,types50,colors50,icon50,esc,attack57,enemyRange,enemyMove,enemyBudget33,offhandItem,strengthUsed,WEAP,ARM,THROW_ITEMS,owner63,describe61,labels57,aura57,S})}
-function roll51(level=Math.max(...state.party.map(p=>p.level||1))){
- return enemyStats.roll51(level)
-}
-function order51(){return combatTurns.order51(state,{effectiveAttr,hasTalent,roll51})}
 function advance51(index){
  return combatTurns.advance51(state,index,{
   setSelected:value=>{selected=value},
@@ -1769,12 +1763,6 @@ function advance51(index){
  })
 }
 function strip51(){return renderInitiative({state,current,alive,esc})}
-function summon53(){
- const level=Math.max(...state.party.map(p=>p.level||1));
- const e={agility:roll51(level)};
- agility53(e,level);
- return e
-}
 
 function critical52(e,n){
  if(!e.critEvery44||e.inhibit44||e.disarmed26||n<=0)return n;
@@ -1782,29 +1770,6 @@ function critical52(e,n){
  if(e.progress44)return n;
  const extra=(e.critBonus52??2)+(e.precise62?2:0);
  log(e.name+' · crítico (+'+extra+').');return n+extra
-}
-function learnEnemySkills(e){enemyRepertoires.learn(e,S,isUlt)}
-function init57(){
- for(const e of [...state.enemies]){
-  if(!Object.hasOwn(labels57,e.enemyClass)||e.master57)continue;
-  e.master57=true;learnEnemySkills(e);
-  if(e.enemyClass==='evocador'){
-   e.resist57=Math.ceil(e.level/2);
-   e.armorDur+=Math.floor(e.level/2)
-  }
-  e.durCap57=e.armorDur;e.armorCap57=e.armor;
-  if(e.enemyClass!=='conjurador')continue;
-  const [school,name]=specs57[e.archetype];
-  e.school57=school;
-  const options=[];
-  for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(free(x,y))options.push({x,y});
-  options.sort((a,b)=>distance(e,a)-distance(e,b)||b.x-a.x);
-  if(!options.length)continue;
-  const hp=1+Math.ceil(e.level/2);
-  state.enemies.push({...options[0],id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
-    hp,max:hp,dmg:1+Math.floor(e.level/2),range:1,armor:0,armorDur:0,maxFV:0,fv:0,agility:e.agility,
-    maxActions:1,mobility50:2,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true})
- }
 }
 function release57(){for(const p of state.party)death63(p);for(const a of state.enemies)if(a.stationary62&&!state.enemies.some(b=>b.id===a.stationary62&&alive(b)))a.hp=0;
  for(const a of state.enemies){
@@ -2261,13 +2226,6 @@ acHit=function(p,t,base,options={}){
   if(critical)emitRelicEvent('critical',{p,target:t,critical});
   return amount
  }finally{relicAttackContext=previous;if(forceEye)p.acFirstCrit=priorCrit}
-};
-const newEncounterRelicBase=newEncounter;
-newEncounter=function(...args){
- state.encounterId=Number.isInteger(state.nextEncounterId)?state.nextEncounterId++:1;
- effectSystem.resetPartyRelicCombatEffects(state.party);
- emitRelicEvent('start_combat',{p:state.party[0]});
- return newEncounterRelicBase(...args)
 };
 const restRelicBase=restAction;
 restAction=function(...args){

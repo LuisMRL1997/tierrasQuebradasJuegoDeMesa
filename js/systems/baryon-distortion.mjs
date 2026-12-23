@@ -346,7 +346,7 @@ export function createBaryonDistortion(context) {
     }
     return result
   };
-  const distNewLayer = delegate => function(){
+  function resetDistortionEncounter(){
     context.state.distSerial=0;
     for(const p of context.state.party){
       for(const k of ['distSources','distProgress','distPurge','distHostile','distBaseFV'])delete p[k];
@@ -355,8 +355,7 @@ export function createBaryonDistortion(context) {
       p.distBites=0;
       p.distPactUsed=0;
     }
-    return delegate()
-  };
+  }
   return {
     distRank,
     distOpposed,
@@ -394,6 +393,6 @@ export function createBaryonDistortion(context) {
     endDistortionTurn,
     distRestoreFormer,
     distCheckLayer,
-    distNewLayer
+    resetDistortionEncounter
   };
 }

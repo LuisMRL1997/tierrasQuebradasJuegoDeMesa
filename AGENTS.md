@@ -50,6 +50,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Datos de clases, habilidades, talentos, equipo, mapas | `js/data/` | `pruebas.cjs` |
 | IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `pruebas.cjs` |
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
+| Preparación de encuentros, reinicios y generación inicial de enemigos | `js/systems/combat-encounter.mjs` | `tests/unit/combat-encounter.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Daño, defensas y protección | `js/systems/combat-damage.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
 | Curación y recuperación de PS | `js/systems/combat-healing.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
 | Daño periódico, quemaduras, veneno y hemorragias | `js/systems/combat-periodic.mjs` | `tests/regression/effects-equivalence.cjs` mediante `pruebas.cjs` |
@@ -96,7 +97,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2866 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2824 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -133,6 +134,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 5.6: 137 entradas de objetivos/acciones/estados, 88 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.5 en cinco combates de Arcano.
 - Fase 5.7: 137 entradas de acciones/objetivos/estados, 63 tiradas y huellas idénticas a 5.6 en tres combates de Eco.
 - Fase 6.1: 12 estados antes/después de turnos, 40 tiradas y huellas de estado, guardados y orden de actores idénticas a 5.7.
+- Fase 6.2: 10 instantáneas de preparación de los cinco mapas, 162 tiradas y huellas idénticas de estado, azar, guardados y actores a 6.1.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
