@@ -96,9 +96,9 @@ export function createBaryonTempest(context) {
     }
     if(air)(0,context.tailwindProc)(p,area);
   }
-  function beginStormTurn(p){
+  function beginStormTurn(next, p){
     if(!(0,context.alive)(p))return;
-    (0,context.beginDistortionTurn)(p);
+    next(p);
     if((0,context.alive)(p)&&p.cls==='conjurador'){
       for(const f of (0,context.stormPets)(p)){
         (0,context.petReset)(p,f);

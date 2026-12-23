@@ -813,3 +813,59 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
     }finally{Math.random=originalRandom}
   });
 }
+
+// Referencia medida sobre la fase 5.7 antes de consolidar el ciclo.
+test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
+  const f=fixture(),originalRandom=Math.random;
+  let seed=846137;
+  const rolls=[],trace=[],actors=[];
+  Math.random=()=>{
+    seed=seed*16807%2147483647;
+    const value=seed/2147483647;
+    rolls.push(value);
+    return value;
+  };
+  f.services.combat.actor=(state,unit,label)=>actors.push([state.round,unit?.id,label]);
+  try{
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{name:'Ada',cls:'barbaro',weapon:0,
+      attrs:[0,0,1,0,4,0,0,0,0,0],learned:{charge:1},talents:['baIra']});
+    f.creator.add();
+    Object.assign(f.creator.party[1],{name:'Ena',cls:'mistico',weapon:0,
+      attrs:[0,0,2,0,0,3,0,0,0,0],learned:{link:1},talents:['ecoAdapt']});
+    f.creator.add();
+    Object.assign(f.creator.party[2],{name:'Luz',cls:'arcanista',weapon:0,
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+    f.creator.refresh();
+    for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
+    f.creator.start();
+    f.document.querySelector('#go').onclick();
+    const heroes=new Set();
+    for(let i=0;i<15&&game.status().mode==='battle';i++){
+      const s=game.snapshot(),p=s.party.find(p=>p.id===s.order[s.active]);
+      if(!p)break;
+      heroes.add(p.cls);
+      if(p.cls==='mistico'&&game.selectAction('link')){
+        const ally=s.party.find(a=>a.cls==='arcanista'&&a.hp>0);
+        if(ally&&game.canTarget(ally.x,ally.y))game.act(ally.x,ally.y);
+      }
+      trace.push(['before',game.status(),game.snapshot()]);
+      game.endTurn();
+      trace.push(['after',game.status(),game.snapshot()]);
+    }
+    assert.equal(heroes.size,3);
+    assert.ok(game.snapshot().round>=2);
+    assert.ok(actors.some(([,id])=>id?.startsWith('e')));
+    const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const result={entries:trace.length,randomCalls:rolls.length,
+      stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
+    assert.deepEqual(result,{
+      entries:12,randomCalls:40,
+      stateHash:'040c3862728f0e68d0ba8c1e0f12a0caeec3aa3e630be8a1dde44014ff5374e3',
+      randomHash:'1fbf329d994e08aa0e500e75888fdf787a523c2cd2c58063ce67f419e197b63a',
+      saveHash:'f2886cd531a4b64999c3d1088b4b99b94e53d0f99ada1697e7a198c43de4360e',
+      actorHash:'0b691e8cd0e48009c67f6960cf266ab671e240d2895b3fefc58621be31a9d050'
+    });
+  }finally{Math.random=originalRandom}
+});

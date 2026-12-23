@@ -79,9 +79,9 @@ export function createArcaneControl(context) {
       if(--e.acSheep<=0)delete e.acSheep
     }
   }
-  function enemyArcaneRound(){
+  function enemyArcaneRound(next){
     context.state.enemies.filter(context.alive).forEach(prepare51);
-    return (0,context.enemyWildRound)()
+    return next()
   }
   const chooseEnemyLayer = delegate => function(e,targets){
     let r=(0,context.enemyRange)(e),cells=e.root?[]:(0,context.reachable)(e,(0,context.enemyMove)(e));

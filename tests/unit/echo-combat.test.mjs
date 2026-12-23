@@ -229,14 +229,14 @@ test('Impostor y ocultación consultan la imitación y la ronda vigentes',()=>{
 });
 
 test('el inicio y cierre de turno conservan el orden histórico del Eco',()=>{
-  const {p,a,turns,calls}=fixture();
+  const {p,a,context,turns,calls}=fixture();
   p.copyAlly=a.id;p.ecoCleansed=true;p.ecoSpeedGranted=2;
-  turns.beginMysticTurn(p);
+  turns.beginMysticTurn(context.beginArcaneStarsTurn,p);
   assert.equal(p.copyAlly,undefined);
   assert.equal(p.ecoSpeedGranted,0);
   assert.equal(p.ecoCleansed,false);
   p.ecoSelfActive=true;p.wolf=true;p.wolfTurns=2;
-  turns.endMysticTurn();
+  turns.endMysticTurn(context.endArcaneStarsTurn);
   assert.equal(p.ecoSelfActive,false);
   assert.equal(p.wolf,false);
   assert.equal(p.wolfTurns,0);

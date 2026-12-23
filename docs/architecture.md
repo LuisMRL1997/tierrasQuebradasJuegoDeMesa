@@ -990,3 +990,43 @@ responsabilidades anteriores.
 - `game.mjs`: 2899 líneas (111 menos); `pruebas.cjs`: 2066 líneas.
 - E2E pendiente de comprobar en Windows: Playwright no tiene el
   ejecutable Chromium y el navegador del sistema no arranca.
+
+## Fase 6.1 - Consolidación del ciclo de turnos
+
+`js/systems/combat-turns.mjs` pasa a ser el único dueño del orden de
+las etapas de inicio y fin de turno y de la ronda enemiga heredada.
+`createTurnCycle(hooks)` compone 19 etapas de inicio, 8 de fin y 2 de
+ronda enemiga, además de sus tres operaciones base. Las reglas de
+clase permanecen en sus respectivos módulos. Cada etapa recibe
+explícitamente su continuación en lugar de consultar la función de la
+siguiente clase mediante el contexto del motor.
+
+La composición conserva las operaciones que ocurren antes y después
+del turno base, los retornos tempranos, el valor de retorno y los
+bloques `finally`. No se convierte la cadena en una lista plana porque
+algunas etapas deben impedir el avance o realizar una operación después
+del retorno. Por ejemplo, Sobremarcha consulta Adaptación antes de que
+Eco caduque el vínculo; los familiares comprueban la victoria antes
+de avanzar; las reliquias de inicio se activan al regresar.
+
+`createTurnHooks` recibe las dependencias de las tres etapas que todavía
+estaban en `game.mjs` (inicio y fin con reliquias y salida de
+Excavar). Se eliminan 26 accesores de enlace entre etapas del contexto.
+El ciclo de iniciativa, el reinicio de encuentros, el orden de guardado y
+las políticas de presentación no se modifican. La conexión con la fase
+enemiga moderna sigue usando `advance51`, sin forzar la ruta heredada.
+
+### Verificación
+
+- 11 pruebas unitarias nuevas para el orden de composición, retornos
+  tempranos, restauración de fase enemiga, familiares, Sobremarcha,
+  reloj de arena y salida de bajo tierra.
+- Una prueba de equivalencia de un grupo mixto de Bárbaro, Místico y
+  Arcanista capturada antes de extraer las etapas: 12 instantáneas de
+  antes/después de turno, 40 tiradas y huellas idénticas de estados,
+  azar, guardados y orden de actores.
+- 310 pruebas unitarias y de integración aprobadas; las regresiones
+  históricas conservan sus equivalencias.
+- `game.mjs`: 2866 líneas (33 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no tiene el
+  ejecutable Chromium y el navegador del sistema no arranca.

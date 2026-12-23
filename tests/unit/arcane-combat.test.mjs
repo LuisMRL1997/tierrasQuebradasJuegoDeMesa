@@ -214,7 +214,7 @@ test('el turno caduca reflejos normales y zonas, aplica velocidad y conserva Ubi
   c.state.fam=[{owner:p.id,acClone:true,hp:1,expires:3},{owner:p.id,acClone:true,acUbi:true,hp:1,expires:3}];
   c.state.acZones=[{expires:2},{expires:3}];
   c.beginEvocationControlTurn=()=>{};
-  turns.beginArcaneTurn(p);
+  turns.beginArcaneTurn(c.beginEvocationControlTurn,p);
   assert.deepEqual(c.state.fam.map(f=>f.hp),[0,1]);
   assert.deepEqual(c.state.acZones,[{expires:3}]);
   assert.equal(p.acVamp,undefined);

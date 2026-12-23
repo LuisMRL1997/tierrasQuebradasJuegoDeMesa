@@ -52,3 +52,88 @@ export function endBaseTurn(state,{current,endHero62,clearPhysical,alive,fire35,
  const at=state.timeline51.findIndex(t=>t.id===p.id);
  return advance51(at+1)
 }while(++state.active<state.order.length){if(alive(current())){beginTurn(current());setSelected('move');check();save();render();return}}enemyRound()}
+
+// Las reglas de clase reciben su continuación; ninguna decide qué clase
+// debe ejecutarse después. La pila conserva los efectos antes y después
+// del turno base, los retornos tempranos y los bloques finally originales.
+function composeTurn(stages, base) {
+  function run(index, ...args) {
+    if (index === stages.length) return base(...args);
+    const stage = stages[index];
+    return stage((...nextArgs) => run(index + 1, ...nextArgs), ...args);
+  }
+  return (...args) => run(0, ...args);
+}
+
+export function createTurnCycle(hooks) {
+  const beginTurn = composeTurn([
+    hooks.beginRelicTurn,
+    hooks.beginOverdriveTurn,
+    hooks.beginGrenadeTurn,
+    hooks.beginCrystalTurn,
+    hooks.beginCombatTalentTurn,
+    hooks.beginBurrowTurn,
+    hooks.beginMysticTurn,
+    hooks.beginArcaneStarsTurn,
+    hooks.beginArcaneTurn,
+    hooks.beginEvocationControlTurn,
+    hooks.beginEvocationTurn,
+    hooks.beginStormTurn,
+    hooks.beginDistortionTurn,
+    hooks.beginNormalizationTurn,
+    hooks.beginWildTurn,
+    hooks.beginEarthTurn,
+    hooks.beginWaterTurn,
+    hooks.beginAirTurn,
+    hooks.beginFamiliarTurn
+  ], hooks.beginBaseTurn);
+  const endTurn = composeTurn([
+    hooks.endRelicTurn,
+    hooks.endSpinTurn,
+    hooks.endMysticTurn,
+    hooks.endArcaneStarsTurn,
+    hooks.endArcaneTurn,
+    hooks.endDistortionTurn,
+    hooks.endWildTurn,
+    hooks.endFamiliarTurn
+  ], hooks.endBaseTurn);
+  const enemyRound = composeTurn([
+    hooks.enemyArcaneRound,
+    hooks.enemyWildRound
+  ], hooks.enemyBaseRound);
+  return {beginTurn, endTurn, enemyRound};
+}
+
+// Reglas de coordinación que todavía vivían en game.mjs.
+export function createTurnHooks(context, {emitRelicEvent, expireHourglassMove}) {
+  function beginRelicTurn(next, p, ...args) {
+    const result = next(p, ...args);
+    if ((0,context.alive)(p)) emitRelicEvent('start_turn', {p});
+    return result;
+  }
+
+  function beginBurrowTurn(next, p) {
+    next(p);
+    const b = p.burrow;
+    if (!b || !(0,context.alive)(p)) return;
+    b.ready = true;
+    if (b.restore) p.fv = Math.min((0,context.getStats)(p).fv, p.fv + 2);
+    let min = 10;
+    for (let x = 0; x < 10; x++) {
+      for (let y = 0; y < 10; y++) {
+        if ((0,context.free)(x, y)) min = Math.min(min, (0,context.distance)(b, {x,y}));
+      }
+    }
+    b.radius = Math.max(5, min);
+    context.selected = 'emerge';
+  }
+
+  function endRelicTurn(next, ...args) {
+    const p = (0,context.current)();
+    if (context.state?.phase === 'battle' && !p?.windPending && !p?.burrow?.ready && p?.relicBattle?.firstTurn) {
+      expireHourglassMove(p);
+    }
+    return next(...args);
+  }
+  return {beginRelicTurn, beginBurrowTurn, endRelicTurn};
+}

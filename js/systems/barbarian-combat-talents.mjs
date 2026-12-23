@@ -67,8 +67,8 @@ export function createBarbarianCombatTalents(context) {
       (0,context.log)(t.name+' · Desgarrar: '+r+' de daño durante 3 turnos.')
     }
   }
-  function beginCombatTalentTurn(p){
-    (0,context.beginBurrowTurn)(p);
+  function beginCombatTalentTurn(next, p){
+    next(p);
     if((0,context.alive)(p)&&(0,context.combatRank)(p,'baCorner'))(0,context.grantPhysical)(p,(0,context.cornerActions)(p));
     if(p.baPendingAction&&(0,context.alive)(p)){
       delete p.baPendingAction;

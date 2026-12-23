@@ -112,20 +112,12 @@ const combatClassContext={
  get acUse(){return acUse},
  get acVisionRange(){return acVisionRange},
  get armContribution(){return armContribution},
- get beginArcaneTurn(){return beginArcaneTurn},
- get beginEvocationControlTurn(){return beginEvocationControlTurn},
  get destiny27(){return destiny27},
- get endArcaneTurn(){return endArcaneTurn},
- get endDistortionTurn(){return endDistortionTurn},
- get enemyWildRound(){return enemyWildRound},
  get slow27(){return slow27},
  get starTarget58(){return starTarget58}, set starTarget58(value){starTarget58=value},
  get act31(){return act31},
  get acTarget(){return acTarget},
  get aegis31(){return aegis31},
- get beginCombatTalentTurn(){return beginCombatTalentTurn},
- get beginEvocationTurn(){return beginEvocationTurn},
- get beginStormTurn(){return beginStormTurn},
  get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
  get cast31(){return cast31},
  get chosen31(){return chosen31},
@@ -176,14 +168,6 @@ const combatClassContext={
  get airZone(){return airZone},
  get airZoneTick(){return airZoneTick},
  get autoFamiliar(){return autoFamiliar},
- get beginAirTurn(){return beginAirTurn},
- get beginBaseTurn(){return beginBaseTurn},
- get beginDistortionTurn(){return beginDistortionTurn},
- get beginEarthTurn(){return beginEarthTurn},
- get beginFamiliarTurn(){return beginFamiliarTurn},
- get beginNormalizationTurn(){return beginNormalizationTurn},
- get beginWaterTurn(){return beginWaterTurn},
- get beginWildTurn(){return beginWildTurn},
  get chaosCount(){return chaosCount},
  get CJ_COMMON(){return CJ_COMMON},
  get CJ_FAMILIAR_PASSIVE(){return CJ_FAMILIAR_PASSIVE},
@@ -203,10 +187,6 @@ const combatClassContext={
  get earthBear(){return earthBear},
  get earthRank(){return earthRank},
  get echoMagic(){return echoMagic}, set echoMagic(value){echoMagic=value},
- get endBaseTurn(){return endBaseTurn},
- get endFamiliarTurn(){return endFamiliarTurn},
- get endWildTurn(){return endWildTurn},
- get enemyBaseRound(){return enemyBaseRound},
  get evPay(){return evPay},
  get failedSummon(){return failedSummon},
  get familiarDestination(){return familiarDestination},
@@ -317,9 +297,6 @@ const combatClassContext={
  get battlePresence(){return battlePresence},
  get battleReward(){return battleReward},
  get baUseOld(){return baUseOld},
- get beginBurrowTurn(){return beginBurrowTurn},
- get beginCrystalTurn(){return beginCrystalTurn},
- get beginGrenadeTurn(){return beginGrenadeTurn},
  get bonus35(){return bonus35},
  get bonus47(){return bonus47},
  get bounceOptions(){return bounceOptions},
@@ -379,7 +356,6 @@ const combatClassContext={
  get EN37(){return EN37},
  get enchantDesc32(){return enchantDesc32},
  get enchants32(){return enchants32},
- get endMysticTurn(){return endMysticTurn},
  get enemy38(){return enemy38},
  get enemyBudget33(){return enemyBudget33},
  get enemyTravel(){return enemyTravel},
@@ -559,7 +535,6 @@ const combatClassContext={
  get weaponPower(){return weaponPower},
  get woundTick(){return woundTick},
  get ECHO_PASSIVES(){return ECHO_PASSIVES},
- get beginArcaneStarsTurn(){return beginArcaneStarsTurn},
  get checkLinks(){return checkLinks},
  get dexBonus(){return dexBonus},
  get echoAttacker(){return echoAttacker}, set echoAttacker(value){echoAttacker=value},
@@ -573,7 +548,6 @@ const combatClassContext={
  get ecoKeys(){return ecoKeys},
  get ecoRestore(){return ecoRestore},
  get ecoTree(){return ecoTree},
- get endArcaneStarsTurn(){return endArcaneStarsTurn},
  get endSelf28(){return endSelf28},
  get establish(){return establish},
  get general58(){return general58},
@@ -801,6 +775,20 @@ const echoTurns=echoCombat.createEchoTurns(combatClassContext);
 let {
  beginMysticTurn, endMysticTurn
 }=echoTurns;
+const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
+ emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
+});
+const turnCycle=combatTurns.createTurnCycle({
+ ...turnHooks,
+ beginOverdriveTurn, beginGrenadeTurn, beginCrystalTurn, beginCombatTalentTurn,
+ beginMysticTurn, beginArcaneStarsTurn, beginArcaneTurn, beginEvocationControlTurn,
+ beginEvocationTurn, beginStormTurn, beginDistortionTurn, beginNormalizationTurn,
+ beginWildTurn, beginEarthTurn, beginWaterTurn, beginAirTurn,
+ beginFamiliarTurn, beginBaseTurn,
+ endSpinTurn, endMysticTurn, endArcaneStarsTurn, endArcaneTurn,
+ endDistortionTurn, endWildTurn, endFamiliarTurn, endBaseTurn,
+ enemyArcaneRound, enemyWildRound, enemyBaseRound,
+});
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
 
@@ -869,7 +857,7 @@ function act(x,y){
 }
 function check(){release57();enforceHerbalLinks();if(!state.party.some(alive)){state.phase='lost';log('El grupo ha caído.');return true}if(!state.enemies.some(alive)){state.phase=state.stage===MAPS.length-1?'won':'victory';playerProgression.advancePartyLevel(state.party);state.gold+=MAPS[state.stage].reward;log('Encuentro superado. El grupo sube de nivel y recibe '+MAPS[state.stage].reward+' monedas.');return true}return false}
 function beginTurn(p,...args){
- return beginRelicTurn(p,...args)
+ return turnCycle.beginTurn(p,...args)
 }
 
 function beginBaseTurn(p){
@@ -883,7 +871,7 @@ function beginBaseTurn(p){
  })
 }
 function endTurn(...args){
- return endRelicTurn(...args)
+ return turnCycle.endTurn(...args)
 }
 
 function endBaseTurn(){
@@ -902,7 +890,7 @@ function enemies51(enemies){
 
 function finish51(){return combatTurns.finish51(state,{alive,getStats})}
 function enemyRound(){
- return enemyArcaneRound()
+ return turnCycle.enemyRound()
 }
 
 function enemyBaseRound(){
@@ -1623,15 +1611,6 @@ advancedAct=function(p,k,t,x,y,st){
  p.burrow={x:p.x,y:p.y,radius:5,restore:earthRank(p,'digRestore'),stun:earthRank(p,'digStun'),crit:earthRank(p,'digCrit')};
  p.x=p.y=-100;log(p.name+' se esconde bajo tierra.')
 };
-function beginBurrowTurn(p){
- beginMysticTurn(p);
- const b=p.burrow;if(!b||!alive(p))return;
- b.ready=true;
- if(b.restore)p.fv=Math.min(getStats(p).fv,p.fv+2);
- let min=10;
- for(let x=0;x<10;x++)for(let y=0;y<10;y++)if(free(x,y))min=Math.min(min,distance(b,{x,y}));
- b.radius=Math.max(5,min);selected='emerge'
-};
 const travelAct=act;
 act=function(x,y){
  const p=current(),b=p?.burrow;
@@ -2290,11 +2269,6 @@ newEncounter=function(...args){
  emitRelicEvent('start_combat',{p:state.party[0]});
  return newEncounterRelicBase(...args)
 };
-function beginRelicTurn(p,...args){
- const result=beginOverdriveTurn(p,...args);
- if(alive(p))emitRelicEvent('start_turn',{p});
- return result
-};
 const restRelicBase=restAction;
 restAction=function(...args){
  const p=current(),before=p?.fv||0,actions=p?.actions||0,result=restRelicBase(...args);
@@ -2355,13 +2329,6 @@ act=function(x,y,...args){
   get relicAttackContext(){return relicAttackContext}, set relicAttackContext(value){relicAttackContext=value},
   valid, contactBasic, contactSkill
  }, actRelicBase, x, y, ...args);
-};
-function endRelicTurn(...args){
- const p=current();
- if(state?.phase==='battle'&&!p?.windPending&&!p?.burrow?.ready&&p?.relicBattle?.firstTurn){
-  effectSystem.expireHourglassMove(p)
- }
- return endSpinTurn(...args)
 };
 function setup(view='root'){
  if(desktop){

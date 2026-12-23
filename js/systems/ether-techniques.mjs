@@ -18,14 +18,14 @@ export function createEtherTechniques(context) {
   function evArea(p,t,n,label){
     return (0,context.airDamage)(p,t,n+(0,context.weaponPower)(p)+(0,context.area58)(p)+(p.castBonus||0),label)
   }
-  function beginEvocationTurn(p){
+  function beginEvocationTurn(next, p){
     if(!(0,context.alive)(p))return;
     for(const t of [...context.state.party,...context.state.enemies,...context.state.fam]){
       if(t.evRes)delete t.evRes[p.id];
       for(const k of ['evAnchor'])if(t[k]?.owner===p.id)delete t[k];
       if(t.evShield?.owner===p.id&&evRank(p,'evRepair'))t.evShield.dur=Math.min(t.evShield.max,t.evShield.dur+evRank(p,'evRepair'));
     }
-    (0,context.beginStormTurn)(p);
+    next(p);
     if(p.cls==='evocador'){
       let units=(0,context.evSkeletons)(p);
       for(const f of units.slice(Math.max(0,p.fv))){

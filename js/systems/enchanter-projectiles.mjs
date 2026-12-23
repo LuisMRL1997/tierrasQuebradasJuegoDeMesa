@@ -96,13 +96,13 @@ export function createEnchanterProjectiles(context) {
     }
     return g
   }
-  function beginGrenadeTurn(p){
+  function beginGrenadeTurn(next, p){
     if(p&&(0,context.alive)(p)&&context.state.grenades34?.length){
       const due=context.state.grenades34.filter(g=>g.owner===p.id);
       context.state.grenades34=context.state.grenades34.filter(g=>g.owner!==p.id);
       (0,context.detonate39)(p,due)
     }
-    return (0,context.beginCrystalTurn)(p)
+    return next(p)
   }
   function robot35(k){
     return k==='enRepair'||k==='enShoulder'

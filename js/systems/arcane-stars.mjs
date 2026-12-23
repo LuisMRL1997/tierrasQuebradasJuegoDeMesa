@@ -61,8 +61,8 @@ export function createArcaneStars(context) {
     if(p?.cls==='arcanista'&&!(0,context.valid)(p,context.selected,x,y))return;
     return delegate(x,y)
   };
-  function beginArcaneStarsTurn(p){
-    (0,context.beginArcaneTurn)(p);
+  function beginArcaneStarsTurn(next, p){
+    next(p);
     if(p.cls==='arcanista'&&(0,context.alive)(p)){
       p.acFadeThisTurn=false;
       p.acStars=acStarCount(p);
@@ -70,13 +70,13 @@ export function createArcaneStars(context) {
       if(p.acStars)(0,context.log)(p.name+' · Lluvia de estrellas: selecciona '+p.acStars+' objetivo(s).')
     }
   }
-  function endArcaneStarsTurn(){
+  function endArcaneStarsTurn(next){
     let p=(0,context.current)();
     if(context.state?.phase==='battle'&&p?.cls==='arcanista'&&!p.windPending){
       p.acStars=0;
       if((0,context.alive)(p))(0,context.acFadeFinish)(p)
     }
-    return (0,context.endArcaneTurn)()
+    return next()
   }
   const pendingLayer = delegate => function(p){
     return acStarReady(p)||delegate(p)

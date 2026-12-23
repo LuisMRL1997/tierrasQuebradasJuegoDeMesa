@@ -94,9 +94,9 @@ test('cada cinco cargas de Entumecimiento generan cinco acciones de deuda',()=>{
   const p=hero({actions:2}), s=ether.createEtherMastery(c);
   s.evOverexert(p,6);
   assert.deepEqual([p.evNumbLoads,p.evActionDebt,p.actions,p.evFrozenTurn],[1,3,0,true]);
-  s.beginEvocationControlTurn(p);
+  s.beginEvocationControlTurn(c.beginEvocationTurn,p);
   assert.deepEqual([p.evActionDebt,p.actions,p.evFrozenTurn],[1,0,true]);
-  s.beginEvocationControlTurn(p);
+  s.beginEvocationControlTurn(c.beginEvocationTurn,p);
   assert.deepEqual([p.evActionDebt,p.actions,p.evFrozenTurn],[0,1,false]);
 });
 

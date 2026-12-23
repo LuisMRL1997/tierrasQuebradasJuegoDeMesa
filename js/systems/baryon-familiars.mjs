@@ -58,7 +58,7 @@ export function createBaryonFamiliars(context) {
       (0,context.log)(f.name+' ataca a '+t.name+' por '+d+'.');
     }
   }
-  function endFamiliarTurn(){
+  function endFamiliarTurn(next){
     if(context.state?.phase!=='battle'||(0,context.current)()?.windPending)return;
     (0,context.autoFamiliar)((0,context.current)());
     if((0,context.check)()){
@@ -66,7 +66,7 @@ export function createBaryonFamiliars(context) {
       (0,context.render)();
       return
     }
-    return (0,context.endBaseTurn)()
+    return next()
   }
   function conjMaintenanceUnits(p,game=context.state){
     if(!p||p.cls!=='conjurador'||!game)return [];
