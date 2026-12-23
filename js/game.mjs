@@ -1,3 +1,4 @@
+import * as echoCombat from './systems/echo-combat.mjs';
 import * as arcaneCombat from './systems/arcane-combat.mjs';
 import * as etherCombat from './systems/ether-combat.mjs';
 import * as baryonCombat from './systems/baryon-combat.mjs';
@@ -201,7 +202,7 @@ const combatClassContext={
  get EARTH_TAL(){return EARTH_TAL},
  get earthBear(){return earthBear},
  get earthRank(){return earthRank},
- get echoMagic(){return echoMagic},
+ get echoMagic(){return echoMagic}, set echoMagic(value){echoMagic=value},
  get endBaseTurn(){return endBaseTurn},
  get endFamiliarTurn(){return endFamiliarTurn},
  get endWildTurn(){return endWildTurn},
@@ -370,7 +371,7 @@ const combatClassContext={
  get earnIra(){return earnIra},
  get earthControl(){return earthControl},
  get echoRank(){return echoRank},
- get ecoCtx(){return ecoCtx},
+ get ecoCtx(){return ecoCtx}, set ecoCtx(value){ecoCtx=value},
  get ecoRecover(){return ecoRecover},
  get ecoSource(){return ecoSource},
  get effectiveAttr(){return effectiveAttr},
@@ -556,7 +557,33 @@ const combatClassContext={
  get spectralStrike(){return spectralStrike},
  get talRank(){return talRank},
  get weaponPower(){return weaponPower},
- get woundTick(){return woundTick}
+ get woundTick(){return woundTick},
+ get ECHO_PASSIVES(){return ECHO_PASSIVES},
+ get beginArcaneStarsTurn(){return beginArcaneStarsTurn},
+ get checkLinks(){return checkLinks},
+ get dexBonus(){return dexBonus},
+ get echoAttacker(){return echoAttacker}, set echoAttacker(value){echoAttacker=value},
+ get echoFocus(){return echoFocus},
+ get echoMatch(){return echoMatch}, set echoMatch(value){echoMatch=value},
+ get echoPulse28(){return echoPulse28},
+ get echoRealTarget(){return echoRealTarget}, set echoRealTarget(value){echoRealTarget=value},
+ get ecoBorrow(){return ecoBorrow},
+ get ecoClear(){return ecoClear},
+ get ecoEnemyKeys(){return ecoEnemyKeys},
+ get ecoKeys(){return ecoKeys},
+ get ecoRestore(){return ecoRestore},
+ get ecoTree(){return ecoTree},
+ get endArcaneStarsTurn(){return endArcaneStarsTurn},
+ get endSelf28(){return endSelf28},
+ get establish(){return establish},
+ get general58(){return general58},
+ get loseLink(){return loseLink},
+ get masteryStart(){return masteryStart},
+ get maxSkill26(){return maxSkill26},
+ get resolveResonance(){return resolveResonance},
+ get star58(){return star58},
+ get trackResonance(){return trackResonance},
+ get wisdomFree(){return wisdomFree},
 };
 const auraRules=auraCombat.createAuraRules(combatClassContext);
 let {
@@ -747,6 +774,33 @@ const starsArcane=arcaneCombat.createArcaneStars(combatClassContext);
 let {
  acStarCount, acStarRange, acStarReady, beginArcaneStarsTurn, endArcaneStarsTurn, star58
 }=starsArcane;
+const echoBorrowing=echoCombat.createEchoBorrowing(combatClassContext);
+let {
+ echoSource, ecoSource, ecoRanks, ecoEnemyKeys, ecoRestore, ecoBorrow,
+ echoRank, adapted
+}=echoBorrowing;
+const echoLinks=echoCombat.createEchoLinks(combatClassContext);
+let {
+ ecoClear, echoPulse28, endSelf28, loseLink, checkLinks, establish,
+ dissociate
+}=echoLinks;
+const echoMastery=echoCombat.createEchoMastery(combatClassContext);
+let {
+ ecoRecover, echoFocus, freeEchoRest, echoStarReady
+}=echoMastery;
+const echoImitation=echoCombat.createEchoImitation(combatClassContext);
+let {
+ ready29, swap29, maskOwner29, face29, hidden29
+}=echoImitation;
+const echoReactions=echoCombat.createEchoReactions(combatClassContext);
+let {
+ shareDamage, reprisal, resolveResonance, trackResonance
+}=echoReactions;
+const echoActions=echoCombat.createEchoActions(combatClassContext);
+const echoTurns=echoCombat.createEchoTurns(combatClassContext);
+let {
+ beginMysticTurn, endMysticTurn
+}=echoTurns;
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 function offhandItem(p){return WEAP[p.weapon]?.[3]===1&&Object.hasOwn(OFFHAND,p.offhand)?OFFHAND[p.offhand]:OFFHAND.none}
 
@@ -932,7 +986,6 @@ function rangePreview(p,k){if(barbarianSkills.includes(k))return ['sniper','focu
 const priorSkillDef=skillDef;skillDef=function(p,k){let s=priorSkillDef(p,k);if(!s)return s;return [p.wolf&&k==='hit'?'Zarpazo de licántropo':p.bear&&k==='hit'?'Zarpazo de oso':s[0],s[1],abilityRange(p,k),s[3],p.cls==='aruspice'&&C.aruspice.skills.includes(k)?skillDescription(p,k):s[4]]};
 const priorValidRadiant=valid;valid=radianceTechniques.validateRadiance;
 
-function echoSource(t){return availableSkills(t).find(k=>['spiral','lash','wounds','bomb','viridian','laser','strike','pulse','charge','stars','tempest','drain','rage','overload'].includes(k))||'laser'}
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
 function calmValue(e){return combatStatusSystem.calmValue(e)}
@@ -1425,7 +1478,6 @@ const affOptions=talentOptions;talentOptions=function(p){let a=affOptions(p);if(
 
 function cjAdaptBonus(p){return p.cls==='conjurador'&&hasTalent(p,'cjAdapt')?[0,2,5,9][Math.min(3,specs(p).length)]+(hasTalent(p,'tempestSpec')?5:0):0}
 
-function freeEchoRest(p){return p?.cls==='mistico'&&echoRank(p,'ecoRest')===2&&!p.ecoRestFreeUsed&&!p.evFrozenTurn}
 function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
 
 function evBonus(p,k){if(k==='enImprove'&&p?.hot45)return 1;if(free44(p,k))return 1;if(k==='enMissile')return 1;if(free37(p,k))return p.bullets37;if(k==='enSkate'||(k==='move'&&p?.rollers32))return 1;if(physicalFor(p,k))return p.physical59;if(ossFree31(p,k))return 1;if(k==='adrenaline')return 1;if(k==='move'&&p?.stamp25)return 1;if(freeShout(p,k))return 1;
@@ -1458,187 +1510,35 @@ const leadPending=pendingReserved;pendingReserved=function(p){
 };
 // 0.60.3 · Eco
 
-const ecoOptions=talentOptions;talentOptions=p=>p.cls==='mistico'?['echoBond','echoBond2',...ecoKeys,...ECHO_PASSIVES]:ecoOptions(p);
-function ecoRecover(p){if(p.cls!=='mistico')return 0;let total=Math.floor(effectiveAttr(p,8)/3)*(p.ecoSelfActive?2:1),n=Math.min(Math.max(0,getStats(p).fv-p.fv),total);if(n>0){p.fv+=n;log(p.name+' · Eco recupera '+n+' FV.')}let bonus=(total-n)*echoRank(p,'ecoOverflow');if(bonus)log(p.name+' · Persistencia +'+bonus+' de daño.');return bonus}
-function ecoClear(p){
- if(!p)return;
- loseLink(p);endSelf28(p);
- if(p.copyEnemy&&echoRank(p,'ecoFriends')===2&&state?.phase==='battle')p.ecoAfter29={id:p.copyEnemy.id,round:state.round};
- delete p.copyEnemy
-}
-function ecoSource(p){return p?.cls==='mistico'&&p.copyAlly&&state.party.find(a=>a.id===p.copyAlly&&a.cls!=='mistico')}
-function ecoRanks(p,a){
- let free=wisdomFree(p),limit=Math.min(rank(p,'link'),Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
- for(let k of skillPool(a)){let n=rank(a,k);if(n&&limit&&maxSkill26(k)>1)r[k]=Math.min(n,limit)}
- return r
-}
-function ecoEnemyKeys(p){return p.copyEnemy?['echoBlow',...(p.copyEnemy.magic?['echoCast']:[])]:[]}
-const ecoList=availableSkills;availableSkills=function(p){
- let own=ecoList(p),a=ecoSource(p);if(!a)return p.cls==='mistico'?own.concat(ecoEnemyKeys(p)):own;
- let r=ecoRanks(p,a);return own.concat(ecoList(a).filter(k=>r[k]||k.startsWith('familiar_')&&r.summon))
-};
+talentOptions=echoBorrowing.talentOptionsLayer(talentOptions);
+
+availableSkills=echoBorrowing.availableSkillsLayer(availableSkills);
 let ecoCtx=null;
-function ecoRestore(){if(ecoCtx){Object.assign(ecoCtx.p,ecoCtx.old);ecoCtx=null}}
-function ecoBorrow(p,k,fn){
- let a=ecoSource(p);if(k==='acStar'||!a||!availableSkills(p).includes(k)||['link','imitate'].includes(k))return fn();
- let learned=ecoRanks(p,a),old={cls:p.cls,learned:p.learned,talents:p.talents};
- ecoCtx={p,old};Object.assign(p,{cls:a.cls,learned,talents:[...old.talents.filter(k=>ECHO_PASSIVES.includes(k)),...(a.cls==='conjurador'?specs(a):[])]});
- try{return fn()}finally{ecoRestore()}
-}
-const ecoDef=skillDef;skillDef=function(p,k){
- if(p.cls==='mistico'&&k==='link'&&echoRank(p,'ecoSelf')){let d=ecoDef(p,k).slice();d[4]+=p.ecoSelfUsed?' Alter ego agotado.':' Selecciónate para activar Alter ego.';return d}
- if(p.cls==='mistico'&&k==='acStar')return [S.acStar[0],'enemy',acStarRange(p),0,'Proyectil de Adaptación · 1 de daño fijo sin consumir acciones.'];if(p.cls==='mistico'&&k==='imitate'&&p.imitationUsed){let d=ecoDef(p,k).slice();d[3]=3;return d}
- if(p.cls==='mistico'&&ecoEnemyKeys(p).includes(k)){let s=S[k].slice();s[2]=p.copyEnemy.range;return s}
- return ecoBorrow(p,k,()=>ecoDef(p,k))
-};
-const ecoCan=canUseSkill;canUseSkill=function(p,k){
- if(p.cls==='mistico'){
- if(['link','imitate'].includes(k))return personalUsable(p)&&p.actions>0&&rank(p,k)>0&&p.fv>=skillDef(p,k)[3]&&(k!=='imitate'||!p.imitationUsed||echoRank(p,'ecoFake')&&!p.secondImitation)&&!normBlocked(p,k);
- if(ecoEnemyKeys(p).includes(k))return personalUsable(p)&&p.actions>0&&p.fv>=S[k][3];
- }
- return ecoBorrow(p,k,()=>ecoCan(p,k))
-};
-const ecoValid=valid;valid=function(p,k,x,y){
- if(p?.cls==='mistico'&&['link','imitate',...ecoEnemyKeys(p)].includes(k)){
- let t=at(x,y);return !!t&&alive(t)&&canUseSkill(p,k)&&distance(p,t)<=skillDef(p,k)[2]&&(k==='link'?state.party.includes(t)&&(t===p?echoRank(p,'ecoSelf')&&!p.ecoSelfUsed:t.cls!=='mistico'):state.enemies.includes(t)&&(k!=='imitate'||t.id!==p.firstImitation))
- }
- return ecoBorrow(p,k,()=>ecoValid(p,k,x,y))
-};
-const ecoAct=act;act=function(x,y){
- let p=current(),k=selected;if(p?.cls!=='mistico')return ecoAct(x,y);
- if(!valid(p,k,x,y))return;
- if(!['link','imitate',...ecoEnemyKeys(p)].includes(k))return ecoBorrow(p,k,()=>ecoAct(x,y));
- let t=at(x,y);p.actions--;p.fv-=skillDef(p,k)[3];if(skillDef(p,k)[3]>0)echoFocus(p);
- if(k==='link'){ecoClear(p);
- if(t===p){p.ecoSelfUsed=true;p.ecoSelfActive=true;p.actions++;log(p.name+' · Alter ego: +1 acción.')}
- else{p.copyAlly=t.id;establish(p,t);if(p.copyAlly)log(p.name+' establece Vínculo con '+t.name+'.')}
- if(p.copyAlly||p.ecoSelfActive)echoPulse28(p,t,'ecoWave');
- }
- else if(k==='imitate'){ecoClear(p);if(p.imitationUsed)p.secondImitation=true;else p.firstImitation=t.id;p.imitationUsed=true;if(echoRank(p,'ecoUsurp')){t.ecoSkip=true;log(t.name+' · Usurpación anula su próximo ataque.')}
- let before=getStats(p).actions;
- delete p.ecoAfter29;p.copyEnemy={id:t.id,luck:t.luck??t.attrs?.[7]??(state.stage+1),armor:Math.max(0,t.armor||0),agility:t.agility??Math.max(0,3*(enemyMove(t)-1)),name:t.name,range:enemyRange(t),magic:state.stage>0&&!t.sealed};p.actions+=Math.max(0,getStats(p).actions-before-(p.ecoSpeedGranted||0));p.ecoSpeedGranted=Math.max(p.ecoSpeedGranted||0,getStats(p).actions-before);log(p.name+' imita a '+t.name+' e inflige '+presenceHit(p,t,3+rank(p,'imitate')+skill58(p))+' de daño.')}
- else {let magic=k==='echoCast';hurt(p,t,physicalBase(p,!magic&&p.copyEnemy.range===1)+(magic?0:general58(p)+dexBonus(p)),0,magic,magic)}
- selected='move';check();save();render()
-};
-function beginMysticTurn(p){if(p?.cls==='mistico'){p.ecoCleansed=false;ecoClear(p);p.ecoSpeedGranted=0}return beginArcaneStarsTurn(p)};
-function endMysticTurn(){ecoRestore();let p=current();if(p?.cls==='mistico'&&!p.windPending){endSelf28(p);acFadeFinish(p);p.acFadeThisTurn=false;p.wolf=p.tiger=p.bear=false;p.wolfTurns=0}return endArcaneStarsTurn()};
-const ecoNew=newEncounter;newEncounter=function(){for(let p of state.party){delete p.copyAlly;p.ecoSelfActive=false;p.ecoStars=0;ecoClear(p);delete p.ecoAfter29;p.ecoSelfUsed=false;p.ecoRestFreeUsed=false;p.ecoCasts={};p.ecoCleansed=false;p.ecoSeen=[];p.ecoNext=0;p.ecoStars=0;p.imitationUsed=false;p.firstImitation=null;p.secondImitation=false}return ecoNew()};
-const ecoCheck=check;check=function(){ecoRestore();resolveResonance();checkLinks();let b=ecoCheck();if(state.phase!=='battle')state.party.forEach(ecoClear);return b};
+
+skillDef=echoBorrowing.skillDefinitionLayer(skillDef);
+canUseSkill=echoBorrowing.canUseLayer(canUseSkill);
+valid=echoBorrowing.targetLayer(valid);
+act=echoActions.copiedActionLayer(act);
+
+newEncounter=echoTurns.encounterLayer(newEncounter);
+check=echoTurns.checkLayer(check);
 
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
 const ecoKeys=TALENT_GROUPS.mistico.echo;
-function echoRank(p,k){let ts=ecoCtx?.p===p?ecoCtx.old.talents:p?.talents;return ts?.includes(k+'3')?3:ts?.includes(k+'2')?2:ts?.includes(k)?1:0}
-function adapted(p){return p?.copyAlly&&echoRank(p,'ecoAdapt')?state.party.find(a=>a.id===p.copyAlly)?.cls:null}
-function echoPulse28(p,ally,key){
- const n=echoRank(p,key);
- if(!n||!ally||state?.phase!=='battle')return;
- const boost=echoRank(p,'ecoInterference'),radius=boost?2:1;
- const base=(n===3?4:2)+area58(p)+(boost===2?2:0);
- for(const origin of n>=2?[ally,p]:[ally]){
-  for(const enemy of state.enemies){
-   if(!alive(enemy)||distance(enemy,origin)>radius)continue;
-   const hit=presenceHit(p,enemy,base);
-   log(ecoTree[key][0]+' inflige '+hit+' a '+enemy.name+'.')
-  }
- }
-}
-function endSelf28(p){
- if(!p.ecoSelfActive)return;
- p.ecoSelfActive=false;
- echoPulse28(p,p,'ecoDiscord')
-}
-function loseLink(p){
- if(!p?.copyAlly)return;
- const former=state.party.find(a=>a.id===p.copyAlly);delete p.copyAlly;p.ecoStars=0;dissociate(p);
- if(p.hp>0)p.hp=Math.min(p.hp,getStats(p).hp);
- log(p.name+' · Vínculo roto.');echoPulse28(p,former,'ecoDiscord')
-}
-function checkLinks(){if(state?.phase==='battle')for(let p of state.party)if(echoRank(p,'ecoLegacy')&&alive(p))p.hp=Math.min(p.hp,getStats(p).hp);if(state?.phase==='battle')for(let p of state.party){
- if(p.copyAlly&&(!alive(p)||p.fv<=0||!state.party.some(a=>a.id===p.copyAlly&&alive(a))))loseLink(p);
- if(p.ecoSelfActive&&(!alive(p)||p.fv<=0))endSelf28(p)
-}}
-function establish(p,t){
- if(p.fv<=0){loseLink(p);return}
- let seen=p.ecoSeen??=[];if(!seen.includes(t.id))seen.push(t.id);
- let cls=adapted(p);if(!['aruspice','arcanista'].includes(cls)||p.talTurn?.echoTriggered)return;
- (p.talTurn??={}).echoTriggered=true;
- if(cls==='aruspice')masteryStart(p);
- else p.ecoStars=Math.floor(effectiveAttr(p,8)/3)
-}
-function shareDamage(t,v){
- if(!v||!t.id.startsWith('p'))return v;
- for(let m of state.party){
- let r=echoRank(m,'ecoGuard');if(immune31(m)||!r||m.copyAlly!==t.id||!alive(m)||!m.fv)continue;
- let n=Math.min(v,m.hp,[0,2,Math.max(2,m.level),m.level+2][r]);if(!n)break;
- v-=n;m.hp-=n;log(m.name+' · Enlace recibe '+n+' de daño por '+t.name+'.');if(!alive(m))loseLink(m)
- }return v
-}
-function echoFocus(p){
- if(p.fv===0&&!p.focusUsed&&hasTalent(p,'focus')){p.fv=1;p.focusUsed=true;log(p.name+' · Concentración recupera 1 FV.')}
-}
+
 let echoAttacker=null,echoMagic=false;
-function echoStarReady(p){return p?.ecoStars>0&&adapted(p)==='arcanista'&&state.enemies.some(t=>alive(t)&&distance(p,t)<=acStarRange(p))}
-const echoPending=pendingReserved;pendingReserved=p=>echoStarReady(p)||echoPending(p);
-const echoAction=act;act=function(x,y){
- let p=current(),k=selected;if(!p)return;
- let prev=echoAttacker,prevMagic=echoMagic;echoAttacker=p;echoMagic=false;
- try{
- if(p.cls==='mistico'){
- if(!valid(p,k,x,y))return;
- if(k==='acStar'){
- let t=at(x,y);p.ecoStars--;let v=star58(p,t);log(p.name+' · Lluvia de estrellas: '+v+' de daño.');selected='move';check();save();render();return
- }
- let copied=ecoEnemyKeys(p).includes(k)||!!ecoSource(p)&&!['link','imitate'].includes(k)&&availableSkills(p).includes(k);
- echoMagic=hasTalent(p,'power')&&(k==='imitate'||k==='echoCast'||(copied&&skillDef(p,k)[3]>0));if(copied&&echoRank(p,'ecoMirror'))p.ecoNext=2*echoRank(p,'ecoMirror');
- if(k==='hit'||k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){
-  const target=at(x,y);loseLink(p);
-  if(target&&!alive(target)){selected='move';check();save();render();return}
- }
- }
- trackResonance(p,k,x,y);return echoAction(x,y)
- }finally{resolveResonance();echoAttacker=prev;echoMagic=prevMagic;checkLinks()}
-};
-const echoRest=restAction;restAction=function(){let p=current();if(p?.cls==='mistico'&&canUseSkill(p,'rest')&&state.phase==='battle'){loseLink(p);endSelf28(p);}return echoRest()};
-const echoValid=valid;valid=function(p,k,x,y){if(p?.cls==='mistico'&&k==='acStar'){let t=at(x,y);return echoStarReady(p)&&!!t&&alive(t)&&state.enemies.includes(t)&&distance(p,t)<=acStarRange(p)}return echoValid(p,k,x,y)};
-const echoUse=canUseSkill;canUseSkill=function(p,k){if(p?.cls==='mistico'&&k==='acStar')return echoStarReady(p);return echoUse(p,k)};
-const echoBook=availableSkills;availableSkills=function(p){let a=echoBook(p);if(p.cls==='mistico'&&echoStarReady(p))a.push('acStar');return a};
-const echoTarget=chooseEnemyTarget;chooseEnemyTarget=(e,targets)=>echoTarget(e,targets.filter(t=>!(t.copyEnemy?.id===e.id&&echoRank(t,'ecoHide'))));
-function dissociate(p){
- if(state?.phase!=='battle'||!alive(p)||!echoRank(p,'ecoDiss')||p.ecoCleansed)return;
- for(let remaining=echoRank(p,'ecoDiss');remaining>0;remaining--){
- let q=normEffectOptions(p,true)[0];
- if(!q)for(let [k,label] of [['root','Inmovilización'],['slow','Ralentización'],['stun','Aturdimiento'],['earthDazedActive','Atontamiento']])if(p[k]>0){q={label,clear:()=>{p[k]=0}};break}
- if(!q)return;
- q.clear();p.ecoCleansed=true;log(p.name+' · Disociación elimina '+q.label+'.')
- }
-}
+
+pendingReserved=echoMastery.pendingLayer(pendingReserved);
+act=echoActions.actionLayer(act);
+restAction=echoActions.restLayer(restAction);
+valid=echoMastery.starTargetLayer(valid);
+canUseSkill=echoMastery.starUseLayer(canUseSkill);
+availableSkills=echoMastery.starBookLayer(availableSkills);
+chooseEnemyTarget=echoImitation.enemyTargetLayer(chooseEnemyTarget);
+
 let echoRealTarget=null;
-function reprisal(m,v){
- let r=echoRank(m,'ecoReturn');if(!r||!m.copyEnemy||!v)return v;
- let t=state.enemies.find(e=>e.id===m.copyEnemy.id&&alive(e));if(!t)return v;
- let n=Math.min(v,t.hp,[0,2,Math.max(2,m.level),m.level+2][r]);
- let old=echoRealTarget,ctx=normContext,att=echoAttacker,wp=wildPeriodic;
- try{echoRealTarget=t;normContext=null;echoAttacker=null;wildPeriodic=true;damage(t,n)}
- finally{echoRealTarget=old;normContext=ctx;echoAttacker=att;wildPeriodic=wp}
- log(m.name+' · Represalia desvía '+n+' de daño a '+t.name+'.');return v-n
-}
+
 let echoMatch=null;
-function resolveResonance(){
- let q=echoMatch;if(!q)return;echoMatch=null;
- for(let m of q.list){
- if(!alive(m)||!alive(q.p)||m.copyAlly!==q.p.id)continue;
- for(let p of echoRank(m,'ecoRes')===2?[q.p,m]:[q.p]){
- if(p.fv<getStats(p).fv){p.fv++;log(p.name+' · Resonancia recupera 1 FV.')}
- }
- }
-}
-function trackResonance(p,k,x,y){
- if(p.copyAlly&&echoRank(p,'ecoRes')&&availableSkills(p).includes(k)&&!['link','imitate','acStar'].includes(k)){
- (p.ecoCasts??={})[k]=state.round;return
- }
- let list=state.party.filter(m=>m.copyAlly===p.id&&m.ecoCasts?.[k]===state.round&&alive(m)&&echoRank(m,'ecoRes'));
- if(list.length&&valid(p,k,x,y))echoMatch={p,list}
-}
 
 const balanceDef=skillDef;skillDef=function(p,k){
  let d=balanceDef(p,k);if(k!=='hit'||!d)return d;
@@ -1782,24 +1682,13 @@ pendingReserved=barbarianMastery.reserveSpin;
 valid=barbarianMastery.validateSpin;
 act=barbarianMastery.resolveSpin;
 
-function ready29(p){
- return p?.cls==='mistico'&&['ecoHide','ecoFriends','ecoParasite','ecoReturn','ecoReturn2','ecoReturn3'].every(k=>hasTalent(p,k))
-}
-function swap29(p){return !!(p?.copyEnemy&&alive(p)&&hasTalent(p,'ecoSwap')&&ready29(p))}
-function maskOwner29(t){return state.party.find(m=>swap29(m)&&m.copyEnemy.id===t.id)}
-function face29(t){
- if(swap29(t))return state.enemies.find(e=>e.id===t.copyEnemy.id)||t;
- return t.id.startsWith('e')&&alive(t)?maskOwner29(t)||t:t
-}
-function hidden29(e,p){
- if(p.copyEnemy)return p.copyEnemy.id===e.id?!!echoRank(p,'ecoHide'):!!echoRank(p,'ecoFriends');
- return !!(p.ecoAfter29&&p.ecoAfter29.round===state.round&&p.ecoAfter29.id!==e.id&&echoRank(p,'ecoFriends')===2)
-}
-const use29=canUseSkill;
-canUseSkill=function(p,k){
- if((p?.cls==='mistico'||ecoCtx?.p===p&&p)&&maxSkill26(k)===1)return false;
- return use29(p,k)
-};
+
+
+
+
+
+
+canUseSkill=echoBorrowing.ultimateRestrictionLayer(canUseSkill);
 const aegis31=n=>[0,1,1,2,2,3][n],dur31=n=>[0,2,3,3,4,4][n];
 // Track entry into the zone separately from physical distance for bleeding.
 function zoneReach31(p,max){

@@ -955,3 +955,38 @@ balance, catálogos, formato de guardado, estilo ni consumo de azar.
 - E2E de 5.5 confirmado por el usuario con las 258 pruebas de su repositorio.
   E2E de 5.6 pendiente de ejecutar en Windows: Chromium de Playwright
   no está instalado y el ejecutable de sistema tampoco está disponible.
+
+## Fase 5.7 - Habilidades y talentos de Eco
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/echo-borrowing.mjs` | Consulta del vínculo, rangos prestados, restauración de clase y talentos, selección de técnicas. |
+| `js/systems/echo-links.mjs` | Vínculo, Alter ego, Disociación, pulsos y Adaptación. |
+| `js/systems/echo-mastery.mjs` | Recuperación de FV, Persistencia, Concentración y estrellas de Adaptación. |
+| `js/systems/echo-imitation.mjs` | Apariencia, intercambio de objetivo y ocultación. |
+| `js/systems/echo-reactions.mjs` | Enlace, Represalia y Resonancia. |
+| `js/systems/echo-actions.mjs` | Resolución de técnicas copiadas, Imitar y coordinación del contexto de acción. |
+| `js/systems/echo-turns.mjs` | Inicio, fin, reinicio de encuentro y comprobación de vínculos. |
+| `js/systems/echo-combat.mjs` | Exportaciones de las siete fábricas. |
+
+Se han trasladado 30 funciones y 16 capas históricas manteniendo el
+orden de conexión. El contexto temporal de préstamo, de daño y de
+Resonancia permanece en la instancia del motor, con accesores vivos.
+Se conserva la restauración de clase y talentos en caso de excepción.
+No se añaden dependencias de ejecución ni se cambian intencionadamente
+las reglas, el balance, los catálogos, el guardado o la interfaz.
+Los sistemas compartidos de estadísticas, daño y acciones conservan sus
+responsabilidades anteriores.
+
+### Verificación
+
+- 15 pruebas unitarias nuevas de Eco.
+- Tres equivalencias capturadas antes de la extracción: Alter ego,
+  Adaptación con Recolectar prestado e Imitar con ataque imitado.
+  137 entradas de acciones, objetivos y estados; 63 tiradas.
+  Huellas de estado, azar y guardados idénticas a 5.6.
+- 298 pruebas unitarias y de integración aprobadas; regresiones
+  históricas superadas.
+- `game.mjs`: 2899 líneas (111 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no tiene el
+  ejecutable Chromium y el navegador del sistema no arranca.

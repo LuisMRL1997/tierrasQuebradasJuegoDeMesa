@@ -74,6 +74,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Barión: escuelas, riesgo, familiares y Tempestad | `js/systems/baryon-*.mjs` vía `baryon-combat.mjs` | `tests/unit/baryon-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Éter: técnicas, escudos, Resonancia, nigromancia, Senda y Entumecimiento | `js/systems/ether-*.mjs` vía `ether-combat.mjs` | `tests/unit/ether-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Arcano: técnicas, proyectiles, críticos, control, turnos y Desvanecimiento | `js/systems/arcane-*.mjs` vía `arcane-combat.mjs` | `tests/unit/arcane-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
+| Eco: préstamo, Vínculo, Imitar, maestría, reacciones y turnos | `js/systems/echo-*.mjs` vía `echo-combat.mjs` | `tests/unit/echo-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Reglas de combate todavía no extraídas | `js/game.mjs` (heredado) | `pruebas.cjs` |
 | Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
 
@@ -95,7 +96,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 3010 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2899 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
