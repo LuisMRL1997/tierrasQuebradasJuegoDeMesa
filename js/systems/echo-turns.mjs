@@ -21,7 +21,7 @@ export function createEchoTurns(context) {
     return next()
   }
 
-  const encounterLayer = delegate => function(){
+  function resetEchoEncounter(){
     for(let p of context.state.party){
       delete p.copyAlly;
       p.ecoSelfActive=false;
@@ -39,8 +39,7 @@ export function createEchoTurns(context) {
       p.firstImitation=null;
       p.secondImitation=false
     }
-    return delegate()
-  };
+  }
 
   const checkLayer = delegate => function(){
     (0,context.ecoRestore)();
@@ -50,5 +49,5 @@ export function createEchoTurns(context) {
     if(context.state.phase!=='battle')context.state.party.forEach(context.ecoClear);
     return b
   };
-  return { beginMysticTurn, endMysticTurn, encounterLayer, checkLayer };
+  return { beginMysticTurn, endMysticTurn, resetEchoEncounter, checkLayer };
 }

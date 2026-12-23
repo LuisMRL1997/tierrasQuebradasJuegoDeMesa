@@ -310,12 +310,11 @@ export function createBaryonWild(context) {
     }
     return delegate(x,y)
   };
-  const wildNewLayer = delegate => function(){
+  function resetWildEncounter(){
     context.state.wildSpiderSerial=0;
     context.wildChoice=null;
     context.wildSupplyChoice=null;
-    return delegate()
-  };
+  }
   return {
     wildRank,
     wildOptsLayer,
@@ -352,6 +351,6 @@ export function createBaryonWild(context) {
     beginWildTurn,
     endWildTurn,
     enemyWildRound,
-    wildNewLayer
+    resetWildEncounter
   };
 }

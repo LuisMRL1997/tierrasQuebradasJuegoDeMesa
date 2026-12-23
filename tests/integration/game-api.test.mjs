@@ -104,30 +104,35 @@ test('crear una campaña real expone una copia del estado, no el estado mutable'
 });
 
 test('la API real selecciona movimiento válido y rechaza coordenadas ajenas al tablero', () => {
-  const f=fixture();
-  const game=startApp(f.services,f.platform);
-  f.library.create();
-  Object.assign(f.creator.party[0],{
-    name:'Ada',attrs:[5,0,0,0,0,0,0,0,0,0],
-    learned:{charge:1},talents:['baIra']
-  });
-  f.creator.start();
-  f.document.querySelector('#go').onclick();
-  assert.equal(game.status().mode,'battle');
-  assert.equal(game.selectAction('nonexistent'),false);
-  assert.equal(game.selectAction('move'),true);
-  assert.equal(game.canTarget(-1,0),false);
-  assert.equal(game.canTarget(1.5,2),false);
-  const before=game.snapshot();
-  game.act(-1,0);
-  assert.deepEqual(game.snapshot(),before);
-  let target;
-  for(let y=0;y<10&&!target;y++)for(let x=0;x<10&&!target;x++)if(game.canTarget(x,y))target=[x,y];
-  assert.ok(target);
-  game.act(...target);
-  const after=game.snapshot();
-  assert.deepEqual([after.party[0].x,after.party[0].y],target);
-  assert.ok(after.party[0].actions<before.party[0].actions);
+  const originalRandom=Math.random;
+  let seed=891733;
+  Math.random=()=>{seed=seed*16807%2147483647;return seed/2147483647};
+  try{
+    const f=fixture();
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{
+      name:'Ada',attrs:[5,0,0,0,0,0,0,0,0,0],
+      learned:{charge:1},talents:['baIra']
+    });
+    f.creator.start();
+    f.document.querySelector('#go').onclick();
+    assert.equal(game.status().mode,'battle');
+    assert.equal(game.selectAction('nonexistent'),false);
+    assert.equal(game.selectAction('move'),true);
+    assert.equal(game.canTarget(-1,0),false);
+    assert.equal(game.canTarget(1.5,2),false);
+    const before=game.snapshot();
+    game.act(-1,0);
+    assert.deepEqual(game.snapshot(),before);
+    let target;
+    for(let y=0;y<10&&!target;y++)for(let x=0;x<10&&!target;x++)if(game.canTarget(x,y))target=[x,y];
+    assert.ok(target);
+    game.act(...target);
+    const after=game.snapshot();
+    assert.deepEqual([after.party[0].x,after.party[0].y],target);
+    assert.ok(after.party[0].actions<before.party[0].actions);
+  }finally{Math.random=originalRandom}
 });
 
 // Huella tomada ejecutando esta misma secuencia sobre el motor de la fase 4.6.
@@ -866,6 +871,64 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       randomHash:'1fbf329d994e08aa0e500e75888fdf787a523c2cd2c58063ce67f419e197b63a',
       saveHash:'f2886cd531a4b64999c3d1088b4b99b94e53d0f99ada1697e7a198c43de4360e',
       actorHash:'0b691e8cd0e48009c67f6960cf266ab671e240d2895b3fefc58621be31a9d050'
+    });
+  }finally{Math.random=originalRandom}
+});
+
+// Referencia de la preparación de los cinco mapas tomada antes de la fase 6.2.
+test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
+  const f=fixture(),originalRandom=Math.random;
+  let seed=942117;
+  const rolls=[],trace=[],actors=[];
+  Math.random=()=>{
+    seed=seed*16807%2147483647;
+    const value=seed/2147483647;
+    rolls.push(value);
+    return value;
+  };
+  f.services.combat.actor=(state,unit,label)=>actors.push([state.stage,state.round,unit?.id,label]);
+  try{
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{name:'Ada',cls:'barbaro',weapon:0,
+      attrs:[0,0,1,0,4,0,0,0,0,0],learned:{charge:1},talents:['baIra']});
+    f.creator.add();
+    Object.assign(f.creator.party[1],{name:'Luz',cls:'arcanista',weapon:0,
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+    f.creator.refresh();
+    for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
+    f.creator.start();
+    let previous=game.snapshot();
+    for(let stage=0;stage<5;stage++){
+      const candidate=structuredClone(previous);
+      candidate.stage=stage;candidate.phase='camp';
+      for(const p of candidate.party){
+        p.hp=1;p.fv=0;p.root=2;p.chaosLoads=3;p.relicBattle={firstAttack:true};
+        p.burrow={x:1,y:2,radius:5};p.acUsed={acGather:true};
+        p.inventory={stone:0};
+      }
+      f.services.repo.read=()=>structuredClone(candidate);
+      f.library.open({id:'test-campaign',title:'Expedición de prueba'});
+      assert.equal(game.snapshot().stage,stage);
+      trace.push(['before',game.snapshot()]);
+      f.document.querySelector('#go').onclick();
+      const after=game.snapshot();
+      assert.equal(after.stage,stage);
+      assert.ok(after.timeline51.length>=after.party.length);
+      assert.ok(after.enemies.length>0);
+      assert.ok(after.party.every(p=>!p.burrow));
+      trace.push(['after',after,game.status()]);
+      previous=after;
+    }
+    const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    const result={entries:trace.length,randomCalls:rolls.length,
+      stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
+    assert.deepEqual(result,{
+      entries:10,randomCalls:162,
+      stateHash:'7a4c24a1d27c1be81c46135490fe92d0df0f86d7c011fc763bd04cfa4c4df7e2',
+      randomHash:'0fb7fa0b2bca376fdd29dce8e69f731fa60beffd385956e073cd32d162eeb507',
+      saveHash:'c7927ba1041eaeb8cf2493441e2a17e4fa43bb95f6ab57b26bf64ae09c9ff673',
+      actorHash:'4c31bddca97b0d95a32c97bcfb6fefdc2b84d31a4264f360e293113443903a3d'
     });
   }finally{Math.random=originalRandom}
 });

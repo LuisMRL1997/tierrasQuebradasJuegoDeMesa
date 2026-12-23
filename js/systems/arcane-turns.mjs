@@ -22,19 +22,18 @@ export function createArcaneTurns(context) {
       if((0,context.acR)(p,'acChance')===2)p.acFirstCrit=true
     }
   }
-  const newEncounterLayer = delegate => function(){
+  function resetArcaneEncounter(){
     context.state.acZones=[];
     for(let p of context.state.party)for(let k of Object.keys(p))if(k.startsWith('ac'))delete p[k];
     context.acOmni=null;
-    return delegate()
-  };
+  }
   function endArcaneTurn(next){
     context.acOmni=null;
     return next()
   }
   return {
     beginArcaneTurn,
-    newEncounterLayer,
+    resetArcaneEncounter,
     endArcaneTurn
   };
 }

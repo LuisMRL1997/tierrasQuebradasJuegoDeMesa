@@ -53,14 +53,13 @@ export function createEtherMastery(context) {
   const ev107ValidLayer = delegate => function(p,k,x,y){
     return !p?.evFrozenTurn&&delegate(p,k,x,y);
   };
-  const ev107NewLayer = delegate => function(){
+  function resetEtherMasteryEncounter(){
     for(const p of context.state.party){
       delete p.evNumbLoads;
       delete p.evActionDebt;
       delete p.evFrozenTurn;
     }
-    return delegate();
-  };
+  }
   return {
     evMastery,
     evNumb,
@@ -72,7 +71,7 @@ export function createEtherMastery(context) {
     ev107PersonalLayer,
     ev107CanLayer,
     ev107ValidLayer,
-    ev107NewLayer,
+    resetEtherMasteryEncounter,
     evStrikeRank
   };
 }

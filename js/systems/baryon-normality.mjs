@@ -270,7 +270,7 @@ export function createBaryonNormality(context) {
       (0,context.log)(f.name+' · Mordedura anuladora.');
     }
   };
-  const normNewLayer = delegate => function(){
+  function resetNormalityEncounter(){
     for(const p of context.state.party){
       for(const k of ['normHeal','normWeak','normNull','normInterf','normMark','normRootMagic'])delete p[k];
       p.normUsed={};
@@ -279,8 +279,7 @@ export function createBaryonNormality(context) {
     }
     context.normTarget=null;
     context.normChoice=null;
-    return delegate()
-  };
+  }
   const normChaosLayer = delegate => function(p){
     let c=context.normContext;
     context.normContext=null;
@@ -319,7 +318,7 @@ export function createBaryonNormality(context) {
     beginNormalizationTurn,
     normEnemyCast,
     normEnemyDamage,
-    normNewLayer,
+    resetNormalityEncounter,
     normChaosLayer
   };
 }

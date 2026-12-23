@@ -243,10 +243,9 @@ export function createEtherTechniques(context) {
     }
     return delegate();
   };
-  const evNewLayer = delegate => function(){
+  function resetEtherEncounter(){
     for(const p of context.state.party)for(const k of context.EV_FIELDS)delete p[k];
-    return delegate();
-  };
+  }
   const evPendingLayer = delegate => function(p){
     return delegate(p)||context.state.enemies.some(e=>(0,context.alive)(e)&&e.evPossess?.owner===p?.id&&!e.evPossess.ready);
   };
@@ -270,7 +269,7 @@ export function createEtherTechniques(context) {
     evAdvancedLayer,
     beginEvocationTurn,
     evCheckLayer,
-    evNewLayer,
+    resetEtherEncounter,
     evPendingLayer,
     evTwinAmmo,
     evTwinShot,

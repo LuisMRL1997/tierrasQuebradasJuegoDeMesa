@@ -1030,3 +1030,43 @@ enemiga moderna sigue usando `advance51`, sin forzar la ruta heredada.
 - `game.mjs`: 2866 líneas (33 menos); `pruebas.cjs`: 2066 líneas.
 - E2E pendiente de comprobar en Windows: Playwright no tiene el
   ejecutable Chromium y el navegador del sistema no arranca.
+
+## Fase 6.2 - Inicialización de encuentros e iniciativa
+
+`js/systems/combat-encounter.mjs` centraliza la preparación de los
+encuentros. `createEncounterSystem` sustituye las diez redefiniciones
+de `newEncounter` por una secuencia explícita: identificador y
+reliquias, Eco, Arcano, maestría y técnicas de Éter, Tempestad,
+Deformidad, Normalidad, Salvaje, munición, reinicio base,
+posiciones, enemigos, iniciativa y primer turno. Los ocho reinicios
+de clase conservan su responsabilidad en los módulos correspondientes,
+sin recibir una continuación ni redefinir el motor.
+
+`createEncounterEnemies` reúne generación, aprendizaje de repertorios,
+maestría inicial, familiares de enemigos y sus tiradas de iniciativa,
+incluidas las operaciones compartidas con invocaciones y migraciones.
+Delega las reglas ya extraídas a los módulos de generación,
+estadísticas, repertorios y turnos. Las dependencias consultan la
+partida vigente en cada llamada. Se conservan las consultas repetidas
+de estadísticas antes de asignar atributos, el orden de las
+operaciones, las condiciones de generación y los campos persistidos.
+
+### Verificación
+
+- 11 pruebas unitarias nuevas para el orden de reinicio, datos
+  persistentes, cinco mapas, contador de encuentros, iniciativa,
+  familiares, maestrías enemigas y reinicios de clase.
+- Una prueba de equivalencia capturada antes de la extracción:
+  10 instantáneas de cinco mapas y 162 tiradas. Huellas idénticas de
+  estado, azar, guardados y orden de actores.
+- 322 pruebas unitarias y de integración aprobadas; regresiones
+  históricas aprobadas con sus huellas conservadas. La prueba previa
+  de movimiento usa una semilla fija, verificada también sobre 6.1,
+  para evitar fallos dependientes de la iniciativa aleatoria.
+- `game.mjs`: 2824 líneas (42 menos); `pruebas.cjs`: 2066 líneas;
+  `combat-encounter.mjs`: 183 líneas.
+- E2E pendiente de comprobar en Windows: el entorno de ejecución
+  no dispone del ejecutable Chromium de Playwright.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni probabilidades.

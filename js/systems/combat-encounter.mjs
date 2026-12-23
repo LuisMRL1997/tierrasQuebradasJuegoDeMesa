@@ -1,0 +1,183 @@
+import * as enemyGeneration from './enemy-generation.mjs';
+import * as enemyStats from './enemy-stats.mjs';
+import * as enemyRepertoires from './enemy-repertoires.mjs';
+import {order51 as buildInitiative} from './combat-turns.mjs';
+
+// Preparación enemiga compartida por los encuentros, las invocaciones y las migraciones.
+export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, labels57}) {
+  const partyLevel = () => Math.max(...context.state.party.map(p=>p.level||1));
+  function assignEnemies50(enemies, stage) {
+    enemyGeneration.assignEnemies50(enemies,stage,partyLevel(),C,enemyRules);
+  }
+  function roll51(level=partyLevel()) {
+    return enemyStats.roll51(level);
+  }
+  function order51() {
+    return buildInitiative(context.state,{
+      effectiveAttr:context.effectiveAttr,hasTalent:context.hasTalent,roll51
+    });
+  }
+  function summon53() {
+    const level=partyLevel();
+    const e={agility:roll51(level)};
+    enemyStats.agility53(e,level);
+    return e;
+  }
+  function learnEnemySkills(e) {
+    enemyRepertoires.learn(e,context.S,isUlt);
+  }
+  function init57() {
+    const state=context.state;
+    for(const e of [...state.enemies]){
+      if(!Object.hasOwn(labels57,e.enemyClass)||e.master57)continue;
+      e.master57=true;
+      learnEnemySkills(e);
+      if(e.enemyClass==='evocador'){
+        e.resist57=Math.ceil(e.level/2);
+        e.armorDur+=Math.floor(e.level/2);
+      }
+      e.durCap57=e.armorDur;
+      e.armorCap57=e.armor;
+      if(e.enemyClass!=='conjurador')continue;
+      const [school,name]=specs57[e.archetype];
+      e.school57=school;
+      const options=[];
+      for(let y=0;y<10;y++){
+        for(let x=0;x<10;x++){
+          if((0,context.free)(x,y))options.push({x,y});
+        }
+      }
+      options.sort((a,b)=>(0,context.distance)(e,a)-(0,context.distance)(e,b)||b.x-a.x);
+      if(!options.length)continue;
+      const hp=1+Math.ceil(e.level/2);
+      state.enemies.push({...options[0],id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
+        hp,max:hp,dmg:1+Math.floor(e.level/2),range:1,armor:0,armorDur:0,maxFV:0,fv:0,agility:e.agility,
+        maxActions:1,mobility50:2,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true});
+    }
+  }
+  return {assignEnemies50,learnEnemySkills,init57,roll51,order51,summon53};
+}
+
+// Los nombres persistidos de los estados se preservan exactamente.
+const deviceStates=[
+  'pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44',
+  'guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38',
+  'bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33',
+  'altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32',
+  'physical59','berserk59','ammo32','speed32','crit32'
+];
+const combatTalentStates=[
+  'guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus',
+  'baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed',
+  'baPendingAction','baOpening','baCleaveHits','baCounterUsed','geniusUsed','baScavenged',
+  'baIraPoints','baFurySpent','baFuryBoost','baIraCrit','baFinishers','baReady','baGuard',
+  'baTarget','baCry','baInactive','auraSpent','digs','burrow','digCritReady'
+];
+
+function resetBaseEncounter(state, resetEarth) {
+  state.grenades34=[];
+  state.mines32=[];
+  for(const p of state.party){
+    for(const key of Object.keys(p)){
+      if(key.endsWith('62')||key.endsWith('63'))delete p[key];
+    }
+  }
+  for(const p of state.party){
+    for(const k of deviceStates)delete p[k];
+  }
+  state.party.forEach(p=>{
+    p.hp=Math.max(1,p.hp);
+    for(const k of combatTalentStates)delete p[k];
+  });
+  state.party.forEach(p=>p.conjured={});
+  state.conjured={};
+  state.airZones=[];
+  state.geysers=[];
+  state.headSerial=0;
+  state.party.forEach(p=>{
+    p.bloodPower=0;
+    p.conjuredUsed={};
+    p.armorBroken=false;
+    p.shieldRound=-1;
+    resetEarth(p);
+    p.waterArmUsed=false;
+    p.headActed=false;
+    p.headChosen=null;
+    p.waterLashes=0;
+    p.combustionUsed=false;
+    p.windRepeated=false;
+    p.windPending=false;
+    p.airZoneFreeUsed=false;
+    p.airMoveBonus=0;
+  });
+}
+
+function positionParty(state, getStats) {
+  state.party.forEach((p,i)=>{
+    // No precalcular la ficha: las consultas históricas preceden a Object.assign.
+    Object.assign(p,{
+      x:1,y:2+i*2,hp:getStats(p).hp,fv:getStats(p).fv,actions:getStats(p).actions,
+      boost:0,physBoost:0,shield:0,root:0,tach:0,attacks:0,
+      armor:getStats(p).armor,armorDur:getStats(p).dur,focusUsed:false,heartUsed:false,
+      slow:0,taunt:0,saves:getStats(p).saves,empower:0,tiger:false,bear:false,wolf:false,
+      wolfTurns:0,ultUsed:false,furyUsed:false,birdUsed:false,subtle:false,seed:null,
+      thorns:{},used:{},pain:{},burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,
+      chaosDue:false,distortionMarks:0,adapted:[],judgmentUsed:false,territoryRound:0,
+      territoryCount:0,renew:[],rejuv:[],talTurn:{}
+    });
+  });
+}
+
+function createEnemies(state,map) {
+  const n=Math.max(1,map.count+state.party.length-3);
+  return Array.from({length:n},(_,i)=>({
+    id:'e'+i,
+    name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
+    x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),
+    max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,
+    armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,
+    aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0
+  }));
+}
+
+export function createEncounterSystem(context,{
+  MAPS,resetRelicEffects,emitRelicEvent,resetEcho,resetArcane,resetEtherMastery,resetEther,
+  resetTempest,resetDistortion,resetNormality,resetWild,refillAmmo,resetEarth,reset45,
+  assignEnemies50,init57,order51,spectralStart,advance51
+}) {
+  function newEncounter() {
+    const state=context.state;
+    // Orden anterior: primero la capa exterior de reliquias, luego Eco hasta la munición.
+    state.encounterId=Number.isInteger(state.nextEncounterId)?state.nextEncounterId++:1;
+    resetRelicEffects(state.party);
+    emitRelicEvent('start_combat',{p:state.party[0]});
+    resetEcho();
+    resetArcane();
+    resetEtherMastery();
+    resetEther();
+    resetTempest();
+    resetDistortion();
+    resetNormality();
+    resetWild();
+    for(const p of state.party)refillAmmo(p);
+    resetBaseEncounter(state,resetEarth);
+    const map=MAPS[state.stage];
+    state.phase='battle';
+    state.round=1;
+    state.party.forEach(reset45);
+    state.fam=[];
+    state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));
+    positionParty(state,p=>(0,context.getStats)(p));
+    state.enemies=createEnemies(state,map);
+    assignEnemies50(state.enemies,state.stage);
+    for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
+    init57();
+    order51();
+    state.active=0;
+    context.selected='move';
+    (0,context.log)(map.title+' — comienza el encuentro.');
+    spectralStart();
+    advance51(0);
+  }
+  return {newEncounter};
+}
