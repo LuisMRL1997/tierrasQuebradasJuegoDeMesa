@@ -712,3 +712,104 @@ for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acGat
     }finally{Math.random=originalRandom}
   });
 }
+
+const echoReference={
+  "ecoSelf": {
+    "entries": 44,
+    "randomCalls": 16,
+    "stateHash": "ea166c1dfd18732d21e098b782336b665079e2110bc6d2a9a63ae54be26837a0",
+    "randomHash": "756bb1a584ee69ad53cbc9326a3b62237d3cca77cd2fbec64bec3eabf004ad82",
+    "saveHash": "fe5467ffff0720f4bc9779a18cee76753180d647880417f4be337bd50b22877e"
+  },
+  "ecoAdapt": {
+    "entries": 47,
+    "randomCalls": 29,
+    "stateHash": "703bfb995c141004ea638b4ddfa330770aa2e4cd1e805b19c1bc7cd920d4c2df",
+    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
+    "saveHash": "32e50dbeb17c6af97bf4f84f73508fd872d869302c9be3c06525c2be22c562a6"
+  },
+  "ecoUsurp": {
+    "entries": 46,
+    "randomCalls": 18,
+    "stateHash": "2dc8645c526e5a0984f3bb42e4986cea0919c1b5fa344803e14ebdbb8900a5ea",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "871c6ea5458116f41757150af2c3bf9055501b5d8bf879633a09f5c05eade812"
+  }
+};
+for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','ecoUsurp']]){
+  test('equivalencia 5.7: Eco '+talent,()=>{
+    const f=fixture(),originalRandom=Math.random;
+    let seed=682441;
+    const rolls=[],trace=[],acted=[];
+    Math.random=()=>{
+      seed=seed*16807%2147483647;
+      const value=seed/2147483647;
+      rolls.push(value);
+      return value;
+    };
+    try{
+      const game=startApp(f.services,f.platform);
+      f.library.create();
+      Object.assign(f.creator.party[0],{
+        name:'Ena',cls:'mistico',weapon:0,
+        attrs:talent==='ecoAdapt'?[0,0,2,0,0,3,0,0,0,0]:[0,0,0,0,4,0,0,0,1,0],
+        learned:{[skill]:1},talents:[talent]
+      });
+      if(talent==='ecoAdapt'){
+        f.creator.add();
+        Object.assign(f.creator.party[1],{name:'Ada',cls:'arcanista',weapon:0,
+          attrs:[0,0,0,0,2,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+      }
+      f.creator.refresh();
+      for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
+      f.creator.start();
+      assert.equal(game.snapshot().party.length,talent==='ecoAdapt'?2:1);
+      f.document.querySelector('#go').onclick();
+      for(let i=0;i<36&&game.status().mode==='battle';i++){
+        const s=game.snapshot(),p=s.party.find(p=>p.id===s.order[s.active]);
+        if(!p)break;
+        const enemies=s.enemies.filter(e=>e.hp>0);
+        const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+        const nearest=c=>Math.min(...enemies.map(e=>dist(c,e)));
+        let action=false;
+        for(const key of (p.cls==='mistico'?[...(p.ecoSelfActive||p.copyAlly||p.copyEnemy?[]:[skill]),'acStar','echoBlow',talent==='ecoAdapt'?'acGather':'acDis','move','hit','rest']:['acStar','acGather','move','hit','rest'])){
+          if(key==='rest'&&p.fv>=4)continue;
+          if(!game.selectAction(key)){
+            trace.push([key,false]);
+            continue;
+          }
+          let targets=[];
+          for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(game.canTarget(x,y))targets.push({x,y});
+          trace.push([key,targets,game.snapshot()]);
+          if(key==='link')targets=targets.filter(c=>talent==='ecoSelf'?c.x===p.x&&c.y===p.y:!(c.x===p.x&&c.y===p.y));
+          if(!targets.length)continue;
+          if(key==='move'||key==='acTeleport'){
+            targets.sort((a,b)=>nearest(a)-nearest(b));
+            if(nearest(targets[0])>=nearest(p))continue;
+          }
+          const {x,y}=targets[0],before=game.snapshot();
+          game.act(x,y);
+          const after=game.snapshot();
+          trace.push([key,x,y,after]);
+          if(JSON.stringify(before)!==JSON.stringify(after)){
+            action=true;
+            acted.push([p.cls,key]);
+            break;
+          }
+        }
+        if(!action){
+          game.endTurn();
+          trace.push(['end',game.snapshot()]);
+        }
+      }
+      assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key===skill),JSON.stringify(acted));
+
+      const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      const result={entries:trace.length,randomCalls:rolls.length,
+        stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+      assert.deepEqual(result,echoReference[talent]);
+      if(talent==='ecoAdapt')assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key==='acGather'));
+      if(talent==='ecoUsurp')assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key==='echoBlow'));
+    }finally{Math.random=originalRandom}
+  });
+}
