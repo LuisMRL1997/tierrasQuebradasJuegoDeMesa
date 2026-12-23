@@ -604,3 +604,111 @@ for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'
     }finally{Math.random=originalRandom}
   });
 }
+
+// Referencia de Arcano medida antes de la extracción.
+const arcaneReference={
+  "acDis": {
+    "entries": 18,
+    "randomCalls": 18,
+    "stateHash": "dba9fdc5da7b419bdf10023306af90fbf1f0f34dcf09c22bc96c9addea20772f",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "964b8aca1ad9fb4810222fcca5476ed66fe1e8f4ba7d0500fdd7c63e77eb8342"
+  },
+  "acVoid": {
+    "entries": 24,
+    "randomCalls": 18,
+    "stateHash": "7215a4da51589b4f758c70920336bc60ab5b5e955ea47c10ea8808fa6ade15e3",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "0665f5ead7b040d278b47165db52f836e14756f459026335d439d7c6e41c6bba"
+  },
+  "acGather": {
+    "entries": 28,
+    "randomCalls": 16,
+    "stateHash": "3dfd4612b000c304eac3e1eeee3f5ab3487439ab60c77c90e286fc6aae2a95d4",
+    "randomHash": "756bb1a584ee69ad53cbc9326a3b62237d3cca77cd2fbec64bec3eabf004ad82",
+    "saveHash": "8befb3ee9d125a0f50273c4054e287d807b47bcb68f18275137c0666ca78a42e"
+  },
+  "acTeleport": {
+    "entries": 30,
+    "randomCalls": 18,
+    "stateHash": "4c7ceac5a1aaf61fd0ad9bbd1bed3b5ca5c3c9e276faa23069499f45d668bfd6",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "d26f4b82960b81b7b7b033976e4cef8b7bd673ae4dd65336a4da5ad167f8890c"
+  },
+  "acClone": {
+    "entries": 37,
+    "randomCalls": 18,
+    "stateHash": "791fa68487a02c5d090585023d56b00a2a2c64d229a8c9817bb4e50c9c96df54",
+    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
+    "saveHash": "cbf0e39b469fefaa7cb2d7773abf94227136fce6d48c41f24db0c3a83762da84"
+  }
+};
+for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acGather','acCarve'],['acTeleport','acJump'],['acClone','acMirage']]){
+  test('equivalencia 5.6: Arcano '+skill,()=>{
+    const f=fixture(),originalRandom=Math.random;
+    let seed=682441;
+    const rolls=[],trace=[],acted=[];
+    Math.random=()=>{
+      seed=seed*16807%2147483647;
+      const value=seed/2147483647;
+      rolls.push(value);
+      return value;
+    };
+    try{
+      const game=startApp(f.services,f.platform);
+      f.library.create();
+      Object.assign(f.creator.party[0],{
+        name:'Ena',cls:'arcanista',weapon:0,
+        attrs:[0,0,0,0,2,0,0,0,3,0],
+        learned:{[skill]:1},talents:[talent]
+      });
+      f.creator.refresh();
+      for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
+      f.creator.start();
+      assert.equal(game.snapshot().party.length,1);
+      f.document.querySelector('#go').onclick();
+      for(let i=0;i<36&&game.status().mode==='battle';i++){
+        const s=game.snapshot(),p=s.party.find(p=>p.id===s.order[s.active]);
+        if(!p)break;
+        const enemies=s.enemies.filter(e=>e.hp>0);
+        const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+        const nearest=c=>Math.min(...enemies.map(e=>dist(c,e)));
+        let action=false;
+        for(const key of ['acStar',skill,'move','hit','rest']){
+          if(key==='rest'&&p.fv>=4)continue;
+          if(!game.selectAction(key)){
+            trace.push([key,false]);
+            continue;
+          }
+          let targets=[];
+          for(let y=0;y<10;y++)for(let x=0;x<10;x++)if(game.canTarget(x,y))targets.push({x,y});
+          trace.push([key,targets,game.snapshot()]);
+          if(!targets.length)continue;
+          if(key==='move'||key==='acTeleport'){
+            targets.sort((a,b)=>nearest(a)-nearest(b));
+            if(nearest(targets[0])>=nearest(p))continue;
+          }
+          const {x,y}=targets[0],before=game.snapshot();
+          game.act(x,y);
+          const after=game.snapshot();
+          trace.push([key,x,y,after]);
+          if(JSON.stringify(before)!==JSON.stringify(after)){
+            action=true;
+            acted.push(key);
+            break;
+          }
+        }
+        if(!action){
+          game.endTurn();
+          trace.push(['end',game.snapshot()]);
+        }
+      }
+      assert.ok(acted.includes(skill),JSON.stringify(acted));
+
+      const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+      const result={entries:trace.length,randomCalls:rolls.length,
+        stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
+      assert.deepEqual(result,arcaneReference[skill]);
+    }finally{Math.random=originalRandom}
+  });
+}

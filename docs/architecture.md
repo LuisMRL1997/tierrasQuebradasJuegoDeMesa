@@ -919,3 +919,39 @@ No se añaden capas ni dependencias de ejecución.
 
 No se modifican intencionadamente reglas, balance, catálogos, formato
 de guardado, estilo ni consumo de azar.
+
+## Fase 5.6 - Habilidades y talentos de Arcano
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/arcane-rules.mjs` | Talentos, costes especiales, disponibilidad y objetivos. |
+| `js/systems/arcane-projectiles.mjs` | Ráfaga, munición incrustada y recuperación. |
+| `js/systems/arcane-offense.mjs` | Daño arcano, críticos, Destino, contacto y vampirismo. |
+| `js/systems/arcane-control.mjs` | Empujes, Ralentizar, zonas temporales, reflejos y control enemigo. |
+| `js/systems/arcane-techniques.mjs` | Resolución de técnicas y selección encadenada de Omnipresencia. |
+| `js/systems/arcane-turns.mjs` | Inicio y fin de turno, renovación de estados y encuentro. |
+| `js/systems/arcane-mastery.mjs` | Desvanecimiento, recuperación, alcance y ceguera total. |
+| `js/systems/arcane-stars.mjs` | Maestría, Lluvia de estrellas y restricciones de acción iniciales. |
+| `js/systems/arcane-combat.mjs` | Exportaciones de las ocho fábricas. |
+
+Se han trasladado 41 funciones y 29 capas históricas, conservando el
+orden de conexión. El daño arcano consulta el delegado vigente para
+respetar también el envoltorio de reliquias. El motor conserva las
+selecciones de interfaz, el contexto de sesión y los puentes con las
+reglas compartidas y Eco. Los módulos no acceden directamente al DOM
+ni al almacenamiento. No se modifican intencionadamente reglas,
+balance, catálogos, formato de guardado, estilo ni consumo de azar.
+
+### Verificación
+
+- Diecisiete pruebas unitarias nuevas de Arcano.
+- Cinco escenarios deterministas capturados en 5.5 antes de la extracción:
+  Desintegrar, Corte de vacío, Recolectar, Teletransporte y Reflejo.
+  137 entradas de objetivos/acciones/estados, 88 tiradas y huellas
+  idénticas de estados, azar y registros de guardado.
+- 280 pruebas unitarias y de integración aprobadas sobre la versión
+  actualizada entregada por el usuario; regresiones históricas superadas.
+- `game.mjs`: 3010 líneas (9 menos); `pruebas.cjs`: 2066 líneas.
+- E2E de 5.5 confirmado por el usuario con las 258 pruebas de su repositorio.
+  E2E de 5.6 pendiente de ejecutar en Windows: Chromium de Playwright
+  no está instalado y el ejecutable de sistema tampoco está disponible.
