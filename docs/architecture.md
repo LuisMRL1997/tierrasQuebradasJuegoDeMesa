@@ -1070,3 +1070,43 @@ operaciones, las condiciones de generación y los campos persistidos.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni probabilidades.
+
+## Fase 6.3 - Resolución de encuentros y recompensas
+
+`js/systems/combat-outcome.mjs` concentra la comprobación del
+resultado de combate, la liberación de unidades sin dueño, el cierre
+del encuentro, la progresión y la entrega de recompensas. Sustituye
+siete redefiniciones de `check` por una secuencia explícita. Los seis
+efectos de clase se sincronizan en el orden histórico: Aura, Eco,
+Éter, Tempestad, Deformidad y Salvaje. Tras liberar parásitos,
+invocaciones y vínculos de Herbal se decide el resultado, y después
+se restauran los aliados transformados de Deformidad y los vínculos
+de Eco en su orden original.
+
+La derrota prevalece si ambos bandos han caído. Se conserva el
+identificador de encuentro resuelto como protección frente a una
+segunda entrega. En victoria normal o final se mantiene la subida
+de nivel, oro, botín, bonificación de la Moneda del Mercenario,
+evento de reliquias, elección de rasgos y guardado. Las tres marcas
+históricas de práctica omiten botín y evento, pero mantienen la
+progresión anterior. Las reglas de clase y los catálogos permanecen
+en sus módulos correspondientes; las operaciones de recompensa y
+progresión siguen delegadas a sus módulos originales.
+
+### Verificación
+
+- 12 pruebas unitarias nuevas para el orden de efectos, derrota,
+  victoria final, las tres marcas de práctica, resultados repetidos,
+  identificadores heredados, parásitos, invocaciones, Deformidad y Eco.
+- Una prueba de equivalencia capturada antes de extraer el módulo:
+  8 instantáneas de cuatro resultados, 20 tiradas; huellas idénticas
+  de estado, azar y guardados.
+- 335 pruebas unitarias y de integración aprobadas y regresiones
+  históricas con sus huellas conservadas.
+- `game.mjs`: 2789 líneas (35 menos); `pruebas.cjs`: 2066 líneas;
+  `combat-outcome.mjs`: 97 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no dispone del
+  ejecutable Chromium en el entorno de ejecución.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado, probabilidades ni interfaz.

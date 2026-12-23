@@ -232,10 +232,9 @@ export function createBaryonTempest(context) {
       p.familiarChosen=null;
     }
   }
-  const stormCheckLayer = delegate => function(){
+  function cleanupTempest(){
     if(context.state?.phase==='battle')for(const f of context.state.fam)if(f.manual&&!f.herbal&&!(0,context.alive)(context.state.party.find(p=>p.id===f.owner)))f.hp=0;
-    return delegate()
-  };
+  }
   return {
     stormRank,
     stormTalentOptionsLayer,
@@ -255,6 +254,6 @@ export function createBaryonTempest(context) {
     stormActLayer,
     beginStormTurn,
     resetTempestEncounter,
-    stormCheckLayer
+    cleanupTempest
   };
 }

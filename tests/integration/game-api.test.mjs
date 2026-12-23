@@ -932,3 +932,56 @@ test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
     });
   }finally{Math.random=originalRandom}
 });
+
+// Referencia de resolución de resultados capturada antes de la fase 6.3.
+test('equivalencia 6.3: victoria, derrota, práctica y cierre de campaña',()=>{
+  const f=fixture(),originalRandom=Math.random;
+  let seed=812431;
+  const rolls=[],trace=[];
+  Math.random=()=>{
+    seed=seed*16807%2147483647;
+    const value=seed/2147483647;
+    rolls.push(value);
+    return value;
+  };
+  try{
+    const game=startApp(f.services,f.platform);
+    f.library.create();
+    Object.assign(f.creator.party[0],{name:'Ada',cls:'barbaro',weapon:0,
+      attrs:[0,5,0,0,0,0,0,0,0,0],learned:{charge:1},talents:['baIra']});
+    f.creator.refresh();
+    assert.deepEqual(f.creator.missing(f.creator.party[0]),[]);
+    f.creator.start();
+    f.document.querySelector('#go').onclick();
+    const initial=game.snapshot();
+    assert.equal(initial.phase,'battle');
+    for(const [id,stage,expected,practice] of [
+      [2,0,'victory',false],[3,1,'lost',false],[4,2,'victory',true],[5,4,'won',false]
+    ]){
+      const candidate=structuredClone(initial);
+      candidate.stage=stage;candidate.encounterId=id;candidate.nextEncounterId=id+1;
+      candidate.practice=practice;
+      for(const e of candidate.enemies)e.hp=0;
+      if(expected==='lost')for(const p of candidate.party)p.hp=0;
+      f.services.repo.read=()=>structuredClone(candidate);
+      f.library.open({id:'test-campaign',title:'Expedición de prueba'});
+      assert.equal(game.snapshot().phase,'battle');
+      trace.push(['before',game.snapshot()]);
+      game.endTurn();
+      const after=game.snapshot();
+      assert.equal(after.phase,expected);
+      assert.ok(after.resolvedEncounters.includes(id));
+      trace.push(['after',after,game.status()]);
+      game.endTurn();
+      assert.deepEqual(game.snapshot(),after);
+    }
+    const digest=value=>createHash('sha256').update(JSON.stringify(value)).digest('hex');
+    assert.deepEqual({entries:trace.length,randomCalls:rolls.length,
+      stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)},{
+      entries:8,randomCalls:20,
+      stateHash:'9830178b6bdc627667a06e9eddc3c243f503ff599e1a112ad8787a0ee88cd37d',
+      randomHash:'93677498d94be4c06457a107c44405b626873efd9dea58312854dfd3d37202cc',
+      saveHash:'13d7c7bc2ddf41f8dd4ecbe4d0137b4a41fc0264d853b58f3248a2330ef7d1ae'
+    });
+  }finally{Math.random=originalRandom}
+});
