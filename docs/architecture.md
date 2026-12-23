@@ -1219,3 +1219,38 @@ El motor conserva el orden de instalación de las capas existentes.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+## Fase 6.7 - Composición de la resolución de acciones
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-action-pipeline.mjs` | Componer las cinco cadenas de disponibilidad, objetivos, coste, acción avanzada y ejecución de casilla. |
+| `js/systems/combat-action-layers.mjs` | Adaptar descanso, gel, arrojadizas, recogida de munición y reparación. |
+| `js/systems/baryon-travel.mjs` | Validar y resolver Surf, excavación y salida bajo tierra. |
+
+Las cinco cadenas se instalan una vez por sesión. Las tablas de capas
+conservan el orden histórico desde la función base hasta las reliquias.
+Las veinte referencias a predecesores que todavía necesitan algunos
+módulos se conservan en la instancia de la composición. No se leen
+dependencias de combate durante su construcción. El contexto sigue
+consultando el estado vigente; los módulos no conocen el DOM.
+
+La composición no elimina todavía las demás cadenas históricas como
+`skillDef`, `skillDescription` y `pendingReserved`. Tampoco sustituye
+la evaluación de código de las pruebas heredadas.
+
+### Verificación
+
+- Cuatro pruebas unitarias nuevas para composición diferida, aislamiento,
+  orden de gasto, munición con acciones físicas y salida de excavación.
+- Nueva equivalencia capturada antes de extraer las capas:
+  31 entradas y 2 tiradas, con huellas idénticas a 6.6 de estados,
+  azar y guardados, en `tests/regression/action-pipeline-equivalence.cjs`.
+- 365 pruebas unitarias y de integración aprobadas, junto con las
+  regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2199 líneas (134 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.

@@ -1,3 +1,4 @@
+import * as combatActionPipeline from './systems/combat-action-pipeline.mjs';
 import * as relicCombatSystem from './systems/relic-combat.mjs';
 import { createViewContext } from './ui/view-context.mjs';
 import * as combatClassComposition from './systems/combat-class-composition.mjs';
@@ -81,6 +82,12 @@ const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext={
+ get freeEchoRest(){return freeEchoRest},
+ get repairAllowed(){return repairAllowed},
+ get repairAction(){return repairAction},
+ get canThrow(){return canThrow},
+ get collectStones(){return collectStones},
+ get restAction(){return restAction},
  get AC_AMMO(){return AC_AMMO},
  get AC_ONCE(){return AC_ONCE},
  get AC_TAL(){return AC_TAL},
@@ -117,7 +124,7 @@ const combatClassContext={
  get destiny27(){return destiny27},
  get slow27(){return slow27},
  get starTarget58(){return starTarget58}, set starTarget58(value){starTarget58=value},
- get act31(){return act31},
+ get act31(){return actionPipeline.previous.act31},
  get acTarget(){return acTarget},
  get aegis31(){return aegis31},
  get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
@@ -157,8 +164,8 @@ const combatClassContext={
  get ossFree31(){return ossFree31},
  get pending31(){return pending31},
  get skeleton31(){return skeleton31},
- get use31(){return use31},
- get valid31(){return valid31},
+ get use31(){return actionPipeline.previous.use31},
+ get valid31(){return actionPipeline.previous.valid31},
  get wall(){return wall},
  get abilityRange(){return abilityRange},
  get after62(){return after62},
@@ -269,9 +276,9 @@ const combatClassContext={
  get action24(){return action24}, set action24(value){action24=value},
  get adapted(){return adapted},
  get aim44(){return aim44}, set aim44(value){aim44=value},
- get aimAct(){return aimAct},
+ get aimAct(){return actionPipeline.previous.aimAct},
  get aimPending23(){return aimPending23},
- get aimValid(){return aimValid},
+ get aimValid(){return actionPipeline.previous.aimValid},
  get alive(){return alive},
  get ammo32(){return ammo32},
  get ammo35(){return ammo35},
@@ -284,7 +291,7 @@ const combatClassContext={
  get ARM(){return ARM},
  get at(){return at},
  get auraLoading(){return auraLoading}, set auraLoading(value){auraLoading=value},
- get auraUse(){return auraUse},
+ get auraUse(){return actionPipeline.previous.auraUse},
  get auraValue(){return auraValue},
  get availableSkills(){return availableSkills},
  get baDefOld(){return baDefOld},
@@ -297,7 +304,7 @@ const combatClassContext={
  get battleHit(){return battleHit},
  get battlePresence(){return battlePresence},
  get battleReward(){return battleReward},
- get baUseOld(){return baUseOld},
+ get baUseOld(){return actionPipeline.previous.baUseOld},
  get bonus35(){return bonus35},
  get bonus47(){return bonus47},
  get bounceOptions(){return bounceOptions},
@@ -407,17 +414,18 @@ const combatClassContext={
  get new26(){return new26},
  get normalThrow(){return normalThrow},
  get normMax(){return normMax},
- get oldAct25(){return oldAct25},
+ get oldAct25(){return actionPipeline.previous.oldAct25},
  get oldDesc32(){return oldDesc32},
  get oldPending25(){return oldPending25},
- get oldValid25(){return oldValid25},
+ get oldValid25(){return actionPipeline.previous.oldValid25},
  get ownedDamage40(){return ownedDamage40},
  get partyAuraKeys(){return partyAuraKeys},
  get pending32(){return pending32},
  get physicalBase(){return physicalBase},
+ get physicalFor(){return physicalFor},
  get power45(){return power45},
  get powerAttack(){return powerAttack},
- get priorAction24(){return priorAction24},
+ get priorAction24(){return actionPipeline.previous.priorAction24},
  get priorDefinition24(){return priorDefinition24},
  get radius26(){return radius26},
  get radius39(){return radius39},
@@ -469,18 +477,18 @@ const combatClassContext={
  get tier40(){return tier40},
  get trigger32(){return trigger32},
  get turret58(){return turret58},
- get use32(){return use32},
- get use33(){return use33},
- get use37(){return use37},
- get use39(){return use39},
- get use44(){return use44},
- get use45(){return use45},
+ get use32(){return actionPipeline.previous.use32},
+ get use33(){return actionPipeline.previous.use33},
+ get use37(){return actionPipeline.previous.use37},
+ get use39(){return actionPipeline.previous.use39},
+ get use44(){return actionPipeline.previous.use44},
+ get use45(){return actionPipeline.previous.use45},
  get useAmmo33(){return useAmmo33},
  get usesAura(){return usesAura},
  get valid(){return valid},
- get valid32(){return valid32},
- get valid38(){return valid38},
- get valid44(){return valid44},
+ get valid32(){return actionPipeline.previous.valid32},
+ get valid38(){return actionPipeline.previous.valid38},
+ get valid44(){return actionPipeline.previous.valid44},
  get WEAP(){return WEAP},
  get weapon32(){return weapon32},
  get weaponFamily(){return weaponFamily},
@@ -525,7 +533,7 @@ const combatClassContext={
  get nonlethal(){return nonlethal},
  get painfulBonus(){return painfulBonus},
  get presenceHit(){return presenceHit},
- get priorValidRadiant(){return priorValidRadiant},
+ get priorValidRadiant(){return actionPipeline.previous.priorValidRadiant},
  get pullVines(){return pullVines},
  get radiantAct(){return radiantAct},
  get restore(){return restore},
@@ -582,6 +590,7 @@ const combatClassContext={
  get wildSpinesAttack(){return wildSpinesAttack},
  get wounded61(){return wounded61},
 };
+const classSystems=combatClassComposition.createClassSystems(combatClassContext);
 const {
  auraRules, barbarianTechniques, barbarianCombatTalents, barbarianMastery,
  enchanterDevices, enchanterProjectiles, enchanterGear, enchanterEnchantments,
@@ -595,7 +604,7 @@ const {
  masteryArcane, starsArcane, echoBorrowing, echoLinks,
  echoMastery, echoImitation, echoReactions, echoActions,
  echoTurns
-}=combatClassComposition.createClassSystems(combatClassContext);
+}=classSystems;
 let {
  usesAura, collect36, powerAttack, powerProgress, geniusFree, auraContext, syncPartyAura,
  presenceHit
@@ -772,6 +781,10 @@ const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
  onImpact:(...args)=>desktop?.combat.impact(...args)
 });
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
+const actionPipeline=combatActionPipeline.createActionPipeline(combatClassContext,classSystems,relicCombat,{
+ canUseSkill,valid,spend,advancedAct,act
+});
+({canUseSkill,valid,spend,advancedAct,act}=actionPipeline);
 const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
  emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
 });
@@ -928,7 +941,6 @@ function hasTalent(p,k){return (p.talents||[]).includes(k)}
 function availableSkills(p){let a=skillPool(p).filter(k=>rank(p,k)>0);return p.cls==='conjurador'&&rank(p,'summon')?a.filter(k=>k!=='summon').concat(specs(p).map(k=>'familiar_'+k)):a}
 // Correctly account for effective agility when a battle starts.
 function advancedAct(p,k,t,x,y,st){switch(k){case'lily':state.party.filter(a=>alive(a)&&distance(a,t)<=1).forEach(a=>restore(a,4));log(p.name+' hace florecer Hervital.');break;case'blood':presenceHit(p,t,st.unarmed+weaponPower(p)+2+skill58(p),999);p.hp=Math.max(0,p.hp-2);log(p.name+' sacrifica sangre para herir a '+t.name+'.');break;case'stars':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>star58(p,e));break;case'tempest':case'overload':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>hurt(p,e,Math.ceil((st.unarmed)*.65)+2+weaponPower(p),0));break;case'deform':hurt(p,t,Math.ceil((st.unarmed)/2)+weaponPower(p));t.corrupt=3;log(t.name+' sufre una deformidad.');break;case'ward':t.root=0;t.slow=0;t.shield=7;log(p.name+' protege a '+t.name+'.');break;case'dominate':{let e=state.enemies.filter(a=>a!==t&&alive(a)&&distance(t,a)<=3).sort((a,b)=>distance(t,a)-distance(t,b))[0];if(e){damage(e,t.dmg+(p.castBonus||0));log(t.name+' ataca a '+e.name+' bajo dominación.')}else log(t.name+' pierde su próximo turno.');t.stun=1;break}case'drain':{let v=Math.min(4+skill58(p)+weaponPower(p)+(p.castBonus||0),t.hp),before=t.hp;presenceHit(p,t,v,999);restore(p,before-t.hp);p.fv=Math.min(st.fv,p.fv+1);log(p.name+' absorbe energía de '+t.name+'.');break}case'roar':p.taunt=rank(p,k);log(p.name+' desafía a los enemigos.');break;case'rage':hurt(p,t,st.unarmed+3+Math.floor((st.hp-p.hp)/3),0,false,true);break;case'turret':cast32(p,k,t,x,y);break;case'mirror':if(t!==p&&t.cls!=='mistico'){p.echo=echoSource(t);p.boost=3;log(p.name+' imita a '+t.name+'.')}break;case'echoWave':hurt(p,t,st.unarmed+2);break;case'gel':if(state.items.gel>0){state.items.gel--;presenceHit(p,t,3,999);t.root=2;log(p.name+' arroja gel congelante.')}break;}}
-const origValid=valid;valid=function(p,k,x,y){if(k==='gel'&&!state.items.gel)return false;if(k==='mirror'){let t=at(x,y);if(!t||t===p||t.cls==='mistico')return false}return origValid(p,k,x,y)};
 function itemUse(k){let p=current();if(p.windPending)return;if(state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!state.items[k])return;if(k==='gel'){selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
 let campTab='party';
 function camp(){return renderCamp()}
@@ -967,12 +979,10 @@ function abilityRange(p,k,n=rank(p,k)||1){
 }
 function rangePreview(p,k){if(barbarianSkills.includes(k))return ['sniper','focusShot','heavyShot','headhunter','maneuver'].includes(k)?' · Alcance del arma':['adrenaline','guardAura','bladeStorm','stampede','baHymn','cry','prepare','baFury'].includes(k)?'':' · Alcance '+skillDef(p,k)[2];if(k==='corona')return ' · Área: movimiento +3';if(k==='bloodcorrupt')return ' · Todo el tablero';const n=rank(p,k)||1,a=abilityRange(p,k,n);if(!a)return ' · Sobre ti mismo';const b=abilityRange(p,k,n+1);return ' · Alcance '+a+(rank(p,k)&&canRank(p,k)&&b!==a?' (Nv. '+(n+1)+': '+b+')':'');}
 const priorSkillDef=skillDef;skillDef=function(p,k){let s=priorSkillDef(p,k);if(!s)return s;return [p.wolf&&k==='hit'?'Zarpazo de licántropo':p.bear&&k==='hit'?'Zarpazo de oso':s[0],s[1],abilityRange(p,k),s[3],p.cls==='aruspice'&&C.aruspice.skills.includes(k)?skillDescription(p,k):s[4]]};
-const priorValidRadiant=valid;valid=radianceTechniques.validateRadiance;
 
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
 function calmValue(e){return combatStatusSystem.calmValue(e)}
-
 
 // Version 0.8 · talents, renewal and rejuvenation.
 const ECHO_PASSIVES=TALENT_GROUPS.mistico.passives;
@@ -1044,13 +1054,10 @@ initialTalent=rulesBaryon.prevInitialCJLayer(initialTalent);
 
 const CJ_ITEMS={conjbread:{name:'Pan conjurado',kind:'hp',value:3},conjwater:{name:'Agua conjurada',kind:'fv',value:1},conjpotion:{name:'Poción conjurada',kind:'hp',value:5},conjwill:{name:'Calmante conjurado',kind:'fv',value:2},conjknives:{name:'Cuchillo conjurado',kind:'attack',value:2}};
 skillDescription=rulesBaryon.prevDescCJLayer(skillDescription);
-canUseSkill=rulesBaryon.prevCanUseCJLayer(canUseSkill);
-valid=rulesBaryon.prevValidCJLayer(valid);
+
 skillDef=rulesBaryon.prevSkillDefCJLayer(skillDef);
 function conjurerBurnEnd(t){return combatPeriodicSystem.conjurerBurnEnd(t)}
 function conjPurge(t){return combatDispelSystem.conjPurge(t)}
-advancedAct=rulesBaryon.prevAdvancedCJLayer(advancedAct);
-act=rulesBaryon.prevActCJLayer(act);
 
 // 0.9.1 · Fuego. Las quemaduras se guardan por fuente e invocador.
 const FIRE_SKILLS=['immolate','incinerate','combustion','arrival'];
@@ -1064,10 +1071,9 @@ skillDef=fireBaryon.fireDefLayer(skillDef);
 const FIRE_BURNS=combatPeriodic.FIRE_BURNS;
 function pendingBurn(t){return combatPeriodic.pendingBurn(t)}
 function putFireBurn(t,key,id,damage,turns){return combatPeriodic.putFireBurn(t,key,id,damage,turns)}
-canUseSkill=fireBaryon.fireUseLayer(canUseSkill);
-valid=fireBaryon.fireValidLayer(valid);
+
 // Las quemaduras se procesan al final del turno del enemigo, una vez por fuente.
-advancedAct=fireBaryon.fireActLayer(advancedAct);
+
 // Mostrar quemaduras y daño pendiente en el tablero.
 
 // 0.9.1 · Aire. Se conserva «vortex» como ID histórico de Ciclón.
@@ -1080,11 +1086,9 @@ CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque princi
 
 skillDescription=airBaryon.airOldDescLayer(skillDescription);
 skillDef=airBaryon.airOldDefLayer(skillDef);
-canUseSkill=airBaryon.airOldUseLayer(canUseSkill);
-valid=airBaryon.airOldValidLayer(valid);
+
 enforceHerbalLinks=airBaryon.airHerbalLayer(enforceHerbalLinks);
-function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function enemyMove(e){if(e.kind63==='head'||e.plant61||e.stationary62)return 0;const n=Math.max(0,Math.max(1,(e.mobility50||2)+(e.speed62||0)+(e.rad61?.skills.includes('deer')?2:0)+(e.rad61?.form==='tiger'?3:e.rad61?.form==='wolf'?4:0)-(e.airDaze||0))-Number(!!e.spFearMove));return n&&e.heavy44?Math.max(1,n-e.heavy44.slow):n}advancedAct=airBaryon.airAdvancedLayer(advancedAct);
-act=airBaryon.airActLayer(act);
+function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function enemyMove(e){if(e.kind63==='head'||e.plant61||e.stationary62)return 0;const n=Math.max(0,Math.max(1,(e.mobility50||2)+(e.speed62||0)+(e.rad61?.skills.includes('deer')?2:0)+(e.rad61?.form==='tiger'?3:e.rad61?.form==='wolf'?4:0)-(e.airDaze||0))-Number(!!e.spFearMove));return n&&e.heavy44?Math.max(1,n-e.heavy44.slow):n}
 
 // 0.9.1 · Agua: combate cuerpo a cuerpo e invocaciones estacionarias.
 const WATER_SKILLS=['surf','geyser','tidal','hydraulic','hydrahead'];
@@ -1095,14 +1099,11 @@ canTalent=waterBaryon.waterTalentCheckLayer(canTalent);
 abilityRange=waterBaryon.waterRangeLayer(abilityRange);
 skillDescription=waterBaryon.waterDescLayer(skillDescription);
 skillDef=waterBaryon.waterDefLayer(skillDef);
-canUseSkill=waterBaryon.waterUseLayer(canUseSkill);
-valid=waterBaryon.waterValidLayer(valid);
+
 // Integración en hurt: se conserva la secuencia de críticos y el resto de talentos.
-spend=waterBaryon.waterSpendLayer(spend);
-advancedAct=waterBaryon.waterAdvancedLayer(advancedAct);
+
 enforceHerbalLinks=waterBaryon.waterLinksLayer(enforceHerbalLinks);
 familiarOnHit=waterBaryon.waterFamOnHitLayer(familiarOnHit);
-act=waterBaryon.waterActLayer(act);
 
 // 0.9.1 · Tierra. Protección sin interceptar ataques de aliados.
 const EARTH_SKILLS=['dig','eartharmor','quake','crush','stomp','fortify'];
@@ -1116,9 +1117,6 @@ function earthControl(t,k,n){return combatStatusSystem.earthControl(t,k,n)}
 skillDescription=earthBaryon.earthDescLayer(skillDescription);
 abilityRange=earthBaryon.earthRangeLayer(abilityRange);
 skillDef=earthBaryon.earthDefLayer(skillDef);
-canUseSkill=earthBaryon.earthUseLayer(canUseSkill);
-valid=earthBaryon.earthValidLayer(valid);
-advancedAct=earthBaryon.earthAdvancedLayer(advancedAct);
 
 // 0.9.1 · Turnos, descanso, familiares automáticos e inventarios personales.
 const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
@@ -1137,9 +1135,6 @@ function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected=
 const personalDesc=skillDescription;
 skillDescription=function(p,k,n=rank(p,k)||1){if(CJ_ITEMS[k]){let v=CJ_ITEMS[k],amt=v.kind==='fv'?'descanso del destinatario +'+(v.value+n-1):v.value+n-1;return `Entrega ${v.name.toLowerCase()} a un aliado o a ti mismo. Potencia: ${amt}. Una vez por combate; temporal. ${['conjpotion','conjwill'].includes(k)?'Sin acción al consumir.':'Consume una acción al utilizar.'}`;}return personalDesc(p,k,n)};
 const personalDef=skillDef;skillDef=function(p,k){if(k==='rest')return ['Descansar','self',0,0,`Recupera ${restValue(p)+(restRank(p)===2?1:0)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+(restRank(p)===2?1:0))+' PS':''}. Cuesta una acción.`];if(k==='throwKnife'||k==='throwConj')return [k==='throwKnife'?'Lanzar cuchillo':'Lanzar cuchillo conjurado','enemy',getStats(p).move+2,0,'Consume un cuchillo y una acción.'];return personalDef(p,k)};
-const personalUse=canUseSkill;canUseSkill=function(p,k){if(k==='rest')return alive(p)&&!p.windPending&&(p.actions>0||freeEchoRest(p));if(k==='throwKnife')return itemAllowed(p,'knife',false)||itemAllowed(p,'conjknives',true);if(k==='throwConj')return itemAllowed(p,'conjknives',true);if(k==='gel')return itemAllowed(p,'gel',false);return personalUse(p,k)};
-const personalValid=valid;valid=function(p,k,x,y){if(['throwKnife','throwConj','gel'].includes(k)){let t=at(x,y);return itemAllowed(p,k==='throwKnife'?'knife':k==='throwConj'?'conjknives':'gel',k==='throwConj')&&!!t&&t.id.startsWith('e')&&distance(p,t)<=skillDef(p,k)[2]}if(k==='rest')return state.phase==='battle'&&canUseSkill(p,k)&&at(x,y)===p;return personalValid(p,k,x,y)};
-const personalAct=act;act=function(x,y){let p=current(),k=selected;if(k==='rest'){if(valid(p,k,x,y))restAction();return}if(!['throwKnife','throwConj','gel'].includes(k))return personalAct(x,y);if(!valid(p,k,x,y))return;let t=at(x,y),n=k==='throwConj'?p.conjured.conjknives.shift():k==='gel'?3:2;if(k!=='throwConj')p.inventory[k==='gel'?'gel':'knife']--;p.actions--;let d=damage(t,n,k==='gel'?999:0);if(k==='gel'&&alive(t))t.root=2;log(p.name+' lanza '+(k==='gel'?'gel congelante':'un cuchillo')+': '+d+' daño a '+t.name+'.');selected='move';check();save();render()};
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
 function pendingReserved(p){if(!alive(p))return false;if(!p.headActed&&canUseSkill(p,'headHit')&&headsOf(p).some(f=>state.enemies.some(e=>alive(e)&&distance(f,e)<=headRange(p))))return true;return ['arrival','waterArmHit','waterArmLash'].some(k=> (k!=='arrival'||rank(p,'arrival')&&quickFree(p,k))&&canUseSkill(p,k)&&state.enemies.some(e=>alive(e)&&valid(p,k,e.x,e.y)))}
@@ -1151,10 +1146,7 @@ function hasOffShield(p){return !!offhandItem(p).block&&WEAP[p.weapon]?.[3]===1&
 const equipRange090=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){let r=equipRange090(p,k,n);if(k==='hit'&&!p.tiger&&!p.bear&&!p.wolf){if(weaponFamily(p.weapon)===7)r+=1;if(weaponFamily(p.weapon)===8)r+=2;if(weaponFamily(p.weapon)===10)r+=1;}return r};
 
 function repairAllowed(p){return state?.phase==='battle'&&alive(p)&&p.actions>0&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf&&p.armorDur<getStats(p).dur}
-const equipUse090=canUseSkill;canUseSkill=function(p,k){return k==='repair'?repairAllowed(p):equipUse090(p,k)};
 function repairAction(){let p=current();if(!repairAllowed(p))return;let st=getStats(p),old=p.armorDur;p.actions--;p.armorDur=Math.min(st.dur,old+3);p.armorBroken=false;p.armor=st.armor;log(p.name+' repara '+(p.armorDur-old)+' puntos de durabilidad.');selected='move';save();render()}
-const equipValid090=valid;valid=function(p,k,x,y){return k==='repair'?repairAllowed(p)&&at(x,y)===p:equipValid090(p,k,x,y)};
-const equipAct090=act;act=function(x,y){if(selected==='repair'){if(valid(current(),'repair',x,y))repairAction();return}return equipAct090(x,y)};
 
 // 0.9.2 · Fuerza comprometida y equipo Mk I / Mk II.
 const weaponFamily=i=>WEAPON_FAMILY[i]??i;
@@ -1248,9 +1240,6 @@ const ammoDef098=skillDef;skillDef=function(p,k){if(k==='collectStones'){
  if(scavenger(p))d[4]='Recoge '+gatheredAmmo(p).label+' por 1 acción.'+(!p.baScavenged?' Rebuscar concede una acción física adicional este turno.':'');
  d[4]+=(physicalFor(p,k)?' Usa 1 acción física.':' Puede usar una acción física.');return d
 }if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){let item=THROW_SKILLS[k],count=k==='throwConj'?(p.conjured?.conjknives?.length||0):(p.inventory?.[item]||0),actual=k==='throwKnife'&&!count&&p.conjured?.conjknives?.length?'throwConj':k;return [k==='throwConj'?'Lanzar cuchillo conjurado':S[k][0],'enemy',ammoRange(p,actual),0,`${ammoDamage(p,actual)} daño · ${count||(actual==='throwConj'?p.conjured?.conjknives?.length||0:0)} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`]}return ammoDef098(p,k)};
-const ammoCan098=canUseSkill;canUseSkill=function(p,k){if(k==='collectStones')return personalUsable(p)&&(p.actions>0||!!physicalFor(p,k));if(k==='throwKnife')return canThrow(p,k)||canThrow(p,'throwConj');if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k))return canThrow(p,k);return ammoCan098(p,k)};
-const ammoValid098=valid;valid=function(p,k,x,y){if(k==='collectStones')return canUseSkill(p,k)&&at(x,y)===p;if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){let t=at(x,y);return canThrow(p,k)&&!!t&&alive(t)&&t.id.startsWith('e')&&distance(p,t)<=ammoRange(p,k)}return ammoValid098(p,k,x,y)};
-const ammoAct098=act;act=function(x,y){let p=current(),k=selected;if(k==='collectStones'){if(valid(p,k,x,y))collectStones();return}if(k!=='throwConj'&&!Object.hasOwn(THROW_SKILLS,k))return ammoAct098(x,y);if(!valid(p,k,x,y))return;let t=at(x,y),n=Math.max(0,ammoDamage(p,k)+takeCry(p)-distDamageCut(p)),item=THROW_SKILLS[k];if(k==='throwConj')p.conjured.conjknives.shift();else p.inventory[item]--;evPay(p,k);powerProgress(p,k);let d=strike38(p,t,n+ecoRecover(p)+rawFlesh(p));log(p.name+' · '+(k==='throwConj'?'Cuchillo conjurado':THROW_ITEMS[item].name)+': '+d+' daño a '+t.name+'.');selected='move';check();save();render()};
 const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
 const ammoDesc098=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='conjknives')return `Entrega un cuchillo temporal a un aliado o a ti mismo. Daño del arma principal del destinatario +${CJ_ITEMS.conjknives.value+n-1}; alcance movimiento +1. Una vez por combate; consume una acción al lanzar.`;return ammoDesc098(p,k,n)};
 
@@ -1271,10 +1260,6 @@ earthBearReduction=wildBaryon.wildBearReductionLayer(earthBearReduction);
 function wildEndEffects(t){return combatPeriodicSystem.wildEndEffects(t)}
 skillDescription=wildBaryon.wildDescriptionLayer(skillDescription);
 skillDef=wildBaryon.wildDefLayer(skillDef);
-canUseSkill=wildBaryon.wildCanLayer(canUseSkill);
-valid=wildBaryon.wildValidLayer(valid);
-advancedAct=wildBaryon.wildAdvancedLayer(advancedAct);
-act=wildBaryon.wildActLayer(act);
 
 // 0.10.4 · Normalidad: supresión, disipación y erosión de Voluntad.
 const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
@@ -1290,13 +1275,10 @@ function normSet(t,key,p,n){return combatStatus.normSet(t,key,p,n)}
 function normEffectOptions(t,ally){return combatDispelSystem.normEffectOptions(t,ally)}
 let normChoice=null,normTarget=null,normContext=null;
 function normPurge(p,t,keys){return combatDispelSystem.normPurge(p,t,keys)}
-canUseSkill=normalityBaryon.normCanLayer(canUseSkill);
-valid=normalityBaryon.normValidLayer(valid);
+
 skillDescription=normalityBaryon.normDescLayer(skillDescription);
 skillDef=normalityBaryon.normDefLayer(skillDef);
-spend=normalityBaryon.normSpendLayer(spend);
-advancedAct=normalityBaryon.normAdvancedLayer(advancedAct);
-act=normalityBaryon.normActLayer(act);
+
 familiarOnHit=normalityBaryon.normHitLayer(familiarOnHit);
 
 applyChaos=normalityBaryon.normChaosLayer(applyChaos);
@@ -1314,11 +1296,10 @@ function distRemove(t){return combatDispelSystem.distRemove(t)}
 enemyMove=distortionBaryon.distEnemyMoveLayer(enemyMove);
 normEnemyDamage=distortionBaryon.distEnemyDmgLayer(normEnemyDamage);
 normEnemyCast=distortionBaryon.distEnemyCastLayer(normEnemyCast);
-canUseSkill=distortionBaryon.distCanLayer(canUseSkill);
-valid=distortionBaryon.distValidLayer(valid);
+
 skillDescription=distortionBaryon.distDescLayer(skillDescription);
 skillDef=distortionBaryon.distDefLayer(skillDef);
-advancedAct=distortionBaryon.distAdvancedLayer(advancedAct);
+
 familiarOnHit=distortionBaryon.distHitLayer(familiarOnHit);
 failedSummon=distortionBaryon.distFailLayer(failedSummon);
 
@@ -1333,7 +1314,7 @@ validSpecs=tempestBaryon.stormSpecsLayer(validSpecs);
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
 
 availableSkills=familiarsBaryon.stormAvailLayer(availableSkills);
-canUseSkill=familiarsBaryon.stormUseLayer(canUseSkill);
+
 familiarDestination=familiarsBaryon.stormDestinationLayer(familiarDestination);
 earthBearReduction=familiarsBaryon.stormBearReductionLayer(earthBearReduction);
 earthBear=familiarsBaryon.earthBearLayer;
@@ -1347,10 +1328,6 @@ maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 
 // Confluencia: un solo impacto principal y un solo coste, con Ciclón en área.
 skillDef=tempestBaryon.stormDefLayer(skillDef);
-valid=tempestBaryon.stormValidLayer(valid);
-
-advancedAct=tempestBaryon.stormAdvancedLayer(advancedAct);
-act=tempestBaryon.stormActLayer(act);
 
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
@@ -1369,15 +1346,14 @@ function evEndEffects(t){return combatPeriodicSystem.evEndEffects(t)}
 function evImmobile(e){return combatStatus.evImmobile(e)}
 function evAnchor(t){return combatStatus.evAnchor(t)}
 let evWallAxis='h';
-canUseSkill=techniquesEther.evCanLayer(canUseSkill);
-valid=techniquesEther.evValidLayer(valid);
+
 skillDescription=techniquesEther.evDescLayer(skillDescription);
 skillDef=techniquesEther.evDefLayer(skillDef);
-advancedAct=techniquesEther.evAdvancedLayer(advancedAct);
+
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
 enemyMove=spectralEther.evMoveEnemyLayer(enemyMove);
 reachable=spectralEther.evReachLayer(reachable);
-act=spectralEther.evActLayer(act);
+
 autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
 stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
@@ -1388,8 +1364,6 @@ pendingReserved=techniquesEther.evPendingLayer(pendingReserved);
 // Reflect only a landed melee attack, not a ranged shot from an adjacent tile or periodic damage.
 normEnemyDamage=masteryEther.ev107EnemyDamageLayer(normEnemyDamage);
 personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
-canUseSkill=masteryEther.ev107CanLayer(canUseSkill);
-valid=masteryEther.ev107ValidLayer(valid);
 
 // v0.10.8 — Proyectil gemelo: un lanzamiento físico por Misil de cristal.
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
@@ -1403,22 +1377,16 @@ talentOptions=rulesArcane.talentOptionsLayer(talentOptions);
 const AC_AMMO=['throwStone',...WILD_AMMO];
 let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
 
-canUseSkill=rulesArcane.canUseLayer(canUseSkill);
 skillDef=rulesArcane.definitionLayer(skillDef);
-valid=rulesArcane.targetLayer(valid);
 
 let acOmni=null;
 
-advancedAct=techniquesArcane.advancedActionLayer(advancedAct);
-spend=rulesArcane.spendLayer(spend);
 hurt=offenseArcane.basicAttackLayer(hurt);
 enemyMove=controlArcane.enemyMoveLayer(enemyMove);enemyRange=controlArcane.enemyRangeLayer(enemyRange);
 reachable=controlArcane.reachableLayer(reachable);
 
 chooseEnemyTarget=controlArcane.chooseEnemyLayer(chooseEnemyTarget);
-act=techniquesArcane.actionLayer(act);
 
-valid=rulesArcane.specialTargetLayer(valid);
 pendingReserved=rulesArcane.pendingLayer(pendingReserved);
 
 skillDescription=rulesArcane.descriptionLayer(skillDescription);
@@ -1432,10 +1400,6 @@ ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 
 skillDef=masteryArcane.definitionLayer(skillDef);
 
-
-canUseSkill=starsArcane.canUseLayer(canUseSkill);
-valid=starsArcane.targetLayer(valid);
-act=starsArcane.starActionLayer(act);
 pendingReserved=starsArcane.pendingLayer(pendingReserved);
 itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
@@ -1487,10 +1451,6 @@ availableSkills=echoBorrowing.availableSkillsLayer(availableSkills);
 let ecoCtx=null;
 
 skillDef=echoBorrowing.skillDefinitionLayer(skillDef);
-canUseSkill=echoBorrowing.canUseLayer(canUseSkill);
-valid=echoBorrowing.targetLayer(valid);
-act=echoActions.copiedActionLayer(act);
-
 
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
 const ecoKeys=TALENT_GROUPS.mistico.echo;
@@ -1498,10 +1458,9 @@ const ecoKeys=TALENT_GROUPS.mistico.echo;
 let echoAttacker=null,echoMagic=false;
 
 pendingReserved=echoMastery.pendingLayer(pendingReserved);
-act=echoActions.actionLayer(act);
+
 restAction=echoActions.restLayer(restAction);
-valid=echoMastery.starTargetLayer(valid);
-canUseSkill=echoMastery.starUseLayer(canUseSkill);
+
 availableSkills=echoMastery.starBookLayer(availableSkills);
 chooseEnemyTarget=echoImitation.enemyTargetLayer(chooseEnemyTarget);
 
@@ -1514,7 +1473,6 @@ const balanceDef=skillDef;skillDef=function(p,k){
  d=d.slice();d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Fuerza) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Fuerza) +'+armContribution(p,false))+' · Destreza +'+dexBonus(p)+' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];return d
 };
 
-act=spectralEther.spActionLayer(act);
 const spTarget=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){
  const forced=challenged(e);
  if(forced&&!hidden29(e,forced))return forced.burrow?null:forced;
@@ -1540,72 +1498,9 @@ const spReserved=pendingReserved;pendingReserved=function(p){
 
 const travelDesc=skillDescription;
 skillDescription=function(p,k,n){return ['surf','dig','emerge'].includes(k)?S[k][4]:travelDesc(p,k,n)};
-const travelUse=canUseSkill;
-canUseSkill=function(p,k){
- if(p?.burrow)return k==='emerge'&&p.burrow.ready;
- if(k==='emerge'||(k==='surf'||k==='dig')&&(p.root||(k==='surf'?p.used?.surf:p.digs>=2)))return false;
- return travelUse(p,k)
-};
-function waveLane(q,dx,dy){
- const line=[];
- while(!free(q.x,q.y)){
-  const e=at(q.x,q.y);
-  if(!e||!state.enemies.includes(e)||e.root||e.evAnchor||evImmobile(e))return null;
-  line.unshift(e);q={x:q.x+dx,y:q.y+dy}
- }
- return line
-}
-function rideSurf(p,x,y){
- const dx=Math.sign(x-p.x),dy=Math.sign(y-p.y),seen=new Set(),n=distance(p,{x,y});
- const lanes=new Set(waterRank(p,'surfWide')?[0,-1,1]:[0]);
- p.used.surf=true;
- for(let i=0;i<n;i++){
-  const q={x:p.x+dx,y:p.y+dy};
-  for(const j of lanes){
-   const line=waveLane({x:q.x-j*dy,y:q.y+j*dx},dx,dy);
-   if(!line){if(!j)return;lanes.delete(j);continue}
-   for(const e of line){
-    enemyTravel(e,{x:e.x+dx,y:e.y+dy},1);
-    if(!alive(e)||seen.has(e))continue;
-    seen.add(e);hurt(p,e,2);
-    if(waterRank(p,'surfSlow'))e.surfSlow=1
-   }
-  }
-  Object.assign(p,q)
- }
-}
 const travelMove=enemyMove;
 enemyMove=e=>e.kind63==='head'?0:Math.max(0,travelMove(e)-(e.surfSlow||0));
-const travelValid=valid;
-valid=function(p,k,x,y){
- if(p?.burrow)return k==='emerge'&&p.burrow.ready&&free(x,y)&&distance(p.burrow,{x,y})<=p.burrow.radius;
- if(k!=='surf')return travelValid(p,k,x,y);
- if(!alive(p)||state.phase!=='battle'||p.actions<1||!canUseSkill(p,k))return false;
- const a=x-p.x,b=y-p.y,d=Math.max(Math.abs(a),Math.abs(b)),dx=Math.sign(a),dy=Math.sign(b);
- return !!(d&&d<=Math.min(3,skillDef(p,k)[2])&&(!a||!b||Math.abs(a)===Math.abs(b))&&waveLane({x:p.x+dx,y:p.y+dy},dx,dy))
-};
-const travelAdvanced=advancedAct;
-advancedAct=function(p,k,t,x,y,st){
- if(k==='surf')return rideSurf(p,x,y);
- if(k!=='dig')return travelAdvanced(p,k,t,x,y,st);
- p.digs=(p.digs||0)+1;
- p.burrow={x:p.x,y:p.y,radius:5,restore:earthRank(p,'digRestore'),stun:earthRank(p,'digStun'),crit:earthRank(p,'digCrit')};
- p.x=p.y=-100;log(p.name+' se esconde bajo tierra.')
-};
-const travelAct=act;
-act=function(x,y){
- const p=current(),b=p?.burrow;
- if(!b)return travelAct(x,y);
- if(!valid(p,'emerge',x,y))return;
- delete p.burrow;Object.assign(p,{x,y,casting:'emerge'});
- for(const e of state.enemies.filter(e=>alive(e)&&distance(e,p)<=1)){
-  hurt(p,e,3+rank(p,'dig'));if(b.stun&&alive(e))earthControl(e,'stun',1)
- }
- p.casting=null;p.digCritReady=b.crit;selected='move';check();save();render()
-};
 
-const auraUse=canUseSkill;
-canUseSkill=auraRules.allowAuraSkill;
 const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
 let auraLoading=null;
 
@@ -1613,16 +1508,12 @@ const BA25=['sniper','bladeStorm','stampede'];
 const new26=['adrenaline','disarm','guardAura'];
 const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
 
-const baDescOld=skillDescription,baDefOld=skillDef,baUseOld=canUseSkill;
+const baDescOld=skillDescription,baDefOld=skillDef;
 skillDescription=barbarianTechniques.describeBarbarian;
 skillDef=barbarianTechniques.defineBarbarian;
-canUseSkill=barbarianTechniques.allowBarbarian;
 
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
 let bouncePick=null,bounceTarget=null;
-const aimValid=valid,aimAct=act;
-valid=barbarianTechniques.validateBounce;
-act=barbarianTechniques.resolveBounce;
 
 const combatKeys=TALENT_GROUPS.barbaro.combat;
 function rendTick(t){return combatPeriodicSystem.rendTick(t)}
@@ -1633,20 +1524,10 @@ pendingReserved=barbarianCombatTalents.reserveBounce;
 const priorDefinition24=skillDef;
 skillDef=barbarianMastery.defineHymn;
 let action24=null;
-const priorAction24=act;
-act=barbarianMastery.resolveHymn;
-const oldValid25=valid,oldAct25=act,oldPending25=pendingReserved;
+
+const oldPending25=pendingReserved;
 pendingReserved=barbarianMastery.reserveSpin;
-valid=barbarianMastery.validateSpin;
-act=barbarianMastery.resolveSpin;
 
-
-
-
-
-
-
-canUseSkill=echoBorrowing.ultimateRestrictionLayer(canUseSkill);
 const aegis31=n=>[0,1,1,2,2,3][n],dur31=n=>[0,2,3,3,4,4][n];
 // Track entry into the zone separately from physical distance for bleeding.
 function zoneReach31(p,max){
@@ -1656,37 +1537,33 @@ function zoneReach31(p,max){
 }
 function immune31(p){return combatStatus.immune31(p)}
 let bonePick31=null;
-const valid31=valid,act31=act,pending31=pendingReserved,use31=canUseSkill;
-canUseSkill=ritesEther.canUseSkillLayer;
-valid=ritesEther.validLayer;
-act=ritesEther.actLayer;
+const pending31=pendingReserved;
+
 pendingReserved=ritesEther.pendingReservedLayer;
 
-const oldDesc32=skillDescription,def32=skillDef,use32=canUseSkill,valid32=valid;
+const oldDesc32=skillDescription,def32=skillDef;
 skillDescription=enchanterDevices.describeDevices;
 skillDef=enchanterDevices.defineDevices;
-canUseSkill=enchanterDevices.allowDevices;
-valid=enchanterDevices.validateDevices;
+
 const pending32=pendingReserved;
 pendingReserved=enchanterDevices.reserveDevices;
 
-const def33=skillDef,use33=canUseSkill,descOld33=skillDescription;
+const def33=skillDef,descOld33=skillDescription;
 skillDescription=enchanterProjectiles.describePulse;
 skillDef=enchanterProjectiles.definePulse;
-canUseSkill=enchanterProjectiles.allowPulse;
 
 const EN37=['enTime','enSuit','enMaster'];
 
-const use37=canUseSkill,def37=skillDef;
-canUseSkill=enchanterGear.allowMastery;
+const def37=skillDef;
+
 skillDef=enchanterGear.defineMastery;
 
 const enemy38=normEnemyDamage;
 normEnemyDamage=enchanterGear.applyHarpoonDamage;
-const desc38=skillDescription,def38=skillDef,valid38=valid;
+const desc38=skillDescription,def38=skillDef;
 skillDescription=enchanterGear.describeGear;
 skillDef=enchanterGear.defineGear;
-valid=enchanterGear.validateGear;
+
 const reach38=reachable;
 function routes38(p,max,other,drag){
  return combatActions.findAttachedRoutes({
@@ -1695,23 +1572,21 @@ function routes38(p,max,other,drag){
 }
 reachable=enchanterGear.reachableWithHarpoon;
 
-const use39=canUseSkill,def39=skillDef,desc39=skillDescription;
+const def39=skillDef,desc39=skillDescription;
 skillDescription=enchanterEnchantments.describeMissile;
 skillDef=enchanterEnchantments.defineMissile;
-canUseSkill=enchanterEnchantments.allowMissile;
+
 function tick40(t){return combatPeriodicSystem.tick40(t)}
 let source40=null;
 
 function burn44(t){return combatPeriodicSystem.burn44(t)}
 let aim44=null;
-const def44=skillDef,use44=canUseSkill,valid44=valid,desc44=skillDescription;
+const def44=skillDef,desc44=skillDescription;
 skillDescription=enchanterMastery.describeCoating;
 skillDef=enchanterMastery.defineCoating;
-canUseSkill=enchanterMastery.allowCoating;
-valid=enchanterMastery.validateCoating;
 
-const use45=canUseSkill,def45=skillDef,desc45=skillDescription;
-canUseSkill=enchanterMastery.allowForge;
+const def45=skillDef,desc45=skillDescription;
+
 skillDescription=enchanterMastery.describeForge;
 skillDef=enchanterMastery.defineForge;
 
@@ -1841,16 +1716,11 @@ function end62(e){
 }
 function beginHero62(p){return combatStatusSystem.beginHero62(p)}
 function endHero62(p){return combatStatus.endHero62(p)}
-const check62=valid,def62=skillDef;
+const def62=skillDef;
 skillDef=function(p,k,...args){
  const s=def62(p,k,...args);
  if(k!=='move'||!s||!state?.enemies||!p?.cls)return s;
  const v=s.slice();v[2]=Math.max(0,Math.floor((v[2]-(p.daze62||0))/(zone62(p)?2:1)));return v
-};
-valid=function(p,k,x,y,...args){
- return combatActions.validateEnemyRestrictions({
-  normalThrow, get state(){return state}, alive, near62, at
- }, check62, p, k, x, y, ...args);
 };
 
 function burn63(t,n=1){return combatStatusSystem.burn63(t,n)}
@@ -1906,11 +1776,7 @@ const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(c
  relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save()
 });
 availableSkills=relicCombat.availableSkillsLayer(availableSkills);
-canUseSkill=relicCombat.canUseSkillLayer(canUseSkill);
-valid=relicCombat.validLayer(valid);
-spend=relicCombat.spendLayer(spend);
-advancedAct=relicCombat.advancedLayer(advancedAct);
-act=relicCombat.actionLayer(act);
+
 function setup(view='root'){
  if(desktop){
   if(creating)showCreator();

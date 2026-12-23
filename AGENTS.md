@@ -63,6 +63,8 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `pruebas.cjs` |
 | Repertorios enemigos | `js/systems/enemy-repertoires.mjs` | `pruebas.cjs` |
 | Atribución del daño, eventos de reliquias, críticos y bonos de combate | `js/systems/relic-combat.mjs`, `js/systems/relic-effects.mjs` | `tests/unit/relic-combat.test.mjs`, `tests/regression/relic-combat-equivalence.cjs` mediante `pruebas.cjs` |
+| Orden de validación, gasto y ejecución de habilidades | `js/systems/combat-action-pipeline.mjs` | `tests/unit/combat-action-pipeline.test.mjs`, `tests/regression/action-pipeline-equivalence.cjs` mediante `pruebas.cjs` |
+| Descanso, objetos, munición, reparación, Surf y excavación | `js/systems/combat-action-layers.mjs`, `js/systems/baryon-travel.mjs` | Las mismas pruebas de acciones y equivalencia |
 | Reliquias, libros, rasgos y recompensas | `js/systems/` (módulo correspondiente) | `pruebas.cjs` |
 | Refugio, diario, avance y entrenamiento | `js/ui/camp.mjs`, `js/systems/camp-actions.mjs` | `tests/unit/camp-actions.test.mjs`, `tests/unit/camp-views.test.mjs` |
 | Fichas y controles del grupo en el refugio | `js/ui/camp-party.mjs`, `js/ui/character-events.mjs` | `tests/unit/character-events.test.mjs`, `tests/e2e/expedition.py` |
@@ -102,7 +104,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2333 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2199 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -144,6 +146,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 6.4: 23 estados y 97 tiradas de maestrías, impactos, invocaciones y dispositivos enemigos idénticos a 6.3.
 - Fase 6.5: 12 entradas de estados, navegación y objetivos, 31 tiradas y huellas idénticas de estado, azar y guardados a 6.4 en dos sesiones.
 - Fase 6.6: 13 entradas de estados de reliquias, 1 tirada y huellas idénticas a 6.5 de estado, azar y guardados.
+- Fase 6.7: 31 entradas, 2 tiradas y huellas idénticas a 6.6 de estado, azar y guardados. Las cinco cadenas de acciones se componen una vez por sesión en orden histórico.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
