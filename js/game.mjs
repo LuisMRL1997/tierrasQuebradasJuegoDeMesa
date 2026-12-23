@@ -1,3 +1,6 @@
+import * as enemyUnits from './systems/enemy-units.mjs';
+import * as enemyStrikes from './systems/enemy-strikes.mjs';
+import * as enemyTurnEffects from './systems/enemy-turn-effects.mjs';
 import * as combatOutcome from './systems/combat-outcome.mjs';
 import * as combatEncounter from './systems/combat-encounter.mjs';
 import * as echoCombat from './systems/echo-combat.mjs';
@@ -559,6 +562,28 @@ const combatClassContext={
  get star58(){return star58},
  get trackResonance(){return trackResonance},
  get wisdomFree(){return wisdomFree},
+ get burn63(){return burn63},
+ get child63(){return child63},
+ get crystal62(){return crystal62},
+ get earthLastStand(){return earthLastStand},
+ get earthRetaliate(){return earthRetaliate},
+ get foes62(){return foes62},
+ get guard44(){return guard44},
+ get hidden29(){return hidden29},
+ get hit62(){return hit62},
+ get interceptAttack(){return interceptAttack},
+ get name61(){return name61},
+ get near62(){return near62},
+ get owner63(){return owner63},
+ get party62(){return party62},
+ get pick52(){return pick52},
+ get preparedCounter(){return preparedCounter},
+ get relicAttacker(){return relicAttacker}, set relicAttacker(value){relicAttacker=value},
+ get secondWind(){return secondWind},
+ get territoryIntercept(){return territoryIntercept},
+ get venom63(){return venom63},
+ get wildSpinesAttack(){return wildSpinesAttack},
+ get wounded61(){return wounded61},
 };
 const auraRules=auraCombat.createAuraRules(combatClassContext);
 let {
@@ -1756,68 +1781,18 @@ function advance51(index){
 }
 function strip51(){return renderInitiative({state,current,alive,esc})}
 
-function critical52(e,n){
- if(!e.critEvery44||e.inhibit44||e.disarmed26||n<=0)return n;
- e.progress44=((e.progress44||0)+1)%e.critEvery44;
- if(e.progress44)return n;
- const extra=(e.critBonus52??2)+(e.precise62?2:0);
- log(e.name+' · crítico (+'+extra+').');return n+extra
-}
-function spent57(e){
- if(!e.master57||!['barbaro','encantador'].includes(e.enemyClass))return false;
- if(e.fv<=0)e.spent57=true;
- return !!e.spent57
-}
-function aura57(){
- return state.enemies.reduce((n,e)=>n+(alive(e)&&e.master57&&e.enemyClass==='barbaro'&&!spent57(e)?Math.ceil(e.level/3):0),0)
-}
-function attack57(e,magic=false){return e.dmg+bonus61(e)+bonus62(e)+(e.stats58&&!magic?Math.floor((e.dex53||0)/2):0)+(e.weapon57||0)+aura57()}
-function stars57(e){
- const hits=new Map();
- for(let i=0;i<e.level;i++){
-  const candidates=state.party.filter(p=>alive(p)&&!p.burrow&&!immune31(p)&&!hidden29(e,p));
-  if(!candidates.length)break;
-  const p=pick52(candidates);
-  if(!hits.has(p)&&p.armorDur>0&&!guard44(p)){
-   if(--p.armorDur===0){p.armor=0;p.armorBroken=true;log(p.name+' · armadura rota.')}
-  }
-  hits.set(p,(hits.get(p)||0)+1);
-  p.hp--;earnIra(p);if(p.baFrenzy&&combatRank(p,'baFrenzyTal'))earnIra(p);
-  secondWind(p);evPreserve(p);earthLastStand(p);
-  if(!alive(p))enforceHerbalLinks()
- }
- for(const [p,n] of hits)log(e.name+' · Lluvia de estrellas: '+n+' misil(es) de 1 PS contra '+p.name+'.')
-}
-function enchant57(e){
- const tier=Math.floor((e.level-1)/3),power=2+tier,armor=1+Math.floor(tier/2),dur=1+Math.ceil(tier/2);
- const allies=state.enemies.filter(t=>alive(t)&&t.stats52);
- const slots=allies.flatMap(t=>[...(!t.weapon57?[[t,'weapon']]:[]),...(!t.coat57?[[t,'armor']]:[])]);
- if(slots.length){
-  const [t,slot]=pick52(slots);
-  if(slot==='weapon'){
-   t.weapon57=power;log(e.name+' encanta el arma de '+t.name+' (+'+power+' daño).')
-  }else{
-   t.coat57=armor;t.armor+=armor;t.armorDur+=dur;
-   t.armorCap57=t.armor;t.durCap57=(t.durCap57||0)+dur;t.armorBroken=false;
-   log(e.name+' encanta la armadura de '+t.name+' (+'+armor+' protección, +'+dur+' durabilidad).')
-  }
- }else{
-  const t=allies.filter(a=>a.armorDur<a.durCap57).sort((a,b)=>a.armorDur-b.armorDur)[0];
-  if(!t)return;
-  const amount=Math.min(dur,t.durCap57-t.armorDur);
-  t.armorDur+=amount;t.armor=t.armorCap57;t.armorBroken=false;
-  log(e.name+' repara '+amount+' de durabilidad a '+t.name+'.')
- }
-}
-function start57(e){start61(e);start62(e);
- if(!e.master57||spent57(e))return;
- if(e.enemyClass==='arcanista')stars57(e);
- if(e.enemyClass==='encantador')enchant57(e);
- if(e.enemyClass==='aruspice'){
-  const t=state.enemies.filter(a=>alive(a)&&a.hp<a.max).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0];
-  if(t){const healed=restore(t,e.level);log(e.name+' · Regeneración: '+t.name+' recupera '+healed+' PS.')}
- }
-}
+const {
+ foes62,party62,near62,wounded61,herbalCell61,child63,
+ spawn63,owner63,guard63,zone62
+}=enemyUnits.createEnemyUnits(combatClassContext);
+const {
+ critical52,spent57,aura57,attack57,flesh61,bonus61,
+ bonus62,impact61,hit62,crystal62,after62,wear62
+}=enemyStrikes.createEnemyStrikes(combatClassContext);
+const {
+ stars57,enchant57,start57,start61,hazard62,device62,
+ start62,mine62,step62,start63
+}=enemyTurnEffects.createEnemyTurnEffects(combatClassContext);
 // Clasificación por técnica, incluso si hay un solo objetivo válido.
 const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
 function isArea58(p,k){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}
@@ -1879,43 +1854,6 @@ function describe61(e){
  return r.skills.map(k=>name61(k)+(r.spent.includes(k)?' (usada)':'')).concat(e.archetype==='devastador'?['Carne viva']:[],r.form?[name61(r.form)]:[]).join(' · ')
 }
 function recover61(t,n){return combatHealingSystem.recover61(t,n)}
-function wounded61(e,range){
- return state.enemies.filter(a=>alive(a)&&!a.plant61&&a.hp<a.max&&distance(a,e)<=range).sort((a,b)=>a.hp/a.max-b.hp/b.max)[0]
-}
-function start61(e){
- if(e.renew61){recover61(e,1);e.renew61--}
- const r=e.rad61;if(!r)return;
- r.used=[];delete r.guard;delete r.form;delete r.price;
- for(const a of state.enemies)if(a.spines61===e.id)delete a.spines61;
- for(const a of state.enemies)if(a.plant61===e.id&&alive(a))recover61(wounded61(a,2),1)
-}
-function flesh61(e){return e.rad61&&e.archetype==='devastador'&&e.hp*2<=e.max?e.level:0}
-function bonus61(e){
- const r=e.rad61;if(!r)return 0;
- return flesh61(e)+(r.price||0)+(r.form==='wolf'?4:r.form==='tiger'?2:0)
-}
-function impact61(e,t,k,base,area=false){
- if(!alive(e)||!alive(t)||immune31(t))return;
- let guard=0;
- if(!area){
-  [t,guard]=interceptAttack(territoryIntercept(t));
-  if(t.baReady){preparedCounter(t,e);return}
- }
- const n=Math.max(0,base+Math.floor((e.cunning||0)/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+flesh61(e)+Math.floor((e.versatility53||0)/3)-guard-(e.corrupt||0)-calmValue(e)-enemyAirWeak(e)-(e.evChill?.damage||0)-fearCut(e));
- evAttackShieldOwner=t.evShield?.owner;
- let v;
- try{v=normEnemyDamage(e,t,n,true);earthRetaliate(t,v);wildSpinesAttack(e,t,v);evOffense(e,t)}finally{evAttackShieldOwner=null}
- log(name61(k)+' · '+t.name+' pierde '+v+' PS.');
- if(!alive(t)||t.dodged||immune31(t))return;
- if(k==='bloodcorrupt')t.pain61=(t.pain61||0)+3;
- if(k==='bindVines'&&!evAnchor(t))t.root=Math.max(t.root||0,state.timeline51?.findIndex(a=>a.id===t.id)>state.timeline51?.findIndex(a=>a.id===e.id)?1:2);
- if(k==='tearFlesh')t.bleed61=2;
- if(k==='scratch'||k==='lash'||k==='knives61')t.pain61=(t.pain61||0)+(k==='scratch'?2:1);
- if(v&&distance(e,t)===1&&t.thorns)damage(e,Object.values(t.thorns).reduce((a,b)=>a+b,0))
-}
-function herbalCell61(e){
- for(let x=e.x-1;x<=e.x+1;x++)for(let y=e.y-1;y<=e.y+1;y++)if(x>=0&&y>=0&&x<10&&y<10&&free(x,y))return {x,y}
-}
 function cast61(e,k,t){
  return enemyAISystem.cast61(e,k,t)
 }
@@ -1923,101 +1861,6 @@ function cast61(e,k,t){
 function bleed61(p,steps){return combatPeriodicSystem.bleed61(p,steps)}
 function damageEnemyProtection(t,n,...args){return combatDamageSystem.damageEnemyProtection(t,n,...args)}
 const trait62=enemyAI.enemyTraitRank;
-const foes62=()=>state.enemies.filter(a=>alive(a)&&!a.plant61&&!a.stationary62);
-const party62=e=>[...state.party,...state.fam].filter(p=>alive(p)&&!p.burrow&&!hidden29(e,p)&&!immune31(p));
-const near62=(a,b,n)=>distance(a,b)<=n;
-function bonus62(e){
- return (e.improve62||0)+(e.war62||0)+(e.adapt62||0)
-}
-function hit62(e,t,n,area=false,melee=false){
- if(!alive(e)||!alive(t)||immune31(t))return 0;
- let block=0;
- if(!area){
-  [t,block]=interceptAttack(territoryIntercept(t));
-  if(t.baReady){preparedCounter(t,e);return 0}
- }
- const weapon=melee?e.dmg+(e.improve62||0):Math.floor((e.versatility53||0)/3);
- const value=n+weapon+Math.floor(e.cunning/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+(e.focus62||0)+(e.song62||0)+(e.adapt62||0)
- +Math.floor((e.improve62||0)*trait62(e,'Acero encantado')/2)+(trait62(e,'Forzar el destino')?Math.floor(e.luck/(5-e.ai62.rank)):0)
- -block-(e.corrupt||0)-calmValue(e)-enemyAirWeak(e)-(e.evChill?.damage||0)-fearCut(e);
- const old=evAttackShieldOwner;evAttackShieldOwner=t.evShield?.owner;
- try{
-  const v=normEnemyDamage(e,t,Math.max(0,value),true);
-  earthRetaliate(t,v);wildSpinesAttack(e,t,v);evOffense(e,t);
-  if(melee&&v&&t.thorns)damage(e,Object.values(t.thorns).reduce((a,b)=>a+b,0));
-  log(e.name+' inflige '+v+' a '+t.name+'.');return v
- }finally{evAttackShieldOwner=old}
-}
-function crystal62(t){
- if(!alive(t)||immune31(t))return;
- t.crystal62=(t.crystal62||0)+1;
- if(t.crystal62>=3){t.crystal62-=3;log('Detonación de cristales · '+damage(t,9)+' de daño.')}
-}
-function after62(e,t,v){
- if(v&&alive(t)){
- if(e.coated63||e.pet57==='hostigador')venom63(t,owner63(e)||e);
- if(e.pet57==='zahori')burn63(t)
- }
- delete e.war62;if(!v||!alive(e)||!alive(t))return;
- const r=e.ai62;if(!r)return;
-
- if(distance(e,t)===1){
-
-  if(trait62(e,'Segar'))recover61(e,1);
-  if(e.edge62&&!r.edge){t.bleed61=2;r.edge=true}
-  if((e.blunt62&&!r.blunt)||(trait62(e,'Hendidura')&&!r.cleave)){
-   wear62(t);r.cleave=r.blunt=true
-  }
-  if(trait62(e,'Bloqueo temporal')&&r.skills.includes('acSlow')){
-   r.hits??={};const count=r.hits[t.id]=(r.hits[t.id]||0)+1;
-   if(count%3===0||(r.rank===3&&!r.blocked)){
-    if(r.rank>=2&&!r.blocked){t.stunned62=1;r.blocked=true}else t.debt62=1
-   }
-  }
- }
- if(e.archetype==='hostigador'){
-  if(r.skills.includes('acEmbed'))t.embedded62=(t.embedded62||0)+1;
-  if(trait62(e,'Proyectiles de cristal')&&!r.shard){crystal62(t);r.shard=true}
- }
-}
-function hazard62(e,h){
- const center=state.party.find(a=>a.id===h.follow&&alive(a))||h;
- for(const p of party62(e))if(near62(center,p,h.radius))hit62(e,p,h.power,true)
-}
-function device62(a){
- const d=a.device62;if(!d||!alive(a))return;
- const target=party62(a).filter(p=>near62(p,a,4)).sort((x,y)=>distance(x,a)-distance(y,a))[0];
- if(target&&d.ammo>0){d.ammo--;log('Torreta · '+damage(target,d.power)+' de daño.')}
- if(!d.ammo){delete a.device62;if(a.stationary62)a.hp=0}
-}
-function start62(e){start63(e);
- if(e.repair62&&e.armorDur<e.repair62.cap){e.armorDur++;e.armor=Math.max(e.armor,e.repair62.armor)}
- if(e.light62)e.speed62=1;
- const r=e.ai62;if(!r)return;
- r.turn++;r.used=[];r.shard=r.edge=r.blunt=false;
- for(const k of ['safe62','protect62','ready62','haven62','aura62','ghost62'])if(k!=='ghost62'||r.turn>1)delete e[k];
- if(e.vamp62)e.vamp62--;
- if(trait62(e,'Ira')>=3)r.rage++;
- for(const p of state.party){
-  if(p.growth62?.id===e.id&&p.growth62.left>0){p.growth62.left--;crystal62(p)}
- }
- if(r.grenade){hazard62(e,r.grenade);delete r.grenade}
- if(e.station62)device62(state.enemies.find(a=>a.id===e.station62)||{});
-}
-function mine62(p){
- for(const e of foes62()){
-  const m=e.ai62?.mine;
-  if(m&&alive(p)&&near62(m,p,m.trigger)){delete e.ai62.mine;hazard62(e,m)}
- }
-}
-function step62(a,b,away,n){
- if(a.root||evAnchor(a)||a.lock62||a.burrow)return;
- for(let i=0;i<n;i++){
-  const q=reachable(a,1).filter(c=>away?distance(c,b)>distance(a,b):distance(c,b)<distance(a,b))[0];
-  if(!q)break;
-  a.x=q.x;a.y=q.y;bleed61(a,1);mine62(a);if(!alive(a))break
- }
-}
 function cast62(e,t,k,b){
  return enemyAISystem.cast62(e,t,k,b)
 }
@@ -2025,12 +1868,8 @@ function cast62(e,t,k,b){
 function end62(e){
  return enemyAISystem.end62(e)
 }
-function wear62(p){
- if(p.armorDur>0&&!--p.armorDur){p.armor=0;p.armorBroken=true}
-}
 function beginHero62(p){return combatStatusSystem.beginHero62(p)}
 function endHero62(p){return combatStatus.endHero62(p)}
-function zone62(p){return foes62().some(e=>e.ai62?.zone&&Math.max(Math.abs(p.x-e.ai62.zone.x),Math.abs(p.y-e.ai62.zone.y))<=1)}
 const check62=valid,def62=skillDef;
 skillDef=function(p,k,...args){
  const s=def62(p,k,...args);
@@ -2043,30 +1882,8 @@ valid=function(p,k,x,y,...args){
  }, check62, p, k, x, y, ...args);
 };
 
-const child63=(e,k)=>state.enemies.filter(a=>alive(a)&&a.owner57===e.id&&a.kind63===k);
-function spawn63(e,k){
- const c=herbalCell61(e);if(!c||state.enemies.length>=80)return false;
- const up=k==='demon'&&trait62(e,'Legión')===3;
- const hp=(k==='head'?2:3)+(up?2:0);
- const a={...c,id:'eMinion'+state.enemies.length,owner57:e.id,kind63:k,name:{head:'Cabeza de hidra',demon:'Demonio menor',bug:'Parásito'}[k],hp,max:hp,dmg:1+Number(up),range:k==='head'?3:1,armor:0,armorDur:0,maxFV:0,fv:0,agility:e.agility,maxActions:1,mobility50:2,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true};
- state.enemies.push(a);
- const i=state.timeline51?.findIndex(u=>u.id===e.id);
- if(i>=0&&k!=='bug')state.timeline51.splice(i+1+state.enemies.filter(q=>q.owner57===e.id&&q!==a).length,0,{id:a.id,ag:a.agility});
- log(e.name+' invoca '+a.name+'.');return true
-}
-function owner63(a){return state.enemies.find(e=>e.id===a.owner57&&alive(e))}
-function guard63(t){
- const e=t.pet57==='centinela'?owner63(t):t;
- return e&&trait62(e,'Guardián pétreo')&&child63(e,undefined).length?e.ai62.rank:0
-}
 function burn63(t,n=1){return combatStatusSystem.burn63(t,n)}
 function venom63(t,e){return combatStatusSystem.venom63(t,e)}
-function start63(e){
- if(e.mutate63&&!--e.mutate63){e.max-=2;e.hp=Math.min(e.max,e.hp);e.dmg-=2}
- if(e.enemyClass==='conjurador'&&e.archetype==='auxiliar'){const ds=child63(e,'demon');while(ds.length>e.fv&&ds.length){ds.pop().hp=0;log('Un demonio se desvanece por falta de FV.')}}
- if(e.rock63&&!--e.rock63)delete e.rock63;
- if(e.ai62?.spring){const c=e.ai62.spring;delete e.ai62.spring;for(const p of party62(e))if(near62(c,p,1))hit62(e,p,4,true)}
-}
 function tick63(p){return combatPeriodicSystem.tick63(p)}
 function cast63(e,t,k,b){
  return enemyAISystem.cast63(e,t,k,b)
@@ -2147,11 +1964,6 @@ const enemyDamageRelicBase=normEnemyDamage;
 normEnemyDamage=function(e,t,n,magic){
  const previous=relicAttacker;relicAttacker=e;
  try{return enemyDamageRelicBase(e,t,n,magic)}finally{relicAttacker=previous}
-};
-const enemyHitRelicBase=hit62;
-hit62=function(e,t,n,area=false,melee=false){
- const previous=relicAttacker;relicAttacker=e;
- try{return enemyHitRelicBase(e,t,n,area,melee)}finally{relicAttacker=previous}
 };
 const furyTurnRelicBase=furyTurn;
 furyTurn=function(e,...args){

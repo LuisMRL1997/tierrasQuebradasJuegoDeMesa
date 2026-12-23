@@ -1110,3 +1110,45 @@ progresión siguen delegadas a sus módulos originales.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado, probabilidades ni interfaz.
+
+## Fase 6.4 - Operaciones auxiliares del combate enemigo
+
+La IA de `enemy-ai.mjs` conserva la elección de técnicas, objetivos
+y decisiones. Se extraen del motor las operaciones que utiliza al
+ejecutarlas, separadas por responsabilidad:
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/enemy-units.mjs` | Filtros de unidades, posiciones de invocación, propiedad, creación y Guardián pétreo. |
+| `js/systems/enemy-strikes.mjs` | Críticos, Aura, bonificaciones, impactos, contraataques, desgaste y efectos posteriores. |
+| `js/systems/enemy-turn-effects.mjs` | Maestrías activas, mantenimiento, torretas, minas, desplazamientos y efectos de inicio de turno. |
+
+Las tres fábricas reciben el contexto vivo de combate; no importan
+el motor ni introducen dependencias circulares. Se eliminan 32
+definiciones de operaciones de `game.mjs` y la redefinición de
+`hit62` para atribuir el atacante a las reliquias. Esta atribución
+conserva su restauración en `finally`, así como los dos
+comportamientos históricos del dueño del escudo de Éter.
+La casilla de la invocación, el orden de iniciativa, las consultas
+de objetivos, las tiradas por misiles y las reparaciones mantienen
+su secuencia original. Las conexiones de dependencias permanecen
+en el motor mientras se refactoriza su composición.
+
+### Verificación
+
+- 13 pruebas unitarias nuevas para filtros de unidades,
+  invocaciones, Guardián pétreo, críticos, agotamiento, impactos,
+  restauración de contexto, detonaciones, maestrías y dispositivos.
+- Nueva equivalencia capturada antes de extraer las operaciones:
+  23 estados y 97 tiradas idénticos a 6.3, mediante
+  `tests/regression/enemy-support-equivalence.cjs`.
+- 348 pruebas unitarias y de integración aprobadas, junto con
+  todas las regresiones históricas, incluida la fase 3.1
+  (708 estados y 6411 tiradas).
+- `game.mjs`: 2601 líneas (188 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: el entorno no dispone
+  del ejecutable Chromium de Playwright.
+
+Se conservan las reglas, el balance, los catálogos, el formato
+de guardado y la interfaz; no se introducen cambios intencionados
+de jugabilidad.
