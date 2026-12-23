@@ -4,6 +4,7 @@ module.exports = async function loadCampViews() {
     require('./creator-views.cjs')(),
     import('../../js/systems/camp-actions.mjs'),
     import('../../js/ui/camp.mjs'),
+    import('../../js/ui/view-context.mjs'),
     import('../../js/ui/camp-party.mjs'),
     import('../../js/ui/camp-shop.mjs'),
     import('../../js/ui/camp-inventory.mjs'),

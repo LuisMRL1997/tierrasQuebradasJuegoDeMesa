@@ -1152,3 +1152,37 @@ en el motor mientras se refactoriza su composición.
 Se conservan las reglas, el balance, los catálogos, el formato
 de guardado y la interfaz; no se introducen cambios intencionados
 de jugabilidad.
+
+## Fase 6.5 - Composición de sistemas y contextos de sesión
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-class-composition.mjs` | Instanciar los 45 sistemas de clase, en su orden histórico, para cada motor. |
+| `js/ui/view-context.mjs` | Proyectar las dependencias de combate que necesita la vista, manteniendo sus permisos de acceso. |
+
+Los 114 accesos compartidos (105 de lectura y 9 de lectura/escritura)
+reutilizan los descriptores de combate. No se leen valores durante
+la composición, evitando referencias prematuras a constantes
+del motor. La vista conserva las dependencias propias y no obtiene
+permisos de escritura que no tuviera antes. Cada sesión conserva su
+contexto y sus respectivas funciones: no se añade estado global.
+
+Se mantienen las conexiones de las capas históricas en el motor,
+así como las responsabilidades de los módulos de cada clase.
+La fixture de la API real se comparte entre las pruebas de integración.
+
+### Verificación
+
+- Cuatro pruebas unitarias nuevas para permisos, referencias vivas,
+  aislamiento y creación de los sistemas sin lecturas anticipadas.
+- Una prueba de integración determinista, capturada antes de modificar
+  el motor: 12 entradas, 31 tiradas y huellas idénticas a 6.4 de estado,
+  azar y guardados, con dos partidas intercaladas, navegación y reapertura.
+- 353 pruebas unitarias y de integración aprobadas, junto con todas
+  las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2452 líneas (149 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.

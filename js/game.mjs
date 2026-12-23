@@ -1,14 +1,10 @@
+import { createViewContext } from './ui/view-context.mjs';
+import * as combatClassComposition from './systems/combat-class-composition.mjs';
 import * as enemyUnits from './systems/enemy-units.mjs';
 import * as enemyStrikes from './systems/enemy-strikes.mjs';
 import * as enemyTurnEffects from './systems/enemy-turn-effects.mjs';
 import * as combatOutcome from './systems/combat-outcome.mjs';
 import * as combatEncounter from './systems/combat-encounter.mjs';
-import * as echoCombat from './systems/echo-combat.mjs';
-import * as arcaneCombat from './systems/arcane-combat.mjs';
-import * as etherCombat from './systems/ether-combat.mjs';
-import * as baryonCombat from './systems/baryon-combat.mjs';
-import * as radianceCombat from './systems/radiance-combat.mjs';
-import * as auraCombat from './systems/aura-combat.mjs';
 import * as combatActions from './systems/combat-actions.mjs';
 import { composeBattleRenderer } from './ui/battle-render-pipeline.mjs';
 import { renderBattleScene } from './ui/battle-scene.mjs';
@@ -585,219 +581,188 @@ const combatClassContext={
  get wildSpinesAttack(){return wildSpinesAttack},
  get wounded61(){return wounded61},
 };
-const auraRules=auraCombat.createAuraRules(combatClassContext);
+const {
+ auraRules, barbarianTechniques, barbarianCombatTalents, barbarianMastery,
+ enchanterDevices, enchanterProjectiles, enchanterGear, enchanterEnchantments,
+ enchanterMastery, radianceTechniques, radianceMastery, radianceHerbal,
+ radianceControl, rulesBaryon, fireBaryon, airBaryon,
+ waterBaryon, earthBaryon, familiarsBaryon, wildBaryon,
+ normalityBaryon, distortionBaryon, tempestBaryon, techniquesEther,
+ necromancyEther, protectionEther, resonanceEther, spectralEther,
+ masteryEther, ritesEther, rulesArcane, projectilesArcane,
+ offenseArcane, controlArcane, techniquesArcane, turnsArcane,
+ masteryArcane, starsArcane, echoBorrowing, echoLinks,
+ echoMastery, echoImitation, echoReactions, echoActions,
+ echoTurns
+}=combatClassComposition.createClassSystems(combatClassContext);
 let {
  usesAura, collect36, powerAttack, powerProgress, geniusFree, auraContext, syncPartyAura,
  presenceHit
 }=auraRules;
-const barbarianTechniques=auraCombat.createBarbarianTechniques(combatClassContext);
 let {
  iraRank, refreshFury, earnIra, furyRadius, castFury, separationLanding, launchHead,
  separation, comboReady, comboFree, barbAmmo, barbChoice, rushCell, interceptAttack,
  takeCry, barbAct, barbImpact, coneEnemies, bounceOptions, choosingBounce, barbTechnique,
  preparedCounter, counterAttack
 }=barbarianTechniques;
-const barbarianCombatTalents=auraCombat.createBarbarianCombatTalents(combatClassContext);
 let {
  combatRank, recoverBattleFV, secondWind, battleReward, battleHit, shockWave, basicSteps,
  meleeEffects, beginCombatTalentTurn, isShot, focusLimit, loadedShot, shotCost,
  shotOptions, shotChoice, shotReach, shotName, shotBonus, payShot, fireShot, chargeFocus,
  cornerActions, berserk, provoke, challenged
 }=barbarianCombatTalents;
-const barbarianMastery=auraCombat.createBarbarianMastery(combatClassContext);
 let {
  isShout24, freeShout, hymnRadius, hymn, musicDamage, executeEnemy, stampRadius,
  stampede25, spin25, endSpinTurn, rush26, guard26, duration26, radius26, protect26,
  cast26
 }=barbarianMastery;
-const enchanterDevices=auraCombat.createEnchanterDevices(combatClassContext);
 let {
  weapon32, enchantDesc32, launcher32, ammo32, load32, storeShot35, fireTurrets32,
  route32, trigger32, cast32
 }=enchanterDevices;
-const enchanterProjectiles=auraCombat.createEnchanterProjectiles(combatClassContext);
 let {
  isShot33, base33, desc33, enemyBudget33, ammoReady33, useAmmo33, shoot33, explosive34,
  limit34, left34, center34, beginGrenadeTurn, robot35, count35, limit35, cap35, reach35,
  bonus35, eligible35, ammo35, install35, rate35, maxDur35, repair35, fire35, reload35
 }=enchanterProjectiles;
-const enchanterGear=auraCombat.createEnchanterGear(combatClassContext);
 let {
  free37, cast37, gear38, length38, hook38, bound38, strip38, remove38, gearAct38,
  begin38, claim38, strike38, explode38, anchored38, towPath38, tow38
 }=enchanterGear;
-const enchanterEnchantments=auraCombat.createEnchanterEnchantments(combatClassContext);
 let {
  detonate39, rounds39, left39, radius39, info39, missile39, tier40, description40,
  weaponHit40, ownedDamage40, apply41
 }=enchanterEnchantments;
-const enchanterMastery=auraCombat.createEnchanterMastery(combatClassContext);
 let {
  boost44, free44, bonus47, coat44, guard44, ignite44, stun44, heavy44, flareInfo44,
  light44, lights44, cover44, explain44, cap45, power45, reset45, steel45, prime45,
  improve45, charge46, convert46, beginOverdriveTurn
 }=enchanterMastery;
-const radianceTechniques=radianceCombat.createRadianceTechniques(combatClassContext);
 let {
  skillDescription, radiantAct, ultimateAct, adaptationFree, nonlethal
 }=radianceTechniques;
-const radianceMastery=radianceCombat.createRadianceMastery(combatClassContext);
 let {
  masteryHeal, masteryRange, masteryStart, talRank, painCount, painfulBonus, addPain,
  holyJudgment, nearestEnemy, criticalPain, contrition, boilingBlood, rawFlesh,
  sacrificeBonus, devotionRest, burnPenalty, applyRadiantBurnUnit, applyRadiantBurn,
  burnText
 }=radianceMastery;
-const radianceHerbal=radianceCombat.createRadianceHerbal(combatClassContext);
 let {
  herbalLimit, activeHerbal, enforceHerbalLinks, photosynthesisStart, lastFlower,
  herbalBreaksAt, herbalEnd, territoryIntercept, maintainHerbal
 }=radianceHerbal;
-const radianceControl=radianceCombat.createRadianceControl(combatClassContext);
 let {
  furyTurn, pullVines, igniteVines
 }=radianceControl;
-const rulesBaryon=baryonCombat.createBaryonRules(combatClassContext);
 let {
  chaosCount, chaosChance, chaosRisk, chaosChecks, applyChaos, failedSummon, specs,
  freeElement, specLimit, needsTempest, validSpecs, familiarOf, familiarOnHit,
  beginFamiliarTurn, useConjItem
 }=rulesBaryon;
-const fireBaryon=baryonCombat.createBaryonFire(combatClassContext);
 let {
  fireRank, fireCritical, fireSplash
 }=fireBaryon;
-const airBaryon=baryonCombat.createBaryonAir(combatClassContext);
 let {
  airRank, airZone, airLimit, airZoneBase, airDesc, airTargets, airDamage, tailwindProc,
  windCut, enforceAirZones, airZoneTick, airEnemyTick, enemyAirWeak, beginAirTurn
 }=airBaryon;
-const waterBaryon=baryonCombat.createBaryonWater(combatClassContext);
 let {
  waterRank, waterMelee, waterReach, headsOf, chosenHead, headRange, headLimit, waterFree,
  waterBonus, waterGeysers, beginWaterTurn
 }=waterBaryon;
-const earthBaryon=baryonCombat.createBaryonEarth(combatClassContext);
 let {
  earthRank, earthBear, earthBearReduction, earthGuard, resetEarth, earthRetaliate,
  earthLastStand, beginEarthTurn
 }=earthBaryon;
-const familiarsBaryon=baryonCombat.createBaryonFamiliars(combatClassContext);
 let {
  familiarDestination, autoFamiliar, endFamiliarTurn, conjMaintenanceUnits,
  maintainConjurations, stormMain, stormDragon, stormPets, stormSelectedPet, petElements,
  petHas, petTalOwner, petActions, petRemaining, petReset, petSpend, petCanMove, stormSpawn,
  petResonance, petAttack
 }=familiarsBaryon;
-const wildBaryon=baryonCombat.createBaryonWild(combatClassContext);
 let {
  wildRank, wildAmmoCount, wildAmmoOptions, wildAmmoName, wildSelected, wildPoisonTotal,
  wildNeuroTotal, wildPoisonAdd, wildSwarm, wildWound, wildBladeBase, wildBladePreview,
  wildConsume, wildArmorInit, wildCorrode, wildSpiderCells, wildSpiderAttack, wildSpawn,
  wildDeath, wildSpinesAttack, beginWildTurn, endWildTurn, enemyWildRound
 }=wildBaryon;
-const normalityBaryon=baryonCombat.createBaryonNormality(combatClassContext);
 let {
  normRank, normOwner, normSummon, normEnemy, normShield, normHealCut, normFV, normInitEnemy,
  normDrain, normCharges, normLimit, normFree, normMagic, normBlocked, normTrigger,
  beginNormalizationTurn, normEnemyCast, normEnemyDamage
 }=normalityBaryon;
-const distortionBaryon=baryonCombat.createBaryonDistortion(combatClassContext);
 let {
  distRank, distOpposed, distOwner, distCount, distSource, distDamageCut, distMoveCut,
  distBoss, distOwn, distExtra, distDemons, distId, distSpawn, distClamp, distTransform,
  distAdd, distProgress, distDeath, beginDistortionTurn, distAuto, endDistortionTurn,
  distRestoreFormer
 }=distortionBaryon;
-const tempestBaryon=baryonCombat.createBaryonTempest(combatClassContext);
 let {
  stormRank, STORM_STANDARD, stormBaseKey, stormCombo, stormAmmoNeeded, stormAmmo,
  stormBreathCost, stormComboRange, stormComponents, beginStormTurn
 }=tempestBaryon;
-const techniquesEther=etherCombat.createEtherTechniques(combatClassContext);
 let {
  evRank, evOwner, evN, evCrit, evCanFree, evArea, beginEvocationTurn, evTwinAmmo,
  evTwinShot
 }=techniquesEther;
-const necromancyEther=etherCombat.createEtherNecromancy(combatClassContext);
 let {
  evSkeletons, evMap, evCorpse, evWallCells, evSpawn, evPossessedTurn
 }=necromancyEther;
-const protectionEther=etherCombat.createEtherProtection(combatClassContext);
 let {
  evShieldSet, evShieldAbsorb, evShieldBurst, evPreserve, evTick
 }=protectionEther;
-const resonanceEther=etherCombat.createEtherResonance(combatClassContext);
 let {
  evRes, evDetonate, evOffense
 }=resonanceEther;
-const spectralEther=etherCombat.createEtherSpectral(combatClassContext);
 let {
  freePath, grantPath, spectralStart, spectralMove, spectralStrike, fearCut, breaksPath
 }=spectralEther;
-const masteryEther=etherCombat.createEtherMastery(combatClassContext);
 let {
  evMastery, evNumb, evDebt, evLoseActions, evOverexert, beginEvocationControlTurn,
  evStrikeRank
 }=masteryEther;
-const ritesEther=etherCombat.createEtherRites(combatClassContext);
 let {
  descriptions31, havens31, zone31, skeleton31, isBone31, ossFree31, chosen31, purge31,
  cast31, beginCrystalTurn
 }=ritesEther;
-const rulesArcane=arcaneCombat.createArcaneRules(combatClassContext);
 let {
  acR, acN, acUse, acOnce, acTarget, acAdjacent
 }=rulesArcane;
-const projectilesArcane=arcaneCombat.createArcaneProjectiles(combatClassContext);
 let {
  acCount, acNum, acStore, acRecover
 }=projectilesArcane;
-const offenseArcane=arcaneCombat.createArcaneOffense(combatClassContext);
 let {
  acFV, destiny27, acHit
 }=offenseArcane;
-const controlArcane=arcaneCombat.createArcaneControl(combatClassContext);
 let {
  slow27, acShift, acToward, acCopies, acSpawnCopies, prepare51, enemyArcaneRound
 }=controlArcane;
-const techniquesArcane=arcaneCombat.createArcaneTechniques(combatClassContext);
-const turnsArcane=arcaneCombat.createArcaneTurns(combatClassContext);
 let {
  beginArcaneTurn, endArcaneTurn
 }=turnsArcane;
-const masteryArcane=arcaneCombat.createArcaneMastery(combatClassContext);
 let {
  acFade, acFadeGain, acFadeRest, acFadeFinish, acVisionRange, acRawMove, acBlind
 }=masteryArcane;
-const starsArcane=arcaneCombat.createArcaneStars(combatClassContext);
 let {
  acStarCount, acStarRange, acStarReady, beginArcaneStarsTurn, endArcaneStarsTurn, star58
 }=starsArcane;
-const echoBorrowing=echoCombat.createEchoBorrowing(combatClassContext);
 let {
  echoSource, ecoSource, ecoRanks, ecoEnemyKeys, ecoRestore, ecoBorrow,
  echoRank, adapted
 }=echoBorrowing;
-const echoLinks=echoCombat.createEchoLinks(combatClassContext);
 let {
  ecoClear, echoPulse28, endSelf28, loseLink, checkLinks, establish,
  dissociate
 }=echoLinks;
-const echoMastery=echoCombat.createEchoMastery(combatClassContext);
 let {
  ecoRecover, echoFocus, freeEchoRest, echoStarReady
 }=echoMastery;
-const echoImitation=echoCombat.createEchoImitation(combatClassContext);
 let {
  ready29, swap29, maskOwner29, face29, hidden29
 }=echoImitation;
-const echoReactions=echoCombat.createEchoReactions(combatClassContext);
 let {
  shareDamage, reprisal, resolveResonance, trackResonance
 }=echoReactions;
-const echoActions=echoCombat.createEchoActions(combatClassContext);
-const echoTurns=echoCombat.createEchoTurns(combatClassContext);
 let {
  beginMysticTurn, endMysticTurn
 }=echoTurns;
@@ -2077,226 +2042,112 @@ function setup(view='root'){
  renderCharacterNavigation(true);
  relabelSkillPointText($('#app'));
 }
-const viewContext={
+const viewContext=createViewContext(combatClassContext,{
  get $(){return $},
- get abilityRange(){return abilityRange},
- get AC_AMMO(){return AC_AMMO},
- get acAlly(){return acAlly}, set acAlly(value){acAlly=value},
  get acAmmo(){return acAmmo}, set acAmmo(value){acAmmo=value},
- get acBlind(){return acBlind},
- get acCopies(){return acCopies},
  get acDirection(){return acDirection}, set acDirection(value){acDirection=value},
  get acFade(){return acFade},
- get acN(){return acN},
- get acNum(){return acNum},
- get acOmni(){return acOmni}, set acOmni(value){acOmni=value},
- get acR(){return acR},
- get acRawMove(){return acRawMove},
- get acStarCount(){return acStarCount},
- get acStarRange(){return acStarRange},
  get acStarReady(){return acStarReady},
  get act(){return act},
- get acTarget(){return acTarget},
- get activeHerbal(){return activeHerbal},
- get acVisionRange(){return acVisionRange},
  get adaptationFree(){return adaptationFree},
  get airLimit(){return airLimit},
- get airZone(){return airZone},
  get alert(){return platform.alert},
- get alive(){return alive},
  get allocate(){return allocate},
  get allocationUI(){return allocationUI},
  get allUnits(){return allUnits},
- get ammo32(){return ammo32},
- get ammo35(){return ammo35},
- get ammoDamage(){return ammoDamage},
- get ammoRange(){return ammoRange},
- get ammoReady33(){return ammoReady33},
- get ARM(){return ARM},
- get at(){return at},
- get attack57(){return attack57},
- get availableSkills(){return availableSkills},
- get barbAmmo(){return barbAmmo},
- get barbChoice(){return barbChoice},
  get bindCombatTiles(){return bindCombatTiles},
  get bindEquipmentExtra(){return bindEquipmentExtra},
  get bindTalents(){return bindTalents},
  get bindWisdom(){return bindWisdom},
- get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
  get border50(){return border50},
- get bouncePick(){return bouncePick}, set bouncePick(value){bouncePick=value},
  get burnText(){return burnText},
  get C(){return C},
  get camp(){return camp},
- get canUseSkill(){return canUseSkill},
  get canWeapon(){return canWeapon},
- get cap35(){return cap35},
- get center34(){return center34},
  get challenged(){return challenged},
  get chaosRisk(){return chaosRisk},
- get checkLinks(){return checkLinks},
- get choosingBounce(){return choosingBounce},
- get chosen31(){return chosen31},
  get chosenHead(){return chosenHead},
- get CJ_FAMILIAR_PASSIVE(){return CJ_FAMILIAR_PASSIVE},
- get CJ_ITEMS(){return CJ_ITEMS},
- get CJ_SPEC(){return CJ_SPEC},
  get clawCount(){return clawCount},
  get clearTimeout(){return platform.cancelSchedule},
  get collectStones(){return collectStones},
  get combatMarkers(){return combatMarkers},
  get combatOverlays(){return combatOverlays},
- get coneEnemies(){return coneEnemies},
- get current(){return current},
  get defaultWeapon(){return defaultWeapon},
  get desktop(){return desktop},
  get detail50(){return detail50},
- get distance(){return distance},
  get distCount(){return distCount},
  get distExtra(){return distExtra},
  get document(){return platform.document},
  get draft(){return draft},
- get earthBear(){return earthBear},
  get earthBearReduction(){return earthBearReduction},
  get earthGuard(){return earthGuard},
- get earthRank(){return earthRank},
- get echoRank(){return echoRank},
  get echoStarReady(){return echoStarReady},
  get ecoRanks(){return ecoRanks},
- get ecoRestore(){return ecoRestore},
- get ecoSource(){return ecoSource},
- get effectiveAttr(){return effectiveAttr},
  get endTurn(){return endTurn},
- get enemyBudget33(){return enemyBudget33},
- get enemyMove(){return enemyMove},
  get equipmentPicker(){return equipmentPicker},
  get esc(){return esc},
  get evBonus(){return evBonus},
- get evCorpse(){return evCorpse},
- get evImmobile(){return evImmobile},
  get evLabel(){return evLabel},
- get evSkeletons(){return evSkeletons},
  get evWallAxis(){return evWallAxis}, set evWallAxis(value){evWallAxis=value},
  get face29(){return face29},
- get familiarOf(){return familiarOf},
- get fireRank(){return fireRank},
- get foes62(){return foes62},
- get free37(){return free37},
- get getStats(){return getStats},
  get greatClawCount(){return greatClawCount},
- get normalThrow(){return normalThrow},
  get hasLearned(){return hasLearned},
  get hasOffShield(){return hasOffShield},
- get hasTalent(){return hasTalent},
  get headLimit(){return headLimit},
  get headRange(){return headRange},
  get headsOf(){return headsOf},
  get herbalBreaksAt(){return herbalBreaksAt},
- get hook38(){return hook38},
  get icon50(){return icon50},
  get initialTalent(){return initialTalent},
  get initState(){return initState},
- get isShot(){return isShot},
  get isUlt(){return isUlt},
- get itemAllowed(){return itemAllowed},
  get ITEMS(){return ITEMS},
  get itemUse(){return itemUse},
- get launcher32(){return launcher32},
  get load(){return load},
- get load32(){return load32},
  get MAPS(){return MAPS},
  get mode(){return mode}, set mode(value){mode=value},
  get normalizeEquipment(){return normalizeEquipment},
- get normChoice(){return normChoice}, set normChoice(value){normChoice=value},
- get normEffectOptions(){return normEffectOptions},
- get normEnemy(){return normEnemy},
  get normFV(){return normFV},
- get normMax(){return normMax},
- get normRank(){return normRank},
- get normTarget(){return normTarget}, set normTarget(value){normTarget=value},
  get painCount(){return painCount},
- get pendingBurn(){return pendingBurn},
  get pendingReserved(){return pendingReserved},
  get petActions(){return petActions},
  get petElements(){return petElements},
- get petHas(){return petHas},
  get petRemaining(){return petRemaining},
  get portrait(){return portrait},
  get PORTRAITS(){return PORTRAITS},
- get quickFree(){return quickFree},
- get rank(){return rank},
- get rankedFVCost(){return rankedFVCost},
- get reach35(){return reach35},
- get reachable(){return reachable},
  get reload35(){return reload35},
  get remaining(){return remaining},
- get render(){return render},
  get renderArcaneStatus(){return renderArcaneStatus},
  get renderCombatTiles(){return renderCombatTiles},
  get renderDistortionStatus(){return renderDistortionStatus},
  get renderEarthStatus(){return renderEarthStatus},
  get renderEchoStatus(){return renderEchoStatus},
  get renderEnemyStatusPanel(){return renderEnemyStatusPanel},
- get resolveResonance(){return resolveResonance},
  get restAction(){return restAction},
- get restValue(){return restValue},
  get roster50(){return roster50},
- get S(){return S},
- get save(){return save},
  get selectBattleAction(){return selectBattleAction},
- get selected(){return selected}, set selected(value){selected=value},
- get separationLanding(){return separationLanding},
  get setTimeout(){return platform.schedule},
  get setup(){return setup},
- get shotChoice(){return shotChoice},
- get shotName(){return shotName},
- get shotOptions(){return shotOptions},
- get shotReach(){return shotReach},
  get showUnit(){return showUnit},
- get skillDef(){return skillDef},
- get skillPool(){return skillPool},
- get specs(){return specs},
  get start(){return start},
  get state(){return state}, set state(value){state=value},
  get stormAmmo(){return stormAmmo},
  get stormAmmoNeeded(){return stormAmmoNeeded},
- get stormBreathCost(){return stormBreathCost},
  get stormDragon(){return stormDragon},
- get stormMain(){return stormMain},
- get stormPets(){return stormPets},
- get stormRank(){return stormRank},
- get stormSelectedPet(){return stormSelectedPet},
  get strip51(){return strip51},
  get talentUI(){return talentUI},
- get THROW_ITEMS(){return THROW_ITEMS},
  get trimWisdom(){return trimWisdom},
- get useAmmo33(){return useAmmo33},
  get useConjItem(){return useConjItem},
- get usesAura(){return usesAura},
  get useTach(){return useTach},
- get valid(){return valid},
  get validImport(){return validImport},
  get vineBound(){return vineBound},
- get wall(){return wall},
- get waterRank(){return waterRank},
- get WEAP(){return WEAP},
- get weaponFamily(){return weaponFamily},
- get WILD_BLADES(){return WILD_BLADES},
- get wildAmmoCount(){return wildAmmoCount},
- get wildAmmoName(){return wildAmmoName},
- get wildAmmoOptions(){return wildAmmoOptions},
  get wildBladePreview(){return wildBladePreview},
- get wildChoice(){return wildChoice}, set wildChoice(value){wildChoice=value},
  get wildNeuroTotal(){return wildNeuroTotal},
  get wildPoisonTotal(){return wildPoisonTotal},
- get wildRank(){return wildRank},
- get wildSelected(){return wildSelected},
- get wildSupplyChoice(){return wildSupplyChoice}, set wildSupplyChoice(value){wildSupplyChoice=value},
- get wisdomFree(){return wisdomFree},
  get wisdomUI(){return wisdomUI},
  get zeroAttrs(){return zeroAttrs},
  get zone31(){return zone31},
-};
+});
 render=composeBattleRenderer(render,viewContext);
 const renderProgressionBase=render;
 render=createViewRenderer(renderProgressionBase,()=>({
