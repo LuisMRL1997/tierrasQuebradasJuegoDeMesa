@@ -1186,3 +1186,36 @@ La fixture de la API real se comparte entre las pruebas de integración.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+## Fase 6.6 - Integración de reliquias en el combate
+
+`js/systems/relic-combat.mjs` coordina los efectos de reliquias
+durante la resolución: atribución del atacante, emisión de eventos,
+críticos, descanso, alcance, munición y acciones del Núcleo y del Reloj.
+Las reglas propias de cada reliquia permanecen en
+`js/systems/relic-effects.mjs`; las validaciones y gastos respectivos
+siguen en los módulos de objetivos y costes.
+
+El nuevo módulo recibe el contexto vivo y una notificación de impacto
+inyectada por la sesión, sin importar la interfaz. Cada instancia
+conserva su atacante, contexto de ataque y protección contra reentradas.
+Los tres se restauran con `finally` en los mismos puntos históricos,
+incluida la eliminación de las marcas transitorias de crítico.
+El motor conserva el orden de instalación de las capas existentes.
+
+### Verificación
+
+- Ocho pruebas unitarias nuevas para eventos, atribución, excepciones,
+  críticos, pluma, núcleo, reloj, aislamiento y bonos de alcance y munición.
+- Nueva equivalencia capturada antes de extraer las operaciones:
+  13 entradas de estados y 1 tirada, con huellas idénticas a 6.5
+  de estados, azar y guardados mediante
+  `tests/regression/relic-combat-equivalence.cjs`.
+- 361 pruebas unitarias y de integración aprobadas, junto con todas
+  las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2333 líneas (119 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.

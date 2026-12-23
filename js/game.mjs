@@ -1,3 +1,4 @@
+import * as relicCombatSystem from './systems/relic-combat.mjs';
 import { createViewContext } from './ui/view-context.mjs';
 import * as combatClassComposition from './systems/combat-class-composition.mjs';
 import * as enemyUnits from './systems/enemy-units.mjs';
@@ -574,7 +575,7 @@ const combatClassContext={
  get party62(){return party62},
  get pick52(){return pick52},
  get preparedCounter(){return preparedCounter},
- get relicAttacker(){return relicAttacker}, set relicAttacker(value){relicAttacker=value},
+ get relicAttacker(){return relicCombat.attacker}, set relicAttacker(value){relicCombat.attacker=value},
  get secondWind(){return secondWind},
  get territoryIntercept(){return territoryIntercept},
  get venom63(){return venom63},
@@ -766,6 +767,11 @@ let {
 let {
  beginMysticTurn, endMysticTurn
 }=echoTurns;
+const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
+ damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,
+ onImpact:(...args)=>desktop?.combat.impact(...args)
+});
+const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
 const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
  emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
 });
@@ -1862,15 +1868,9 @@ function traitCounts(){return traitSystem.traitCounts(state?.traits)}
 function addRelic(key){return relicSystem.addRelic(state,key)}
 function relicOwner(uid){return relicSystem.relicOwner(state?.party,uid)}
 function initState(x){if(!x)return x;const previous=state;state=x;try{return initializeProgression(initDisplayNames(x))}finally{state=previous}};
-const abilityRangeRelicBase=abilityRange;
-abilityRange=function(p,k,n=rank(p,k)||1){
- const range=abilityRangeRelicBase(p,k,n),relicBonus=relicSystem.relicAbilityRangeBonus(equippedRelicDefs(p));
- return range>0&&!contactSkill(k)&&k!=='move'?range+relicBonus:range
-};
-const ammoRangeRelicBase=ammoRange;
-ammoRange=function(p,k){return ammoRangeRelicBase(p,k)+relicSystem.relicThrowRangeBonus(equippedRelicDefs(p))};
-const startingAmmoRelicBase=startingAmmo;
-startingAmmo=function(p,k){return startingAmmoRelicBase(p,k)+relicSystem.relicStartingAmmoBonus(equippedRelicDefs(p),k)};
+abilityRange=relicCombat.abilityRangeLayer(abilityRange);
+ammoRange=relicCombat.ammoRangeLayer(ammoRange);
+startingAmmo=relicCombat.startingAmmoLayer(startingAmmo);
 function addBook(p,key){return bookSystem.consumeBook(state,p,key)}
 function bookResult(p,key){return bookSystem.bookResult(p,key,{attributeNames:ATTR,effectiveAttr,wisdomFree})}
 function progressionClamp(p){
@@ -1891,103 +1891,12 @@ function unequipRelic(p,uid){
 let relicMessage='';
 function awardCombatReward(id){return rewardSystem.awardCombatReward(state,id)}
 function updateTraitChoices(){return traitSystem.updateTraitChoices(state)}
-const relicEvents=effectSystem.createRelicEventHandlers({
- rawDamage:rawRelicDamage,restore:(...args)=>restore(...args),getStats:p=>getStats(p),log,grantPhysical,
- chooseRandom:rewardSystem.chooseRandom,alive,distance
-});
-let relicResolving=false,relicAttacker=null;
-function rawRelicDamage(target,n){
- const was=relicResolving;relicResolving=true;
- try{const before=target?.hp||0;damage(target,n);return Math.max(0,before-(target?.hp||0))}finally{relicResolving=was}
-}
-function emitRelicEvent(event,payload){relicEvents.emit(state,event,payload,relicResolving)}
-function damage(t,n,ignore=0){
- if(t?.id?.startsWith('p')){t.relicBattle??={};t.relicTurn??={}}
- if(!relicResolving&&t?.id?.startsWith('e')&&relicAttackContext?.p)prepareRelicAttack(relicAttackContext.p,relicAttackContext.attackKey,t);
- const before=t?.hp||0,max=t?.id?.startsWith('p')?getStats(t).hp:0,attacker=relicAttacker;
- const dealt=damageEnemyProtection(t,n,ignore);
- desktop?.combat.impact(state,t,before,attacker||relicAttackContext?.p);
- if(relicResolving)return dealt;
- const lost=Math.max(0,before-(t.hp||0));
- if(t?.id?.startsWith('e')&&relicAttackContext?.p){
-  const context=relicAttackContext;
-  if(lost>0){
-   emitRelicEvent('attack',{p:context.p,target:t,amount:lost,attackKey:context.attackKey,melee:context.melee});
-   emitRelicEvent('damage_dealt',{p:context.p,target:t,amount:lost,attackKey:context.attackKey,melee:context.melee});
-   if(before>0&&(t.hp||0)<=0)emitRelicEvent('enemy_defeated',{p:context.p,target:t})
-  }
-  return dealt
- }
- if(!t?.id?.startsWith('p'))return dealt;
- if(lost>0){
-  if((t.hp||0)<=0)emitRelicEvent('lethal',{p:t,before,max,amount:lost});
-  emitRelicEvent('damage_received',{p:t,attacker,before,after:t.hp,max,amount:lost});
- }
- return dealt
-};
-const enemyDamageRelicBase=normEnemyDamage;
-normEnemyDamage=function(e,t,n,magic){
- const previous=relicAttacker;relicAttacker=e;
- try{return enemyDamageRelicBase(e,t,n,magic)}finally{relicAttacker=previous}
-};
-const furyTurnRelicBase=furyTurn;
-furyTurn=function(e,...args){
- const previous=relicAttacker;relicAttacker=e;
- try{return furyTurnRelicBase(e,...args)}finally{relicAttacker=previous}
-};
-const hurtRelicBase=hurt;
-let relicAttackContext=null;
-function prepareRelicAttack(p,key,t){
- if(!p?.id?.startsWith('p')||!t?.id?.startsWith('e')||!alive(t)||!hasRelic(p,'destinyFeather'))return;
- effectSystem.claimDestinyFeatherFirstAttack(p);
-}
-const strikeRelicBase=strike38;
-strike38=function(p,t,...args){
- if(relicAttackContext?.p===p)prepareRelicAttack(p,relicAttackContext.attackKey,t);
- return strikeRelicBase(p,t,...args)
-};
-hurt=function(p,t,...args){
- const attackKey=p.casting,melee=attackKey==='hit'?contactBasic(p):contactSkill(attackKey);
- prepareRelicAttack(p,attackKey,t);
- const st=getStats(p),step=attackKey==='sniper'?0:attackKey==='headhunter'?2:1;
- const naturalCrit=attackKey==='sniper'||p.digCritReady||p.forcePulse33||p.baIraCrit>0||
-  !!t?.marks38?.[p.id]||
-  (step>0&&(p.attacks+step)%st.critEvery<step);
- const forceEye=effectSystem.shouldForceSilentEyeCritical(p,naturalCrit,hasRelic(p,'silentEye'));
- const priorForce=p.forcePulse33;
- if(forceEye){p.forcePulse33=true;effectSystem.markSilentEyeUsed(p)}
- const previous=relicAttackContext;relicAttackContext??={p,attackKey,melee};
- try{
-  const amount=hurtRelicBase(p,t,...args);
-  const critical=naturalCrit||forceEye;
-  if(critical)emitRelicEvent('critical',{p,target:t,critical});
-  return amount
- }finally{relicAttackContext=previous;if(forceEye)p.forcePulse33=priorForce}
-};
-const arcHitRelicBase=acHit;
-acHit=function(p,t,base,options={}){
- const attackKey=p.casting,melee=!!options.melee;
- prepareRelicAttack(p,attackKey,t);
- const st=getStats(p),step=1;
- const naturalCrit=!!options.forced||(step>0&&(p.attacks+step)%st.critEvery<step)||!!p.acFirstCrit;
- const forceEye=effectSystem.shouldForceSilentEyeCritical(p,naturalCrit,hasRelic(p,'silentEye'));
- const priorAttacks=p.attacks,priorCrit=p.acFirstCrit;
- if(forceEye){p.acFirstCrit=true;effectSystem.markSilentEyeUsed(p)}
- const previous=relicAttackContext;relicAttackContext??={p,attackKey,melee};
- try{
-  const amount=arcHitRelicBase(p,t,base,options);
-  if(forceEye)p.attacks=priorAttacks+step;
-  const critical=naturalCrit||forceEye;
-  if(critical)emitRelicEvent('critical',{p,target:t,critical});
-  return amount
- }finally{relicAttackContext=previous;if(forceEye)p.acFirstCrit=priorCrit}
-};
-const restRelicBase=restAction;
-restAction=function(...args){
- const p=current(),before=p?.fv||0,actions=p?.actions||0,result=restRelicBase(...args);
- if(p&&(p.fv!==before||p.actions!==actions))emitRelicEvent('rest',{p,amount:p.fv-before});
- return result
-};
+normEnemyDamage=relicCombat.enemyDamageLayer(normEnemyDamage);
+furyTurn=relicCombat.furyLayer(furyTurn);
+strike38=relicCombat.strikeLayer(strike38);
+hurt=relicCombat.hurtLayer(hurt);
+acHit=relicCombat.arcHitLayer(acHit);
+restAction=relicCombat.restLayer(restAction);
 const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(combatClassContext,{
  MAPS,alive,log,spawn63,enforceHerbalLinks,advancePartyLevel:playerProgression.advancePartyLevel,
  syncPartyAura,reconcileEcho:echoTurns.reconcileEcho,clearEchoAfterResult:echoTurns.clearEchoAfterResult,
@@ -1996,40 +1905,12 @@ const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(c
  cleanupWild:wildBaryon.cleanupWild,awardCombatReward,equippedRelicDefs,
  relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save()
 });
-function canUseBeggarCore(p){return effectSystem.canUseRelicDrain(p,state)}
-
-const skillsRelicBase=availableSkills;
-availableSkills=function(p){const a=skillsRelicBase(p);if(canUseBeggarCore(p))a.push('relicDrain');return a};
-const canUseRelicBase=canUseSkill;
-canUseSkill=function(p,k){if(k==='relicDrain')return canUseBeggarCore(p);return canUseRelicBase(p,k)};
-const validRelicBase=valid;
-valid=function(p,k,x,y){
- return combatActions.validateRelicAction({
-  canUseBeggarCore, get state(){return state}, alive, distance, effectSystem
- }, validRelicBase, p, k, x, y);
-};
-const spendRelicBase=spend;
-spend=function(p,k,...args){
- return combatActions.spendRelicAction({
-  effectSystem
- }, spendRelicBase, p, k, ...args);
-};
-const advancedRelicBase=advancedAct;
-advancedAct=function(p,k,t,x,y,st){
- if(k==='relicDrain'){
-  relicEvents.drain(state,p);
-  return
- }
- return advancedRelicBase(p,k,t,x,y,st)
-};
-const actRelicBase=act;
-act=function(x,y,...args){
- return combatActions.resolveRelicAction({
-  current, get selected(){return selected},
-  get relicAttackContext(){return relicAttackContext}, set relicAttackContext(value){relicAttackContext=value},
-  valid, contactBasic, contactSkill
- }, actRelicBase, x, y, ...args);
-};
+availableSkills=relicCombat.availableSkillsLayer(availableSkills);
+canUseSkill=relicCombat.canUseSkillLayer(canUseSkill);
+valid=relicCombat.validLayer(valid);
+spend=relicCombat.spendLayer(spend);
+advancedAct=relicCombat.advancedLayer(advancedAct);
+act=relicCombat.actionLayer(act);
 function setup(view='root'){
  if(desktop){
   if(creating)showCreator();
