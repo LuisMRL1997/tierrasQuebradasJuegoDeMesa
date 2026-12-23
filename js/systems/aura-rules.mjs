@@ -65,10 +65,6 @@ export function createAuraRules(context) {
       }
     }
   }
-  const checkPartyAura = function(){
-    (0,context.syncPartyAura)();
-    return (0,context.baCheck)()
-  };
   function presenceHit(p,t,n,ignore=0){
     return (0,context.battleHit)(p,t,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p),ignore)
   }
@@ -81,7 +77,6 @@ export function createAuraRules(context) {
   geniusFree,
   auraContext,
   syncPartyAura,
-  checkPartyAura,
   presenceHit
  };
 }

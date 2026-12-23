@@ -41,13 +41,13 @@ export function createEchoTurns(context) {
     }
   }
 
-  const checkLayer = delegate => function(){
+  function reconcileEcho(){
     (0,context.ecoRestore)();
     (0,context.resolveResonance)();
     (0,context.checkLinks)();
-    let b=delegate();
+  }
+  function clearEchoAfterResult(){
     if(context.state.phase!=='battle')context.state.party.forEach(context.ecoClear);
-    return b
-  };
-  return { beginMysticTurn, endMysticTurn, resetEchoEncounter, checkLayer };
+  }
+  return { beginMysticTurn, endMysticTurn, resetEchoEncounter, reconcileEcho, clearEchoAfterResult };
 }

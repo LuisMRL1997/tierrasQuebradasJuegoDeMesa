@@ -1,3 +1,4 @@
+import * as combatOutcome from './systems/combat-outcome.mjs';
 import * as combatEncounter from './systems/combat-encounter.mjs';
 import * as echoCombat from './systems/echo-combat.mjs';
 import * as arcaneCombat from './systems/arcane-combat.mjs';
@@ -286,7 +287,6 @@ const combatClassContext={
  get auraUse(){return auraUse},
  get auraValue(){return auraValue},
  get availableSkills(){return availableSkills},
- get baCheck(){return baCheck},
  get baDefOld(){return baDefOld},
  get baDescOld(){return baDescOld},
  get barbAmmo(){return barbAmmo},
@@ -855,7 +855,6 @@ function act(x,y){
   advancedAct, boilingBlood, applyRadiantBurn, applyChaos, check, endTurn, save, render
  }, x, y);
 }
-function check(){release57();enforceHerbalLinks();if(!state.party.some(alive)){state.phase='lost';log('El grupo ha caído.');return true}if(!state.enemies.some(alive)){state.phase=state.stage===MAPS.length-1?'won':'victory';playerProgression.advancePartyLevel(state.party);state.gold+=MAPS[state.stage].reward;log('Encuentro superado. El grupo sube de nivel y recibe '+MAPS[state.stage].reward+' monedas.');return true}return false}
 function beginTurn(p,...args){
  return turnCycle.beginTurn(p,...args)
 }
@@ -1274,7 +1273,6 @@ hurt=wildBaryon.wildHurtLayer(hurt);
 airDamage=wildBaryon.wildAreaDamageLayer(airDamage);
 earthBearReduction=wildBaryon.wildBearReductionLayer(earthBearReduction);
 function wildEndEffects(t){return combatPeriodicSystem.wildEndEffects(t)}
-check=wildBaryon.wildCheckLayer(check);
 skillDescription=wildBaryon.wildDescriptionLayer(skillDescription);
 skillDef=wildBaryon.wildDefLayer(skillDef);
 canUseSkill=wildBaryon.wildCanLayer(canUseSkill);
@@ -1327,7 +1325,6 @@ skillDef=distortionBaryon.distDefLayer(skillDef);
 advancedAct=distortionBaryon.distAdvancedLayer(advancedAct);
 familiarOnHit=distortionBaryon.distHitLayer(familiarOnHit);
 failedSummon=distortionBaryon.distFailLayer(failedSummon);
-check=distortionBaryon.distCheckLayer(check);
 
 // 0.10.4 · Bola de fuego sustituye a Inmolación como habilidad estándar gratuita.
 // 0.10.4 · Confluencia elemental, vínculos múltiples y Tempestad.
@@ -1358,7 +1355,6 @@ valid=tempestBaryon.stormValidLayer(valid);
 
 advancedAct=tempestBaryon.stormAdvancedLayer(advancedAct);
 act=tempestBaryon.stormActLayer(act);
-check=tempestBaryon.stormCheckLayer(check);
 
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
@@ -1389,7 +1385,6 @@ act=spectralEther.evActLayer(act);
 autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
 stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
-check=techniquesEther.evCheckLayer(check);
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 pendingReserved=techniquesEther.evPendingLayer(pendingReserved);
 
@@ -1500,7 +1495,6 @@ canUseSkill=echoBorrowing.canUseLayer(canUseSkill);
 valid=echoBorrowing.targetLayer(valid);
 act=echoActions.copiedActionLayer(act);
 
-check=echoTurns.checkLayer(check);
 
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
 const ecoKeys=TALENT_GROUPS.mistico.echo;
@@ -1618,8 +1612,6 @@ const auraUse=canUseSkill;
 canUseSkill=auraRules.allowAuraSkill;
 const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
 let auraLoading=null;
-const baCheck=check;
-check=auraRules.checkPartyAura;
 
 const BA25=['sniper','bladeStorm','stampede'];
 const new26=['adrenaline','disarm','guardAura'];
@@ -1770,15 +1762,6 @@ function critical52(e,n){
  if(e.progress44)return n;
  const extra=(e.critBonus52??2)+(e.precise62?2:0);
  log(e.name+' · crítico (+'+extra+').');return n+extra
-}
-function release57(){for(const p of state.party)death63(p);for(const a of state.enemies)if(a.stationary62&&!state.enemies.some(b=>b.id===a.stationary62&&alive(b)))a.hp=0;
- for(const a of state.enemies){
-  if(a.plant61&&!state.enemies.some(b=>b.id===a.plant61&&alive(b)))a.hp=0;
-  if(a.spines61&&!state.enemies.some(b=>b.id===a.spines61&&alive(b)))delete a.spines61
- }
- for(const q of state.enemies)if(q.owner57&&alive(q)&&!state.enemies.some(e=>e.id===q.owner57&&alive(e))){
-  q.hp=0;log(q.name+' desaparece al caer su zahorí.')
- }
 }
 function spent57(e){
  if(!e.master57||!['barbaro','encantador'].includes(e.enemyClass))return false;
@@ -2085,11 +2068,6 @@ function start63(e){
  if(e.ai62?.spring){const c=e.ai62.spring;delete e.ai62.spring;for(const p of party62(e))if(near62(c,p,1))hit62(e,p,4,true)}
 }
 function tick63(p){return combatPeriodicSystem.tick63(p)}
-function death63(p){
- if(!p.parasite63||alive(p))return;
- const e=state.enemies.find(u=>u.id===p.parasite63.id&&alive(u));delete p.parasite63;
- if(e)spawn63(e,'bug')
-}
 function cast63(e,t,k,b){
  return enemyAISystem.cast63(e,t,k,b)
 }
@@ -2233,27 +2211,14 @@ restAction=function(...args){
  if(p&&(p.fv!==before||p.actions!==actions))emitRelicEvent('rest',{p,amount:p.fv-before});
  return result
 };
-const checkRelicBase=check;
-check=function(...args){
- if(!state||state.phase!=='battle')return ['victory','won','lost'].includes(state?.phase);
- const id=state.encounterId||1;
- state.resolvedEncounters??=[];
- if(state.resolvedEncounters.includes(id))return true;
- const done=checkRelicBase(...args);
- if(!done)return false;
- state.resolvedEncounters.push(id);
- if(state.phase==='victory'||state.phase==='won'){
-  if(!state.practice&&!state.isPractice&&!state.training){
-   awardCombatReward(id);
-   const coinCount=state.party.reduce((n,p)=>n+relicSystem.relicGoldBonusCount(equippedRelicDefs(p)),0);
-   const extra=Math.floor(MAPS[state.stage].reward*(1+.1*coinCount))-MAPS[state.stage].reward;
-   if(extra>0){state.gold+=extra;log('Moneda del Mercenario: +'+extra+' monedas.')}
-   emitRelicEvent('combat_end',{p:state.party[0],victory:true})
-  }
-  updateTraitChoices()
- }
- save();return true
-};
+const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(combatClassContext,{
+ MAPS,alive,log,spawn63,enforceHerbalLinks,advancePartyLevel:playerProgression.advancePartyLevel,
+ syncPartyAura,reconcileEcho:echoTurns.reconcileEcho,clearEchoAfterResult:echoTurns.clearEchoAfterResult,
+ cleanupEther:techniquesEther.cleanupEther,cleanupTempest:tempestBaryon.cleanupTempest,
+ cleanupDistortion:distortionBaryon.cleanupDistortion,restoreDistortionAfterResult:distortionBaryon.restoreDistortionAfterResult,
+ cleanupWild:wildBaryon.cleanupWild,awardCombatReward,equippedRelicDefs,
+ relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save()
+});
 function canUseBeggarCore(p){return effectSystem.canUseRelicDrain(p,state)}
 
 const skillsRelicBase=availableSkills;

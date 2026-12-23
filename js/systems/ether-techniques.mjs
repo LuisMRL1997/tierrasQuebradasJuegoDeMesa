@@ -237,12 +237,11 @@ export function createEtherTechniques(context) {
         break;
     }
   };
-  const evCheckLayer = delegate => function(){
+  function cleanupEther(){
     if(context.state?.phase==='battle'){
       for(const f of context.state.fam)if((f.evWall||f.evSkeleton)&&!(0,context.alive)(evOwner(f.owner)))f.hp=0;
     }
-    return delegate();
-  };
+  }
   function resetEtherEncounter(){
     for(const p of context.state.party)for(const k of context.EV_FIELDS)delete p[k];
   }
@@ -268,7 +267,7 @@ export function createEtherTechniques(context) {
     evArea,
     evAdvancedLayer,
     beginEvocationTurn,
-    evCheckLayer,
+    cleanupEther,
     resetEtherEncounter,
     evPendingLayer,
     evTwinAmmo,

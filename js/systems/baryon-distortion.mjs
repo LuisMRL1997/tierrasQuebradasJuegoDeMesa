@@ -329,7 +329,7 @@ export function createBaryonDistortion(context) {
     }
     return failed
   };
-  const distCheckLayer = delegate => function(){
+  function cleanupDistortion(){
     if(context.state?.phase==='battle'){
       for(const t of context.state.enemies)if(!(0,context.alive)(t))distDeath(t);
       for(const f of context.state.fam)if(f.distExtra&&!(0,context.alive)(distOwner(f.owner)))f.hp=0;
@@ -339,13 +339,13 @@ export function createBaryonDistortion(context) {
         if(t?.distHostile===e.id)distRestoreFormer(t,e);
       }
     }
-    let result=delegate();
+  }
+  function restoreDistortionAfterResult(result){
     if(result&&context.state?.phase!=='battle')for(const e of context.state.enemies.filter(e=>e.distFormer)){
       let t=distOwner(e.distFormer);
       if(t?.distHostile===e.id)distRestoreFormer(t,e);
     }
-    return result
-  };
+  }
   function resetDistortionEncounter(){
     context.state.distSerial=0;
     for(const p of context.state.party){
@@ -392,7 +392,7 @@ export function createBaryonDistortion(context) {
     distAuto,
     endDistortionTurn,
     distRestoreFormer,
-    distCheckLayer,
+    cleanupDistortion,restoreDistortionAfterResult,
     resetDistortionEncounter
   };
 }

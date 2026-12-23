@@ -176,13 +176,12 @@ export function createBaryonWild(context) {
   const wildBearReductionLayer = delegate => function(f){
     return delegate(f)+(f?.element==='wild'&&wildRank(context.state?.party?.find(p=>p.id===f.owner),'wildShell')===2?1:0)
   };
-  const wildCheckLayer = delegate => function(){
+  function cleanupWild(){
     if(context.state?.phase==='battle'){
       for(const t of context.state.enemies)if(!(0,context.alive)(t))wildDeath(t);
       for(const f of context.state.fam)if(f.spider&&!(0,context.alive)(context.state.party.find(p=>p.id===f.owner)))f.hp=0;
     }
-    return delegate()
-  };
+  }
   const wildDescriptionLayer = delegate => function(p,k,n=(0,context.rank)(p,k)||1){
     switch(k){
       case'poisonblade':
@@ -341,7 +340,7 @@ export function createBaryonWild(context) {
     wildAreaDamageLayer,
     wildBearReductionLayer,
     wildSpinesAttack,
-    wildCheckLayer,
+    cleanupWild,
     wildDescriptionLayer,
     wildDefLayer,
     wildCanLayer,
