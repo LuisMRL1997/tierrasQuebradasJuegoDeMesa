@@ -1,3 +1,4 @@
+import * as skillTextComposition from './systems/skill-text-pipeline.mjs';
 import * as combatActionPipeline from './systems/combat-action-pipeline.mjs';
 import * as relicCombatSystem from './systems/relic-combat.mjs';
 import { createViewContext } from './ui/view-context.mjs';
@@ -82,6 +83,15 @@ const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext={
+ get C(){return C},
+ get FIXED_WEAPON_SKILLS(){return FIXED_WEAPON_SKILLS},
+ get restRank(){return restRank},
+ get devotionRest(){return devotionRest},
+ get scavenger(){return scavenger},
+ get gatheredAmmo(){return gatheredAmmo},
+ get areas58(){return areas58},
+ get isArea58(){return isArea58},
+ get zone62(){return zone62},
  get freeEchoRest(){return freeEchoRest},
  get repairAllowed(){return repairAllowed},
  get repairAction(){return repairAction},
@@ -294,8 +304,8 @@ const combatClassContext={
  get auraUse(){return actionPipeline.previous.auraUse},
  get auraValue(){return auraValue},
  get availableSkills(){return availableSkills},
- get baDefOld(){return baDefOld},
- get baDescOld(){return baDescOld},
+ get baDefOld(){return skillTextPipeline.previous.baDefOld},
+ get baDescOld(){return skillTextPipeline.previous.baDescOld},
  get barbAmmo(){return barbAmmo},
  get barbarianSkills(){return barbarianSkills},
  get barbChoice(){return barbChoice},
@@ -335,19 +345,19 @@ const combatClassContext={
  get cover44(){return cover44},
  get current(){return current},
  get damage(){return damage},
- get def32(){return def32},
- get def33(){return def33},
- get def37(){return def37},
- get def38(){return def38},
- get def39(){return def39},
- get def44(){return def44},
- get def45(){return def45},
+ get def32(){return skillTextPipeline.previous.def32},
+ get def33(){return skillTextPipeline.previous.def33},
+ get def37(){return skillTextPipeline.previous.def37},
+ get def38(){return skillTextPipeline.previous.def38},
+ get def39(){return skillTextPipeline.previous.def39},
+ get def44(){return skillTextPipeline.previous.def44},
+ get def45(){return skillTextPipeline.previous.def45},
  get desc33(){return desc33},
- get desc38(){return desc38},
- get desc39(){return desc39},
- get desc44(){return desc44},
- get desc45(){return desc45},
- get descOld33(){return descOld33},
+ get desc38(){return skillTextPipeline.previous.desc38},
+ get desc39(){return skillTextPipeline.previous.desc39},
+ get desc44(){return skillTextPipeline.previous.desc44},
+ get desc45(){return skillTextPipeline.previous.desc45},
+ get descOld33(){return skillTextPipeline.previous.descOld33},
  get description40(){return description40},
  get detonate39(){return detonate39},
  get distance(){return distance},
@@ -415,7 +425,7 @@ const combatClassContext={
  get normalThrow(){return normalThrow},
  get normMax(){return normMax},
  get oldAct25(){return actionPipeline.previous.oldAct25},
- get oldDesc32(){return oldDesc32},
+ get oldDesc32(){return skillTextPipeline.previous.oldDesc32},
  get oldPending25(){return oldPending25},
  get oldValid25(){return actionPipeline.previous.oldValid25},
  get ownedDamage40(){return ownedDamage40},
@@ -426,7 +436,7 @@ const combatClassContext={
  get power45(){return power45},
  get powerAttack(){return powerAttack},
  get priorAction24(){return actionPipeline.previous.priorAction24},
- get priorDefinition24(){return priorDefinition24},
+ get priorDefinition24(){return skillTextPipeline.previous.priorDefinition24},
  get radius26(){return radius26},
  get radius39(){return radius39},
  get rank(){return rank},
@@ -510,7 +520,7 @@ const combatClassContext={
  get calmValue(){return calmValue},
  get contrition(){return contrition},
  get critical52(){return critical52},
- get desc07(){return desc07},
+ get desc07(){return skillTextPipeline.previous.desc07},
  get directHeal(){return directHeal},
  get enemyAirWeak(){return enemyAirWeak},
  get enemyMove(){return enemyMove},
@@ -649,7 +659,7 @@ let {
  improve45, charge46, convert46, beginOverdriveTurn
 }=enchanterMastery;
 let {
- skillDescription, radiantAct, ultimateAct, adaptationFree, nonlethal
+ radiantAct, ultimateAct, adaptationFree, nonlethal
 }=radianceTechniques;
 let {
  masteryHeal, masteryRange, masteryStart, talRank, painCount, painfulBonus, addPain,
@@ -781,6 +791,8 @@ const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
  onImpact:(...args)=>desktop?.combat.impact(...args)
 });
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
+const skillTextPipeline=skillTextComposition.createSkillTextPipeline(combatClassContext,classSystems);
+const {skillDef,skillDescription}=skillTextPipeline;
 const actionPipeline=combatActionPipeline.createActionPipeline(combatClassContext,classSystems,relicCombat,{
  canUseSkill,valid,spend,advancedAct,act
 });
@@ -824,7 +836,6 @@ function reachable(p,max){
   havens31, zoneReach31, free
  }, p, max);
 }
-function skillDef(p,k){if(k==='echo'){let a=S[p.echo]||S.laser;return ['Eco: '+a[0],'enemy',a[2],1,'Imita un ataque a potencia reducida.']}if(k==='move')return ['Mover','empty',getStats(p).move,0,'Avanza hasta '+getStats(p).move+' casilla(s) por una ruta libre.'];if(k==='hit')return [p.tiger?'Zarpazo':S.hit[0],'enemy',p.tiger?1:WEAP[p.weapon][2],0,p.tiger?'Golpe cuerpo a cuerpo en forma de tigre.':S.hit[4]];return S[k]}
 function valid(p,k,x,y){
  return combatActions.validateBase({
   alive, evBonus, quickFree, get state(){return state}, canUseSkill, skillDef, at, distance,
@@ -978,7 +989,6 @@ function abilityRange(p,k,n=rank(p,k)||1){
  return Math.max(0,Math.floor((rule.fixed??((rule.move||0)*mov+(rule.bonus||0)))+(rule.perRank||0)*(level-1)+(k==='spiral'&&talRank(p,'blazing')>=2?1:0)));
 }
 function rangePreview(p,k){if(barbarianSkills.includes(k))return ['sniper','focusShot','heavyShot','headhunter','maneuver'].includes(k)?' · Alcance del arma':['adrenaline','guardAura','bladeStorm','stampede','baHymn','cry','prepare','baFury'].includes(k)?'':' · Alcance '+skillDef(p,k)[2];if(k==='corona')return ' · Área: movimiento +3';if(k==='bloodcorrupt')return ' · Todo el tablero';const n=rank(p,k)||1,a=abilityRange(p,k,n);if(!a)return ' · Sobre ti mismo';const b=abilityRange(p,k,n+1);return ' · Alcance '+a+(rank(p,k)&&canRank(p,k)&&b!==a?' (Nv. '+(n+1)+': '+b+')':'');}
-const priorSkillDef=skillDef;skillDef=function(p,k){let s=priorSkillDef(p,k);if(!s)return s;return [p.wolf&&k==='hit'?'Zarpazo de licántropo':p.bear&&k==='hit'?'Zarpazo de oso':s[0],s[1],abilityRange(p,k),s[3],p.cls==='aruspice'&&C.aruspice.skills.includes(k)?skillDescription(p,k):s[4]]};
 
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
@@ -1019,7 +1029,6 @@ function enemyTravel(t,q,steps=q.d??distance(t,q)){if(bound38(t).some(a=>distanc
 }
 
 function radEnd(t){return combatPeriodicSystem.radEnd(t)}
-const desc07=skillDescription;skillDescription=radianceTechniques.describeRadiance;
 
 function restore(t,n){return combatHealingSystem.restore(t,n)}
 function addRejuv(p,t,n=1){return combatStatusSystem.addRejuv(p,t,n)}
@@ -1053,9 +1062,7 @@ canTalent=rulesBaryon.prevCanTalentCJLayer(canTalent);
 initialTalent=rulesBaryon.prevInitialCJLayer(initialTalent);
 
 const CJ_ITEMS={conjbread:{name:'Pan conjurado',kind:'hp',value:3},conjwater:{name:'Agua conjurada',kind:'fv',value:1},conjpotion:{name:'Poción conjurada',kind:'hp',value:5},conjwill:{name:'Calmante conjurado',kind:'fv',value:2},conjknives:{name:'Cuchillo conjurado',kind:'attack',value:2}};
-skillDescription=rulesBaryon.prevDescCJLayer(skillDescription);
 
-skillDef=rulesBaryon.prevSkillDefCJLayer(skillDef);
 function conjurerBurnEnd(t){return combatPeriodicSystem.conjurerBurnEnd(t)}
 function conjPurge(t){return combatDispelSystem.conjPurge(t)}
 
@@ -1066,8 +1073,6 @@ function quickFree(p,k){if(isShot(k)&&loadedShot(p,k))return true;if(comboFree(p
 talentOptions=fireBaryon.fireOptionsLayer(talentOptions);
 canTalent=fireBaryon.fireTalentCheckLayer(canTalent);
 
-skillDescription=fireBaryon.fireDescLayer(skillDescription);
-skillDef=fireBaryon.fireDefLayer(skillDef);
 const FIRE_BURNS=combatPeriodic.FIRE_BURNS;
 function pendingBurn(t){return combatPeriodic.pendingBurn(t)}
 function putFireBurn(t,key,id,damage,turns){return combatPeriodic.putFireBurn(t,key,id,damage,turns)}
@@ -1084,8 +1089,6 @@ canTalent=airBaryon.airTalentCheckLayer(canTalent);
 
 CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque principal y hasta 2 enemigos vecinos del objetivo por 1 daño cada uno.';
 
-skillDescription=airBaryon.airOldDescLayer(skillDescription);
-skillDef=airBaryon.airOldDefLayer(skillDef);
 
 enforceHerbalLinks=airBaryon.airHerbalLayer(enforceHerbalLinks);
 function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function enemyMove(e){if(e.kind63==='head'||e.plant61||e.stationary62)return 0;const n=Math.max(0,Math.max(1,(e.mobility50||2)+(e.speed62||0)+(e.rad61?.skills.includes('deer')?2:0)+(e.rad61?.form==='tiger'?3:e.rad61?.form==='wolf'?4:0)-(e.airDaze||0))-Number(!!e.spFearMove));return n&&e.heavy44?Math.max(1,n-e.heavy44.slow):n}
@@ -1097,8 +1100,6 @@ talentOptions=waterBaryon.waterOptionsLayer(talentOptions);
 canTalent=waterBaryon.waterTalentCheckLayer(canTalent);
 
 abilityRange=waterBaryon.waterRangeLayer(abilityRange);
-skillDescription=waterBaryon.waterDescLayer(skillDescription);
-skillDef=waterBaryon.waterDefLayer(skillDef);
 
 // Integración en hurt: se conserva la secuencia de críticos y el resto de talentos.
 
@@ -1114,9 +1115,7 @@ canTalent=earthBaryon.earthTalentCheckLayer(canTalent);
 CJ_FAMILIAR_PASSIVE.earth='Prioridad de los enemigos si pueden alcanzarlo, incluso cuando su invocador los provoca. 1 armadura.';
 
 function earthControl(t,k,n){return combatStatusSystem.earthControl(t,k,n)}
-skillDescription=earthBaryon.earthDescLayer(skillDescription);
 abilityRange=earthBaryon.earthRangeLayer(abilityRange);
-skillDef=earthBaryon.earthDefLayer(skillDef);
 
 // 0.9.1 · Turnos, descanso, familiares automáticos e inventarios personales.
 const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
@@ -1132,9 +1131,6 @@ function restAction(){let p=current();if(!alive(p)||state.phase!=='battle'||p.wi
  if(p.cls==='mistico'&&echoRank(p,'ecoRest')&&!p.talTurn?.echoRestUsed){p.talTurn??={};p.talTurn.echoRestUsed=true;grantPhysical(p);log(p.name+' · Introspección: +1 acción física.')}if(acFade(p))acFadeRest(p);let h=r?restore(p,n+(r===2?1:0)):0;log(p.name+' descansa: +'+(p.fv-old)+' FV'+(r?' · Luz interior: +'+h+' PS':'')+'.');selected='move';save();render()}
 function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected='throwKnife';else if(itemAllowed(p,'conjknives',true))selected='throwConj';else return;render()}
 
-const personalDesc=skillDescription;
-skillDescription=function(p,k,n=rank(p,k)||1){if(CJ_ITEMS[k]){let v=CJ_ITEMS[k],amt=v.kind==='fv'?'descanso del destinatario +'+(v.value+n-1):v.value+n-1;return `Entrega ${v.name.toLowerCase()} a un aliado o a ti mismo. Potencia: ${amt}. Una vez por combate; temporal. ${['conjpotion','conjwill'].includes(k)?'Sin acción al consumir.':'Consume una acción al utilizar.'}`;}return personalDesc(p,k,n)};
-const personalDef=skillDef;skillDef=function(p,k){if(k==='rest')return ['Descansar','self',0,0,`Recupera ${restValue(p)+(restRank(p)===2?1:0)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+(restRank(p)===2?1:0))+' PS':''}. Cuesta una acción.`];if(k==='throwKnife'||k==='throwConj')return [k==='throwKnife'?'Lanzar cuchillo':'Lanzar cuchillo conjurado','enemy',getStats(p).move+2,0,'Consume un cuchillo y una acción.'];return personalDef(p,k)};
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
 function pendingReserved(p){if(!alive(p))return false;if(!p.headActed&&canUseSkill(p,'headHit')&&headsOf(p).some(f=>state.enemies.some(e=>alive(e)&&distance(f,e)<=headRange(p))))return true;return ['arrival','waterArmHit','waterArmLash'].some(k=> (k!=='arrival'||rank(p,'arrival')&&quickFree(p,k))&&canUseSkill(p,k)&&state.enemies.some(e=>alive(e)&&valid(p,k,e.x,e.y)))}
@@ -1158,7 +1154,6 @@ const canOffhand=(p,k)=>Object.hasOwn(OFFHAND,k)&&WEAP[p.weapon]?.[3]===1&&stren
 function normalizeEquipment(p){p.gear??={armor:1,relics:[],weaponLevels:{},armorLevels:{}};if(!weaponClassOK(p,p.weapon)||pieceCost55(p,'weapon',p.weapon)>strengthTotal(p))p.weapon=defaultWeapon(p);if(!Object.hasOwn(OFFHAND,p.offhand)||WEAP[p.weapon][3]===2)p.offhand='none';if(!ARM[p.gear.armor])p.gear.armor=1;if(strengthFree(p)<0)p.offhand='none';if(strengthFree(p)<0)p.gear.armor=1;if(strengthFree(p)<0)p.weapon=defaultWeapon(p);}
 function weaponPower(p){return (WEAP[p.weapon]?.[1]||0)+(offhandItem(p).knifeBonus||0)+(hasRelic(p,'lens')?1:0)}
 
-const oldDescription092=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){let text=oldDescription092(p,k,n);if(FIXED_WEAPON_SKILLS.has(k)||['vortex','windcut','airzone','airblast','tidal','geyser','quake','incinerate','lash','wounds','corona','bloodcorrupt','drain'].includes(k))text+=' · Arma y Fuerza: +'+skillPower(p,k)+' (no aumenta sanación).';return text};
 
 // 0.9.3 · Equipo al final de la ficha; alternativas con costes y ventajas reales.
 function spellAdjustment(p){return SPELL_ADJUSTMENT_093[weaponFamily(p.weapon)]||0}
@@ -1182,7 +1177,6 @@ function gearValue(p,slot){return slot==='weapon'?p.weapon:slot==='armor'?p.gear
 function gearLegal(p,slot,v,creation){if(slot==='weapon')return canWeapon(p,+v);if(slot==='armor')return canArmor(p,+v)&&(creation||state.stock.armor.includes(+v));return canOffhand(p,v)}
 
 // 0.9.4 · Familiares frágiles y sobreesfuerzo por FV faltante.
-skillDef=familiarsBaryon.oldDef094Layer(skillDef);
 
 // 0.9.5 · Mantenimiento de las criaturas de Barión por voluntad disponible.
 function conjMaintenanceBadge(p){
@@ -1207,12 +1201,6 @@ function rankedFVCost(p,k,n){if(k==='enImprove')return 2;if(k==='enHeavy')return
  const r=n??(rank(p,key)||1);
  return base>0?base+Number(r>=3)+Number(r>=5):0;
 }
-const oldRankedDef097=skillDef;
-skillDef=function(p,k){
- const d=oldRankedDef097(p,k);if(k==="bloodPrice")return d;if(!d||!d[3])return d;
- // A zero cost from Fluidez, Magia rápida or Corriente persistente stays zero.
- return [d[0],d[1],d[2],['waterArmLash','headLash'].includes(k)?rankedFVCost(p,k):d[3]+Number(rank(p,k)>=3)+Number(rank(p,k)>=5),d[4]];
-};
 
 // 0.10.4 · Arrojadizas y bolsas de reposición por encuentro.
 function startingAmmo(p,k){if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
@@ -1235,13 +1223,7 @@ function collectStones(){let p=current();if(!canUseSkill(p,'collectStones'))retu
   log(p.name+' · Rebuscar permite una acción física adicional este turno.')
  }
  selected='move';save();render()}
-const ammoDef098=skillDef;skillDef=function(p,k){if(k==='collectStones'){
- let d=[...S[k]];
- if(scavenger(p))d[4]='Recoge '+gatheredAmmo(p).label+' por 1 acción.'+(!p.baScavenged?' Rebuscar concede una acción física adicional este turno.':'');
- d[4]+=(physicalFor(p,k)?' Usa 1 acción física.':' Puede usar una acción física.');return d
-}if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){let item=THROW_SKILLS[k],count=k==='throwConj'?(p.conjured?.conjknives?.length||0):(p.inventory?.[item]||0),actual=k==='throwKnife'&&!count&&p.conjured?.conjknives?.length?'throwConj':k;return [k==='throwConj'?'Lanzar cuchillo conjurado':S[k][0],'enemy',ammoRange(p,actual),0,`${ammoDamage(p,actual)} daño · ${count||(actual==='throwConj'?p.conjured?.conjknives?.length||0:0)} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`]}return ammoDef098(p,k)};
 const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
-const ammoDesc098=skillDescription;skillDescription=function(p,k,n=rank(p,k)||1){if(k==='conjknives')return `Entrega un cuchillo temporal a un aliado o a ti mismo. Daño del arma principal del destinatario +${CJ_ITEMS.conjknives.value+n-1}; alcance movimiento +1. Una vez por combate; consume una acción al lanzar.`;return ammoDesc098(p,k,n)};
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
 const WILD_SKILLS=['arachbomb','corrosive','neurotoxin','parasite'];
@@ -1258,8 +1240,6 @@ hurt=wildBaryon.wildHurtLayer(hurt);
 airDamage=wildBaryon.wildAreaDamageLayer(airDamage);
 earthBearReduction=wildBaryon.wildBearReductionLayer(earthBearReduction);
 function wildEndEffects(t){return combatPeriodicSystem.wildEndEffects(t)}
-skillDescription=wildBaryon.wildDescriptionLayer(skillDescription);
-skillDef=wildBaryon.wildDefLayer(skillDef);
 
 // 0.10.4 · Normalidad: supresión, disipación y erosión de Voluntad.
 const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
@@ -1276,8 +1256,6 @@ function normEffectOptions(t,ally){return combatDispelSystem.normEffectOptions(t
 let normChoice=null,normTarget=null,normContext=null;
 function normPurge(p,t,keys){return combatDispelSystem.normPurge(p,t,keys)}
 
-skillDescription=normalityBaryon.normDescLayer(skillDescription);
-skillDef=normalityBaryon.normDefLayer(skillDef);
 
 familiarOnHit=normalityBaryon.normHitLayer(familiarOnHit);
 
@@ -1297,8 +1275,6 @@ enemyMove=distortionBaryon.distEnemyMoveLayer(enemyMove);
 normEnemyDamage=distortionBaryon.distEnemyDmgLayer(normEnemyDamage);
 normEnemyCast=distortionBaryon.distEnemyCastLayer(normEnemyCast);
 
-skillDescription=distortionBaryon.distDescLayer(skillDescription);
-skillDef=distortionBaryon.distDefLayer(skillDef);
 
 familiarOnHit=distortionBaryon.distHitLayer(familiarOnHit);
 failedSummon=distortionBaryon.distFailLayer(failedSummon);
@@ -1327,7 +1303,6 @@ chooseEnemyTarget=familiarsBaryon.stormTargetLayer(chooseEnemyTarget);
 maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 
 // Confluencia: un solo impacto principal y un solo coste, con Ciclón en área.
-skillDef=tempestBaryon.stormDefLayer(skillDef);
 
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
@@ -1347,8 +1322,6 @@ function evImmobile(e){return combatStatus.evImmobile(e)}
 function evAnchor(t){return combatStatus.evAnchor(t)}
 let evWallAxis='h';
 
-skillDescription=techniquesEther.evDescLayer(skillDescription);
-skillDef=techniquesEther.evDefLayer(skillDef);
 
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
 enemyMove=spectralEther.evMoveEnemyLayer(enemyMove);
@@ -1367,7 +1340,6 @@ personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
 
 // v0.10.8 — Proyectil gemelo: un lanzamiento físico por Misil de cristal.
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
-skillDescription=techniquesEther.ev108DescLayer(skillDescription);
 
 // v0.10.9 — Arcano
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
@@ -1377,7 +1349,6 @@ talentOptions=rulesArcane.talentOptionsLayer(talentOptions);
 const AC_AMMO=['throwStone',...WILD_AMMO];
 let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
 
-skillDef=rulesArcane.definitionLayer(skillDef);
 
 let acOmni=null;
 
@@ -1389,7 +1360,6 @@ chooseEnemyTarget=controlArcane.chooseEnemyLayer(chooseEnemyTarget);
 
 pendingReserved=rulesArcane.pendingLayer(pendingReserved);
 
-skillDescription=rulesArcane.descriptionLayer(skillDescription);
 
 // v0.11.0 — Arcano: Maestría y Desvanecimiento. Sin cambios en otras clases.
 
@@ -1398,7 +1368,6 @@ let acRawVision=0;
 abilityRange=masteryArcane.rangeLayer(abilityRange);
 ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 
-skillDef=masteryArcane.definitionLayer(skillDef);
 
 pendingReserved=starsArcane.pendingLayer(pendingReserved);
 itemAllowed=starsArcane.itemLayer(itemAllowed);
@@ -1434,7 +1403,6 @@ function evPay(p,k){if(k==='enImprove'&&p.hot45)return;if(free44(p,k)){p.art44=(
 
 }
 
-const leadDef=skillDef;skillDef=function(p,k){let s=leadDef(p,k);let extra=evRank(p,'evLead')?1:!p.copyAlly&&!p.copyEnemy&&!p.ecoSelfActive?echoRank(p,'ecoSolo'):0;if(k==='move'&&extra){s=s.slice();s[2]+=extra;s[4]='Avanza hasta '+s[2]+' casillas por una ruta libre.'}return s};
 const leadPending=pendingReserved;pendingReserved=function(p){
  if(alive(p)){if(physicalFor(p,'collectStones')&&canUseSkill(p,'collectStones'))return true;
  if(freeEchoRest(p)&&canUseSkill(p,'rest'))return true;
@@ -1450,7 +1418,6 @@ talentOptions=echoBorrowing.talentOptionsLayer(talentOptions);
 availableSkills=echoBorrowing.availableSkillsLayer(availableSkills);
 let ecoCtx=null;
 
-skillDef=echoBorrowing.skillDefinitionLayer(skillDef);
 
 const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
 const ecoKeys=TALENT_GROUPS.mistico.echo;
@@ -1468,10 +1435,6 @@ let echoRealTarget=null;
 
 let echoMatch=null;
 
-const balanceDef=skillDef;skillDef=function(p,k){
- let d=balanceDef(p,k);if(k!=='hit'||!d)return d;
- d=d.slice();d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Fuerza) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Fuerza) +'+armContribution(p,false))+' · Destreza +'+dexBonus(p)+' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];return d
-};
 
 const spTarget=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){
  const forced=challenged(e);
@@ -1496,8 +1459,6 @@ const spReserved=pendingReserved;pendingReserved=function(p){
  return !!(alive(p)&&freePath(p,'evpath')&&canUseSkill(p,'evpath'))||spReserved(p)
 };
 
-const travelDesc=skillDescription;
-skillDescription=function(p,k,n){return ['surf','dig','emerge'].includes(k)?S[k][4]:travelDesc(p,k,n)};
 const travelMove=enemyMove;
 enemyMove=e=>e.kind63==='head'?0:Math.max(0,travelMove(e)-(e.surfSlow||0));
 
@@ -1508,9 +1469,6 @@ const BA25=['sniper','bladeStorm','stampede'];
 const new26=['adrenaline','disarm','guardAura'];
 const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
 
-const baDescOld=skillDescription,baDefOld=skillDef;
-skillDescription=barbarianTechniques.describeBarbarian;
-skillDef=barbarianTechniques.defineBarbarian;
 
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
 let bouncePick=null,bounceTarget=null;
@@ -1521,8 +1479,6 @@ function normalThrow(k){return k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)}
 const aimPending23=pendingReserved;
 pendingReserved=barbarianCombatTalents.reserveBounce;
 
-const priorDefinition24=skillDef;
-skillDef=barbarianMastery.defineHymn;
 let action24=null;
 
 const oldPending25=pendingReserved;
@@ -1541,28 +1497,17 @@ const pending31=pendingReserved;
 
 pendingReserved=ritesEther.pendingReservedLayer;
 
-const oldDesc32=skillDescription,def32=skillDef;
-skillDescription=enchanterDevices.describeDevices;
-skillDef=enchanterDevices.defineDevices;
 
 const pending32=pendingReserved;
 pendingReserved=enchanterDevices.reserveDevices;
 
-const def33=skillDef,descOld33=skillDescription;
-skillDescription=enchanterProjectiles.describePulse;
-skillDef=enchanterProjectiles.definePulse;
 
 const EN37=['enTime','enSuit','enMaster'];
 
-const def37=skillDef;
 
-skillDef=enchanterGear.defineMastery;
 
 const enemy38=normEnemyDamage;
 normEnemyDamage=enchanterGear.applyHarpoonDamage;
-const desc38=skillDescription,def38=skillDef;
-skillDescription=enchanterGear.describeGear;
-skillDef=enchanterGear.defineGear;
 
 const reach38=reachable;
 function routes38(p,max,other,drag){
@@ -1572,23 +1517,14 @@ function routes38(p,max,other,drag){
 }
 reachable=enchanterGear.reachableWithHarpoon;
 
-const def39=skillDef,desc39=skillDescription;
-skillDescription=enchanterEnchantments.describeMissile;
-skillDef=enchanterEnchantments.defineMissile;
 
 function tick40(t){return combatPeriodicSystem.tick40(t)}
 let source40=null;
 
 function burn44(t){return combatPeriodicSystem.burn44(t)}
 let aim44=null;
-const def44=skillDef,desc44=skillDescription;
-skillDescription=enchanterMastery.describeCoating;
-skillDef=enchanterMastery.defineCoating;
 
-const def45=skillDef,desc45=skillDescription;
 
-skillDescription=enchanterMastery.describeForge;
-skillDef=enchanterMastery.defineForge;
 
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
 const { pick52 } = enemyStats;
@@ -1649,19 +1585,6 @@ function turret58(p,e,n){
  turretActive58=true;
  try{return battleHit(p,e,n)}finally{turretActive58=false}
 }
-// La ficha de aprendizaje y los botones de combate comparten la misma clasificación.
-const scaling58=new Set('gold viridian laser strike bomb rage echo echoWave blood deform drain lash wounds vine bindVines tearFlesh scratch spiral expiation penance immolate waterlash stonehit fireball combustion arrival geyser hydraulic eartharmor crush stomp poisonblade corrosive neurotoxin protoray purge inhibition curse chaosblast corruption arachbomb evcrystal evlance evchill evmist evshock evimpact evguard evrupture evtear acDis acVoid acDrain acVolley acExtract acEmbed acPush acGravity acSwap acCollapse acHug acTouch acOmni imitate echoCast charge pummel headhunter baShock separate knockdown lowKick focusShot heavyShot baExecute sniper disarm pulse enIntense enCharged enHarpoon enContact'.split(' '));
-function describe58(p,k,text){
- if(!text||(!scaling58.has(k)&&!areas58.has(k)))return text;
- const area=isArea58(p,k);
- return text.replace(/\+ (?:arma y )?Astucia\b/g,m=>m.replace('Astucia','bono de Astucia'))+' · '+(area?'Área':'Individual')+' · Astucia +'+Math.floor(effectiveAttr(p,3)/(area?3:2))+' · Versatilidad +'+general58(p)
-}
-const def58=skillDef,desc58=skillDescription;
-skillDescription=function(p,k,...args){return describe58(p,k,desc58(p,k,...args))};
-skillDef=function(p,k,...args){
- const d=def58(p,k,...args);if(!d||d[4]?.includes(' · Versatilidad +'))return d;
- const r=d.slice();r[4]=describe58(p,k,r[4]);return r
-};
 // Una sola reserva. La marca de Berserker identifica qué golpes conservan sus efectos.
 function grantPhysical(p,n=1){
  if(n>0)p.physical59=(p.physical59||0)+n
@@ -1716,12 +1639,6 @@ function end62(e){
 }
 function beginHero62(p){return combatStatusSystem.beginHero62(p)}
 function endHero62(p){return combatStatus.endHero62(p)}
-const def62=skillDef;
-skillDef=function(p,k,...args){
- const s=def62(p,k,...args);
- if(k!=='move'||!s||!state?.enemies||!p?.cls)return s;
- const v=s.slice();v[2]=Math.max(0,Math.floor((v[2]-(p.daze62||0))/(zone62(p)?2:1)));return v
-};
 
 function burn63(t,n=1){return combatStatusSystem.burn63(t,n)}
 function venom63(t,e){return combatStatusSystem.venom63(t,e)}

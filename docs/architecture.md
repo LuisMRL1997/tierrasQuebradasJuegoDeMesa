@@ -1254,3 +1254,39 @@ la evaluación de código de las pruebas heredadas.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+## Fase 6.8 - Composición de definiciones y descripciones de habilidades
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/skill-text-pipeline.mjs` | Orden de las capas de definición (`skillDef`) y descripción (`skillDescription`) por sesión. |
+| `js/systems/skill-definition-layers.mjs` | Definición base, formas, alcance, coste por rango, descanso, munición, escalado y restricciones de movimiento. |
+
+Las 31 capas de definición y 24 de descripción se instalan de dentro
+hacia fuera respetando su orden histórico. Las 17 referencias a
+predecesores que todavía consultan los sistemas de clase pertenecen a
+la instancia de la composición. Se conserva la consulta diferida de
+las dependencias y no se modifica el catálogo ni la forma de los
+resultados. Los datos y las reglas originales de clase permanecen en
+sus módulos.
+
+Quedan otras cadenas históricas, entre ellas `pendingReserved`,
+`availableSkills` y `abilityRange`, además del adaptador de evaluación
+de texto de las pruebas heredadas.
+
+### Verificación
+
+- Cinco pruebas unitarias nuevas para aislamiento, composición diferida,
+  definición base, costes por rango, munición y escalado/movimiento.
+- Equivalencia capturada antes de la extracción con 825 consultas
+  de habilidades de las siete clases en rangos 1, 3 y 5 y estados
+  de combate adicionales. Huellas idénticas a 6.7 de textos y estados,
+  sin consumo de azar, en `tests/regression/skill-text-equivalence.cjs`.
+- 370 pruebas unitarias y de integración aprobadas, junto con las
+  regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2116 líneas (83 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
