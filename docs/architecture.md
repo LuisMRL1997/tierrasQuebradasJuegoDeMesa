@@ -1290,3 +1290,44 @@ de texto de las pruebas heredadas.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+## Fase 7 - Descomposición definitiva del motor
+
+Plan cerrado: 7.1 reglas de personajes; 7.2 consultas de combate;
+7.3 operaciones de combate; 7.4 sesión, campañas y presentación;
+7.5 composición de contextos y API. El objetivo es que `game.mjs`
+sea un punto de composición, sin trasladar un monolito a otro archivo.
+La modernización completa de pruebas corresponde a la fase 8.
+
+### Fase 7.1 - Aprendizaje, talentos y equipamiento
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/character-learning.mjs` | Repertorio, rangos, reserva de habilidades, requisitos, recorte de aprendizaje y coste de FV. |
+| `js/systems/character-talents.mjs` | Familias, selección de talentos y composición de especializaciones. |
+| `js/systems/character-equipment.mjs` | Clase, fuerza, manos, stock, normalización, costes históricos y potencia de armas. |
+
+Las comprobaciones de talentos y especializaciones se componen una
+vez por sesión en el orden histórico. Las reglas reciben dependencias
+vivas del contexto sin conocer el DOM. La tabla de costes históricos
+conserva sus referencias a los catálogos de la sesión para la
+migración y validación de partidas. Las operaciones de actualización
+de atributos y presentación que necesitan guardado y refresco siguen
+coordinadas por el motor; no se modifica ese flujo en esta entrega.
+
+#### Verificación
+
+- Seis pruebas unitarias nuevas para rangos gratuitos, reserva y
+  recorte, definitivas, composición diferida, requisitos de equipo,
+  existencia en tienda y costes históricos.
+- 150 casos de las siete clases en niveles 1, 5 y 10, con
+  distintas especializaciones de Barión. Huella idéntica a 6.8
+  y ninguna tirada mediante `tests/regression/character-rules-equivalence.cjs`.
+- 376 pruebas unitarias y de integración aprobadas, junto con
+  todas las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2059 líneas (57 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
