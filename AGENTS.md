@@ -59,6 +59,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Estados, cargas y ciclo de efectos | `js/systems/combat-status.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
 | Purga, disipación y opciones de eliminación | `js/systems/combat-dispel.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
 | Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `pruebas.cjs` |
+| Consultas de combate: acciones disponibles, alcance, rutas, objetivos y acciones reservadas | `js/systems/combat-query-pipeline.mjs`, `js/systems/combat-query-layers.mjs` | `tests/unit/combat-query-pipeline.test.mjs`, equivalencia 7.2 |
 | Repertorio, rangos, reserva y coste de habilidades | `js/systems/character-learning.mjs` | `tests/unit/character-rules.test.mjs`, `tests/regression/character-rules-equivalence.cjs` mediante `pruebas.cjs` |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Restricciones, normalización, costes históricos y potencia del equipo | `js/systems/character-equipment.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
@@ -108,7 +109,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 2059 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 1992 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
@@ -153,6 +154,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Fase 6.7: 31 entradas, 2 tiradas y huellas idénticas a 6.6 de estado, azar y guardados. Las cinco cadenas de acciones se componen una vez por sesión en orden histórico.
 - Fase 6.8: 825 consultas de definición y descripción, huellas idénticas a 6.7 de textos y estados y ninguna tirada. Las dos cadenas se componen una vez por sesión.
 - Fase 7.1: 150 casos de repertorio, rangos, talentos y equipo con huella idéntica a 6.8 y sin tiradas.
+- Fase 7.2: 63 escenarios de consultas de combate, resultados y estados idénticos a 7.1 sin tiradas.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
 - En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
 
