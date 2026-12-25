@@ -1331,3 +1331,31 @@ coordinadas por el motor; no se modifica ese flujo en esta entrega.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+### Fase 7.2 - Consultas de combate
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-query-layers.mjs` | Consultas base de disponibilidad, alcance, previsión de alcance, rutas, movilidad y alcance enemigos, objetivos y acciones reservadas. |
+| `js/systems/combat-query-pipeline.mjs` | Composición por sesión de las siete cadenas de consultas en orden histórico; conserva los delegados usados por las reglas de clase. |
+
+Se mantienen el orden de los filtros de objetivos y de las rutas,
+las prioridades de las invocaciones, las restricciones de los estados,
+los costes históricos y las dependencias de la partida vigente.
+Se reutilizan las reglas geométricas y de selección de la IA existentes.
+El motor solo conecta las consultas al contexto de cada sesión.
+
+#### Verificación
+
+- Seis pruebas unitarias nuevas para repertorio, alcance, rutas,
+  prioridades de objetivos, acciones reservadas y composición por sesión.
+- 63 escenarios de las siete clases, con distintos estados y
+  especializaciones: huella idéntica a 7.1, sin consumo de azar.
+- 382 pruebas unitarias y de integración aprobadas y regresiones
+  históricas de `pruebas.cjs` conservadas.
+- `game.mjs`: 1992 líneas (67 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.

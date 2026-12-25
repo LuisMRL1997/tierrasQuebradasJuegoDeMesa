@@ -1,3 +1,4 @@
+import * as combatQueryComposition from './systems/combat-query-pipeline.mjs';
 import * as characterLearning from './systems/character-learning.mjs';
 import * as characterTalents from './systems/character-talents.mjs';
 import * as characterEquipment from './systems/character-equipment.mjs';
@@ -86,6 +87,16 @@ const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']
 const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext={
+ get havens31(){return havens31},
+ get zoneReach31(){return zoneReach31},
+ get zone31(){return zone31},
+ get RANGE_RULES(){return RANGE_RULES},
+ get canRank(){return canRank},
+ get headsOf(){return headsOf},
+ get headRange(){return headRange},
+ get evBonus(){return evBonus},
+ get challenged(){return challenged},
+ get maskOwner29(){return maskOwner29},
  get ULT(){return ULT},
  get ADV(){return ADV},
  get CJ_LEGACY(){return CJ_LEGACY},
@@ -193,7 +204,7 @@ const combatClassContext={
  get normEnemyCast(){return normEnemyCast},
  get normEnemyDamage(){return normEnemyDamage},
  get ossFree31(){return ossFree31},
- get pending31(){return pending31},
+ get pending31(){return queryPipeline.previous.pending31},
  get skeleton31(){return skeleton31},
  get use31(){return actionPipeline.previous.use31},
  get valid31(){return actionPipeline.previous.valid31},
@@ -308,7 +319,7 @@ const combatClassContext={
  get adapted(){return adapted},
  get aim44(){return aim44}, set aim44(value){aim44=value},
  get aimAct(){return actionPipeline.previous.aimAct},
- get aimPending23(){return aimPending23},
+ get aimPending23(){return queryPipeline.previous.aimPending23},
  get aimValid(){return actionPipeline.previous.aimValid},
  get alive(){return alive},
  get ammo32(){return ammo32},
@@ -447,11 +458,11 @@ const combatClassContext={
  get normMax(){return normMax},
  get oldAct25(){return actionPipeline.previous.oldAct25},
  get oldDesc32(){return skillTextPipeline.previous.oldDesc32},
- get oldPending25(){return oldPending25},
+ get oldPending25(){return queryPipeline.previous.oldPending25},
  get oldValid25(){return actionPipeline.previous.oldValid25},
  get ownedDamage40(){return ownedDamage40},
  get partyAuraKeys(){return partyAuraKeys},
- get pending32(){return pending32},
+ get pending32(){return queryPipeline.previous.pending32},
  get physicalBase(){return physicalBase},
  get physicalFor(){return physicalFor},
  get power45(){return power45},
@@ -464,7 +475,7 @@ const combatClassContext={
  get rate35(){return rate35},
  get rawFlesh(){return rawFlesh},
  get reach35(){return reach35},
- get reach38(){return reach38},
+ get reach38(){return queryPipeline.previous.reach38},
  get reachable(){return reachable},
  get recoverBattleFV(){return recoverBattleFV},
  get refreshFury(){return refreshFury},
@@ -814,6 +825,9 @@ const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
 const skillTextPipeline=skillTextComposition.createSkillTextPipeline(combatClassContext,classSystems);
 const {skillDef,skillDescription}=skillTextPipeline;
+const queryPipeline=combatQueryComposition.createCombatQueryPipeline(combatClassContext,classSystems,relicCombat);
+const {availableSkills,abilityRange,rangePreview,pendingReserved,reachable,chooseEnemyTarget,enemyMove,enemyRange,
+ zoneReach31,routes38}=queryPipeline;
 const actionPipeline=combatActionPipeline.createActionPipeline(combatClassContext,classSystems,relicCombat,{
  canUseSkill,valid,spend,advancedAct,act
 });
@@ -854,11 +868,6 @@ function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.l
 function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
 function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
 const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>state);
-function reachable(p,max){
- return combatActions.findReachable({
-  havens31, zoneReach31, free
- }, p, max);
-}
 function valid(p,k,x,y){
  return combatActions.validateBase({
   alive, evBonus, quickFree, get state(){return state}, canUseSkill, skillDef, at, distance,
@@ -971,7 +980,6 @@ function rules(){
 }
 // Version 0.2: equipment, advancement and campaign systems.
 
-function availableSkills(p){let a=skillPool(p).filter(k=>rank(p,k)>0);return p.cls==='conjurador'&&rank(p,'summon')?a.filter(k=>k!=='summon').concat(specs(p).map(k=>'familiar_'+k)):a}
 // Correctly account for effective agility when a battle starts.
 function advancedAct(p,k,t,x,y,st){switch(k){case'lily':state.party.filter(a=>alive(a)&&distance(a,t)<=1).forEach(a=>restore(a,4));log(p.name+' hace florecer Hervital.');break;case'blood':presenceHit(p,t,st.unarmed+weaponPower(p)+2+skill58(p),999);p.hp=Math.max(0,p.hp-2);log(p.name+' sacrifica sangre para herir a '+t.name+'.');break;case'stars':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>star58(p,e));break;case'tempest':case'overload':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>hurt(p,e,Math.ceil((st.unarmed)*.65)+2+weaponPower(p),0));break;case'deform':hurt(p,t,Math.ceil((st.unarmed)/2)+weaponPower(p));t.corrupt=3;log(t.name+' sufre una deformidad.');break;case'ward':t.root=0;t.slow=0;t.shield=7;log(p.name+' protege a '+t.name+'.');break;case'dominate':{let e=state.enemies.filter(a=>a!==t&&alive(a)&&distance(t,a)<=3).sort((a,b)=>distance(t,a)-distance(t,b))[0];if(e){damage(e,t.dmg+(p.castBonus||0));log(t.name+' ataca a '+e.name+' bajo dominación.')}else log(t.name+' pierde su próximo turno.');t.stun=1;break}case'drain':{let v=Math.min(4+skill58(p)+weaponPower(p)+(p.castBonus||0),t.hp),before=t.hp;presenceHit(p,t,v,999);restore(p,before-t.hp);p.fv=Math.min(st.fv,p.fv+1);log(p.name+' absorbe energía de '+t.name+'.');break}case'roar':p.taunt=rank(p,k);log(p.name+' desafía a los enemigos.');break;case'rage':hurt(p,t,st.unarmed+3+Math.floor((st.hp-p.hp)/3),0,false,true);break;case'turret':cast32(p,k,t,x,y);break;case'mirror':if(t!==p&&t.cls!=='mistico'){p.echo=echoSource(t);p.boost=3;log(p.name+' imita a '+t.name+'.')}break;case'echoWave':hurt(p,t,st.unarmed+2);break;case'gel':if(state.items.gel>0){state.items.gel--;presenceHit(p,t,3,999);t.root=2;log(p.name+' arroja gel congelante.')}break;}}
 function itemUse(k){let p=current();if(p.windPending)return;if(state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!state.items[k])return;if(k==='gel'){selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
@@ -986,18 +994,6 @@ function addLegacyImportControl(){return addLegacyImportView(viewContext)};
 
 
 function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
-// Individual range rules. Each ability can define a fixed distance, a movement
-// multiplier, a bonus, and its own range gain per skill level. Other classes
-// retain their provisional level-one values from v0.6 until redesigned.
-function abilityRange(p,k,n=rank(p,k)||1){
- const mov=getStats(p).move;
- if(k==='hit')return p.tiger||p.bear||WEAP[p.weapon][2]===1?1:mov+1;
- const key=k==='echo'?(p.echo&&RANGE_RULES[p.echo]?p.echo:'laser'):k;
- const rule=RANGE_RULES[key]||{fixed:S[key]?.[2]||0};
- const level=k==='echo'?1:Math.max(1,n);
- return Math.max(0,Math.floor((rule.fixed??((rule.move||0)*mov+(rule.bonus||0)))+(rule.perRank||0)*(level-1)+(k==='spiral'&&talRank(p,'blazing')>=2?1:0)));
-}
-function rangePreview(p,k){if(barbarianSkills.includes(k))return ['sniper','focusShot','heavyShot','headhunter','maneuver'].includes(k)?' · Alcance del arma':['adrenaline','guardAura','bladeStorm','stampede','baHymn','cry','prepare','baFury'].includes(k)?'':' · Alcance '+skillDef(p,k)[2];if(k==='corona')return ' · Área: movimiento +3';if(k==='bloodcorrupt')return ' · Todo el tablero';const n=rank(p,k)||1,a=abilityRange(p,k,n);if(!a)return ' · Sobre ti mismo';const b=abilityRange(p,k,n+1);return ' · Alcance '+a+(rank(p,k)&&canRank(p,k)&&b!==a?' (Nv. '+(n+1)+': '+b+')':'');}
 
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
@@ -1036,14 +1032,6 @@ function addRenew(p,t){return combatStatusSystem.addRenew(p,t)}
 function renewEnd(t){return combatStatusSystem.renewEnd(t)}
 function directHeal(p,t,n,k){return combatHealingSystem.directHeal(p,t,n,k)}
 
-function chooseEnemyTarget(e,targets){
- return enemyAI.chooseBaseEnemyTarget(e,targets,{
-  enemyRange,
-  enemyMove,
-  reachable,
-  distance
- })
-}
 function effectBadges(p){return `${markCount(p)?` <span class="badge chaos-mark" title="Marca de Disformidad: sin efecto adicional por ahora; se disipa con Purga o al terminar el encuentro">Disformidad ×${markCount(p)}</span>`:''}`+`${p.wolf?' <span class="badge">Licantropía</span>':''}${p.seed?' <span class="badge">Semilla vital</span>':''}${Object.keys(p.thorns||{}).length?' <span class="badge">Espinas</span>':''}${p.subtle?' <span class="badge">Sutileza</span>':''}${p.renew?.length?` <span class="badge">Renovar ×${p.renew.length}</span>`:''}${p.rejuv?.length?` <span class="badge">Rejuvenecimiento +${p.rejuv.length}</span>`:''}`}
 function clawCount(t){return combatStatus.clawCount(t)}
 function addClaw(p,t){return combatStatusSystem.addClaw(p,t)}
@@ -1083,13 +1071,12 @@ CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque princi
 
 
 enforceHerbalLinks=airBaryon.airHerbalLayer(enforceHerbalLinks);
-function enemyRange(e){return Math.max(1,(e.range||1)-(e.airDaze||0))}function enemyMove(e){if(e.kind63==='head'||e.plant61||e.stationary62)return 0;const n=Math.max(0,Math.max(1,(e.mobility50||2)+(e.speed62||0)+(e.rad61?.skills.includes('deer')?2:0)+(e.rad61?.form==='tiger'?3:e.rad61?.form==='wolf'?4:0)-(e.airDaze||0))-Number(!!e.spFearMove));return n&&e.heavy44?Math.max(1,n-e.heavy44.slow):n}
 
 // 0.9.1 · Agua: combate cuerpo a cuerpo e invocaciones estacionarias.
 const WATER_SKILLS=['surf','geyser','tidal','hydraulic','hydrahead'];
 const WATER_TAL=talentFamily(TALENT_GROUPS.conjurador.water);
 
-abilityRange=waterBaryon.waterRangeLayer(abilityRange);
+
 
 // Integración en hurt: se conserva la secuencia de críticos y el resto de talentos.
 
@@ -1103,7 +1090,7 @@ const EARTH_TAL=talentFamily(TALENT_GROUPS.conjurador.earth);
 CJ_FAMILIAR_PASSIVE.earth='Prioridad de los enemigos si pueden alcanzarlo, incluso cuando su invocador los provoca. 1 armadura.';
 
 function earthControl(t,k,n){return combatStatusSystem.earthControl(t,k,n)}
-abilityRange=earthBaryon.earthRangeLayer(abilityRange);
+
 
 // 0.9.1 · Turnos, descanso, familiares automáticos e inventarios personales.
 const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
@@ -1121,12 +1108,10 @@ function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected=
 
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
-function pendingReserved(p){if(!alive(p))return false;if(!p.headActed&&canUseSkill(p,'headHit')&&headsOf(p).some(f=>state.enemies.some(e=>alive(e)&&distance(f,e)<=headRange(p))))return true;return ['arrival','waterArmHit','waterArmLash'].some(k=> (k!=='arrival'||rank(p,'arrival')&&quickFree(p,k))&&canUseSkill(p,k)&&state.enemies.some(e=>alive(e)&&valid(p,k,e.x,e.y)))}
 
 // Maestría de Barión. Migra las partidas antiguas una sola vez.
 
 // 0.9 · Equipamiento: protección por golpe, durabilidad y manos.
-const equipRange090=abilityRange;abilityRange=function(p,k,n=rank(p,k)||1){let r=equipRange090(p,k,n);if(k==='hit'&&!p.tiger&&!p.bear&&!p.wolf){if(weaponFamily(p.weapon)===7)r+=1;if(weaponFamily(p.weapon)===8)r+=2;if(weaponFamily(p.weapon)===10)r+=1;}return r};
 
 function repairAllowed(p){return state?.phase==='battle'&&alive(p)&&p.actions>0&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf&&p.armorDur<getStats(p).dur}
 function repairAction(){let p=current();if(!repairAllowed(p))return;let st=getStats(p),old=p.armorDur;p.actions--;p.armorDur=Math.min(st.dur,old+3);p.armorBroken=false;p.armor=st.armor;log(p.name+' repara '+(p.armorDur-old)+' puntos de durabilidad.');selected='move';save();render()}
@@ -1222,7 +1207,7 @@ CJ_FAMILIAR_PASSIVE.distortion='Aplica una marca de Disformidad al acertar; es l
 
 const DIST_TAL=talentFamily(TALENT_GROUPS.conjurador.distortion);
 function distRemove(t){return combatDispelSystem.distRemove(t)}
-enemyMove=distortionBaryon.distEnemyMoveLayer(enemyMove);
+
 normEnemyDamage=distortionBaryon.distEnemyDmgLayer(normEnemyDamage);
 normEnemyCast=distortionBaryon.distEnemyCastLayer(normEnemyCast);
 
@@ -1237,7 +1222,7 @@ const TEMPEST_TAL=talentFamily(TALENT_GROUPS.conjurador.tempest);
 // Se mantiene la Hydra como criatura de dos ataques, no de daño colateral.
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
 
-availableSkills=familiarsBaryon.stormAvailLayer(availableSkills);
+
 
 familiarDestination=familiarsBaryon.stormDestinationLayer(familiarDestination);
 earthBearReduction=familiarsBaryon.stormBearReductionLayer(earthBearReduction);
@@ -1247,7 +1232,7 @@ earthRetaliate=familiarsBaryon.stormRetaliateLayer(earthRetaliate);
 wildSpinesAttack=familiarsBaryon.stormSpinesLayer(wildSpinesAttack);
 familiarOnHit=familiarsBaryon.stormOldHitLayer(familiarOnHit);
 autoFamiliar=familiarsBaryon.autoFamiliarLayer;
-chooseEnemyTarget=familiarsBaryon.stormTargetLayer(chooseEnemyTarget);
+
 maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 
 // Confluencia: un solo impacto principal y un solo coste, con Ciclón en área.
@@ -1271,14 +1256,14 @@ let evWallAxis='h';
 
 
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
-enemyMove=spectralEther.evMoveEnemyLayer(enemyMove);
-reachable=spectralEther.evReachLayer(reachable);
+
+
 
 autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
 stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
 const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
-pendingReserved=techniquesEther.evPendingLayer(pendingReserved);
+
 
 // v0.10.7 — Maestría y sobreesfuerzo propios del Éter.
 // Reflect only a landed melee attack, not a ranged shot from an adjacent tile or periodic damage.
@@ -1299,23 +1284,23 @@ let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
 let acOmni=null;
 
 hurt=offenseArcane.basicAttackLayer(hurt);
-enemyMove=controlArcane.enemyMoveLayer(enemyMove);enemyRange=controlArcane.enemyRangeLayer(enemyRange);
-reachable=controlArcane.reachableLayer(reachable);
 
-chooseEnemyTarget=controlArcane.chooseEnemyLayer(chooseEnemyTarget);
 
-pendingReserved=rulesArcane.pendingLayer(pendingReserved);
+
+
+
+
 
 
 // v0.11.0 — Arcano: Maestría y Desvanecimiento. Sin cambios en otras clases.
 
 let acRawVision=0;
 
-abilityRange=masteryArcane.rangeLayer(abilityRange);
+
 ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 
 
-pendingReserved=starsArcane.pendingLayer(pendingReserved);
+
 itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
 repairAllowed=starsArcane.repairLayer(repairAllowed);
@@ -1347,18 +1332,10 @@ function evPay(p,k){if(k==='enImprove'&&p.hot45)return;if(free44(p,k)){p.art44=(
 
 }
 
-const leadPending=pendingReserved;pendingReserved=function(p){
- if(alive(p)){if(physicalFor(p,'collectStones')&&canUseSkill(p,'collectStones'))return true;
- if(freeEchoRest(p)&&canUseSkill(p,'rest'))return true;
- if(evBonus(p,'move')&&reachable(p,skillDef(p,'move')[2]).some(a=>valid(p,'move',a.x,a.y)))return true;
- if(['hit','throwConj',...Object.keys(THROW_SKILLS)].some(k=>evBonus(p,k)&&state.enemies.some(e=>alive(e)&&valid(p,k,e.x,e.y))))return true;
- }
- return leadPending(p)
-};
 // 0.60.3 · Eco
 
 
-availableSkills=echoBorrowing.availableSkillsLayer(availableSkills);
+
 let ecoCtx=null;
 
 
@@ -1367,43 +1344,19 @@ const ecoKeys=TALENT_GROUPS.mistico.echo;
 
 let echoAttacker=null,echoMagic=false;
 
-pendingReserved=echoMastery.pendingLayer(pendingReserved);
+
 
 restAction=echoActions.restLayer(restAction);
 
-availableSkills=echoMastery.starBookLayer(availableSkills);
-chooseEnemyTarget=echoImitation.enemyTargetLayer(chooseEnemyTarget);
+
+
 
 let echoRealTarget=null;
 
 let echoMatch=null;
 
 
-const spTarget=chooseEnemyTarget;chooseEnemyTarget=function(e,targets){
- const forced=challenged(e);
- if(forced&&!hidden29(e,forced))return forced.burrow?null:forced;
- let eligible=targets.filter(t=>!t.burrow&&!hidden29(e,t));
- const decoys=state.enemies.filter(t=>t!==e&&alive(t)&&!t.burrow&&maskOwner29(t));
- if(decoys.length){
-  const cells=e.root||evImmobile(e)?[]:reachable(e,enemyMove(e)),r=enemyRange(e);
-  const reach=t=>distance(e,t)<=r||cells.some(c=>distance(c,t)<=r);
-  decoys.sort((a,b)=>distance(e,a)-distance(e,b));
-  const choice=decoys.find(reach);
-  if(choice||!eligible.some(reach))return choice||decoys[0]
- }
- if(!eligible.length)return null;
- if(!eligible.some(t=>t.evPath))return spTarget(e,eligible);
- let cells=e.root||evImmobile(e)?[]:reachable(e,enemyMove(e)),r=enemyRange(e);
- let options=eligible.filter(t=>distance(e,t)<=r||cells.some(c=>distance(c,t)<=r));
- let pool=options.length?options:eligible,normal=pool.filter(t=>!t.evPath);
- return spTarget(e,normal.length?normal:pool)
-};
-const spReserved=pendingReserved;pendingReserved=function(p){
- return !!(alive(p)&&freePath(p,'evpath')&&canUseSkill(p,'evpath'))||spReserved(p)
-};
 
-const travelMove=enemyMove;
-enemyMove=e=>e.kind63==='head'?0:Math.max(0,travelMove(e)-(e.surfSlow||0));
 
 const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
 let auraLoading=null;
@@ -1419,30 +1372,17 @@ let bouncePick=null,bounceTarget=null;
 const combatKeys=TALENT_GROUPS.barbaro.combat;
 function rendTick(t){return combatPeriodicSystem.rendTick(t)}
 function normalThrow(k){return k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)}
-const aimPending23=pendingReserved;
-pendingReserved=barbarianCombatTalents.reserveBounce;
 
 let action24=null;
 
-const oldPending25=pendingReserved;
-pendingReserved=barbarianMastery.reserveSpin;
 
 const aegis31=n=>[0,1,1,2,2,3][n],dur31=n=>[0,2,3,3,4,4][n];
 // Track entry into the zone separately from physical distance for bleeding.
-function zoneReach31(p,max){
- return combatActions.findZoneReach({
-  zone31, free
- }, p, max);
-}
 function immune31(p){return combatStatus.immune31(p)}
 let bonePick31=null;
-const pending31=pendingReserved;
-
-pendingReserved=ritesEther.pendingReservedLayer;
 
 
-const pending32=pendingReserved;
-pendingReserved=enchanterDevices.reserveDevices;
+
 
 
 const EN37=['enTime','enSuit','enMaster'];
@@ -1452,13 +1392,6 @@ const EN37=['enTime','enSuit','enMaster'];
 const enemy38=normEnemyDamage;
 normEnemyDamage=enchanterGear.applyHarpoonDamage;
 
-const reach38=reachable;
-function routes38(p,max,other,drag){
- return combatActions.findAttachedRoutes({
-  free, distance
- }, p, max, other, drag);
-}
-reachable=enchanterGear.reachableWithHarpoon;
 
 
 function tick40(t){return combatPeriodicSystem.tick40(t)}
@@ -1598,7 +1531,7 @@ function traitCounts(){return traitSystem.traitCounts(state?.traits)}
 function addRelic(key){return relicSystem.addRelic(state,key)}
 function relicOwner(uid){return relicSystem.relicOwner(state?.party,uid)}
 function initState(x){if(!x)return x;const previous=state;state=x;try{return initializeProgression(initDisplayNames(x))}finally{state=previous}};
-abilityRange=relicCombat.abilityRangeLayer(abilityRange);
+
 ammoRange=relicCombat.ammoRangeLayer(ammoRange);
 startingAmmo=relicCombat.startingAmmoLayer(startingAmmo);
 function addBook(p,key){return bookSystem.consumeBook(state,p,key)}
@@ -1635,7 +1568,7 @@ const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(c
  cleanupWild:wildBaryon.cleanupWild,awardCombatReward,equippedRelicDefs,
  relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save()
 });
-availableSkills=relicCombat.availableSkillsLayer(availableSkills);
+
 
 function setup(view='root'){
  if(desktop){
