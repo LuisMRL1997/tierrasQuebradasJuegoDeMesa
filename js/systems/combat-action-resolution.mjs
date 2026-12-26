@@ -36,6 +36,90 @@ export function resolveBase(context, x, y){
   render()
 }
 
+export function executeAdvancedBase(context, p, k, t, x, y, stats) {
+  const {state,alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,
+    damage,rank,cast32,echoSource,log} = context;
+  switch (k) {
+    case 'lily':
+      state.party.filter(ally => alive(ally) && distance(ally,t) <= 1).forEach(ally => restore(ally,4));
+      log(p.name + ' hace florecer Hervital.');
+      break;
+    case 'blood':
+      presenceHit(p,t,stats.unarmed + weaponPower(p) + 2 + skill58(p),999);
+      p.hp = Math.max(0,p.hp - 2);
+      log(p.name + ' sacrifica sangre para herir a ' + t.name + '.');
+      break;
+    case 'stars':
+      state.enemies.filter(enemy => alive(enemy) && distance(enemy,{x,y}) <= 1).forEach(enemy => star58(p,enemy));
+      break;
+    case 'tempest':
+    case 'overload':
+      state.enemies.filter(enemy => alive(enemy) && distance(enemy,{x,y}) <= 1)
+        .forEach(enemy => hurt(p,enemy,Math.ceil(stats.unarmed * .65) + 2 + weaponPower(p),0));
+      break;
+    case 'deform':
+      hurt(p,t,Math.ceil(stats.unarmed / 2) + weaponPower(p));
+      t.corrupt = 3;
+      log(t.name + ' sufre una deformidad.');
+      break;
+    case 'ward':
+      t.root = 0;
+      t.slow = 0;
+      t.shield = 7;
+      log(p.name + ' protege a ' + t.name + '.');
+      break;
+    case 'dominate': {
+      const enemy = state.enemies.filter(candidate => candidate !== t && alive(candidate) &&
+        distance(t,candidate) <= 3).sort((left,right) => distance(left,t) - distance(right,t))[0];
+      if (enemy) {
+        damage(enemy,t.dmg + (p.castBonus || 0));
+        log(t.name + ' ataca a ' + enemy.name + ' bajo dominación.');
+      } else {
+        log(t.name + ' pierde su próximo turno.');
+      }
+      t.stun = 1;
+      break;
+    }
+    case 'drain': {
+      const amount = Math.min(4 + skill58(p) + weaponPower(p) + (p.castBonus || 0),t.hp);
+      const previousHp = t.hp;
+      presenceHit(p,t,amount,999);
+      restore(p,previousHp - t.hp);
+      p.fv = Math.min(stats.fv,p.fv + 1);
+      log(p.name + ' absorbe energía de ' + t.name + '.');
+      break;
+    }
+    case 'roar':
+      p.taunt = rank(p,k);
+      log(p.name + ' desafía a los enemigos.');
+      break;
+    case 'rage':
+      hurt(p,t,stats.unarmed + 3 + Math.floor((stats.hp - p.hp) / 3),0,false,true);
+      break;
+    case 'turret':
+      cast32(p,k,t,x,y);
+      break;
+    case 'mirror':
+      if (t !== p && t.cls !== 'mistico') {
+        p.echo = echoSource(t);
+        p.boost = 3;
+        log(p.name + ' imita a ' + t.name + '.');
+      }
+      break;
+    case 'echoWave':
+      hurt(p,t,stats.unarmed + 2);
+      break;
+    case 'gel':
+      if (state.items.gel > 0) {
+        state.items.gel--;
+        presenceHit(p,t,3,999);
+        t.root = 2;
+        log(p.name + ' arroja gel congelante.');
+      }
+      break;
+  }
+}
+
 export function resolveRelicAction(context, delegate, x, y, ...args){
   const {
     current, valid, contactBasic, contactSkill

@@ -80,6 +80,12 @@ El motor principal `js/game.mjs` pasa de 4.947 a 4.621 líneas.
 
 **Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](AGENTS.md).
 
+El motor está en la fase 7.3 de su descomposición. Las operaciones personales
+de descanso, reparación y recogida de munición viven en
+`js/systems/combat-personal-actions.mjs`; el despacho base de habilidades
+avanzadas, en `js/systems/combat-action-resolution.mjs`. El mapa completo de
+módulos y sus responsabilidades está en [docs/architecture.md](docs/architecture.md).
+
 ## Enemigos de campaña
 
 **Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.

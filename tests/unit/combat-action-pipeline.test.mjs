@@ -75,3 +75,28 @@ test('la salida de excavación respeta disponibilidad, alcance y ocupación', ()
   delete p.burrow;
   assert.equal(valid(p,'move',2,2),'base');
 });
+
+test('las capas de clase y reliquias delegan la acción avanzada base en orden',()=>{
+  const trace=[];
+  const wrap=name=>delegate=>(...args)=>{trace.push([name,...args]);return delegate(...args)};
+  const systems=new Proxy({}, {get:(_,owner)=>new Proxy({}, {
+    get:(_,name)=>wrap(owner+'.'+name)
+  })});
+  const relic=new Proxy({}, {get:(_,name)=>wrap('relic.'+name)});
+  const pipeline=createActionPipeline({},systems,relic,{
+    ...base,advancedAct:(...args)=>{trace.push(['base',...args]);return 19}
+  });
+  const args=[{id:'p0'},'drain',{id:'e0'},2,3,{unarmed:4}];
+  assert.equal(pipeline.advancedAct(...args),19);
+  const names=trace.map(([name])=>name);
+  assert.equal(names.at(-1),'base');
+  assert.deepEqual(names.slice(0,-1),[
+    'relic.advancedLayer','techniquesArcane.advancedActionLayer',
+    'techniquesEther.evAdvancedLayer','tempestBaryon.stormAdvancedLayer',
+    'distortionBaryon.distAdvancedLayer','normalityBaryon.normAdvancedLayer',
+    'wildBaryon.wildAdvancedLayer','earthBaryon.earthAdvancedLayer',
+    'waterBaryon.waterAdvancedLayer','airBaryon.airAdvancedLayer','fireBaryon.fireActLayer',
+    'rulesBaryon.prevAdvancedCJLayer'
+  ]);
+  for(const entry of trace) assert.deepEqual(entry.slice(1),args);
+});

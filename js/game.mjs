@@ -13,6 +13,7 @@ import * as enemyTurnEffects from './systems/enemy-turn-effects.mjs';
 import * as combatOutcome from './systems/combat-outcome.mjs';
 import * as combatEncounter from './systems/combat-encounter.mjs';
 import * as combatActions from './systems/combat-actions.mjs';
+import { createCombatPersonalActions } from './systems/combat-personal-actions.mjs';
 import { composeBattleRenderer } from './ui/battle-render-pipeline.mjs';
 import { renderBattleScene } from './ui/battle-scene.mjs';
 import { renderLegacyCreatorView, addLegacyImportView } from './ui/legacy-creator-view.mjs';
@@ -981,7 +982,7 @@ function rules(){
 // Version 0.2: equipment, advancement and campaign systems.
 
 // Correctly account for effective agility when a battle starts.
-function advancedAct(p,k,t,x,y,st){switch(k){case'lily':state.party.filter(a=>alive(a)&&distance(a,t)<=1).forEach(a=>restore(a,4));log(p.name+' hace florecer Hervital.');break;case'blood':presenceHit(p,t,st.unarmed+weaponPower(p)+2+skill58(p),999);p.hp=Math.max(0,p.hp-2);log(p.name+' sacrifica sangre para herir a '+t.name+'.');break;case'stars':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>star58(p,e));break;case'tempest':case'overload':state.enemies.filter(e=>alive(e)&&distance(e,{x,y})<=1).forEach(e=>hurt(p,e,Math.ceil((st.unarmed)*.65)+2+weaponPower(p),0));break;case'deform':hurt(p,t,Math.ceil((st.unarmed)/2)+weaponPower(p));t.corrupt=3;log(t.name+' sufre una deformidad.');break;case'ward':t.root=0;t.slow=0;t.shield=7;log(p.name+' protege a '+t.name+'.');break;case'dominate':{let e=state.enemies.filter(a=>a!==t&&alive(a)&&distance(t,a)<=3).sort((a,b)=>distance(t,a)-distance(t,b))[0];if(e){damage(e,t.dmg+(p.castBonus||0));log(t.name+' ataca a '+e.name+' bajo dominación.')}else log(t.name+' pierde su próximo turno.');t.stun=1;break}case'drain':{let v=Math.min(4+skill58(p)+weaponPower(p)+(p.castBonus||0),t.hp),before=t.hp;presenceHit(p,t,v,999);restore(p,before-t.hp);p.fv=Math.min(st.fv,p.fv+1);log(p.name+' absorbe energía de '+t.name+'.');break}case'roar':p.taunt=rank(p,k);log(p.name+' desafía a los enemigos.');break;case'rage':hurt(p,t,st.unarmed+3+Math.floor((st.hp-p.hp)/3),0,false,true);break;case'turret':cast32(p,k,t,x,y);break;case'mirror':if(t!==p&&t.cls!=='mistico'){p.echo=echoSource(t);p.boost=3;log(p.name+' imita a '+t.name+'.')}break;case'echoWave':hurt(p,t,st.unarmed+2);break;case'gel':if(state.items.gel>0){state.items.gel--;presenceHit(p,t,3,999);t.root=2;log(p.name+' arroja gel congelante.')}break;}}
+function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
 function itemUse(k){let p=current();if(p.windPending)return;if(state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!state.items[k])return;if(k==='gel'){selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
 let campTab='party';
 function camp(){return renderCamp()}
@@ -1097,13 +1098,29 @@ const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
 const restRank=p=>talRank(p,'innerlight');
 RT.innerlight=['Luz interior I',TAL.innerlight[1],TAL.innerlight2[1]];
 
+let repairAllowed,repairAction,restAction,collectStones;
+let gatheredAmmo;
+const personalActions=createCombatPersonalActions({
+ get state(){return state},
+ get selected(){return selected},set selected(value){selected=value},
+ get current(){return current},get alive(){return alive},get getStats(){return getStats},
+ get freeEchoRest(){return freeEchoRest},get restRank(){return restRank},get restValue(){return restValue},
+ get devotionRest(){return devotionRest},get echoRank(){return echoRank},get grantPhysical(){return grantPhysical},
+ get acFade(){return acFade},get acFadeRest(){return acFadeRest},get restore(){return restore},
+ get scavenger(){return scavenger},get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
+ get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render}
+});
+repairAllowed=personalActions.repairAllowed;
+repairAction=personalActions.repairAction;
+restAction=personalActions.restAction;
+gatheredAmmo=personalActions.gatheredAmmo;
+collectStones=personalActions.collectStones;
+
 CJ_ITEMS.conjbread.value=4;CJ_ITEMS.conjpotion.value=4;
 CJ_ITEMS.conjwater.value=1;CJ_ITEMS.conjwill.value=1;
 function personalUsable(p){return state?.phase==='battle'&&alive(p)&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf}
 function itemAllowed(p,k,conj){if(!personalUsable(p))return false;let st=getStats(p),free=conj?['conjpotion','conjwill'].includes(k):['potion','incense'].includes(k);if(!free&&p.actions<1&&!evBonus(p,conj?(k==='conjknives'?'throwConj':''):THROW_ITEMS[k]?.skill))return false;if(conj?!(p.conjured?.[k]?.length):!(p.inventory?.[k]>0))return false;if((conj?['conjbread','conjpotion']:['bread','potion']).includes(k))return p.hp<st.hp;if((conj?['conjwater','conjwill']:['water','incense']).includes(k))return p.fv<st.fv;return true}
 itemUse=function(k){let p=current();if(!itemAllowed(p,k,false))return;if(k==='knife'||k==='gel'){selected=k==='knife'?'throwKnife':'gel';render();return}let st=getStats(p);if(k==='water'||k==='incense')p.fv=Math.min(st.fv,p.fv+restValue(p)+2);else restore(p,4);p.inventory[k]--;if(!['potion','incense'].includes(k))p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()};
-function restAction(){let p=current();if(!alive(p)||state.phase!=='battle'||p.windPending||(p.actions<1&&!freeEchoRest(p)))return;let st=getStats(p),r=restRank(p),n=restValue(p),old=p.fv;p.fv=Math.min(st.fv,p.fv+n+(r===2?1:0)+devotionRest(p));if(freeEchoRest(p))p.ecoRestFreeUsed=true;else p.actions--;
- if(p.cls==='mistico'&&echoRank(p,'ecoRest')&&!p.talTurn?.echoRestUsed){p.talTurn??={};p.talTurn.echoRestUsed=true;grantPhysical(p);log(p.name+' · Introspección: +1 acción física.')}if(acFade(p))acFadeRest(p);let h=r?restore(p,n+(r===2?1:0)):0;log(p.name+' descansa: +'+(p.fv-old)+' FV'+(r?' · Luz interior: +'+h+' PS':'')+'.');selected='move';save();render()}
 function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected='throwKnife';else if(itemAllowed(p,'conjknives',true))selected='throwConj';else return;render()}
 
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
@@ -1113,8 +1130,6 @@ function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected=
 
 // 0.9 · Equipamiento: protección por golpe, durabilidad y manos.
 
-function repairAllowed(p){return state?.phase==='battle'&&alive(p)&&p.actions>0&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf&&p.armorDur<getStats(p).dur}
-function repairAction(){let p=current();if(!repairAllowed(p))return;let st=getStats(p),old=p.armorDur;p.actions--;p.armorDur=Math.min(st.dur,old+3);p.armorBroken=false;p.armor=st.armor;log(p.name+' repara '+(p.armorDur-old)+' puntos de durabilidad.');selected='move';save();render()}
 
 // 0.9.2 · Fuerza comprometida y equipo Mk I / Mk II.
 
@@ -1151,21 +1166,6 @@ function refillAmmo(p){p.inventory??={};for(const k of Object.keys(THROW_ITEMS))
 function ammoDamage(p,k,direct=true){return weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
 function ammoRange(p,k){return (aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
 function canThrow(p,k){return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
-function gatheredAmmo(p){
- const rank=!scavenger(p)?0:hasTalent(p,'baScavenge4')?4:hasTalent(p,'baScavenge3')?3:hasTalent(p,'baScavenge2')?2:1;
- const loot=[{stone:5},{stone:7},{stone:10,knife:2},{stone:5,knife:5,shuriken:2},{stone:5,knife:5,shuriken:3,tomahawk:1}][rank];
- const names={stone:'piedras',knife:'cuchillos',shuriken:'shurikens',tomahawk:'tomahawk'};
- const parts=Object.entries(loot).map(([k,n])=>n+' '+names[k]);
- return {loot,label:parts.join(', ').replace(/, ([^,]+)$/,' y $1')}
-}
-function collectStones(){let p=current();if(!canUseSkill(p,'collectStones'))return;const {loot,label}=gatheredAmmo(p);
- for(const [k,n] of Object.entries(loot))p.inventory[k]=(p.inventory[k]||0)+n;
- evPay(p,'collectStones');log(p.name+' recoge '+label+'.');
- if(scavenger(p)&&!p.baScavenged){
-  p.baScavenged=true;grantPhysical(p);
-  log(p.name+' · Rebuscar permite una acción física adicional este turno.')
- }
- selected='move';save();render()}
 const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
