@@ -1359,3 +1359,22 @@ El motor solo conecta las consultas al contexto de cada sesión.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+### Fase 7.3 - Operaciones de combate
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-personal-actions.mjs` | Operaciones base de descanso, reparación, recogida y cálculo de los lotes de munición; recibe el estado y los efectos de sesión por contexto. |
+| `js/systems/combat-action-resolution.mjs` | Despacho base de acciones avanzadas que no tienen una capa especializada; las capas de clase, viaje y reliquias lo envuelven por delegación. |
+
+`game.mjs` mantiene los puntos de extensión que usan las capas de clase,
+Arcano, Eco y reliquias. `advancedAct` entrega el caso base extraído a la
+tubería antes de componer esos delegados, por lo que cada capa puede interceptar
+la acción y delegar en el comportamiento base. Las operaciones personales no
+conocen la interfaz; el guardado y el refresco se reciben como efectos. Se
+conservan los costes, efectos, registro, selección, guardado y refresco previos.
+
+La prueba de composición fija la delegación avanzada por las capas históricas.
+La prueba de resolución cubre el daño, la curación y la recuperación de FV de
+Drenar. Las regresiones heredadas conservan sus huellas y la suite llega a
+387 pruebas unitarias y de integración aprobadas.
