@@ -573,15 +573,9 @@ function valid(p,k,x,y){
   separationLanding, wall, coneEnemies, rushCell, comboReady, comboFree, reachable, getStats, free
  }, p, k, x, y);
 }
-function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!ability&&p.copyEnemy?.range===1))base+=spectralStrike(p,t,p.casting);
- if(p.cls==='aruspice'){
- const close=p.casting==='hit'?contactBasic(p):contactSkill(p.casting);
- base+=rawFlesh(p)+(close?sacrificeBonus(p):0);
- if(close&&p.casting==='hit'&&t.bindingVines?.[p.id])base+=2
-}if(ability&&FIXED_WEAPON_SKILLS.has(p.casting))base+=skillPower(p,p.casting);else if(ability&&['gold','viridian','enHarpoon','pulse','enIntense','enCharged','laser','strike','charge','bomb','rage','echoWave'].includes(p.casting))base+=skillPower(p,p.casting);let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);if(step)step*=cover44(p,t);p.attacks+=step;let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.hp<=st.hp/2?2:0)));p.boost=0;if(!magic)p.physBoost=0;let crit=sab38||!!p.forcePulse33||p.casting==='sniper'||p.attacks%st.critEvery<step;if(!crit&&p.baIraCrit>0){crit=true;p.baIraCrit--}if(p.digCritReady&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting))){crit=true;delete p.digCritReady}if(p.disarmed26)crit=false;if(isShot33(p.casting))p.pulseCrit33=crit;if(crit&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting)))prime45(p);if(crit)n+=st.crit;const weaponBasic=!magic&&p.casting==='hit'&&!p.tiger&&!p.bear&&!p.wolf;if(weaponBasic&&weaponFamily(p.weapon)===5&&crit)n+=2;if(weaponBasic&&weaponFamily(p.weapon)===6)ignore=Math.max(ignore,1);if(weaponBasic&&weaponFamily(p.weapon)===9&&!p.talTurn?.industrialBlade){(p.talTurn??={}).industrialBlade=true;n++}const wb=waterBonus(p,t,crit);n+=wb.bonus;ignore=Math.max(ignore,wb.ignore);n+=painfulBonus(p,t);if(!magic&&p.tiger&&p.casting==='hit'&&talRank(p,'wildAruspice')&&!p.talTurn.wild){p.talTurn.wild=true;n+=talRank(p,'wildAruspice')}let animal=!magic&&(p.tiger||p.bear)&&['hit','scratch'].includes(p.casting)&&distance(p,t)===1;if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2){n+=p.level+2;log(p.name+' · A la yugular: +'+(p.level+2)+' daño.');}let raw=Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p));
- if(p.casting==='hit'&&contactBasic(p)&&p.super32){
-  raw=Math.floor(raw*p.super32/100)+boost44(p);delete p.super32;const inhibit=echoRank(p,'enInhibit');if(inhibit)t.inhibit44=inhibit;
- }if(p.extraBoost33)raw=Math.floor(raw*1.5);if(recordHit)recordHit(raw);let v=battleHit(p,t,raw,ignore);meleeEffects(p,t,crit,v);let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);if(crit&&v>0){if(combatRank(p,'baAim')&&!p.talTurn?.aimUsed)p.baAim=true;criticalPain(p,t);fireCritical(p,t);}if(v>0&&animal){addClaw(p,t);if(crit)addGreatClaw(p,t);}return v}
+function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){
+ return combatDamage.resolvePlayerHit({contactBasic,contactSkill,spectralStrike,rawFlesh,sacrificeBonus,FIXED_WEAPON_SKILLS,skillPower,getStats,claim38,basicSteps,cover44,skill58,echoMagic,hasTalent,echoRank,rank,isShot33,prime45,weaponFamily,waterBonus,painfulBonus,talRank,distance,log,battlePresence,takeCry,distDamageCut,boost44,battleHit,meleeEffects,combatRank,criticalPain,fireCritical,addClaw,addGreatClaw},p,t,base,ignore,magic,ability,recordHit)
+}
 
 // Barión: el riesgo aumenta por lanzamiento insuficiente, no por punto de FV faltante.
 
@@ -632,7 +626,7 @@ function endBaseTurn(){
   setSelected:value=>{selected=value}
  })
 }
-function allies51(){syncPartyAura();fireTurrets32();for(let f of state.fam.filter(alive)){if(f.herbal||f.manual||f.turret32)continue;desktop?.combat.actor(state,f,'Turno del familiar');let t=state.enemies.filter(alive).sort((a,b)=>distance(a,f)-distance(b,f))[0];if(!t)break;if(distance(f,t)>2&&!f.stationary){let r=reachable(f,2).sort((a,b)=>distance(a,t)-distance(b,t))[0];if(r&&distance(r,t)<distance(f,t)){f.x=r.x;f.y=r.y}}if(distance(f,t)<=2){let v=damage(t,f.dmg);log(f.name+' inflige '+v+' a '+t.name+'.')}}}
+function allies51(){return combatTurns.automaticAllies({state,syncPartyAura,fireTurrets32,alive,onActor:(unit,label)=>desktop?.combat.actor(state,unit,label),distance,reachable,damage,log})}
 function enemies51(enemies){
  return enemyAISystem.runEnemyTurns(enemies)
 }
@@ -650,7 +644,7 @@ function enemyBaseRound(){
   setSelected:value=>{selected=value}
  })
 }
-function useTach(){let p=current();if(p.cls==='arcanista'&&p.tach>=3&&p.fv<getStats(p).fv&&alive(p)){p.tach-=3;p.fv++;log(p.name+' consume un taquión y recupera voluntad.');save();render()}}
+function useTach(...args){return personalActions.useTach(...args)}
 function showUnit(p,active){
  return renderUnitCard(p,active,{state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,
   herbalMaintenanceBadge,conjMaintenanceBadge,masteryHeal,effectBadges,burnText,chaosCount,chaosChance,rank,talRank,
@@ -680,7 +674,7 @@ function rules(){
 
 // Correctly account for effective agility when a battle starts.
 function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
-function itemUse(k){let p=current();if(p.windPending)return;if(state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!state.items[k])return;if(k==='gel'){selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
+function itemUse(k){return personalActions.itemUse(k)}
 let campTab='party';
 function camp(){return renderCamp()}
 function bagLevel(p,k){return campOperations.bagLevel(p,k)}
@@ -691,7 +685,7 @@ function addLegacyImportControl(){return addLegacyImportView(viewContext)};
 // Version 0.5: individual spell books and Radiance.
 
 
-function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
+function canUseSkill(p,k){return combatActions.canUseBaseSkill({isUlt,BA25,EN37,rank,activeHerbal,state,alive},p,k)}
 
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
@@ -709,22 +703,8 @@ function markCount(p){return combatStatus.markCount(p)}
 
 
 function vineBound(t){return combatStatus.vineBound(t)}
-function woundTick(t,n,label){
- if(!n||!alive(t))return;
- let old=echoRealTarget,ctx=normContext,att=echoAttacker,wp=wildPeriodic;
- try{echoRealTarget=t;normContext=null;echoAttacker=null;wildPeriodic=true;let v=damage(t,n);log(t.name+' · '+label+': '+v+' de daño.')}
- finally{echoRealTarget=old;normContext=ctx;echoAttacker=att;wildPeriodic=wp}
-}
-function enemyTravel(t,q,steps=q.d??distance(t,q)){if(bound38(t).some(a=>distance(a,q)!==1))return;
- if(state.mines32?.length&&t.id?.startsWith('e')){
-  const path=route32(t,q,steps);
-  for(const cell of path){
-   t.x=cell.x;t.y=cell.y;trigger32(t);if(!alive(t))return
-  }
- }
- t.x=q.x;t.y=q.y;
- if(t.bleedTurns>0&&steps)woundTick(t,steps,'Hemorragia')
-}
+function woundTick(t,n,label){return combatPeriodic.resolveWoundTick(combatClassContext,t,n,label)}
+function enemyTravel(t,q,steps){return combatActions.travelEnemy(combatClassContext,t,q,steps)}
 
 function radEnd(t){return combatPeriodicSystem.radEnd(t)}
 
@@ -799,7 +779,11 @@ const personalActions=createCombatPersonalActions({
  get devotionRest(){return devotionRest},get echoRank(){return echoRank},get grantPhysical(){return grantPhysical},
  get acFade(){return acFade},get acFadeRest(){return acFadeRest},get restore(){return restore},
  get scavenger(){return scavenger},get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
- get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render}
+ get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render},
+ get personalUsable(){return personalUsable},get evBonus(){return evBonus},THROW_ITEMS,AMMO_BAGS,THROW_SKILLS,ITEMS,WEAP,
+ get bagLevel(){return bagLevel},get weapon32(){return weapon32},get combatRank(){return combatRank},get general58(){return general58},
+ get dexBonus(){return dexBonus},get battlePresence(){return battlePresence},get scaleArm(){return scaleArm},get weaponDamageBonus(){return weaponDamageBonus},
+ get aim44(){return aim44},get tier40(){return tier40},get canThrow(){return canThrow}
 });
 repairAllowed=personalActions.repairAllowed;
 repairAction=personalActions.repairAction;
@@ -810,9 +794,8 @@ collectStones=personalActions.collectStones;
 CJ_ITEMS.conjbread.value=4;CJ_ITEMS.conjpotion.value=4;
 CJ_ITEMS.conjwater.value=1;CJ_ITEMS.conjwill.value=1;
 function personalUsable(p){return state?.phase==='battle'&&alive(p)&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf}
-function itemAllowed(p,k,conj){if(!personalUsable(p))return false;let st=getStats(p),free=conj?['conjpotion','conjwill'].includes(k):['potion','incense'].includes(k);if(!free&&p.actions<1&&!evBonus(p,conj?(k==='conjknives'?'throwConj':''):THROW_ITEMS[k]?.skill))return false;if(conj?!(p.conjured?.[k]?.length):!(p.inventory?.[k]>0))return false;if((conj?['conjbread','conjpotion']:['bread','potion']).includes(k))return p.hp<st.hp;if((conj?['conjwater','conjwill']:['water','incense']).includes(k))return p.fv<st.fv;return true}
-itemUse=function(k){let p=current();if(!itemAllowed(p,k,false))return;if(k==='knife'||k==='gel'){selected=k==='knife'?'throwKnife':'gel';render();return}let st=getStats(p);if(k==='water'||k==='incense')p.fv=Math.min(st.fv,p.fv+restValue(p)+2);else restore(p,4);p.inventory[k]--;if(!['potion','incense'].includes(k))p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()};
-function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected='throwKnife';else if(itemAllowed(p,'conjknives',true))selected='throwConj';else return;render()}
+function itemAllowed(...args){return personalActions.itemAllowed(...args)}
+function selectKnife(...args){return personalActions.selectKnife(...args)}
 
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
@@ -852,12 +835,11 @@ function herbalMaintenanceBadge(p){
 // 0.10.4 · Coste de Voluntad por rango de habilidad.
 
 // 0.10.4 · Arrojadizas y bolsas de reposición por encuentro.
-function startingAmmo(p,k){if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
-function refillAmmo(p){p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
-function ammoDamage(p,k,direct=true){return weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
-function ammoRange(p,k){return (aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
-function canThrow(p,k){return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
-const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
+function startingAmmo(...args){return personalActions.startingAmmo(...args)}
+function refillAmmo(...args){return personalActions.refillAmmo(...args)}
+function ammoDamage(...args){return personalActions.ammoDamage(...args)}
+function ammoRange(...args){return personalActions.ammoRange(...args)}
+function canThrow(...args){return personalActions.canThrow(...args)}
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
 const WILD_BLADES=['poisonblade','corrosive','neurotoxin'];
@@ -991,24 +973,8 @@ restAction=starsArcane.restLayer(restAction);
 
 function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
 
-function evBonus(p,k){if(k==='enImprove'&&p?.hot45)return 1;if(free44(p,k))return 1;if(k==='enMissile')return 1;if(free37(p,k))return p.bullets37;if(k==='enSkate'||(k==='move'&&p?.rollers32))return 1;if(physicalFor(p,k))return p.physical59;if(ossFree31(p,k))return 1;if(k==='adrenaline')return 1;if(k==='move'&&p?.stamp25)return 1;if(freeShout(p,k))return 1;
-
- if(p?.cls==='mistico'&&!p.evFrozenTurn){
- if(k==='rest')return Number(freeEchoRest(p));
- return 0
- }
- if(p?.cls!=='evocador'||p.evFrozenTurn)return 0;
- if(k==='move')return Number(evRank(p,'evLead')===2&&!p.talTurn?.leadUsed);
-
- return 0;
-}
-function evPay(p,k){if(k==='enImprove'&&p.hot45)return;if(free44(p,k)){p.art44=(p.art44||0)+1;return}if(k==='enMissile')return;if(free37(p,k)){p.bullets37--;return}if(k==='enSkate')return;if(k==='move'&&p.rollers32){delete p.rollers32;return}if(spendPhysical(p,k))return;if(ossFree31(p,k)){p.ossUsed31=true;return}if(k==='adrenaline')return;if(k==='move'&&p.stamp25){delete p.stamp25;return}if(freeShout(p,k)){delete p.baDirector;return}
-
- if(!evBonus(p,k)){p.actions--;return}
- p.talTurn??={};
- if(k==='move')p.talTurn.leadUsed=true;
-
-}
+function evBonus(p,k){return combatActions.extraActionBonus({free44,free37,physicalFor,ossFree31,freeShout,freeEchoRest,evRank},p,k)}
+function evPay(p,k){return combatActions.payExtraAction({free44,free37,spendPhysical,ossFree31,freeShout,evBonus},p,k)}
 
 // 0.60.3 · Eco
 

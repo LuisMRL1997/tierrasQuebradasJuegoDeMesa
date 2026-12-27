@@ -76,5 +76,65 @@ export function createCombatPersonalActions(context) {
     context.render();
   }
 
-  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones};
+  function itemAllowed(p,k,conj){
+      const {personalUsable, getStats, evBonus, THROW_ITEMS}=context;
+      if(!personalUsable(p))return false;
+    let st=getStats(p),free=conj?['conjpotion','conjwill'].includes(k):['potion','incense'].includes(k);
+    if(!free&&p.actions<1&&!evBonus(p,conj?(k==='conjknives'?'throwConj':''):THROW_ITEMS[k]?.skill))return false;
+    if(conj?!(p.conjured?.[k]?.length):!(p.inventory?.[k]>0))return false;
+    if((conj?['conjbread','conjpotion']:['bread','potion']).includes(k))return p.hp<st.hp;
+    if((conj?['conjwater','conjwill']:['water','incense']).includes(k))return p.fv<st.fv;
+    return true}
+
+  function selectKnife(){
+      const {current}=context;
+      let p=current();
+    if(itemAllowed(p,'knife',false))context.selected='throwKnife';
+    else if(itemAllowed(p,'conjknives',true))context.selected='throwConj';
+    else return;
+    context.render()}
+
+  function useTach(){
+      const {current, getStats, alive, log, save, render}=context;
+      let p=current();if(p.cls==='arcanista'&&p.tach>=3&&p.fv<getStats(p).fv&&alive(p)){p.tach-=3;p.fv++;log(p.name+' consume un taquión y recupera voluntad.');save();render()}}
+
+  function startingAmmo(p,k){
+      const {AMMO_BAGS, bagLevel}=context;
+      if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
+
+  function refillAmmo(p){
+      const {THROW_ITEMS}=context;
+      p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
+
+  function ammoDamage(p,k,direct=true){
+      const {weapon32, combatRank, general58, dexBonus, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
+      return weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
+
+  function ammoRange(p,k){
+      const {aim44, tier40, weapon32, getStats, THROW_ITEMS, THROW_SKILLS}=context;
+      return (aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
+
+  function canThrow(p,k){
+      const {personalUsable, evBonus, THROW_SKILLS}=context;
+      return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
+
+  function itemUse(k){
+    const {current,THROW_ITEMS,canThrow,getStats,restValue,restore,ITEMS,log,save,render}=context;
+    if(Object.hasOwn(THROW_ITEMS,k)){
+      const p=current(),skill=THROW_ITEMS[k].skill;
+      if(!canThrow(p,skill))return;
+      context.selected=skill;render();return
+    }
+    const p=current();
+    if(!itemAllowed(p,k,false))return;
+    if(k==='knife'||k==='gel'){context.selected=k==='knife'?'throwKnife':'gel';render();return}
+    const st=getStats(p);
+    if(k==='water'||k==='incense')p.fv=Math.min(st.fv,p.fv+restValue(p)+2);
+    else restore(p,4);
+    p.inventory[k]--;
+    if(!['potion','incense'].includes(k))p.actions--;
+    log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()
+  }
+
+  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,useTach,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
 }
