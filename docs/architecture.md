@@ -1477,3 +1477,60 @@ no en `pruebas.cjs`.
   Estos valores corresponden a 8.2 aislada; la integración con 8.1
   puede reducir adicionalmente el segundo archivo.
 - Sin cambios intencionados de balance, reglas ni esquema de guardado.
+
+## Fase 8.4 - Pruebas directas de persistencia y progresión
+
+`tests/unit/persistence-progression.test.mjs` importa los módulos reales
+de inicialización de guardado, perfiles enemigos, progresión, libros,
+rasgos, reliquias y recompensas. Se trasladan íntegramente las
+comprobaciones de `nombres64` y el bloque de progresión directa de las
+siete clases que estaba dentro de `progresionIntegrada28`; conservan la
+idempotencia de nombres, sus etiquetas históricas, los puntos y el
+atributo asignado. `tests/unit/save-migrations.test.mjs` recibe también
+la migración directa de equipo 2.3, incluidos los costes históricos de
+arma, armadura y mano secundaria, el equipo válido alternativo, su
+idempotencia y el nombre del escudo. Las pruebas nuevas ejercitan además
+consumo de libros, elecciones de rasgo, restricciones de reliquias y
+recompensa idempotente.
+
+Se mantienen temporalmente en `pruebas.cjs` los recorridos de
+`compatibilidadEquipamiento23`, `migracionFisica`, `guardarRadiancia`,
+`progresion65` y el resto de `progresionIntegrada28`: combinan arranque,
+`initState`/`validImport`, estado global y resolución de encuentros, y no
+se pueden reproducir completos importando un único dueño de persistencia
+sin intervenir en `game.mjs` o cruzar el trabajo de combate de 8.3. La
+prueba `tests/regression/persistence-equivalence.cjs` y su entrada en el
+ejecutor siguen intactas: conserva 1522 estados, 692 llamadas aleatorias
+y los hashes originales de estado y azar.
+
+La migración elimina 73 líneas de `pruebas.cjs` (1629 a 1556 en este
+árbol). No se actualizan aquí los límites globales de archivo; quedan
+pendientes de integrar 8.3 y 8.4.
+
+## Fase 8.3 - Regresiones de combate sobre sesiones reales
+
+Se migran 16 bloques de combate de `pruebas.cjs` y ocho equivalencias
+de `tests/regression/` a tres suites de integración que importan
+`createGame`: acciones, enemigos y equivalencias. Las afirmaciones,
+semillas, conteos y huellas históricas permanecen intactos. Cada caso
+crea una sesión aislada y restaura `Math.random`.
+
+El acceso interno de integración se solicita explícitamente mediante
+un símbolo privado en la plataforma. Los accesores vivos del contexto
+permiten preparar estados y sustituir efectos externos para las pruebas
+históricas, sin añadir métodos al contrato público congelado. Es un
+puente transitorio: cuando se pueda usar un módulo de dominio directamente,
+preferir ese módulo a extender el acceso interno. La reserva física se
+extrae a `combat-action-cost.mjs`, conservando las marcas de Berserker.
+
+- 24 regresiones migradas; tres pruebas nuevas de reserva y aislamiento.
+- 431 pruebas de módulos aprobadas en la base 8.2 + 8.3 aislada.
+- Regresiones restantes de `pruebas.cjs` y hashes históricos aprobados.
+- `game.mjs`: 1615 → 1606 líneas; `pruebas.cjs`: 919 líneas retiradas.
+- E2E pendiente de comprobar en Windows: falta el ejecutable de Chromium
+  para Playwright en el entorno de verificación.
+- Las cifras de los archivos heredados y sus techos finales se consolidan
+  al integrar el trabajo paralelo 8.4.
+
+No se cambian intencionadamente reglas, balance, catálogos, guardados ni
+diseño visual.

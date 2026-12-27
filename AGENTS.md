@@ -30,10 +30,11 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
 | Menú principal, modos y tutorial | `js/ui/home-menu.mjs`, `css/home-menu.css` | `tests/unit/home-menu.test.mjs`, `tests/e2e/expedition.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
-| Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/regression/combat-context-equivalence.cjs` |
+| Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
 | Composición y controles especializados de combate | `js/ui/battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-scene.mjs` | `tests/unit/battle-render-pipeline.test.mjs`, `pruebas.cjs` |
 | Creador histórico sin servicios de escritorio | `js/ui/legacy-creator-view.mjs` | `pruebas.cjs` |
+| Regresiones de combate contra sesiones reales | `tests/helpers/combat-session.mjs`, `js/systems/game-session-api.mjs` | `tests/integration/combat-session.test.mjs`, `tests/integration/combat-actions-regression.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Preparar el motor heredado para las pruebas | `tests/helpers/engine-source.cjs` | `pruebas.cjs` |
 | Archivo de campañas (crear, abrir, importar) | `js/ui/library.mjs` | `tests/unit/library.test.mjs`, `tests/e2e/expedition.py` |
 | Coordinación de sesión y presentación de campañas (archivo, creador, refugio y montaje) | `js/ui/session-presentation.mjs` | `tests/unit/session-presentation.test.mjs`, `tests/e2e/expedition.py` |
@@ -50,16 +51,16 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
 | Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
-| IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `pruebas.cjs` |
-| Invocaciones, objetivos, impactos y mantenimiento enemigo | `js/systems/enemy-units.mjs`, `js/systems/enemy-strikes.mjs`, `js/systems/enemy-turn-effects.mjs` | `tests/unit/enemy-support.test.mjs`, `tests/regression/enemy-support-equivalence.cjs` mediante `pruebas.cjs` |
+| IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `tests/integration/enemy-combat-regression.test.mjs` |
+| Invocaciones, objetivos, impactos y mantenimiento enemigo | `js/systems/enemy-units.mjs`, `js/systems/enemy-strikes.mjs`, `js/systems/enemy-turn-effects.mjs` | `tests/unit/enemy-support.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Preparación de encuentros, reinicios y generación inicial de enemigos | `js/systems/combat-encounter.mjs` | `tests/unit/combat-encounter.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
 | Resolución de encuentros, limpieza de invocaciones y entrega de recompensas | `js/systems/combat-outcome.mjs` | `tests/unit/combat-outcome.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
-| Daño, defensas y protección | `js/systems/combat-damage.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
-| Curación y recuperación de PS | `js/systems/combat-healing.mjs` | `tests/regression/damage-equivalence.cjs` mediante `pruebas.cjs` |
-| Daño periódico, quemaduras, veneno y hemorragias | `js/systems/combat-periodic.mjs` | `tests/regression/effects-equivalence.cjs` mediante `pruebas.cjs` |
-| Estados, cargas y ciclo de efectos | `js/systems/combat-status.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
-| Purga, disipación y opciones de eliminación | `js/systems/combat-dispel.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
+| Daño, defensas y protección | `js/systems/combat-damage.mjs` | `tests/integration/combat-equivalence.test.mjs` |
+| Curación y recuperación de PS | `js/systems/combat-healing.mjs` | `tests/integration/combat-equivalence.test.mjs` |
+| Daño periódico, quemaduras, veneno y hemorragias | `js/systems/combat-periodic.mjs` | `tests/integration/combat-equivalence.test.mjs` |
+| Estados, cargas y ciclo de efectos | `js/systems/combat-status.mjs` | `tests/integration/combat-equivalence.test.mjs` y `tests/unit/combat-effects.test.mjs` |
+| Purga, disipación y opciones de eliminación | `js/systems/combat-dispel.mjs` | `tests/integration/combat-equivalence.test.mjs` y `tests/unit/combat-effects.test.mjs` |
 | Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `tests/integration/character-model.test.mjs`, `pruebas.cjs` |
 | Consultas de combate: acciones disponibles, alcance, rutas, objetivos y acciones reservadas | `js/systems/combat-query-pipeline.mjs`, `js/systems/combat-query-layers.mjs` | `tests/unit/combat-query-pipeline.test.mjs`, equivalencia 7.2 |
 | Operaciones de combate: acciones personales y despacho base de habilidades avanzadas | `js/systems/combat-personal-actions.mjs`, `js/systems/combat-action-resolution.mjs` | `tests/unit/combat-personal-actions.test.mjs`, `tests/unit/combat-action-resolution.test.mjs`, `tests/unit/combat-action-pipeline.test.mjs`, `pruebas.cjs` |
@@ -70,9 +71,9 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `pruebas.cjs` |
 | Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `pruebas.cjs` |
 | Repertorios enemigos | `js/systems/enemy-repertoires.mjs` | `pruebas.cjs` |
-| Atribución del daño, eventos de reliquias, críticos y bonos de combate | `js/systems/relic-combat.mjs`, `js/systems/relic-effects.mjs` | `tests/unit/relic-combat.test.mjs`, `tests/regression/relic-combat-equivalence.cjs` mediante `pruebas.cjs` |
-| Orden de validación, gasto y ejecución de habilidades | `js/systems/combat-action-pipeline.mjs` | `tests/unit/combat-action-pipeline.test.mjs`, `tests/regression/action-pipeline-equivalence.cjs` mediante `pruebas.cjs` |
-| Definición, descripción, coste mostrado y alcance de habilidades | `js/systems/skill-text-pipeline.mjs`, `js/systems/skill-definition-layers.mjs` | `tests/unit/skill-text-pipeline.test.mjs`, `tests/regression/skill-text-equivalence.cjs` mediante `pruebas.cjs` |
+| Atribución del daño, eventos de reliquias, críticos y bonos de combate | `js/systems/relic-combat.mjs`, `js/systems/relic-effects.mjs` | `tests/unit/relic-combat.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
+| Orden de validación, gasto y ejecución de habilidades | `js/systems/combat-action-pipeline.mjs` | `tests/unit/combat-action-pipeline.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
+| Definición, descripción, coste mostrado y alcance de habilidades | `js/systems/skill-text-pipeline.mjs`, `js/systems/skill-definition-layers.mjs` | `tests/unit/skill-text-pipeline.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Descanso, objetos, munición, reparación, Surf y excavación | `js/systems/combat-action-layers.mjs`, `js/systems/baryon-travel.mjs` | Las mismas pruebas de acciones y equivalencia |
 | Reliquias, libros, rasgos y recompensas | `js/systems/` (módulo correspondiente) | `pruebas.cjs` |
 | Refugio, diario, avance y entrenamiento | `js/ui/camp.mjs`, `js/systems/camp-actions.mjs` | `tests/unit/camp-actions.test.mjs`, `tests/unit/camp-views.test.mjs` |

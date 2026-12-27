@@ -1,5 +1,16 @@
 // Contrato público de la sesión. No depende del navegador ni de catálogos.
-export function createGameApi(context) {
+// Canal interno de integración: no forma parte del contrato público de juego.
+const internalSession = Symbol('internal session');
+
+export function openInternalGameSession(createGame, platform) {
+  let internal;
+  const api = createGame({...platform, [internalSession]: value => {internal = value}});
+  if (!internal) throw new Error('La sesión no publicó sus dependencias internas');
+  return {api, internal};
+}
+
+export function createGameApi(context, platform, getInternal) {
+  if (platform?.[internalSession]) platform[internalSession](getInternal());
   const inBattle = () => context.state?.phase === "battle" && context.mode === "battle";
   const onBoard = (x,y) => Number.isInteger(x) && Number.isInteger(y) && x>=0 && x<10 && y>=0 && y<10;
   const canTarget = (x,y) => Boolean(inBattle() && onBoard(x,y) && context.current() && context.valid(context.current(),context.selected,x,y));

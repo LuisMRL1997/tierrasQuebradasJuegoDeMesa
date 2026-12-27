@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {spendBase,spendRelicAction} from '../../js/systems/combat-action-cost.mjs';
+import {spendBase,spendRelicAction,createPhysicalReserve} from '../../js/systems/combat-action-cost.mjs';
 
 function fixture(cost=2) {
   const p={name:'Ada',cls:'barbaro',hp:10,fv:5,actions:2,talTurn:{}};
@@ -82,4 +82,27 @@ test('las acciones de reliquias interceptan el gasto sin duplicar la reserva nor
   assert.equal(spent,0);
   spendRelicAction(api,base,p,'hit');
   assert.equal(spent,1);
+});
+
+test('la reserva física consume las marcas de Berserker sin duplicar acciones', () => {
+  let fury = 0;
+  const actions = createPhysicalReserve({
+    normalThrow: key => key === 'throwStone', contactBasic: () => true,
+    rank: () => 3, combatRank: () => 2, earnIra: () => {fury++}
+  });
+  const p = {physical59: 1, berserk59: 1};
+  actions.grantPhysical(p, 1);
+  assert.equal(actions.physicalFor(p, 'charge'), 0);
+  assert.equal(actions.spendPhysical(p, 'throwStone'), true);
+  assert.equal(p.berserk59, 1);
+  assert.equal(actions.spendPhysical(p, 'hit'), true);
+  assert.equal(p.physical59, 0);
+  assert.equal(p.baExtra26, 2);
+  assert.equal(fury, 1);
+  actions.grantPhysical(p, 2);
+  p.evFrozenTurn = true;
+  assert.equal(actions.spendPhysical(p, 'collectStones'), false);
+  actions.clearPhysical(p);
+  assert.equal(p.physical59, 0);
+  assert.equal(Object.hasOwn(p, 'berserk59'), false);
 });
