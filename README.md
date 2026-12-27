@@ -257,7 +257,7 @@ Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Super
 
 ## Comprobaciones
 
-Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las pruebas importan los catálogos ES reales y comprueban que `js/game.mjs` se inicializa mediante su grafo de imports de producción. Las pruebas de comportamiento todavía evalúan el mismo archivo fuente en un contexto aislado: las funciones y el estado del motor siguen siendo privados al módulo y aún no existe una API de pruebas. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El comando ejecuta las mismas pruebas unitarias y de integración que `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. Las pruebas importan los catálogos y los módulos ES de producción; las regresiones integradas crean instancias reales aisladas de `createGame` con una plataforma simulada. Ya no se evalúa el código fuente como texto. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
 
 ## Estructura de archivos
 
