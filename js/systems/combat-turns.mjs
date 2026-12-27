@@ -137,3 +137,20 @@ export function createTurnHooks(context, {emitRelicEvent, expireHourglassMove}) 
   }
   return {beginRelicTurn, beginBurrowTurn, endRelicTurn};
 }
+
+export function automaticAllies(context) {
+  const {
+    syncPartyAura, fireTurrets32, state, alive, onActor, distance, reachable,
+    damage, log
+  } = context;
+syncPartyAura();
+    fireTurrets32();
+    for(let f of state.fam.filter(alive)){if(f.herbal||f.manual||f.turret32)continue;
+    onActor(f,'Turno del familiar');
+    let t=state.enemies.filter(alive).sort((a,b)=>distance(a,f)-distance(b,f))[0];
+    if(!t)break;
+    if(distance(f,t)>2&&!f.stationary){let r=reachable(f,2).sort((a,b)=>distance(a,t)-distance(b,t))[0];
+    if(r&&distance(r,t)<distance(f,t)){f.x=r.x;
+    f.y=r.y}}
+    if(distance(f,t)<=2){let v=damage(t,f.dmg);
+    log(f.name+' inflige '+v+' a '+t.name+'.')}}}
