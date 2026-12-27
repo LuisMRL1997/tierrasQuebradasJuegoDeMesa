@@ -1534,3 +1534,47 @@ extrae a `combat-action-cost.mjs`, conservando las marcas de Berserker.
 
 No se cambian intencionadamente reglas, balance, catálogos, guardados ni
 diseño visual.
+
+## Fase 8.5 - Cierre de la modernización de pruebas
+
+Las pruebas restantes de `pruebas.cjs` pasan a suites que importan
+los módulos reales:
+
+| Suite | Cobertura |
+| --- | --- |
+| `tests/unit/legacy-domain-regression.test.mjs` | Repertorios sin nuevos sorteos, recompensas, propiedad, rasgos, drenaje y progresión de nivel 1 a 100. |
+| `tests/integration/character-campaign-regression.test.mjs` | Repertorio por clase, munición, colisión histórica de talentos, libros, reliquias y progresión en campañas. |
+| `tests/integration/campaign-persistence-regression.test.mjs` | Costes históricos, reserva física, Radiancia y equivalencia completa de persistencia. |
+
+Cada regresión integrada crea una sesión nueva con almacenamiento y
+plataforma de prueba. Se mantienen los escenarios, las aserciones y
+las huellas históricas. El acceso interno de integración continúa
+siendo un puente transitorio (no es parte de la API pública); permite
+preparar escenarios complejos y acceder a las operaciones reales.
+
+Se elimina la evaluación del motor como texto, el adaptador
+`engine-source.cjs`, tres cargadores y verificadores sin consumidores,
+el antiguo archivo de equivalencia de persistencia y los marcadores
+de extracción en `game.mjs`. La prueba de equivalencia sigue
+ejecutándose, ahora como módulo de integración.
+
+`node pruebas.cjs` se conserva como lanzador portátil de todas las
+pruebas unitarias y de integración. Ejecutar este comando o la suite
+directa es equivalente; no es necesario repetir los dos por separado.
+
+### Verificación
+
+- 12 regresiones trasladadas; 453 pruebas unitarias y de integración
+  aprobadas en la base integrada de 8.1 a 8.5.
+- Equivalencia 3.5: 1522 estados y 692 tiradas; hashes originales
+  de estados y azar conservados. Las demás equivalencias también pasan.
+- `pruebas.cjs`: 637 → 18 líneas (619 menos).
+- `js/game.mjs`: 1606 líneas, mismo tamaño que la base.
+- Solo `js/game.mjs` supera las 1000 líneas de código propio;
+  se actualiza el techo de AGENTS.md a 1606.
+- E2E no ejecutado hasta el final en el entorno de verificación:
+  Playwright no tiene el ejecutable de Chromium disponible.
+  Pendiente ejecutar en Windows antes del commit.
+
+El cambio no modifica intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.

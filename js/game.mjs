@@ -85,10 +85,9 @@ import * as enemyAI from './systems/enemy-ai.mjs';
 
 export function createGame(platform) {
 // El estado de una sesión pertenece a esta instancia.
-// BEGIN LEGACY ENGINE
 const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const KEY=saveSession.LEGACY_SAVE_KEY;let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
+let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext=combatContextComposition.createCombatContext({
  get RANGE_RULES(){return RANGE_RULES},
@@ -1578,7 +1577,6 @@ const renderCamp=createCampView({
 });
 const startApp=services=>sessionPresentation.mount(services);
 
-// END LEGACY ENGINE
 return createGameApi({
   get state(){return state}, get mode(){return mode},
   get selected(){return selected}, get creating(){return creating},
@@ -1591,11 +1589,13 @@ return createGameApi({
   get render(){return render},set render(value){render=value},
   get save(){return save},set save(value){save=value},
   addRelic,advancedAct,basicWeaponPower,canUseBeggarCore,emitRelicEvent,equipRelic,spend,
+  addBook,awardCombatReward,hasRelic,relicRemovalBlock,unequipRelic,updateTraitChoices,
+  bagLevel,refillAmmo,spellAdjustment,startingAmmo,pieceCost55,attrLabel,traitAttribute,allocateUpgradePoint,
   beginTurn,beginHero62,endHero62,end62,clawEnd,expireRejuv,renewEnd,wildEndEffects,
   assignEnemies50,learnEnemySkills,newEncounter,generate52,profile50,valid52,enemyRules,
   aura57,init57,order51,start57,start61,start62,start63,release57,enemies51,
   cast61,cast62,cast63,guard63,bonus61,device62,mine62,spawn63,step62,impact61,
-  chooseEnemyTarget,shoot33,offhandItem,scaleArm,strengthUsed,weaponClassOK
+  chooseEnemyTarget,shoot33,offhandItem,scaleArm,strengthUsed,weaponClassOK,validTalentId,validLearned,migrateLegacyAruspiceWildTalents
 }));
 }
 
