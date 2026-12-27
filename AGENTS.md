@@ -49,7 +49,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Catálogo de miniaturas y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
-| Datos de clases, habilidades, talentos, equipo, mapas | `js/data/` | `pruebas.cjs` |
+| Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
 | IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `pruebas.cjs` |
 | Invocaciones, objetivos, impactos y mantenimiento enemigo | `js/systems/enemy-units.mjs`, `js/systems/enemy-strikes.mjs`, `js/systems/enemy-turn-effects.mjs` | `tests/unit/enemy-support.test.mjs`, `tests/regression/enemy-support-equivalence.cjs` mediante `pruebas.cjs` |
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `pruebas.cjs` |
@@ -60,10 +60,11 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Daño periódico, quemaduras, veneno y hemorragias | `js/systems/combat-periodic.mjs` | `tests/regression/effects-equivalence.cjs` mediante `pruebas.cjs` |
 | Estados, cargas y ciclo de efectos | `js/systems/combat-status.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
 | Purga, disipación y opciones de eliminación | `js/systems/combat-dispel.mjs` | `tests/regression/effects-equivalence.cjs` y `tests/unit/combat-effects.test.mjs` |
-| Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `pruebas.cjs` |
+| Atributos y estadísticas de jugadores | `js/systems/player-attributes.mjs`, `js/systems/player-stats.mjs` | `tests/integration/character-model.test.mjs`, `pruebas.cjs` |
 | Consultas de combate: acciones disponibles, alcance, rutas, objetivos y acciones reservadas | `js/systems/combat-query-pipeline.mjs`, `js/systems/combat-query-layers.mjs` | `tests/unit/combat-query-pipeline.test.mjs`, equivalencia 7.2 |
 | Operaciones de combate: acciones personales y despacho base de habilidades avanzadas | `js/systems/combat-personal-actions.mjs`, `js/systems/combat-action-resolution.mjs` | `tests/unit/combat-personal-actions.test.mjs`, `tests/unit/combat-action-resolution.test.mjs`, `tests/unit/combat-action-pipeline.test.mjs`, `pruebas.cjs` |
-| Repertorio, rangos, reserva y coste de habilidades | `js/systems/character-learning.mjs` | `tests/unit/character-rules.test.mjs`, `tests/regression/character-rules-equivalence.cjs` mediante `pruebas.cjs` |
+| Repertorio, rangos, reserva y coste de habilidades | `js/systems/character-learning.mjs` | `tests/unit/character-rules.test.mjs`, `tests/integration/character-model.test.mjs` |
+| Metadatos de aprendizaje, familias y especializaciones | `js/data/character-rule-definitions.mjs` | `tests/integration/character-model.test.mjs` |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Restricciones, normalización, costes históricos y potencia del equipo | `js/systems/character-equipment.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `pruebas.cjs` |
@@ -112,7 +113,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 1643 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 1615 líneas) y `pruebas.cjs` (techo: 1629). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 

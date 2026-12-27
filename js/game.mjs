@@ -586,7 +586,6 @@ function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.c
 
 // Barión: el riesgo aumenta por lanzamiento insuficiente, no por punto de FV faltante.
 
-function markCount(p){return Number.isSafeInteger(p.distortionMarks)&&p.distortionMarks>=0?p.distortionMarks:0}
 
 function spend(p,k){
  return combatActions.spendBase({
@@ -700,9 +699,14 @@ function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 function calmValue(e){return combatStatusSystem.calmValue(e)}
 
 // Version 0.8 · talents, renewal and rejuvenation.
-const ECHO_PASSIVES=TALENT_GROUPS.mistico.passives;
-const talentFamily=characterTalents.createTalentFamily(TAL);
-const RT=talentFamily(TALENT_GROUPS.aruspice.radiant);
+const {
+ ECHO_PASSIVES,RT,CJ_SPEC,CJ_COMMON,CJ_LEGACY,FIRE_SKILLS,FIRE_TAL,
+ AIR_SKILLS,AIR_TAL,WATER_SKILLS,WATER_TAL,EARTH_SKILLS,EARTH_TAL,WILD_SKILLS,
+ WILD_TAL,NORMAL_SKILLS,NORMAL_TAL,DIST_SKILLS,DIST_TAL,TEMPEST_TAL,EV_MELEE,
+ EV_TAL,AC_TAL,ecoTree,ecoKeys,partyAuraKeys,BA25,new26,
+ barbarianSkills,EN37,areas58,AC_MELEE
+}=characterTalents.createCharacterRuleDefinitions(TAL,TALENT_GROUPS);
+function markCount(p){return combatStatus.markCount(p)}
 
 
 function vineBound(t){return combatStatus.vineBound(t)}
@@ -740,10 +744,7 @@ function addGreatClaw(p,t){return combatStatusSystem.addGreatClaw(p,t)}
 function clawEnd(t){return combatStatusSystem.clawEnd(t)}
 
 // 0.8 · Zahoríes: especializaciones, creaciones y familiares controlables.
-const CJ_SPEC={fire:{name:'Fuego',skill:'fireball',familiar:'León de fuego',icon:'🦁',hp:1,dmg:1,move:2,range:2},water:{name:'Agua',skill:'waterlash',familiar:'Hidra de agua',icon:'🐉',hp:1,dmg:1,move:2,range:1},air:{name:'Aire',skill:'vortex',familiar:'Halcón de aire',icon:'🦅',hp:1,dmg:1,move:3,range:1},earth:{name:'Tierra',skill:'stonehit',familiar:'Oso de tierra',icon:'🐻',hp:3,dmg:1,move:1,range:1},normality:{name:'Normalidad',skill:'purge',familiar:'Zorro blanco',icon:'🦊',hp:1,dmg:1,move:2,range:1},distortion:{name:'Disformidad',skill:'curse',familiar:'Aberración de Disformidad',icon:'🕷',hp:1,dmg:1,move:2,range:1}};
 const CJ_FAMILIAR_PASSIVE={fire:'Ataques de fuego a 2 casillas: quemadura de 1 daño al final del turno enemigo, independiente de Inmolación.',water:'Al atacar y hacer daño, golpea también a otro enemigo adyacente a la hidra por 1 daño.',air:'Vuelo: puede atravesar obstáculos y criaturas al moverse; debe aterrizar en una casilla libre.',earth:'1 de armadura; los enemigos lo priorizan si pueden alcanzarlo.',normality:'Al acertar, disipa mejoras mágicas del enemigo y bloquea sus efectos mágicos especiales del próximo turno.',distortion:'Al acertar, reduce en 1 el daño de su próximo ataque (no se acumula consigo misma ni con una maldición superior).'};
-const CJ_COMMON=['conjbread','conjwater','conjpotion','conjwill','conjknives','summon'];
-const CJ_LEGACY=['bomb','beetle','normal','tempest','deform'];
 
 const CJ_ITEMS={conjbread:{name:'Pan conjurado',kind:'hp',value:3},conjwater:{name:'Agua conjurada',kind:'fv',value:1},conjpotion:{name:'Poción conjurada',kind:'hp',value:5},conjwill:{name:'Calmante conjurado',kind:'fv',value:2},conjknives:{name:'Cuchillo conjurado',kind:'attack',value:2}};
 
@@ -751,8 +752,6 @@ function conjurerBurnEnd(t){return combatPeriodicSystem.conjurerBurnEnd(t)}
 function conjPurge(t){return combatDispelSystem.conjPurge(t)}
 
 // 0.9.1 · Fuego. Las quemaduras se guardan por fuente e invocador.
-const FIRE_SKILLS=['immolate','incinerate','combustion','arrival'];
-const FIRE_TAL=talentFamily(TALENT_GROUPS.conjurador.fire);
 function quickFree(p,k){if(isShot(k)&&loadedShot(p,k))return true;if(comboFree(p,k))return true;if(freePath(p,k))return true;if(k==='bloodPrice')return true;return k==='arrival'&&fireRank(p,'quickFire')>0&&!p.talTurn?.quickFire}
 
 const FIRE_BURNS=combatPeriodic.FIRE_BURNS;
@@ -764,8 +763,6 @@ function putFireBurn(t,key,id,damage,turns){return combatPeriodic.putFireBurn(t,
 // Mostrar quemaduras y daño pendiente en el tablero.
 
 // 0.9.1 · Aire. Se conserva «vortex» como ID histórico de Ciclón.
-const AIR_SKILLS=['windcut','airzone','airblast'];
-const AIR_TAL=talentFamily(TALENT_GROUPS.conjurador.air);
 
 CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque principal y hasta 2 enemigos vecinos del objetivo por 1 daño cada uno.';
 
@@ -773,8 +770,6 @@ CJ_FAMILIAR_PASSIVE.air='Vuelo: atraviesa obstáculos y criaturas; ataque princi
 enforceHerbalLinks=airBaryon.airHerbalLayer(enforceHerbalLinks);
 
 // 0.9.1 · Agua: combate cuerpo a cuerpo e invocaciones estacionarias.
-const WATER_SKILLS=['surf','geyser','tidal','hydraulic','hydrahead'];
-const WATER_TAL=talentFamily(TALENT_GROUPS.conjurador.water);
 
 
 
@@ -784,8 +779,6 @@ enforceHerbalLinks=waterBaryon.waterLinksLayer(enforceHerbalLinks);
 familiarOnHit=waterBaryon.waterFamOnHitLayer(familiarOnHit);
 
 // 0.9.1 · Tierra. Protección sin interceptar ataques de aliados.
-const EARTH_SKILLS=['dig','eartharmor','quake','crush','stomp','fortify'];
-const EARTH_TAL=talentFamily(TALENT_GROUPS.conjurador.earth);
 
 CJ_FAMILIAR_PASSIVE.earth='Prioridad de los enemigos si pueden alcanzarlo, incluso cuando su invocador los provoca. 1 armadura.';
 
@@ -868,13 +861,10 @@ function canThrow(p,k){return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k
 const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
-const WILD_SKILLS=['arachbomb','corrosive','neurotoxin','parasite'];
 const WILD_BLADES=['poisonblade','corrosive','neurotoxin'];
 const WILD_AMMO=['throwKnife','throwConj','throwShuriken','throwDisc','throwTomahawk'];
-CJ_SPEC.wild={name:'Salvaje',skill:'poisonblade',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
 CJ_FAMILIAR_PASSIVE.wild='Espinas: devuelve 1 daño a quien le inflija daño, incluso si muere.';
 
-const WILD_TAL=talentFamily(TALENT_GROUPS.conjurador.wild);
 let wildChoice=null,wildSupplyChoice=null,wildEnemyPhase=false,wildPeriodic=false,wildPoisonKiller=null;
 hurt=wildBaryon.wildHurtLayer(hurt);
 airDamage=wildBaryon.wildAreaDamageLayer(airDamage);
@@ -882,12 +872,9 @@ earthBearReduction=wildBaryon.wildBearReductionLayer(earthBearReduction);
 function wildEndEffects(t){return combatPeriodicSystem.wildEndEffects(t)}
 
 // 0.10.4 · Normalidad: supresión, disipación y erosión de Voluntad.
-const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
 const NORMAL_ALL=['protoray',...NORMAL_SKILLS];
-CJ_SPEC.normality.skill='protoray';
 CJ_FAMILIAR_PASSIVE.normality='Mordedura neutralizadora: reduce 1 daño mágico hasta el siguiente turno del Zahorí. Talentos permiten purgar y anular magia.';
 
-const NORMAL_TAL=talentFamily(TALENT_GROUPS.conjurador.normality);
 function normMax(t,key){return combatStatus.normMax(t,key)}
 function normSet(t,key,p,n){return combatStatus.normSet(t,key,p,n)}
 function normEffectOptions(t,ally){return combatDispelSystem.normEffectOptions(t,ally)}
@@ -899,12 +886,10 @@ familiarOnHit=normalityBaryon.normHitLayer(familiarOnHit);
 
 applyChaos=normalityBaryon.normChaosLayer(applyChaos);
 // 0.10.4 · Disformidad: mutaciones, corrupción progresiva e invocaciones.
-const DIST_SKILLS=['chaosblast','summondemon','corruption','demonsacrifice','unstablemutation','progressivecorruption'];
 const DIST_ALL=['curse',...DIST_SKILLS];
 
 CJ_FAMILIAR_PASSIVE.distortion='Aplica una marca de Disformidad al acertar; es la única criatura que aplica marcas al atacar.';
 
-const DIST_TAL=talentFamily(TALENT_GROUPS.conjurador.distortion);
 function distRemove(t){return combatDispelSystem.distRemove(t)}
 
 normEnemyDamage=distortionBaryon.distEnemyDmgLayer(normEnemyDamage);
@@ -916,7 +901,6 @@ failedSummon=distortionBaryon.distFailLayer(failedSummon);
 
 // 0.10.4 · Bola de fuego sustituye a Inmolación como habilidad estándar gratuita.
 // 0.10.4 · Confluencia elemental, vínculos múltiples y Tempestad.
-const TEMPEST_TAL=talentFamily(TALENT_GROUPS.conjurador.tempest);
 
 // Se mantiene la Hydra como criatura de dos ataques, no de daño colateral.
 CJ_FAMILIAR_PASSIVE.water='Dos acciones ofensivas por turno; un movimiento antes del primer ataque. No golpea a objetivos secundarios automáticamente.';
@@ -939,9 +923,7 @@ maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 // Permite alcanzar nivel 10 y seguir probando talentos sin alterar el relato de la demo.
 // v0.10.6 — Éter: protección, cristalización, resonancia y nigromancia.
 const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evprison','evraise'];
-const EV_MELEE=['evchill','evshock','evimpact','evguard','evrupture','evtear'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
-const EV_TAL=talentFamily(TALENT_GROUPS.evocador.entries);
 
 
 let evPeriodic=false;
@@ -973,8 +955,7 @@ personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
 
 // v0.10.9 — Arcano
-const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'],AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
-const AC_TAL=talentFamily(TALENT_GROUPS.arcanista.entries);
+const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'];
 
 const AC_AMMO=['throwStone',...WILD_AMMO];
 let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
@@ -1007,7 +988,6 @@ collectStones=starsArcane.collectLayer(collectStones);
 useTach=starsArcane.tachLayer(useTach);
 restAction=starsArcane.restLayer(restAction);
 // v0.11.1 — Afinidades de Teurgo y Zahorí exclusivamente.
-RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu en total; conserva +1 FV al descansar.','+6 Espíritu en total; Descansar recupera +2 FV.'];
 
 
 function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
@@ -1038,8 +1018,6 @@ function evPay(p,k){if(k==='enImprove'&&p.hot45)return;if(free44(p,k)){p.art44=(
 let ecoCtx=null;
 
 
-const ecoTree=talentFamily(TALENT_GROUPS.mistico.echoBases);
-const ecoKeys=TALENT_GROUPS.mistico.echo;
 
 let echoAttacker=null,echoMagic=false;
 
@@ -1057,12 +1035,8 @@ let echoMatch=null;
 
 
 
-const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
 let auraLoading=null;
 
-const BA25=['sniper','bladeStorm','stampede'];
-const new26=['adrenaline','disarm','guardAura'];
-const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
 
 
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
@@ -1084,7 +1058,6 @@ let bonePick31=null;
 
 
 
-const EN37=['enTime','enSuit','enMaster'];
 
 
 
@@ -1151,8 +1124,7 @@ const {
  start62,mine62,step62,start63
 }=enemyTurnEffects.createEnemyTurnEffects(combatClassContext);
 // Clasificación por técnica, incluso si hay un solo objetivo válido.
-const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
-function isArea58(p,k){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}
+const isArea58=(p,k)=>playerStats.isAreaSkill(areas58,p,k,{specs,acR});
 let starTarget58=null;
 function round58(p,k){return k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus}
 let turretActive58=false;

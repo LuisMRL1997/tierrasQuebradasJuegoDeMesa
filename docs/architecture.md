@@ -1430,3 +1430,50 @@ mantienen sus firmas y la API mantiene sus nueve operaciones.
 
 No se modifican intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+## Fase 8.1 - Pruebas independientes de catálogos y datos
+
+`tests/unit/catalog-data.test.mjs` importa los módulos de datos y los
+constructores de catálogos directamente. Absorbe las comprobaciones
+estáticas de `catalogCounts`, `catalogosModulares22` y
+`equipamientoCatalogs23`, junto con las huellas de habilidades y
+repertorios enemigos, los hashes y verificaciones de pureza de los
+generadores de equipo, y la validación de los archivos de retratos.
+Conserva las cantidades, valores, orden, índices, casos históricos con
+`attrs: undefined` y hashes existentes.
+
+Las cuentas de repertorio de personaje y talentos permanecen en la
+prueba heredada porque llaman reglas; también permanecen las consultas
+de familia/ajuste de arma, el cálculo y reposición de munición, y las
+pruebas de migración, guardado y equivalencia. Se eliminan del arranque
+de `pruebas.cjs` las comparaciones estáticas duplicadas y los generadores
+se verifican desde la nueva suite sin evaluar `game.mjs`.
+
+La nueva suite contiene seis pruebas independientes. `pruebas.cjs` pasa
+de 2066 a 1779 líneas, una reducción de 287 líneas; no se cambia aquí su
+techo documentado, pendiente de integrar la fase 8.2.
+
+## Fase 8.2 - Pruebas directas de las reglas de personaje
+
+Se trasladan las pruebas de fórmulas base, aprendizaje, requisitos y
+disponibilidad de talentos, aislamiento de Salvaje y las equivalencias
+de atributos, estadísticas y equipamiento a
+`tests/integration/character-model.test.mjs`. Su modelo utiliza fábricas
+reales de los sistemas de clase y de personaje, sin DOM ni evaluación
+del texto de `game.mjs`. Los metadatos de aprendizaje se comparten
+mediante `js/data/character-rule-definitions.mjs`; no se duplican fórmulas.
+Las comprobaciones de migración, importación y daño de Salvaje permanecen
+en la batería heredada, para las correspondientes fases de persistencia
+y combate. La equivalencia de 7.1 se ejecuta ahora en la suite de Node,
+no en `pruebas.cjs`.
+
+### Verificación de 8.2 (aislada, sobre 7.4/7.5)
+
+- 567 fichas de 2.7 y 150 escenarios de 7.1 con sus SHA-256 originales.
+- 404 pruebas unitarias/de integración aprobadas, incluidas 6 trasladadas.
+- Regresiones heredadas restantes aprobadas.
+- E2E pendiente de ejecución local: Chromium de este entorno no estaba disponible.
+- `game.mjs`: 1643 a 1615 líneas; `pruebas.cjs`: 2066 a 1916 líneas.
+  Estos valores corresponden a 8.2 aislada; la integración con 8.1
+  puede reducir adicionalmente el segundo archivo.
+- Sin cambios intencionados de balance, reglas ni esquema de guardado.

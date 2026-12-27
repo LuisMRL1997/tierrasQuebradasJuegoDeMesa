@@ -194,3 +194,5 @@ export function createPlayerStats(context, rules) {
   return { getStats, conjMastery, basicWeaponPower, weaponDamageBonus, armContribution,
     dexBonus, general58, area58, skill58, battlePresence, symbiosis };
 }
+
+export function isAreaSkill(areas58,p,k,{specs,acR}){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}

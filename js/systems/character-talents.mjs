@@ -1,9 +1,4 @@
-// El catálogo de familias se genera a partir de las entradas históricas.
-export function createTalentFamily(TAL) {
-  return keys=>Object.fromEntries(keys.map(k=>[
-    k,[TAL[k][0].replace(/ I$/,''),TAL[k][1],TAL[k+'2']?.[1],TAL[k+'3']?.[1]]
-  ]));
-}
+export {createTalentFamily,createCharacterRuleDefinitions} from '../data/character-rule-definitions.mjs';
 
 // Las especializaciones y talentos de clase se instalan una vez por sesión.
 export function createCharacterTalents(context,systems) {
