@@ -112,3 +112,28 @@ export function spendRelicAction(context, delegate, p, k, ...args){
   }
   return delegate(p,k,...args)
 }
+
+export function createPhysicalReserve(context){
+  // Una sola reserva. La marca de Berserker identifica qué golpes conservan sus efectos.
+  function grantPhysical(p,n=1){
+   if(n>0)p.physical59=(p.physical59||0)+n
+  }
+  function physicalFor(p,k){
+   if(!p?.physical59||p.evFrozenTurn)return 0;
+   return k==='collectStones'||context.normalThrow(k)||(k==='hit'&&context.contactBasic(p))?p.physical59:0
+  }
+  function spendPhysical(p,k){
+   if(!physicalFor(p,k))return false;
+   --p.physical59;
+   if(p.berserk59&&(k==='hit'||p.berserk59>p.physical59)){
+    --p.berserk59;
+    if(k==='hit'){
+     p.baExtra26=Math.max(0,context.rank(p,'berserk')-1);
+     if(context.combatRank(p,'baFrenzyTal')===2)context.earnIra(p)
+    }
+   }
+   return true
+  }
+  function clearPhysical(p){p.physical59=0;delete p.berserk59}
+  return {grantPhysical,physicalFor,spendPhysical,clearPhysical};
+}

@@ -1132,27 +1132,7 @@ function turret58(p,e,n){
  turretActive58=true;
  try{return battleHit(p,e,n)}finally{turretActive58=false}
 }
-// Una sola reserva. La marca de Berserker identifica qué golpes conservan sus efectos.
-function grantPhysical(p,n=1){
- if(n>0)p.physical59=(p.physical59||0)+n
-}
-function physicalFor(p,k){
- if(!p?.physical59||p.evFrozenTurn)return 0;
- return k==='collectStones'||normalThrow(k)||(k==='hit'&&contactBasic(p))?p.physical59:0
-}
-function spendPhysical(p,k){
- if(!physicalFor(p,k))return false;
- --p.physical59;
- if(p.berserk59&&(k==='hit'||p.berserk59>p.physical59)){
-  --p.berserk59;
-  if(k==='hit'){
-   p.baExtra26=Math.max(0,rank(p,'berserk')-1);
-   if(combatRank(p,'baFrenzyTal')===2)earnIra(p)
-  }
- }
- return true
-}
-function clearPhysical(p){p.physical59=0;delete p.berserk59}
+const {grantPhysical,physicalFor,spendPhysical,clearPhysical}=combatActions.createPhysicalReserve(combatClassContext);
 function evLabel(p){
  let text=' · Físicas '+(p.physical59||0);
  if(evBonus(p,'move'))text+=' · Mover +1';
@@ -1605,7 +1585,18 @@ return createGameApi({
   startApp, current, alive, skillDef, selectBattleAction,
   valid:(...args)=>valid(...args), canUseSkill:(...args)=>canUseSkill(...args),
   render:()=>render(), save:()=>save(), act:(x,y)=>act(x,y), endTurn:()=>endTurn()
-});
+},platform,()=>({
+  combatClassContext,viewContext,
+  get draft(){return draft},set draft(value){draft=value},
+  get render(){return render},set render(value){render=value},
+  get save(){return save},set save(value){save=value},
+  addRelic,advancedAct,basicWeaponPower,canUseBeggarCore,emitRelicEvent,equipRelic,spend,
+  beginTurn,beginHero62,endHero62,end62,clawEnd,expireRejuv,renewEnd,wildEndEffects,
+  assignEnemies50,learnEnemySkills,newEncounter,generate52,profile50,valid52,enemyRules,
+  aura57,init57,order51,start57,start61,start62,start63,release57,enemies51,
+  cast61,cast62,cast63,guard63,bonus61,device62,mine62,spawn63,step62,impact61,
+  chooseEnemyTarget,shoot33,offhandItem,scaleArm,strengthUsed,weaponClassOK
+}));
 }
 
 export function startApp(services, platform) {
