@@ -1605,3 +1605,21 @@ directa es equivalente; no es necesario repetir los dos por separado.
 
 El cambio no modifica intencionadamente reglas, balance, catálogos,
 formato de guardado ni diseño visual.
+
+
+## Fase 9.2 — Reglas y operaciones de combate restantes
+
+- La resolución base del golpe del héroe reside en `combat-damage.mjs`.
+- Las reservas de acciones y sus prioridades pertenecen a `combat-action-cost.mjs`;
+  los requisitos base de habilidades, a `combat-targeting.mjs`.
+- Consumibles, selección y reposición de munición, alcance y daño de arrojadizas
+  y recuperación de taquiones se delegan a `combat-personal-actions.mjs`.
+- El desplazamiento enemigo, hemorragia y turno automático de familiares
+  se resuelven en geometría, efectos periódicos y turnos, respectivamente.
+- Se conserva el orden de las capas de clase y se consultan las dependencias
+  vigentes al ejecutar cada operación. La sesión mantiene adaptadores finos.
+- Equivalencia nueva: 13 registros de estado, efectos y selección, sin tiradas,
+  con huellas obtenidas de la base db2bc09 antes de aplicar la extracción.
+- El archivo `game.mjs` pasa de 1606 a 1572 líneas físicas.
+  La composición y el aislamiento de la sesión pertenecen a las otras fases.
+- No se cambia intencionadamente el balance, los guardados, la API ni la interfaz.

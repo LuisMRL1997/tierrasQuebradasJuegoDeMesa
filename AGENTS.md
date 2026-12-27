@@ -94,6 +94,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Eco: préstamo, Vínculo, Imitar, maestría, reacciones y turnos | `js/systems/echo-*.mjs` vía `echo-combat.mjs` | `tests/unit/echo-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Composición de los sistemas de clase de cada sesión | `js/systems/combat-class-composition.mjs` | `tests/unit/session-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Dependencias compartidas entre combate y vistas | `js/ui/view-context.mjs` | `tests/unit/session-context.test.mjs`, `tests/integration/session-context.test.mjs` |
+| Golpes de héroes, reservas adicionales, consumibles, munición, hemorragias, desplazamiento y familiares automáticos | `js/systems/combat-damage.mjs`, `combat-action-cost.mjs`, `combat-personal-actions.mjs`, `combat-periodic.mjs`, `combat-geometry.mjs`, `combat-turns.mjs`, `combat-targeting.mjs` | `tests/unit/combat-base-rules.test.mjs`, `tests/integration/base-combat-equivalence.test.mjs` |
 | Reglas de combate todavía no extraídas | `js/game.mjs` (heredado) | `tests/integration/combat-actions-regression.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
 
@@ -115,7 +116,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Solo un archivo heredado lo supera y **no puede crecer**: `js/game.mjs` (techo: 1548 líneas). `pruebas.cjs` vuelve a estar sujeto al límite general de 1.000 líneas. La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Solo un archivo heredado lo supera y **no puede crecer**: `js/game.mjs` (techo: 1514 líneas). `pruebas.cjs` vuelve a estar sujeto al límite general de 1.000 líneas. La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 

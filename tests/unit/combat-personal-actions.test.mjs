@@ -50,3 +50,32 @@ test('recoger munición conserva los lotes por rango y la bonificación de Rebus
     'physical','Ada · Rebuscar permite una acción física adicional este turno.','save','render'
   ]);
 });
+
+test('los consumibles gratuitos y los proyectiles mantienen cada secuencia',()=>{
+  const f=fixture(),{context,player,actions,calls}=f;
+  Object.assign(context,{personalUsable:()=>true,evBonus:()=>0,
+    THROW_ITEMS:{knife:{skill:'throwKnife'}},ITEMS:{potion:{name:'Poción'},bread:{name:'Pan'}},
+    canThrow:(p,k)=>p.inventory.knife>0&&k==='throwKnife'});
+  Object.assign(player.inventory,{potion:1,bread:1,knife:2});
+  player.actions=0;
+  actions.itemUse('bread');
+  assert.equal(player.inventory.bread,1);
+  assert.deepEqual(calls,[]);
+  actions.itemUse('potion');
+  assert.equal(player.inventory.potion,0);
+  assert.equal(player.actions,0);
+  assert.deepEqual(calls,['Ada utiliza Poción.','save','render']);
+  actions.itemUse('knife');
+  assert.equal(context.selected,'throwKnife');
+  assert.equal(player.inventory.knife,2);
+  assert.equal(calls.at(-1),'render');
+});
+
+test('la reposición conserva otros consumibles y excluye el tomahawk',()=>{
+  const f=fixture();
+  Object.assign(f.context,{THROW_ITEMS:{knife:{},stone:{},tomahawk:{}},
+    AMMO_BAGS:{knife:{counts:[2,5]},stone:{counts:[4,8]}},bagLevel:()=>1});
+  f.player.inventory.bread=3;
+  f.actions.refillAmmo(f.player);
+  assert.deepEqual(f.player.inventory,{stone:8,knife:5,shuriken:0,tomahawk:0,bread:3});
+});

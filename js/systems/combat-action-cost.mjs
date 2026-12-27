@@ -137,3 +137,56 @@ export function createPhysicalReserve(context){
   function clearPhysical(p){p.physical59=0;delete p.berserk59}
   return {grantPhysical,physicalFor,spendPhysical,clearPhysical};
 }
+
+export function extraActionBonus(context, p,k) {
+  const {
+    free44, free37, physicalFor, ossFree31, freeShout, freeEchoRest, evRank
+  } = context;
+if(k==='enImprove'&&p?.hot45)return 1;
+    if(free44(p,k))return 1;
+    if(k==='enMissile')return 1;
+    if(free37(p,k))return p.bullets37;
+    if(k==='enSkate'||(k==='move'&&p?.rollers32))return 1;
+    if(physicalFor(p,k))return p.physical59;
+    if(ossFree31(p,k))return 1;
+    if(k==='adrenaline')return 1;
+    if(k==='move'&&p?.stamp25)return 1;
+    if(freeShout(p,k))return 1;
+
+ if(p?.cls==='mistico'&&!p.evFrozenTurn){
+ if(k==='rest')return Number(freeEchoRest(p));
+ return 0
+ }
+ if(p?.cls!=='evocador'||p.evFrozenTurn)return 0;
+ if(k==='move')return Number(evRank(p,'evLead')===2&&!p.talTurn?.leadUsed);
+
+ return 0;
+}
+
+export function payExtraAction(context, p,k) {
+  const {
+    free44, free37, spendPhysical, ossFree31, freeShout, evBonus
+  } = context;
+if(k==='enImprove'&&p.hot45)return;
+    if(free44(p,k)){p.art44=(p.art44||0)+1;
+    return}
+    if(k==='enMissile')return;
+    if(free37(p,k)){p.bullets37--;
+    return}
+    if(k==='enSkate')return;
+    if(k==='move'&&p.rollers32){delete p.rollers32;
+    return}
+    if(spendPhysical(p,k))return;
+    if(ossFree31(p,k)){p.ossUsed31=true;
+    return}
+    if(k==='adrenaline')return;
+    if(k==='move'&&p.stamp25){delete p.stamp25;
+    return}
+    if(freeShout(p,k)){delete p.baDirector;
+    return}
+
+ if(!evBonus(p,k)){p.actions--;return}
+ p.talTurn??={};
+ if(k==='move')p.talTurn.leadUsed=true;
+
+}

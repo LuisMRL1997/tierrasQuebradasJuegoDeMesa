@@ -75,3 +75,16 @@ export function createBoardQueries(getState) {
   const free=(x,y)=>x>=0&&x<10&&y>=0&&y<10&&!wall(x,y)&&!at(x,y);
   return {alive,allUnits,current,distance,wall,at,free};
 }
+
+export function travelEnemy(context,t,q,steps=q.d??context.distance(t,q)){
+ const {bound38,distance,state,route32,trigger32,alive,woundTick}=context;
+if(bound38(t).some(a=>distance(a,q)!==1))return;
+ if(state.mines32?.length&&t.id?.startsWith('e')){
+  const path=route32(t,q,steps);
+  for(const cell of path){
+   t.x=cell.x;t.y=cell.y;trigger32(t);if(!alive(t))return
+  }
+ }
+ t.x=q.x;t.y=q.y;
+ if(t.bleedTurns>0&&steps)woundTick(t,steps,'Hemorragia')
+}
