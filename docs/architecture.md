@@ -1378,3 +1378,55 @@ La prueba de composición fija la delegación avanzada por las capas históricas
 La prueba de resolución cubre el daño, la curación y la recuperación de FV de
 Drenar. Las regresiones heredadas conservan sus huellas y la suite llega a
 387 pruebas unitarias y de integración aprobadas.
+
+### Fase 7.4 - Sesión, campañas y presentación
+
+`js/ui/session-presentation.mjs` coordina la navegación entre el Archivo,
+la creación de campañas, el creador y el refugio, y conecta el montaje de
+la navegación global. Recibe el estado y los efectos de sesión mediante
+funciones inyectadas; no importa `game.mjs` ni conserva estado global.
+`js/game.mjs` mantiene los contratos de `setup`, `render`, guardado y
+acciones de campaña, y prepara las opciones del creador a partir de sus
+dependencias vigentes. El guardado, la validación y la inicialización de
+partidas siguen en sus sistemas existentes; los componentes visuales
+conservan su presentación en `navigation.mjs` y `library.mjs`.
+
+La prueba específica verifica la creación, apertura e importación de
+campañas, el reinicio de la vista y el aislamiento entre controladores.
+La fase no cambia la API pública de `createGame` ni `startApp`, y deja
+intacto el contexto de composición de combate. El límite documentado de
+líneas de `game.mjs` se actualizará tras integrar la fase 7.5.
+
+### Fase 7.5 - Composición del contexto de combate y API de sesión
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-context.mjs` | Proyección diferida de 313 dependencias estables de las capas de clase y las tuberías, conservando los accesores vivos y sus permisos. |
+| `js/systems/game-session-api.mjs` | Contrato público congelado de la sesión, instantáneas aisladas, selección y guardas de fase y coordenadas. |
+
+El contexto se construye sin leer prematuramente los módulos que lo
+reciben. Los enlaces reemplazables y el estado mutable permanecen
+como accesores explícitos. Las operaciones y las prioridades de las
+capas se conservan; los nombres heredados siguen disponibles para
+las pruebas que todavía evalúan el cuerpo del motor.
+La composición no depende del DOM. `createGame` y `startApp`
+mantienen sus firmas y la API mantiene sus nueve operaciones.
+
+#### Verificación sobre el ZIP base de 7.3
+
+- Ocho pruebas unitarias nuevas para proyección diferida, permisos,
+  aislamiento, duplicados, contrato y guardas de la API.
+- 542 propiedades con idénticos nombres, tipos y permisos de acceso
+  respecto a la base, verificadas con SHA-256. El orden interno de
+  enumeración cambia; ningún contrato público depende de él.
+- 395 pruebas unitarias y de integración aprobadas y regresiones
+  históricas de `pruebas.cjs` conservadas.
+- `game.mjs`: 1677 líneas (315 menos que las 1992 físicas del ZIP);
+  `pruebas.cjs`: 2066 líneas. El techo documentado en el ZIP era
+  1814; el nuevo resultado también está por debajo de ese techo.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+- Pendiente de validar nuevamente tras integrar 7.4.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
