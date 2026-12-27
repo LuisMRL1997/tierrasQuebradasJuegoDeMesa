@@ -29,12 +29,14 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Migrar equipo, encantamientos y estadísticas históricas de enemigos | `js/systems/save-equipment-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
 | Menú principal, modos y tutorial | `js/ui/home-menu.mjs`, `css/home-menu.css` | `tests/unit/home-menu.test.mjs`, `tests/e2e/expedition.py` |
-| API de sesión, consultas y acciones del motor | `createGame(platform)` en `js/game.mjs` | `tests/integration/game-api.test.mjs` |
+| API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
+| Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/regression/combat-context-equivalence.cjs` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
 | Composición y controles especializados de combate | `js/ui/battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-scene.mjs` | `tests/unit/battle-render-pipeline.test.mjs`, `pruebas.cjs` |
 | Creador histórico sin servicios de escritorio | `js/ui/legacy-creator-view.mjs` | `pruebas.cjs` |
 | Preparar el motor heredado para las pruebas | `tests/helpers/engine-source.cjs` | `pruebas.cjs` |
 | Archivo de campañas (crear, abrir, importar) | `js/ui/library.mjs` | `tests/unit/library.test.mjs`, `tests/e2e/expedition.py` |
+| Coordinación de sesión y presentación de campañas (archivo, creador, refugio y montaje) | `js/ui/session-presentation.mjs` | `tests/unit/session-presentation.test.mjs`, `tests/e2e/expedition.py` |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
@@ -110,7 +112,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 1814 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Dos archivos heredados lo superan y **no pueden crecer**: `js/game.mjs` (techo: 1643 líneas) y `pruebas.cjs` (techo: 2066). La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
