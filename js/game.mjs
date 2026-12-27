@@ -82,12 +82,14 @@ import { ARM, LEGACY_ARMOR_REQUIREMENTS_55 } from './data/armor.mjs';
 import { COSTS_55 } from './data/equipment-progression.mjs';
 import { ENEMY_COLORS as colors50, ENEMY_ARCHETYPES as types50 } from './data/enemies.mjs';
 import * as enemyAI from './systems/enemy-ai.mjs';
+import { createSessionContexts, createSessionState } from './systems/session-state.mjs';
 
 export function createGame(platform) {
 // El estado de una sesión pertenece a esta instancia.
 const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let state=null,mode='setup',selected='move',draft=[{name:'Kevin',cls:'barbaro',portrait:1,weapon:2},{name:'Camilo',cls:'conjurador',portrait:1,weapon:4},{name:'Luis',cls:'arcanista',portrait:1,weapon:1}];let lastMode='setup';
+const sessionState=createSessionState();
+const sessionContexts=createSessionContexts(sessionState);
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext=combatContextComposition.createCombatContext({
  get RANGE_RULES(){return RANGE_RULES},
@@ -114,31 +116,31 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get FIXED_WEAPON_SKILLS(){return FIXED_WEAPON_SKILLS},
  get restRank(){return restRank},
  get scavenger(){return scavenger},
- get gatheredAmmo(){return gatheredAmmo},
+ get gatheredAmmo(){return sessionState.gatheredAmmo},
  get areas58(){return areas58},
  get isArea58(){return isArea58},
  get zone62(){return zone62},
- get repairAllowed(){return repairAllowed},
- get repairAction(){return repairAction},
+ get repairAllowed(){return sessionState.repairAllowed},
+ get repairAction(){return sessionState.repairAction},
  get canThrow(){return canThrow},
- get collectStones(){return collectStones},
- get restAction(){return restAction},
+ get collectStones(){return sessionState.collectStones},
+ get restAction(){return sessionState.restAction},
  get AC_AMMO(){return AC_AMMO},
  get AC_ONCE(){return AC_ONCE},
  get AC_TAL(){return AC_TAL},
  get AC_TURN(){return AC_TURN},
  get AC_ULT(){return AC_ULT},
  get ARC(){return ARC},
- get acAlly(){return acAlly}, set acAlly(value){acAlly=value},
- get acAmmo(){return acAmmo},
- get acDirection(){return acDirection},
+ get acAlly(){return sessionState.acAlly}, set acAlly(value){sessionState.acAlly=value},
+ get acAmmo(){return sessionState.acAmmo},
+ get acDirection(){return sessionState.acDirection},
  get acHit(){return acHit},
- get acOmni(){return acOmni}, set acOmni(value){acOmni=value},
- get acRawVision(){return acRawVision}, set acRawVision(value){acRawVision=value},
+ get acOmni(){return sessionState.acOmni}, set acOmni(value){sessionState.acOmni=value},
+ get acRawVision(){return sessionState.acRawVision}, set acRawVision(value){sessionState.acRawVision=value},
  get armContribution(){return armContribution},
- get starTarget58(){return starTarget58}, set starTarget58(value){starTarget58=value},
+ get starTarget58(){return sessionState.starTarget58}, set starTarget58(value){sessionState.starTarget58=value},
  get aegis31(){return aegis31},
- get bonePick31(){return bonePick31}, set bonePick31(value){bonePick31=value},
+ get bonePick31(){return sessionState.bonePick31}, set bonePick31(value){sessionState.bonePick31=value},
  get dur31(){return dur31},
  get EV_FIELDS(){return EV_FIELDS},
  get EV_ONCE(){return EV_ONCE},
@@ -149,8 +151,8 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get EV_ULT(){return EV_ULT},
  get evCrystals(){return evCrystals},
  get evMist(){return evMist},
- get evPeriodic(){return evPeriodic}, set evPeriodic(value){evPeriodic=value},
- get evWallAxis(){return evWallAxis},
+ get evPeriodic(){return sessionState.evPeriodic}, set evPeriodic(value){sessionState.evPeriodic=value},
+ get evWallAxis(){return sessionState.evWallAxis},
  get normEnemyCast(){return normEnemyCast},
  get normEnemyDamage(){return normEnemyDamage},
  get wall(){return wall},
@@ -171,7 +173,7 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get EARTH_SKILLS(){return EARTH_SKILLS},
  get EARTH_TAL(){return EARTH_TAL},
  get earthBear(){return earthBear},
- get echoMagic(){return echoMagic}, set echoMagic(value){echoMagic=value},
+ get echoMagic(){return sessionState.echoMagic}, set echoMagic(value){sessionState.echoMagic=value},
  get evPay(){return evPay},
  get failedSummon(){return failedSummon},
  get familiarDestination(){return familiarDestination},
@@ -183,13 +185,13 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get markCount(){return markCount},
  get NORMAL_ALL(){return NORMAL_ALL},
  get NORMAL_TAL(){return NORMAL_TAL},
- get normChoice(){return normChoice}, set normChoice(value){normChoice=value},
- get normContext(){return normContext}, set normContext(value){normContext=value},
+ get normChoice(){return sessionState.normChoice}, set normChoice(value){sessionState.normChoice=value},
+ get normContext(){return sessionState.normContext}, set normContext(value){sessionState.normContext=value},
  get normEffectOptions(){return normEffectOptions},
  get normPurge(){return normPurge},
  get normSet(){return normSet},
  get normShield(){return normShield},
- get normTarget(){return normTarget}, set normTarget(value){normTarget=value},
+ get normTarget(){return sessionState.normTarget}, set normTarget(value){sessionState.normTarget=value},
  get pendingBurn(){return pendingBurn},
  get personalUsable(){return personalUsable},
  get putFireBurn(){return putFireBurn},
@@ -209,27 +211,27 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get WILD_AMMO(){return WILD_AMMO},
  get WILD_SKILLS(){return WILD_SKILLS},
  get WILD_TAL(){return WILD_TAL},
- get wildChoice(){return wildChoice}, set wildChoice(value){wildChoice=value},
- get wildEnemyPhase(){return wildEnemyPhase}, set wildEnemyPhase(value){wildEnemyPhase=value},
- get wildPeriodic(){return wildPeriodic}, set wildPeriodic(value){wildPeriodic=value},
- get wildPoisonKiller(){return wildPoisonKiller}, set wildPoisonKiller(value){wildPoisonKiller=value},
- get wildSupplyChoice(){return wildSupplyChoice}, set wildSupplyChoice(value){wildSupplyChoice=value},
- onFamiliarAttack:(game,actor,label)=>desktop?.combat.label(game,actor,label),
+ get wildChoice(){return sessionState.wildChoice}, set wildChoice(value){sessionState.wildChoice=value},
+ get wildEnemyPhase(){return sessionState.wildEnemyPhase}, set wildEnemyPhase(value){sessionState.wildEnemyPhase=value},
+ get wildPeriodic(){return sessionState.wildPeriodic}, set wildPeriodic(value){sessionState.wildPeriodic=value},
+ get wildPoisonKiller(){return sessionState.wildPoisonKiller}, set wildPoisonKiller(value){sessionState.wildPoisonKiller=value},
+ get wildSupplyChoice(){return sessionState.wildSupplyChoice}, set wildSupplyChoice(value){sessionState.wildSupplyChoice=value},
+ onFamiliarAttack:(game,actor,label)=>sessionState.desktop?.combat.label(game,actor,label),
  get AC_MELEE(){return AC_MELEE},
- get action24(){return action24}, set action24(value){action24=value},
- get aim44(){return aim44}, set aim44(value){aim44=value},
+ get action24(){return sessionState.action24}, set action24(value){sessionState.action24=value},
+ get aim44(){return sessionState.aim44}, set aim44(value){sessionState.aim44=value},
  get alive(){return alive},
  get ammoDamage(){return ammoDamage},
  get ammoRange(){return ammoRange},
  get area58(){return area58},
  get ARM(){return ARM},
  get at(){return at},
- get auraLoading(){return auraLoading}, set auraLoading(value){auraLoading=value},
+ get auraLoading(){return sessionState.auraLoading}, set auraLoading(value){sessionState.auraLoading=value},
  get auraValue(){return auraValue},
  get barbarianSkills(){return barbarianSkills},
  get battlePresence(){return battlePresence},
- get bouncePick(){return bouncePick}, set bouncePick(value){bouncePick=value},
- get bounceTarget(){return bounceTarget}, set bounceTarget(value){bounceTarget=value},
+ get bouncePick(){return sessionState.bouncePick}, set bouncePick(value){sessionState.bouncePick=value},
+ get bounceTarget(){return sessionState.bounceTarget}, set bounceTarget(value){sessionState.bounceTarget=value},
  get canUseSkill(){return canUseSkill},
  get check(){return check},
  get clearPhysical(){return clearPhysical},
@@ -238,7 +240,7 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get current(){return current},
  get distance(){return distance},
  get earthControl(){return earthControl},
- get ecoCtx(){return ecoCtx}, set ecoCtx(value){ecoCtx=value},
+ get ecoCtx(){return sessionState.ecoCtx}, set ecoCtx(value){sessionState.ecoCtx=value},
  get effectiveAttr(){return effectiveAttr},
  get EN37(){return EN37},
  get enchants32(){return enchants32},
@@ -266,11 +268,11 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get S(){return S},
  get save(){return save},
  get scale41(){return scale41},
- get selected(){return selected}, set selected(value){selected=value},
+ get selected(){return sessionState.selected}, set selected(value){sessionState.selected=value},
  get skill58(){return skill58},
  get skillPool(){return skillPool},
- get source40(){return source40}, set source40(value){source40=value},
- get state(){return state},
+ get source40(){return sessionState.source40}, set source40(value){sessionState.source40=value},
+ get state(){return sessionState.state},
  get strike38(){return strike38},
  get tech32(){return tech32},
  get THROW_SKILLS(){return THROW_SKILLS},
@@ -288,8 +290,8 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get critical52(){return critical52},
  get directHeal(){return directHeal},
  get enforceHerbalLinks(){return enforceHerbalLinks},
- get evAttackShieldOwner(){return evAttackShieldOwner},
- set evAttackShieldOwner(value){evAttackShieldOwner=value},
+ get evAttackShieldOwner(){return sessionState.evAttackShieldOwner},
+ set evAttackShieldOwner(value){sessionState.evAttackShieldOwner=value},
  get healMost(){return healMost},
  get immune31(){return immune31},
  get restore(){return restore},
@@ -298,9 +300,9 @@ const combatClassContext=combatContextComposition.createCombatContext({
  get woundTick(){return woundTick},
  get ECHO_PASSIVES(){return ECHO_PASSIVES},
  get dexBonus(){return dexBonus},
- get echoAttacker(){return echoAttacker}, set echoAttacker(value){echoAttacker=value},
- get echoMatch(){return echoMatch}, set echoMatch(value){echoMatch=value},
- get echoRealTarget(){return echoRealTarget}, set echoRealTarget(value){echoRealTarget=value},
+ get echoAttacker(){return sessionState.echoAttacker}, set echoAttacker(value){sessionState.echoAttacker=value},
+ get echoMatch(){return sessionState.echoMatch}, set echoMatch(value){sessionState.echoMatch=value},
+ get echoRealTarget(){return sessionState.echoRealTarget}, set echoRealTarget(value){sessionState.echoRealTarget=value},
  get ecoKeys(){return ecoKeys},
  get ecoTree(){return ecoTree},
  get general58(){return general58},
@@ -519,7 +521,7 @@ let {
 }=echoTurns;
 const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
  damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,
- onImpact:(...args)=>desktop?.combat.impact(...args)
+ onImpact:(...args)=>sessionState.desktop?.combat.impact(...args)
 });
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
 const skillTextPipeline=skillTextComposition.createSkillTextPipeline(combatClassContext,classSystems);
@@ -556,20 +558,19 @@ const zeroAttrs=()=>Array(ATTR.length).fill(0);
 
 const remaining=p=>playerProgression.getRemainingInitialAttributePoints(p);
 const relicCap=p=>relicSystem.relicCapacity(p,{traitAttribute,partyAura});
-const hasRelic=(p,k)=>relicSystem.hasRelic(p,k,state?.relicInventory);
-draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
+const hasRelic=(p,k)=>relicSystem.hasRelic(p,k,sessionState.state?.relicInventory);
+sessionState.draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
 
 function allocate(p,i,delta){playerProgression.adjustInitialAttribute(p,i,delta);normalizeEquipment(p);trimWisdom(p)}
 function allocateUpgradePoint(p,i,refresh){if(!playerProgression.allocateAttribute(p,i))return false;save();refresh();return true}
 function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';let pic=PORTRAITS[p.cls]?.[(p.portrait||1)-1];return pic?`<img alt="" src="${pic}">`:C[p.cls]?.mark||'✦'}
-let desktop=null,slot=null,expedition='',creating=false;
-function log(s){desktop?.combat.checkpoint(state,s);state.log.unshift(s);state.log=state.log.slice(0,70)}
+function log(s){sessionState.desktop?.combat.checkpoint(sessionState.state,s);sessionState.state.log.unshift(s);sessionState.state.log=sessionState.state.log.slice(0,70)}
 function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
-function start(){if(draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(state);campTab='party';save();render();}
-const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>state);
+function start(){if(sessionState.draft.some(p=>remaining(p)!==0||!canWeapon(p,p.weapon)||!hasLearned(p)||!initialTalent(p)))return;if(load()&&!platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.'))return;sessionState.state={fireStandard0103:true,scale55:true,stats58:true,physicalVersion59:true,stage:0,round:1,party:sessionState.draft.map((d,i)=>({...d,name:d.name.trim()||'Aprendiz '+(i+1),id:'p'+i,level:1,attrs:[...d.attrs],learned:{...d.learned},hp:5,fv:1,actions:0,attacks:0,tach:0,boost:0,shield:0,root:0,echo:'laser',upgrade:0,saves:0,talents:[...d.talents],tp:0,gear:{armor:d.gear?.armor??1,relics:[],weaponLevels:{},armorLevels:{}}})),log:[],phase:'camp',active:0,enemies:[],fam:[],walls:[],gold:24,stock:{armor:[...new Set([...ARM.keys()].filter(i=>ARM[i].req===0).concat(sessionState.draft.map(p=>p.gear.armor)))],relic:['none'],weapons:[...WEAP.keys()]}};initState(sessionState.state);sessionState.campTab='party';save();render();}
+const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>sessionState.state);
 function valid(p,k,x,y){
  return combatActions.validateBase({
-  alive, evBonus, quickFree, get state(){return state}, canUseSkill, skillDef, at, distance,
+  alive, evBonus, quickFree, get state(){return sessionState.state}, canUseSkill, skillDef, at, distance,
   separationLanding, wall, coneEnemies, rushCell, comboReady, comboFree, reachable, getStats, free
  }, p, k, x, y);
 }
@@ -578,7 +579,7 @@ function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.c
  const close=p.casting==='hit'?contactBasic(p):contactSkill(p.casting);
  base+=rawFlesh(p)+(close?sacrificeBonus(p):0);
  if(close&&p.casting==='hit'&&t.bindingVines?.[p.id])base+=2
-}if(ability&&FIXED_WEAPON_SKILLS.has(p.casting))base+=skillPower(p,p.casting);else if(ability&&['gold','viridian','enHarpoon','pulse','enIntense','enCharged','laser','strike','charge','bomb','rage','echoWave'].includes(p.casting))base+=skillPower(p,p.casting);let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);if(step)step*=cover44(p,t);p.attacks+=step;let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.hp<=st.hp/2?2:0)));p.boost=0;if(!magic)p.physBoost=0;let crit=sab38||!!p.forcePulse33||p.casting==='sniper'||p.attacks%st.critEvery<step;if(!crit&&p.baIraCrit>0){crit=true;p.baIraCrit--}if(p.digCritReady&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting))){crit=true;delete p.digCritReady}if(p.disarmed26)crit=false;if(isShot33(p.casting))p.pulseCrit33=crit;if(crit&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting)))prime45(p);if(crit)n+=st.crit;const weaponBasic=!magic&&p.casting==='hit'&&!p.tiger&&!p.bear&&!p.wolf;if(weaponBasic&&weaponFamily(p.weapon)===5&&crit)n+=2;if(weaponBasic&&weaponFamily(p.weapon)===6)ignore=Math.max(ignore,1);if(weaponBasic&&weaponFamily(p.weapon)===9&&!p.talTurn?.industrialBlade){(p.talTurn??={}).industrialBlade=true;n++}const wb=waterBonus(p,t,crit);n+=wb.bonus;ignore=Math.max(ignore,wb.ignore);n+=painfulBonus(p,t);if(!magic&&p.tiger&&p.casting==='hit'&&talRank(p,'wildAruspice')&&!p.talTurn.wild){p.talTurn.wild=true;n+=talRank(p,'wildAruspice')}let animal=!magic&&(p.tiger||p.bear)&&['hit','scratch'].includes(p.casting)&&distance(p,t)===1;if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2){n+=p.level+2;log(p.name+' · A la yugular: +'+(p.level+2)+' daño.');}let raw=Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p));
+}if(ability&&FIXED_WEAPON_SKILLS.has(p.casting))base+=skillPower(p,p.casting);else if(ability&&['gold','viridian','enHarpoon','pulse','enIntense','enCharged','laser','strike','charge','bomb','rage','echoWave'].includes(p.casting))base+=skillPower(p,p.casting);let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);if(step)step*=cover44(p,t);p.attacks+=step;let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!sessionState.echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.hp<=st.hp/2?2:0)));p.boost=0;if(!magic)p.physBoost=0;let crit=sab38||!!p.forcePulse33||p.casting==='sniper'||p.attacks%st.critEvery<step;if(!crit&&p.baIraCrit>0){crit=true;p.baIraCrit--}if(p.digCritReady&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting))){crit=true;delete p.digCritReady}if(p.disarmed26)crit=false;if(isShot33(p.casting))p.pulseCrit33=crit;if(crit&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting)))prime45(p);if(crit)n+=st.crit;const weaponBasic=!magic&&p.casting==='hit'&&!p.tiger&&!p.bear&&!p.wolf;if(weaponBasic&&weaponFamily(p.weapon)===5&&crit)n+=2;if(weaponBasic&&weaponFamily(p.weapon)===6)ignore=Math.max(ignore,1);if(weaponBasic&&weaponFamily(p.weapon)===9&&!p.talTurn?.industrialBlade){(p.talTurn??={}).industrialBlade=true;n++}const wb=waterBonus(p,t,crit);n+=wb.bonus;ignore=Math.max(ignore,wb.ignore);n+=painfulBonus(p,t);if(!magic&&p.tiger&&p.casting==='hit'&&talRank(p,'wildAruspice')&&!p.talTurn.wild){p.talTurn.wild=true;n+=talRank(p,'wildAruspice')}let animal=!magic&&(p.tiger||p.bear)&&['hit','scratch'].includes(p.casting)&&distance(p,t)===1;if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2){n+=p.level+2;log(p.name+' · A la yugular: +'+(p.level+2)+' daño.');}let raw=Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p));
  if(p.casting==='hit'&&contactBasic(p)&&p.super32){
   raw=Math.floor(raw*p.super32/100)+boost44(p);delete p.super32;const inhibit=echoRank(p,'enInhibit');if(inhibit)t.inhibit44=inhibit;
  }if(p.extraBoost33)raw=Math.floor(raw*1.5);if(recordHit)recordHit(raw);let v=battleHit(p,t,raw,ignore);meleeEffects(p,t,crit,v);let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);if(crit&&v>0){if(combatRank(p,'baAim')&&!p.talTurn?.aimUsed)p.baAim=true;criticalPain(p,t);fireCritical(p,t);}if(v>0&&animal){addClaw(p,t);if(crit)addGreatClaw(p,t);}return v}
@@ -589,19 +590,19 @@ function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){if((p.c
 function spend(p,k){
  return combatActions.spendBase({
   skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree, fireRank,
-  get action24(){return action24}, skillPool, isShout24, EN37, BA25, isShot, payShot, freePath, evBonus,
+  get action24(){return sessionState.action24}, skillPool, isShout24, EN37, BA25, isShot, payShot, freePath, evBonus,
   evPay, burnPenalty, usesAura, syncPartyAura, S, acFadeGain, evOverexert, chaosCount, immune31,
   hasTalent
  }, p, k);
 }
 function act(x,y){
  return combatActions.resolveBase({
-  current, get selected(){return selected}, set selected(value){selected=value}, valid, hook38,
+  current, get selected(){return sessionState.selected}, set selected(value){sessionState.selected=value}, valid, hook38,
   towPath38, at, getStats, comboReady, comboFree, spend, alive, failedSummon, missile39, improve45,
   light44, rank, heavy44, gearAct38, cast37, ultimateAct, radiantAct, reachable, skillDef, distance,
   spectralMove, tow38, bleed61, damage, mine62, log, powerProgress, ecoRecover, hurt, shoot33, fireShot,
   stampede25, spin25, cast26, cast32, hymn, executeEnemy, provoke, berserk, castFury, barbTechnique,
-  separation, barbAct, get state(){return state}, hasTalent, effectiveAttr, weaponPower, echoSource,
+  separation, barbAct, get state(){return sessionState.state}, hasTalent, effectiveAttr, weaponPower, echoSource,
   advancedAct, boilingBlood, applyRadiantBurn, applyChaos, check, endTurn, save, render
  }, x, y);
 }
@@ -610,7 +611,7 @@ function beginTurn(p,...args){
 }
 
 function beginBaseTurn(p){
- return combatTurns.beginBaseTurn(state,p,{
+ return combatTurns.beginBaseTurn(sessionState.state,p,{
   begin38,collect36,repair35,
   grantPhysical,echoRank,evStrikeRank,
   earnIra,syncPartyAura,alive,
@@ -624,74 +625,73 @@ function endTurn(...args){
 }
 
 function endBaseTurn(){
- return combatTurns.endBaseTurn(state,{
+ return combatTurns.endBaseTurn(sessionState.state,{
   current,endHero62,clearPhysical,
   alive,fire35,check,save,render,
   herbalEnd,renewEnd,advance51,
   beginTurn,enemyRound,
-  setSelected:value=>{selected=value}
+  setSelected:value=>{sessionState.selected=value}
  })
 }
-function allies51(){syncPartyAura();fireTurrets32();for(let f of state.fam.filter(alive)){if(f.herbal||f.manual||f.turret32)continue;desktop?.combat.actor(state,f,'Turno del familiar');let t=state.enemies.filter(alive).sort((a,b)=>distance(a,f)-distance(b,f))[0];if(!t)break;if(distance(f,t)>2&&!f.stationary){let r=reachable(f,2).sort((a,b)=>distance(a,t)-distance(b,t))[0];if(r&&distance(r,t)<distance(f,t)){f.x=r.x;f.y=r.y}}if(distance(f,t)<=2){let v=damage(t,f.dmg);log(f.name+' inflige '+v+' a '+t.name+'.')}}}
+function allies51(){syncPartyAura();fireTurrets32();for(let f of sessionState.state.fam.filter(alive)){if(f.herbal||f.manual||f.turret32)continue;sessionState.desktop?.combat.actor(sessionState.state,f,'Turno del familiar');let t=sessionState.state.enemies.filter(alive).sort((a,b)=>distance(a,f)-distance(b,f))[0];if(!t)break;if(distance(f,t)>2&&!f.stationary){let r=reachable(f,2).sort((a,b)=>distance(a,t)-distance(b,t))[0];if(r&&distance(r,t)<distance(f,t)){f.x=r.x;f.y=r.y}}if(distance(f,t)<=2){let v=damage(t,f.dmg);log(f.name+' inflige '+v+' a '+t.name+'.')}}}
 function enemies51(enemies){
  return enemyAISystem.runEnemyTurns(enemies)
 }
 
-function finish51(){return combatTurns.finish51(state,{alive,getStats})}
+function finish51(){return combatTurns.finish51(sessionState.state,{alive,getStats})}
 function enemyRound(){
  return turnCycle.enemyRound()
 }
 
 function enemyBaseRound(){
- return combatTurns.enemyRound(state,{
+ return combatTurns.enemyRound(sessionState.state,{
   allies51,check,save,render,enemies51,alive,
   finish51,beginTurn,current,log,
-  onActor:(unit,label)=>desktop?.combat.actor(state,unit,label),
-  setSelected:value=>{selected=value}
+  onActor:(unit,label)=>sessionState.desktop?.combat.actor(sessionState.state,unit,label),
+  setSelected:value=>{sessionState.selected=value}
  })
 }
 function useTach(){let p=current();if(p.cls==='arcanista'&&p.tach>=3&&p.fv<getStats(p).fv&&alive(p)){p.tach-=3;p.fv++;log(p.name+' consume un taquión y recupera voluntad.');save();render()}}
 function showUnit(p,active){
- return renderUnitCard(p,active,{state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,
+ return renderUnitCard(p,active,{state:sessionState.state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,
   herbalMaintenanceBadge,conjMaintenanceBadge,masteryHeal,effectBadges,burnText,chaosCount,chaosChance,rank,talRank,
   evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,symbiosis,swap29,echoRank,adapted,
   freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
 }
 function render(){
- if(!state){setup();return}
- if(state.phase==='camp'){camp();return}
- mode=state.phase==='battle'?'battle':'result';
- if(mode==='result'){result();return}
+ if(!sessionState.state){setup();return}
+ if(sessionState.state.phase==='camp'){camp();return}
+ sessionState.mode=sessionState.state.phase==='battle'?'battle':'result';
+ if(sessionState.mode==='result'){result();return}
  return renderBattleScene(viewContext);
 }
 function selectBattleAction(key){
- if(key==='repair')return repairAction();
- if(key==='rest')return restAction();
- if(key==='collectStones')return collectStones();
+ if(key==='repair')return sessionState.repairAction();
+ if(key==='rest')return sessionState.restAction();
+ if(key==='collectStones')return sessionState.collectStones();
  if(key==='throwKnife')return selectKnife();
- selected=key;render();
+ sessionState.selected=key;render();
 }
 function rules(){
- lastMode=mode;mode='rules';
- renderManual({$,document:platform.document,S,ATTR,ADESC,close:()=>{if(lastMode==='setup')setup();else render()}});
+ sessionState.lastMode=sessionState.mode;sessionState.mode='rules';
+ renderManual({$,document:platform.document,S,ATTR,ADESC,close:()=>{if(sessionState.lastMode==='setup')setup();else render()}});
  relabelSkillPointText($('#app'));
 }
 // Version 0.2: equipment, advancement and campaign systems.
 
 // Correctly account for effective agility when a battle starts.
-function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
-function itemUse(k){let p=current();if(p.windPending)return;if(state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!state.items[k])return;if(k==='gel'){selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
-let campTab='party';
+function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return sessionState.state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
+function itemUse(k){let p=current();if(p.windPending)return;if(sessionState.state.phase!=='battle'||!alive(p)||(p.tiger||p.bear)||p.actions<1||!sessionState.state.items[k])return;if(k==='gel'){sessionState.selected='gel';render();return}let st=getStats(p);if(k==='incense'){if(p.fv>=st.fv)return;p.fv=Math.min(st.fv,p.fv+2)}else{if(p.hp>=st.hp)return;restore(p,k==='bread'?4:8)}sessionState.state.items[k]--;p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()}
 function camp(){return renderCamp()}
 function bagLevel(p,k){return campOperations.bagLevel(p,k)}
 const result=camp;
-function exportSave(){platform.download(saveSession.serializeCampaign(state),'tierras-quebradas-partida.json')}
+function exportSave(){platform.download(saveSession.serializeCampaign(sessionState.state),'tierras-quebradas-partida.json')}
 function addLegacyImportControl(){return addLegacyImportView(viewContext)};
 
 // Version 0.5: individual spell books and Radiance.
 
 
-function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
+function canUseSkill(p,k){if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));if(p.tiger&&!['move','hit','scratch'].includes(k))return false;if(p.bear&&!['move','hit'].includes(k))return false;if(k==='scratch'&&!p.tiger)return false;if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;if(k==='fury'&&p.furyUsed)return false;if(k==='bird'&&(p.birdUsed||p.root))return false;if(k==='flower'&&!activeHerbal(p))return false;if(k==='herbal'&&sessionState.state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;return true}
 
 function healMost(p,n,onHeal){return combatHealingSystem.healMost(p,n,onHeal)}
 
@@ -711,12 +711,12 @@ function markCount(p){return combatStatus.markCount(p)}
 function vineBound(t){return combatStatus.vineBound(t)}
 function woundTick(t,n,label){
  if(!n||!alive(t))return;
- let old=echoRealTarget,ctx=normContext,att=echoAttacker,wp=wildPeriodic;
- try{echoRealTarget=t;normContext=null;echoAttacker=null;wildPeriodic=true;let v=damage(t,n);log(t.name+' · '+label+': '+v+' de daño.')}
- finally{echoRealTarget=old;normContext=ctx;echoAttacker=att;wildPeriodic=wp}
+ let old=sessionState.echoRealTarget,ctx=sessionState.normContext,att=sessionState.echoAttacker,wp=sessionState.wildPeriodic;
+ try{sessionState.echoRealTarget=t;sessionState.normContext=null;sessionState.echoAttacker=null;sessionState.wildPeriodic=true;let v=damage(t,n);log(t.name+' · '+label+': '+v+' de daño.')}
+ finally{sessionState.echoRealTarget=old;sessionState.normContext=ctx;sessionState.echoAttacker=att;sessionState.wildPeriodic=wp}
 }
 function enemyTravel(t,q,steps=q.d??distance(t,q)){if(bound38(t).some(a=>distance(a,q)!==1))return;
- if(state.mines32?.length&&t.id?.startsWith('e')){
+ if(sessionState.state.mines32?.length&&t.id?.startsWith('e')){
   const path=route32(t,q,steps);
   for(const cell of path){
    t.x=cell.x;t.y=cell.y;trigger32(t);if(!alive(t))return
@@ -789,11 +789,9 @@ const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
 const restRank=p=>talRank(p,'innerlight');
 RT.innerlight=['Luz interior I',TAL.innerlight[1],TAL.innerlight2[1]];
 
-let repairAllowed,repairAction,restAction,collectStones;
-let gatheredAmmo;
 const personalActions=createCombatPersonalActions({
- get state(){return state},
- get selected(){return selected},set selected(value){selected=value},
+ get state(){return sessionState.state},
+ get selected(){return sessionState.selected},set selected(value){sessionState.selected=value},
  get current(){return current},get alive(){return alive},get getStats(){return getStats},
  get freeEchoRest(){return freeEchoRest},get restRank(){return restRank},get restValue(){return restValue},
  get devotionRest(){return devotionRest},get echoRank(){return echoRank},get grantPhysical(){return grantPhysical},
@@ -801,18 +799,18 @@ const personalActions=createCombatPersonalActions({
  get scavenger(){return scavenger},get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
  get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render}
 });
-repairAllowed=personalActions.repairAllowed;
-repairAction=personalActions.repairAction;
-restAction=personalActions.restAction;
-gatheredAmmo=personalActions.gatheredAmmo;
-collectStones=personalActions.collectStones;
+sessionState.repairAllowed=personalActions.repairAllowed;
+sessionState.repairAction=personalActions.repairAction;
+sessionState.restAction=personalActions.restAction;
+sessionState.gatheredAmmo=personalActions.gatheredAmmo;
+sessionState.collectStones=personalActions.collectStones;
 
 CJ_ITEMS.conjbread.value=4;CJ_ITEMS.conjpotion.value=4;
 CJ_ITEMS.conjwater.value=1;CJ_ITEMS.conjwill.value=1;
-function personalUsable(p){return state?.phase==='battle'&&alive(p)&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf}
+function personalUsable(p){return sessionState.state?.phase==='battle'&&alive(p)&&!p.windPending&&!p.tiger&&!p.bear&&!p.wolf}
 function itemAllowed(p,k,conj){if(!personalUsable(p))return false;let st=getStats(p),free=conj?['conjpotion','conjwill'].includes(k):['potion','incense'].includes(k);if(!free&&p.actions<1&&!evBonus(p,conj?(k==='conjknives'?'throwConj':''):THROW_ITEMS[k]?.skill))return false;if(conj?!(p.conjured?.[k]?.length):!(p.inventory?.[k]>0))return false;if((conj?['conjbread','conjpotion']:['bread','potion']).includes(k))return p.hp<st.hp;if((conj?['conjwater','conjwill']:['water','incense']).includes(k))return p.fv<st.fv;return true}
-itemUse=function(k){let p=current();if(!itemAllowed(p,k,false))return;if(k==='knife'||k==='gel'){selected=k==='knife'?'throwKnife':'gel';render();return}let st=getStats(p);if(k==='water'||k==='incense')p.fv=Math.min(st.fv,p.fv+restValue(p)+2);else restore(p,4);p.inventory[k]--;if(!['potion','incense'].includes(k))p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()};
-function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected='throwKnife';else if(itemAllowed(p,'conjknives',true))selected='throwConj';else return;render()}
+itemUse=function(k){let p=current();if(!itemAllowed(p,k,false))return;if(k==='knife'||k==='gel'){sessionState.selected=k==='knife'?'throwKnife':'gel';render();return}let st=getStats(p);if(k==='water'||k==='incense')p.fv=Math.min(st.fv,p.fv+restValue(p)+2);else restore(p,4);p.inventory[k]--;if(!['potion','incense'].includes(k))p.actions--;log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()};
+function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))sessionState.selected='throwKnife';else if(itemAllowed(p,'conjknives',true))sessionState.selected='throwConj';else return;render()}
 
 // Familiar: utiliza las acciones no usadas antes de terminar el turno del dueño.
 // No se pierden acciones reservadas que todavía tienen un blanco válido.
@@ -829,13 +827,12 @@ function selectKnife(){let p=current();if(itemAllowed(p,'knife',false))selected=
 
 // Los catálogos finales de equipo, sus familias y sus costes históricos se
 // construyen en js/data/ a partir de las definiciones base.
-const gearPickerState={};
 
 // 0.9.4 · Familiares frágiles y sobreesfuerzo por FV faltante.
 
 // 0.9.5 · Mantenimiento de las criaturas de Barión por voluntad disponible.
 function conjMaintenanceBadge(p){
- if(!alive(p)||p.cls!=='conjurador'||state?.phase!=='battle')return '';
+ if(!alive(p)||p.cls!=='conjurador'||sessionState.state?.phase!=='battle')return '';
  const count=conjMaintenanceUnits(p).length;if(!count)return '';
  const st=getStats(p),next=Math.min(st.fv,p.fv+st.regen),risk=Math.max(0,count-next);
  return `<span class="badge ${risk?'chaos-mark':''}" title="Cada criatura exige 1 FV disponible al inicio de tu próximo turno, después de la regeneración. No consume FV. Se conserva primero el familiar principal.">Invocaciones: ${count} · FV al inicio: ${next}${risk?' · En riesgo: '+risk:''}</span>`;
@@ -855,16 +852,15 @@ function herbalMaintenanceBadge(p){
 function startingAmmo(p,k){if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
 function refillAmmo(p){p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
 function ammoDamage(p,k,direct=true){return weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
-function ammoRange(p,k){return (aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
+function ammoRange(p,k){return (sessionState.aim44?.ammo?sessionState.aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
 function canThrow(p,k){return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
-const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;selected=skill;render();return}return ammoItemUse098(k)};
+const ammoItemUse098=itemUse;itemUse=function(k){if(Object.hasOwn(THROW_ITEMS,k)){let p=current(),skill=THROW_ITEMS[k].skill;if(!canThrow(p,skill))return;sessionState.selected=skill;render();return}return ammoItemUse098(k)};
 
 // 0.10.4 · Salvaje: proyectiles elegidos, toxinas y criaturas temporales.
 const WILD_BLADES=['poisonblade','corrosive','neurotoxin'];
 const WILD_AMMO=['throwKnife','throwConj','throwShuriken','throwDisc','throwTomahawk'];
 CJ_FAMILIAR_PASSIVE.wild='Espinas: devuelve 1 daño a quien le inflija daño, incluso si muere.';
 
-let wildChoice=null,wildSupplyChoice=null,wildEnemyPhase=false,wildPeriodic=false,wildPoisonKiller=null;
 hurt=wildBaryon.wildHurtLayer(hurt);
 airDamage=wildBaryon.wildAreaDamageLayer(airDamage);
 earthBearReduction=wildBaryon.wildBearReductionLayer(earthBearReduction);
@@ -877,7 +873,6 @@ CJ_FAMILIAR_PASSIVE.normality='Mordedura neutralizadora: reduce 1 daño mágico 
 function normMax(t,key){return combatStatus.normMax(t,key)}
 function normSet(t,key,p,n){return combatStatus.normSet(t,key,p,n)}
 function normEffectOptions(t,ally){return combatDispelSystem.normEffectOptions(t,ally)}
-let normChoice=null,normTarget=null,normContext=null;
 function normPurge(p,t,keys){return combatDispelSystem.normPurge(p,t,keys)}
 
 
@@ -925,14 +920,11 @@ const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','e
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 
 
-let evPeriodic=false;
 function evCrystals(p,t,count){return combatStatusSystem.evCrystals(p,t,count)}
 function evMist(p,t,count){return combatStatusSystem.evMist(p,t,count)}
-let evAttackShieldOwner=null;
 function evEndEffects(t){return combatPeriodicSystem.evEndEffects(t)}
 function evImmobile(e){return combatStatus.evImmobile(e)}
 function evAnchor(t){return combatStatus.evAnchor(t)}
-let evWallAxis='h';
 
 
 // Posesión: el jugador selecciona objetivo y ataque antes de la fase enemiga.
@@ -957,10 +949,8 @@ const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throw
 const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'];
 
 const AC_AMMO=['throwStone',...WILD_AMMO];
-let acAmmo='throwKnife',acDirection=[1,0],acAlly=null;
 
 
-let acOmni=null;
 
 hurt=offenseArcane.basicAttackLayer(hurt);
 
@@ -973,7 +963,6 @@ hurt=offenseArcane.basicAttackLayer(hurt);
 
 // v0.11.0 — Arcano: Maestría y Desvanecimiento. Sin cambios en otras clases.
 
-let acRawVision=0;
 
 
 ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
@@ -982,10 +971,10 @@ ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 
 itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
-repairAllowed=starsArcane.repairLayer(repairAllowed);
-collectStones=starsArcane.collectLayer(collectStones);
+sessionState.repairAllowed=starsArcane.repairLayer(sessionState.repairAllowed);
+sessionState.collectStones=starsArcane.collectLayer(sessionState.collectStones);
 useTach=starsArcane.tachLayer(useTach);
-restAction=starsArcane.restLayer(restAction);
+sessionState.restAction=starsArcane.restLayer(sessionState.restAction);
 // v0.11.1 — Afinidades de Teurgo y Zahorí exclusivamente.
 
 
@@ -1014,44 +1003,36 @@ function evPay(p,k){if(k==='enImprove'&&p.hot45)return;if(free44(p,k)){p.art44=(
 
 
 
-let ecoCtx=null;
-
-
-
-let echoAttacker=null,echoMagic=false;
-
-
-
-restAction=echoActions.restLayer(restAction);
 
 
 
 
-let echoRealTarget=null;
-
-let echoMatch=null;
 
 
+sessionState.restAction=echoActions.restLayer(sessionState.restAction);
 
 
-let auraLoading=null;
+
+
+
+
+
+
+
 
 
 
 const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
-let bouncePick=null,bounceTarget=null;
 
 const combatKeys=TALENT_GROUPS.barbaro.combat;
 function rendTick(t){return combatPeriodicSystem.rendTick(t)}
 function normalThrow(k){return k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)}
 
-let action24=null;
 
 
 const aegis31=n=>[0,1,1,2,2,3][n],dur31=n=>[0,2,3,3,4,4][n];
 // Track entry into the zone separately from physical distance for bleeding.
 function immune31(p){return combatStatus.immune31(p)}
-let bonePick31=null;
 
 
 
@@ -1066,10 +1047,8 @@ normEnemyDamage=enchanterGear.applyHarpoonDamage;
 
 
 function tick40(t){return combatPeriodicSystem.tick40(t)}
-let source40=null;
 
 function burn44(t){return combatPeriodicSystem.burn44(t)}
-let aim44=null;
 
 
 
@@ -1097,18 +1076,18 @@ function icon50(e){if(e.kind63)return e.kind63==='head'?'🐉':e.kind63==='bug'?
  return t?`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${t[3]}"/></svg>`:(e.range>1?'➶':'✕')
 }
 function detail50(e){return renderEnemyDetail(e,{types50,enemyMove})}
-function roster50(){return renderEnemyRoster({state,alive,types50,colors50,icon50,esc,attack57,enemyRange,enemyMove,enemyBudget33,offhandItem,strengthUsed,WEAP,ARM,THROW_ITEMS,owner63,describe61,labels57,aura57,S})}
+function roster50(){return renderEnemyRoster({state:sessionState.state,alive,types50,colors50,icon50,esc,attack57,enemyRange,enemyMove,enemyBudget33,offhandItem,strengthUsed,WEAP,ARM,THROW_ITEMS,owner63,describe61,labels57,aura57,S})}
 function advance51(index){
- return combatTurns.advance51(state,index,{
-  setSelected:value=>{selected=value},
+ return combatTurns.advance51(sessionState.state,index,{
+  setSelected:value=>{sessionState.selected=value},
   check,allies51,finish51,order51,log,alive,
   beginTurn,beginHero62,syncPartyAura,prepare51,
-  setWildEnemyPhase:value=>{wildEnemyPhase=value},
+  setWildEnemyPhase:value=>{sessionState.wildEnemyPhase=value},
   enemies51,save,render,
-  onActor:(unit,label)=>desktop?.combat.actor(state,unit,label)
+  onActor:(unit,label)=>sessionState.desktop?.combat.actor(sessionState.state,unit,label)
  })
 }
-function strip51(){return renderInitiative({state,current,alive,esc})}
+function strip51(){return renderInitiative({state:sessionState.state,current,alive,esc})}
 
 const {
  foes62,party62,near62,wounded61,herbalCell61,child63,
@@ -1124,12 +1103,10 @@ const {
 }=enemyTurnEffects.createEnemyTurnEffects(combatClassContext);
 // Clasificación por técnica, incluso si hay un solo objetivo válido.
 const isArea58=(p,k)=>playerStats.isAreaSkill(areas58,p,k,{specs,acR});
-let starTarget58=null;
 function round58(p,k){return k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus}
-let turretActive58=false;
 function turret58(p,e,n){
- turretActive58=true;
- try{return battleHit(p,e,n)}finally{turretActive58=false}
+ sessionState.turretActive58=true;
+ try{return battleHit(p,e,n)}finally{sessionState.turretActive58=false}
 }
 const {grantPhysical,physicalFor,spendPhysical,clearPhysical}=combatActions.createPhysicalReserve(combatClassContext);
 function evLabel(p){
@@ -1173,18 +1150,18 @@ function cast63(e,t,k,b){
  return enemyAISystem.cast63(e,t,k,b)
 }
 // Las claves de clase y arquetipo permanecen estables en las partidas.
-function traitAttribute(p,i){return traitSystem.traitAttribute(p,i,state?.party,state?.traits)}
-function relicRecord(uid){return relicSystem.relicRecord(state?.relicInventory,uid)}
-function relicDefinition(value){return relicSystem.relicDefinition(value,state?.relicInventory)}
-function equippedRelicDefs(p){return relicSystem.equippedRelicDefs(p,state?.relicInventory)}
-function traitCounts(){return traitSystem.traitCounts(state?.traits)}
-function addRelic(key){return relicSystem.addRelic(state,key)}
-function relicOwner(uid){return relicSystem.relicOwner(state?.party,uid)}
-function initState(x){if(!x)return x;const previous=state;state=x;try{return initializeProgression(initDisplayNames(x))}finally{state=previous}};
+function traitAttribute(p,i){return traitSystem.traitAttribute(p,i,sessionState.state?.party,sessionState.state?.traits)}
+function relicRecord(uid){return relicSystem.relicRecord(sessionState.state?.relicInventory,uid)}
+function relicDefinition(value){return relicSystem.relicDefinition(value,sessionState.state?.relicInventory)}
+function equippedRelicDefs(p){return relicSystem.equippedRelicDefs(p,sessionState.state?.relicInventory)}
+function traitCounts(){return traitSystem.traitCounts(sessionState.state?.traits)}
+function addRelic(key){return relicSystem.addRelic(sessionState.state,key)}
+function relicOwner(uid){return relicSystem.relicOwner(sessionState.state?.party,uid)}
+function initState(x){if(!x)return x;const previous=sessionState.state;sessionState.state=x;try{return initializeProgression(initDisplayNames(x))}finally{sessionState.state=previous}};
 
 ammoRange=relicCombat.ammoRangeLayer(ammoRange);
 startingAmmo=relicCombat.startingAmmoLayer(startingAmmo);
-function addBook(p,key){return bookSystem.consumeBook(state,p,key)}
+function addBook(p,key){return bookSystem.consumeBook(sessionState.state,p,key)}
 function bookResult(p,key){return bookSystem.bookResult(p,key,{attributeNames:ATTR,effectiveAttr,wisdomFree})}
 function progressionClamp(p){
  const s=getStats(p);p.hp=Math.min(p.hp,s.hp);p.fv=Math.min(p.fv,s.fv);p.actions=Math.min(p.actions,s.actions);
@@ -1194,22 +1171,21 @@ function progressionClamp(p){
 function relicMetrics(p){
  return {wisdom:wisdom(p),wisdomUsed:wisdomUsed(p),strengthTotal:strengthTotal(p),strengthUsed:strengthUsed(p)}
 }
-function relicRemovalBlock(p,uid){return relicSystem.relicRemovalBlockFor(state,p,uid,{metrics:relicMetrics})}
-function equipRelic(p,uid){return relicSystem.equipRelic(state,p,uid,{capacity:relicCap,clamp:progressionClamp})}
+function relicRemovalBlock(p,uid){return relicSystem.relicRemovalBlockFor(sessionState.state,p,uid,{metrics:relicMetrics})}
+function equipRelic(p,uid){return relicSystem.equipRelic(sessionState.state,p,uid,{capacity:relicCap,clamp:progressionClamp})}
 function unequipRelic(p,uid){
- const result=relicSystem.unequipRelic(state,p,uid,{metrics:relicMetrics,clamp:progressionClamp});
- if(result.message)relicMessage=result.message;
+ const result=relicSystem.unequipRelic(sessionState.state,p,uid,{metrics:relicMetrics,clamp:progressionClamp});
+ if(result.message)sessionState.relicMessage=result.message;
  return result.ok
 }
-let relicMessage='';
-function awardCombatReward(id){return rewardSystem.awardCombatReward(state,id)}
-function updateTraitChoices(){return traitSystem.updateTraitChoices(state)}
+function awardCombatReward(id){return rewardSystem.awardCombatReward(sessionState.state,id)}
+function updateTraitChoices(){return traitSystem.updateTraitChoices(sessionState.state)}
 normEnemyDamage=relicCombat.enemyDamageLayer(normEnemyDamage);
 furyTurn=relicCombat.furyLayer(furyTurn);
 strike38=relicCombat.strikeLayer(strike38);
 hurt=relicCombat.hurtLayer(hurt);
 acHit=relicCombat.arcHitLayer(acHit);
-restAction=relicCombat.restLayer(restAction);
+sessionState.restAction=relicCombat.restLayer(sessionState.restAction);
 const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(combatClassContext,{
  MAPS,alive,log,spawn63,enforceHerbalLinks,advancePartyLevel:playerProgression.advancePartyLevel,
  syncPartyAura,reconcileEcho:echoTurns.reconcileEcho,clearEchoAfterResult:echoTurns.clearEchoAfterResult,
@@ -1221,12 +1197,12 @@ const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(c
 
 
 function setup(view='root'){
- if(desktop){
-  if(creating)showCreator();
+ if(sessionState.desktop){
+  if(sessionState.creating)showCreator();
   else showLibrary(view);
   return;
  }
- draft.forEach(p=>{normalizeEquipment(p);trimWisdom(p)});
+ sessionState.draft.forEach(p=>{normalizeEquipment(p);trimWisdom(p)});
  renderLegacyCreator();
  addLegacyImportControl();
  renderCharacterNavigation(true);
@@ -1234,8 +1210,8 @@ function setup(view='root'){
 }
 const viewContext=createViewContext(combatClassContext,{
  get $(){return $},
- get acAmmo(){return acAmmo}, set acAmmo(value){acAmmo=value},
- get acDirection(){return acDirection}, set acDirection(value){acDirection=value},
+ get acAmmo(){return sessionState.acAmmo}, set acAmmo(value){sessionState.acAmmo=value},
+ get acDirection(){return sessionState.acDirection}, set acDirection(value){sessionState.acDirection=value},
  get acFade(){return acFade},
  get acStarReady(){return acStarReady},
  get act(){return act},
@@ -1259,16 +1235,16 @@ const viewContext=createViewContext(combatClassContext,{
  get chosenHead(){return chosenHead},
  get clawCount(){return clawCount},
  get clearTimeout(){return platform.cancelSchedule},
- get collectStones(){return collectStones},
+ get collectStones(){return sessionState.collectStones},
  get combatMarkers(){return combatMarkers},
  get combatOverlays(){return combatOverlays},
  get defaultWeapon(){return defaultWeapon},
- get desktop(){return desktop},
+ get desktop(){return sessionState.desktop},
  get detail50(){return detail50},
  get distCount(){return distCount},
  get distExtra(){return distExtra},
  get document(){return platform.document},
- get draft(){return draft},
+ get draft(){return sessionState.draft},
  get earthBearReduction(){return earthBearReduction},
  get earthGuard(){return earthGuard},
  get echoStarReady(){return echoStarReady},
@@ -1278,7 +1254,7 @@ const viewContext=createViewContext(combatClassContext,{
  get esc(){return esc},
  get evBonus(){return evBonus},
  get evLabel(){return evLabel},
- get evWallAxis(){return evWallAxis}, set evWallAxis(value){evWallAxis=value},
+ get evWallAxis(){return sessionState.evWallAxis}, set evWallAxis(value){sessionState.evWallAxis=value},
  get face29(){return face29},
  get greatClawCount(){return greatClawCount},
  get hasLearned(){return hasLearned},
@@ -1295,7 +1271,7 @@ const viewContext=createViewContext(combatClassContext,{
  get itemUse(){return itemUse},
  get load(){return load},
  get MAPS(){return MAPS},
- get mode(){return mode}, set mode(value){mode=value},
+ get mode(){return sessionState.mode}, set mode(value){sessionState.mode=value},
  get normalizeEquipment(){return normalizeEquipment},
  get normFV(){return normFV},
  get painCount(){return painCount},
@@ -1313,14 +1289,14 @@ const viewContext=createViewContext(combatClassContext,{
  get renderEarthStatus(){return renderEarthStatus},
  get renderEchoStatus(){return renderEchoStatus},
  get renderEnemyStatusPanel(){return renderEnemyStatusPanel},
- get restAction(){return restAction},
+ get restAction(){return sessionState.restAction},
  get roster50(){return roster50},
  get selectBattleAction(){return selectBattleAction},
  get setTimeout(){return platform.schedule},
  get setup(){return setup},
  get showUnit(){return showUnit},
  get start(){return start},
- get state(){return state}, set state(value){state=value},
+ get state(){return sessionState.state}, set state(value){sessionState.state=value},
  get stormAmmo(){return stormAmmo},
  get stormAmmoNeeded(){return stormAmmoNeeded},
  get stormDragon(){return stormDragon},
@@ -1341,18 +1317,13 @@ const viewContext=createViewContext(combatClassContext,{
 render=composeBattleRenderer(render,viewContext);
 const renderProgressionBase=render;
 render=createViewRenderer(renderProgressionBase,()=>({
- $,mode,desktop,state,selected,current,canUseBeggarCore,
+ $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
+ selected:sessionState.selected,current,canUseBeggarCore,
  getStats,skillDef,render,at,valid,exportSave
 }));
 
 // Consultar siempre la partida vigente, incluso durante importaciones y préstamos de Eco.
-const playerContext = {
- get state(){return state},
- get draft(){return draft},
- get loading(){return auraLoading},
- get echo(){return ecoCtx},
- get rawVision(){return acRawVision}
-};
+const playerContext = sessionContexts.player;
 const { effectiveAttr, equipmentBonus, strengthTotal, wisdom, synergy, auraValue,
  partyAura, channel40, scale41 } = playerAttributes.createPlayerAttributes(playerContext, {
  ARM, WEAPON_ATTRS, partyAuraKeys, offhandItem, equippedRelicDefs, traitAttribute,
@@ -1386,10 +1357,8 @@ const { initDisplayNames, initializeProgression, refreshNames64, migrateDex } = 
     equipmentMigrations,
 });
 
-const { validImport, validLearned, validTalentId } = saveValidation.createSaveValidation({
- get state(){return state},
- set state(value){state=value}
-},{
+const { validImport, validLearned, validTalentId } = saveValidation.createSaveValidation(
+ sessionContexts.persistence,{
     C, MAPS, ATTR, weaponClassOK, strengthUsed, strengthTotal, effectiveAttr, combatRank,
     hasTalent, ARM, relicCap, REL, WEAP, equipCap, S, ITEMS, CJ_ITEMS, valid52, OFFHAND,
     AMMO_BAGS, TAL, skillPool, maxSkill26, rank, ULT, BA25, EN37, wisdomFree, hasLearned,
@@ -1398,24 +1367,14 @@ const { validImport, validLearned, validTalentId } = saveValidation.createSaveVa
     traitSystem,
 });
 let {save,load,openCampaign,importCampaign}=saveSession.createSaveSession({
- getSession:()=>({state,slot,expedition,desktopActive:!!desktop,creating}),
- getRepository:()=>desktop.repo,getStorage:platform.getStorage,makeId:platform.makeId,
- maps:MAPS,initState,validImport,syncPartyAura,ecoRestore,resolveResonance,checkLinks,report:message=>desktop?.shell.report(message)
+ getSession:()=>({state:sessionContexts.persistence.state,slot:sessionContexts.persistence.slot,
+  expedition:sessionContexts.persistence.expedition,desktopActive:!!sessionContexts.presentation.desktop,
+  creating:sessionContexts.persistence.creating}),
+ getRepository:()=>sessionState.desktop.repo,getStorage:platform.getStorage,makeId:platform.makeId,
+ maps:MAPS,initState,validImport,syncPartyAura,ecoRestore,resolveResonance,checkLinks,report:message=>sessionState.desktop?.shell.report(message)
 });
-const combatDamageContext = {
- get state(){return state},
- get starTarget58(){return starTarget58},
- get echoRealTarget(){return echoRealTarget},
- get evPeriodic(){return evPeriodic},
- get wildPeriodic(){return wildPeriodic},
- get normContext(){return normContext},
- get echoAttacker(){return echoAttacker},
- get echoMagic(){return echoMagic},
- get turretActive58(){return turretActive58},
- get source40(){return source40},
- get action24(){return action24}
-};
-const combatHealingSystem = combatHealing.createCombatHealing({get state(){return state}},{
+const combatDamageContext = sessionContexts.damage;
+const combatHealingSystem = combatHealing.createCombatHealing(sessionContexts.enemyAI,{
  alive,getStats,normMax,talRank,activeHerbal,log,echoRank,
  addRenew,addRejuv,distance,presenceHit
 });
@@ -1430,16 +1389,10 @@ const combatDamageSystem = combatDamage.createCombatDamage(combatDamageContext,{
  normEnemyDamage,attack57,enemyMove,recover61,damage
 });
 
-const combatPeriodicSystem = combatPeriodic.createCombatPeriodic({
- get state(){return state},
- get wildPoisonKiller(){return wildPoisonKiller},
- set wildPoisonKiller(value){wildPoisonKiller=value},
- get wildPeriodic(){return wildPeriodic},
- set wildPeriodic(value){wildPeriodic=value}
-},{alive,damage,log,woundTick,evTick,fireRank,fireSplash,
+const combatPeriodicSystem = combatPeriodic.createCombatPeriodic(sessionContexts.periodic,{alive,damage,log,woundTick,evTick,fireRank,fireSplash,
  wildRank,evOwner,evRank,distance,battleReward});
 
-const combatStatusSystem = combatStatus.createCombatStatus({get state(){return state}},{
+const combatStatusSystem = combatStatus.createCombatStatus(sessionContexts.enemyAI,{
  alive,damage,restore,log,talRank,earthRank,evRank,trait62,
  distance,evTick,airEnemyTick,burn44,tick40,rendTick,radEnd,
  conjurerBurnEnd,wildEndEffects,distProgress,evEndEffects,tick63,wear62,mine62
@@ -1449,9 +1402,7 @@ const combatDispelSystem = combatDispel.createCombatDispel({
  normEnemy,normRank,getStats,distCount,distOwner,distRank,distClamp,log
 });
 
-const enemyAIContext = {
- get state(){return state}
-};
+const enemyAIContext = sessionContexts.combat;
 
 const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
  abilities:S,
@@ -1475,36 +1426,27 @@ const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
  burn63,venom63,spawn63,bonus35,aura57,
  interceptAttack,territoryIntercept,preparedCounter,
  earthRetaliate,wildSpinesAttack,evOffense,
- setAttackShieldOwner:owner=>{evAttackShieldOwner=owner},
+ setAttackShieldOwner:owner=>{sessionState.evAttackShieldOwner=owner},
  airEnemyTick,start57,clawEnd,evPossessedTurn,
  furyTurn,device62,log,
- onCombatActor:(game,actor,label)=>desktop?.combat.actor(game,actor,label),
- onCombatLabel:(game,actor,label)=>desktop?.combat.label(game,actor,label)
+ onCombatActor:(game,actor,label)=>sessionState.desktop?.combat.actor(game,actor,label),
+ onCombatLabel:(game,actor,label)=>sessionState.desktop?.combat.label(game,actor,label)
 });
 
 const makeApprentice=()=>({name:'Aprendiz',cls:'barbaro',portrait:1,level:1,weapon:0,attrs:zeroAttrs(),learned:{},talents:[]});
 const sessionPresentation=createSessionPresentation({
- $,document:platform.document,platform,
- getDesktop:()=>desktop,setDesktop:value=>{desktop=value},
- getState:()=>state,setState:value=>{state=value},
- getMode:()=>mode,setMode:value=>{mode=value},
- getCreating:()=>creating,setCreating:value=>{creating=value},
- getDraft:()=>draft,setDraft:value=>{draft=value},
- setSlot:value=>{slot=value},
- getExpedition:()=>expedition,setExpedition:value=>{expedition=value},
- getCampTab:()=>campTab,setCampTab:value=>{campTab=value},
- getSelected:()=>selected,setSelected:value=>{selected=value},
- getLastMode:()=>lastMode,makeId:()=>platform.makeId(),maps:MAPS,portraits:PORTRAITS,escape:esc,
- openCampaign,importCampaign,resetBattle:()=>desktop.battle.reset(),resetCreator:()=>desktop.creator.reset(),
- clearReport:()=>desktop.shell.report(''),report:message=>desktop.shell.report(message),
+ $,document:platform.document,platform,session:sessionContexts.presentation,
+ makeId:()=>platform.makeId(),maps:MAPS,portraits:PORTRAITS,escape:esc,
+ openCampaign,importCampaign,resetBattle:()=>sessionState.desktop.battle.reset(),resetCreator:()=>sessionState.desktop.creator.reset(),
+ clearReport:()=>sessionState.desktop.shell.report(''),report:message=>sessionState.desktop.shell.report(message),
  render,setup,camp,makeApprentice,
  normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
- getCreatorOptions:()=>({party:draft,classes:C,portraits:PORTRAITS,escape:esc,title:expedition,
-  refresh:setup,rename:value=>{expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
+ getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
+  refresh:setup,rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
   allocate,resetAttrs:player=>{player.attrs=zeroAttrs()},changeClass:(player,cls)=>{player.cls=cls;player.portrait=1;player.learned={};player.talents=[];player.weapon=defaultWeapon(player)},
   missing:player=>[...(remaining(player)?[[1,'Repartir '+remaining(player)+' puntos']]:[]),...(!hasLearned(player)?[[2,'Aprender habilidad']]:[]),...(!initialTalent(player)?[[3,'Elegir talento']]:[]),...(!canWeapon(player,player.weapon)?[[4,'Revisar equipo']]:[])],
-  bind:()=>{bindWisdom(true);bindTalents(true);bindEquipmentExtra(true)},add:()=>draft.push(makeApprentice()),
-  start:()=>{expedition=expedition.trim()||'Expedición de Cazal';desktop.battle.reset();start();if(state)creating=false}}),
+  bind:()=>{bindWisdom(true);bindTalents(true);bindEquipmentExtra(true)},add:()=>sessionState.draft.push(makeApprentice()),
+  start:()=>{sessionState.expedition=sessionState.expedition.trim()||'Expedición de Cazal';sessionState.desktop.battle.reset();start();if(sessionState.state)sessionState.creating=false}}),
  save:()=>save(),rules
 });
 const {campContext,showLibrary,showCreator}=sessionPresentation;
@@ -1525,14 +1467,14 @@ const {wisdomUI}=createSkillViews({
 
 const {talentUI}=createTalentViews({TAL,RT,SIGN,EV_TAL,talentOptions:(...a)=>talentOptions(...a),initialTalent:(...a)=>initialTalent(...a),hasTalent:(...a)=>hasTalent(...a),canTalent:(...a)=>canTalent(...a),specs:(...a)=>specs(...a),specLimit:(...a)=>specLimit(...a),stormRank:(...a)=>stormRank(...a)});
 const {equipmentText,strengthBadge,armText,gearSlotInfo,equipmentPicker,equipmentExtra,gearControls}=createEquipmentViews({
- ATTR,WEAP,ARM,OFFHAND,WREQ,WEAPON_ATTRS,getPickerState:()=>gearPickerState,getState:()=>state,
+ ATTR,WEAP,ARM,OFFHAND,WREQ,WEAPON_ATTRS,getPickerState:()=>sessionState.gearPickerState,getState:()=>sessionState.state,
  strengthUsed:(...a)=>strengthUsed(...a),strengthTotal:(...a)=>strengthTotal(...a),strengthFree:(...a)=>strengthFree(...a),
  gearValue,pieceCost55,weaponPower:(...a)=>weaponPower(...a),scaleArm,esc,weaponClassOK,gearLegal,getStats:p=>getStats(p),
  offhandItem:(...a)=>offhandItem(...a),canOffhand,equippedRelicDefs:(...a)=>equippedRelicDefs(...a),
  equipCap:(...a)=>equipCap(...a),equipLv:(...a)=>equipLv(...a),canUpgrade:(...a)=>canUpgrade(...a),gearPrice:(...a)=>gearPrice(...a),relicCap:(...a)=>relicCap(...a)
 });
 const {renderCharacterNavigation}=createLegacyNavigation({
- C,playerProgression,getDocument:()=>platform.document,getDraft:()=>draft,getState:()=>state,
+ C,playerProgression,getDocument:()=>platform.document,getDraft:()=>sessionState.draft,getState:()=>sessionState.state,
  remaining:(...a)=>remaining(...a),wisdomFree:(...a)=>wisdomFree(...a),
  initialTalent:(...a)=>initialTalent(...a),portrait:(...a)=>portrait(...a),
  esc,hasLearned:(...a)=>hasLearned(...a),getWindow:()=>platform.window
@@ -1547,8 +1489,8 @@ const characterOperations = characterActions.createCharacterActions({
   spendTalentPoint:(p,k)=>playerProgression.spendTalentPoint(p,k,canTalent)
 });
 const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
-  picker:gearPickerState, actions:characterOperations,
-  getDocument:()=>platform.document, getDraft:()=>draft, getState:()=>state,
+  picker:sessionState.gearPickerState, actions:characterOperations,
+  getDocument:()=>platform.document, getDraft:()=>sessionState.draft, getState:()=>sessionState.state,
   setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
   gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
 });
@@ -1557,8 +1499,8 @@ const campOperations=campActions.createCampActions({
  addRelic:(game,key)=>relicSystem.addRelic(game,key),talentOptions:p=>talentOptions(p),canTalent:(...a)=>canTalent(...a)
 });
 const campServices={
- $,getState:()=>state,getDocument:()=>platform.document,refresh:camp,save:(...a)=>save(...a),
- actions:campOperations,esc,setTab:value=>{campTab=value},setRelicMessage:value=>{relicMessage=value}
+ $,getState:()=>sessionState.state,getDocument:()=>platform.document,refresh:camp,save:(...a)=>save(...a),
+ actions:campOperations,esc,setTab:value=>{sessionState.campTab=value},setRelicMessage:value=>{sessionState.relicMessage=value}
 };
 const renderParty=createCampPartyView({
  ...campServices,C,ATTR,getStats,portrait,masteryHeal,conjMastery,masteryDesc,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
@@ -1568,24 +1510,24 @@ const renderShop=createCampShopView({
  ...campServices,ITEMS,THROW_ITEMS,AMMO_BAGS,ARM,COSTS_55,REL,STORE_RELIC_KEYS,equipmentText,startingAmmo:(...a)=>startingAmmo(...a),log
 });
 const renderProgression=createCampInventoryView({
- ...campServices,REL,BOOKS,ATTR,TRAITS,PLAYER_PROGRESSION_RULES,traitSystem,relicCap,relicDefinition,equippedRelicKeys:p=>relicSystem.equippedRelicKeys(p,state?.relicInventory),relicRecord,
- equipRelic,unequipRelic,bookResult,addBook,progressionClamp,traitCounts,getRelicMessage:()=>relicMessage,confirm:platform.confirm
+ ...campServices,REL,BOOKS,ATTR,TRAITS,PLAYER_PROGRESSION_RULES,traitSystem,relicCap,relicDefinition,equippedRelicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),relicRecord,
+ equipRelic,unequipRelic,bookResult,addBook,progressionClamp,traitCounts,getRelicMessage:()=>sessionState.relicMessage,confirm:platform.confirm
 });
 const renderCamp=createCampView({
- ...campServices,MAPS,getTab:()=>campTab,setMode:value=>{mode=value},newEncounter:()=>newEncounter(),setup:()=>setup(),
+ ...campServices,MAPS,getTab:()=>sessionState.campTab,setMode:value=>{sessionState.mode=value},newEncounter:()=>newEncounter(),setup:()=>setup(),
  exportSave,renderParty,renderShop,renderProgression,relabel:relabelSkillPointText,campContext
 });
 const startApp=services=>sessionPresentation.mount(services);
 
 return createGameApi({
-  get state(){return state}, get mode(){return mode},
-  get selected(){return selected}, get creating(){return creating},
+  get state(){return sessionState.state}, get mode(){return sessionState.mode},
+  get selected(){return sessionState.selected}, get creating(){return sessionState.creating},
   startApp, current, alive, skillDef, selectBattleAction,
   valid:(...args)=>valid(...args), canUseSkill:(...args)=>canUseSkill(...args),
   render:()=>render(), save:()=>save(), act:(x,y)=>act(x,y), endTurn:()=>endTurn()
 },platform,()=>({
   combatClassContext,viewContext,
-  get draft(){return draft},set draft(value){draft=value},
+  get draft(){return sessionState.draft},set draft(value){sessionState.draft=value},
   get render(){return render},set render(value){render=value},
   get save(){return save},set save(value){save=value},
   addRelic,advancedAct,basicWeaponPower,canUseBeggarCore,emitRelicEvent,equipRelic,spend,

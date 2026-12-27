@@ -7,30 +7,28 @@ import {
 
 export function createSessionPresentation(dependencies) {
   const {
-    $, document, platform, getDesktop, setDesktop, getState, setState,
-    getMode, setMode, getCreating, setCreating, getDraft, setDraft,
-    getSlot, setSlot, getExpedition, setExpedition, getCampTab, setCampTab,
-    getSelected, setSelected, getLastMode, makeId, maps, portraits, escape,
+    $, document, platform, session, makeId, maps, portraits, escape,
     openCampaign, importCampaign, resetBattle, resetCreator, clearReport,
     report, render, setup, camp, getCreatorOptions, makeApprentice,
     save, rules
   } = dependencies;
 
   function campContext() {
-    const desktop = getDesktop();
+    const desktop = session.desktop;
     return renderCampContext({
-      $, document, desktop, state: getState(), getState,
-      expedition: getExpedition(), campTab: getCampTab(), setCampTab,
+      $, document, desktop, state: session.state, getState: () => session.state,
+      expedition: session.expedition, campTab: session.campTab,
+      setCampTab: value => { session.campTab = value; },
       camp, render
     });
   }
 
   function showLibrary(view = 'archive') {
-    const desktop = getDesktop();
-    setMode('setup');
-    setCreating(false);
-    setState(null);
-    setSlot(null);
+    const desktop = session.desktop;
+    session.mode = 'setup';
+    session.creating = false;
+    session.state = null;
+    session.slot = null;
     desktop.overview = true;
     desktop.battle.reset();
     renderLibrary({
@@ -38,20 +36,20 @@ export function createSessionPresentation(dependencies) {
       desktop, maps, portraits, escape,
       create: () => {
         clearReport();
-        setCreating(true);
-        setSlot(makeId());
-        setExpedition('Expedición de Cazal');
-        setDraft([makeApprentice()]);
+        session.creating = true;
+        session.slot = makeId();
+        session.expedition = 'Expedición de Cazal';
+        session.draft = [makeApprentice()];
         resetCreator();
         showCreator();
       },
       open: campaign => {
         try {
-          setState(openCampaign(campaign.id));
-          setSlot(campaign.id);
-          setExpedition(campaign.title);
-          setSelected('move');
-          setCampTab('party');
+          session.state = openCampaign(campaign.id);
+          session.slot = campaign.id;
+          session.expedition = campaign.title;
+          session.selected = 'move';
+          session.campTab = 'party';
           resetBattle();
           clearReport();
           render();
@@ -62,11 +60,11 @@ export function createSessionPresentation(dependencies) {
       },
       importGame: (candidate, name) => {
         const { game, id } = importCampaign(candidate, name);
-        setSlot(id);
-        setState(game);
-        setExpedition(name);
-        setSelected('move');
-        setCampTab('party');
+        session.slot = id;
+        session.state = game;
+        session.expedition = name;
+        session.selected = 'move';
+        session.campTab = 'party';
         resetBattle();
         clearReport();
         render();
@@ -75,19 +73,20 @@ export function createSessionPresentation(dependencies) {
   }
 
   function showCreator() {
-    setMode('setup');
-    for (const player of getDraft()) dependencies.normalizePlayer(player);
-    renderCreator({ $, desktop: getDesktop(), ...getCreatorOptions() });
+    session.mode = 'setup';
+    for (const player of session.draft) dependencies.normalizePlayer(player);
+    renderCreator({ $, desktop: session.desktop, ...getCreatorOptions() });
   }
 
   function mount(services) {
-    setDesktop(services);
+    session.desktop = services;
     initializeNavigation({
       $, desktop: services,
-      getMode, getLastMode,
-      isCreating: getCreating,
-      getState,
-      setCreating,
+      getMode: () => session.mode,
+      getLastMode: () => session.lastMode,
+      isCreating: () => session.creating,
+      getState: () => session.state,
+      setCreating: value => { session.creating = value; },
       setup, render, rules, save,
       confirm: platform.confirm
     });

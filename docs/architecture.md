@@ -1535,6 +1535,33 @@ extrae a `combat-action-cost.mjs`, conservando las marcas de Berserker.
 No se cambian intencionadamente reglas, balance, catálogos, guardados ni
 diseño visual.
 
+## Fase 9.1 - Estado de sesión y contextos por responsabilidad
+
+`js/systems/session-state.mjs` crea un contenedor mutable nuevo por cada
+`createGame`. Centraliza el estado de campaña, la navegación y selección,
+el borrador y los valores transitorios que conectan las capas del motor.
+Los valores anidados que empiezan cada sesión (borrador, selector de equipo
+y dirección de Arcano) también se crean dentro de la fábrica, sin compartir
+referencias entre instancias.
+
+La fábrica proyecta ese contenedor en contextos de combate, daño, IA,
+persistencia, jugador, efectos periódicos y presentación. Cada proyección
+expone solo sus campos y conserva el permiso de escritura que tenía su
+consumidor; los getters siguen consultando el valor vigente después de
+cambiar o cargar una partida. `save-validation.mjs` recibe el contexto de
+persistencia. La presentación recibe el contexto de sesión y deja de
+conectar manualmente una pareja de getters/setters por cada campo.
+
+`createGame` y `startApp` conservan su API pública. La fase no extrae ni
+modifica reglas: las capas de combate siguen conectadas en su orden
+histórico y consultan los mismos valores mutables de la instancia.
+`tests/unit/session-state.test.mjs` fija aislamiento, proyecciones y
+permisos; las pruebas de presentación y la equivalencia de dos sesiones
+verifican cambios de campaña y actualización de contextos.
+
+`js/game.mjs` baja de 1606 a 1548 líneas físicas (58 menos). El techo de
+ese archivo queda actualizado en `AGENTS.md`.
+
 ## Fase 8.5 - Cierre de la modernización de pruebas
 
 Las pruebas restantes de `pruebas.cjs` pasan a suites que importan
