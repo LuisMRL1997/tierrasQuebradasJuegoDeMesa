@@ -71,6 +71,10 @@ La sesión se apoya en cuatro piezas:
 
 Cada sesión conserva su propio estado, contextos, sistemas y azar; no hay estado global compartido entre instancias.
 
+Las reglas del Bárbaro se componen en `barbarian-techniques.mjs`, `barbarian-combat-talents.mjs` y `barbarian-mastery.mjs`. Ira tiene capacidad central de 6 y vive en el estado de combate; la vista consulta Ira y Frenesí en la ficha del aliado. La documentación de los valores provisionales y del flavor está en [docs/classes/barbaro-art.md](classes/barbaro-art.md).
+
+Los taquiones del Arcanista (`acTachions`, máximo 5) y su sobrecarga (`acOverload`, 0–2) se gestionan en `arcane-techniques.mjs`; los costes y las consultas en `arcane-rules.mjs`. Lluvia de estrellas y Desvanecimiento son independientes. El botón anterior desaparece; `tach: 0` es un marcador heredado sin efecto y los valores positivos antiguos se convierten al nuevo recurso en la migración. Véase [dirección artística del Arcanista](classes/arcanista-art.md).
+
 ### Contrato público de la sesión
 
 `createGameApi(context, platform, getInternal)` devuelve un objeto congelado con nueve operaciones:
@@ -170,7 +174,7 @@ Los patrones visuales, medidas, colores y criterios de disposición están en [g
 `js/data/` es estático y sin dependencias del motor ni del DOM. Los catálogos finales se reexportan desde `js/data/catalogs.mjs`:
 
 - `attributes.mjs`, `player-progression.mjs` (reglas de progresión y puntos iniciales), `class-catalog.mjs` y `class-themes.mjs` (metadatos, mejoras y paleta compartida de las siete clases).
-- `classes/<clase>/abilities.mjs` y `abilities.mjs`: habilidades por clase y catálogo compuesto `S` en orden histórico (253 entradas, 204 reglas de alcance y 33 clasificaciones de daño fijo; incluye 28 arúspice, 69 conjurador, 35 evocador, 37 arcanista, 28 bárbaro, 35 encantador y 8 místico).
+- `classes/<clase>/abilities.mjs` y `abilities.mjs`: habilidades por clase y catálogo compuesto `S` en orden histórico (270 entradas, 216 reglas de alcance y 33 clasificaciones de daño fijo; incluye 28 arúspice, 69 conjurador, 35 evocador, 49 arcanista, 33 bárbaro, 35 encantador y 8 místico).
 - `common-abilities.mjs`, `talents.mjs` y `classes/<clase>/talents.mjs`: acciones compartidas y talentos compuestos; los módulos por clase conservan sus grupos y orden.
 - `equipment-progression.mjs` y `equipment-generators.mjs`: tablas históricas de costes y generadores puros e idempotentes. `weapons.mjs` exporta `WEAP` (277), `WREQ`, `WEAPON_ATTRS`, `WEAPON_FAMILY`, `SPELL_ADJUSTMENT_093` y `LEGACY_WEAPON_REQUIREMENTS_55`; `armor.mjs` exporta `ARM` (217), `ARMOR_BUCKETS_55` y `LEGACY_ARMOR_REQUIREMENTS_55`; `offhands.mjs` exporta `OFFHAND` (106) y `LEGACY_OFFHAND_REQUIREMENTS_55`.
 - `maps.mjs`, `portraits.mjs`, `enemies.mjs`, `enemy-stats.mjs`, `enemy-equipment.mjs` y `enemy-repertoires.mjs`.

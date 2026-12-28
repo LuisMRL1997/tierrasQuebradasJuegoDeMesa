@@ -70,7 +70,8 @@ const combatTalentStates=[
   'guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus',
   'baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed',
   'baPendingAction','baOpening','baCleaveHits','baCounterUsed','geniusUsed','baScavenged',
-  'baIraPoints','baFurySpent','baFuryBoost','baIraCrit','baFinishers','baReady','baGuard',
+  'baIraPoints','baFurySpent','baFuryBoost','baIraCrit','baFrenzyState','baRageDamage',
+  'baIraReactiveUsed','baFrenzyIraBonusUsed','baFrenzyProvoked','baFinishers','baReady','baGuard',
   'baTarget','baCry','baInactive','auraSpent','digs','burrow','digCritReady'
 ];
 

@@ -3,6 +3,11 @@ export function createArcaneTurns(context) {
     if(!(0,context.alive)(p))return;
     delete p.acHasteMove;
     p.acUsed={};
+    if(p.cls==='arcanista')delete p.acHungerUsed;
+    if(p.acForceBuff&&--p.acForceBuff.turns<=0)delete p.acForceBuff;
+    if(p.id?.startsWith('p')&&(0,context.alive)(p)&&context.state?.party?.some(a=>a.cls==='arcanista'&&(0,context.rank)(a,'acTimeRewind')>0)){
+      p.acPrevState={x:p.x,y:p.y,hp:p.hp,fv:p.fv};
+    }
     p.acTravel=0;
     p.acAmbush=false;
     context.acAlly=null;

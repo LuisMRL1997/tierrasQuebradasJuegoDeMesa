@@ -4,7 +4,7 @@ export function actionMenu(previous, context) {
   let menu = null;
   const groupFor = k => {
     if ((0,context.normalThrow)(k) || k === "gel") return 2;
-    return ["move","hit","rest","repair","collectStones","enEject","tach"].includes(k) ? 0 : 1;
+    return ["move","hit","rest","repair","collectStones","enEject"].includes(k) ? 0 : 1;
   };
   return function(){
  previous();
@@ -27,7 +27,7 @@ export function actionMenu(previous, context) {
   box.append(gel);
       row?.remove();
  }
- const buttons=[...box.querySelectorAll('[data-skill],#tach,[data-item="gel"]')];
+ const buttons=[...box.querySelectorAll('[data-skill],[data-item="gel"]')];
  const key=b=>b.dataset.skill||b.dataset.item||b.id;
  const groups=[0,1,2].map(n=>buttons.filter(b=>groupFor(key(b))===n));
  const size=6;

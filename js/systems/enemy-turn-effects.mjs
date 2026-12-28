@@ -10,7 +10,7 @@ export function createEnemyTurnEffects(context) {
      if(--p.armorDur===0){p.armor=0;p.armorBroken=true;(0,context.log)(p.name+' · armadura rota.')}
     }
     hits.set(p,(hits.get(p)||0)+1);
-    p.hp--;(0,context.earnIra)(p);if(p.baFrenzy&&(0,context.combatRank)(p,'baFrenzyTal'))(0,context.earnIra)(p);
+    p.hp--;(0,context.reactiveIra)(p);
     (0,context.secondWind)(p);(0,context.evPreserve)(p);(0,context.earthLastStand)(p);
     if(!(0,context.alive)(p))(0,context.enforceHerbalLinks)()
    }

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {createRequire} from 'node:module';
+import {SIGN} from '../../js/data/class-catalog.mjs';
 import {createCombatSession} from '../helpers/combat-session.mjs';
 
 const require = createRequire(import.meta.url);
@@ -124,6 +125,111 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(hp-e.hp,10,'Eyección inflige el nivel a los enemigos adyacentes al origen');
   assert.equal(p.actions,0);
  }
+ {
+  const {p,e}=world('barbaro',{learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1},actions:6,fv:10,baIraPoints:0});
+  session.selected='baClamor';
+  assert.ok(session.valid(p,'baClamor',e.x,e.y));
+  session.act(e.x,e.y);
+  assert.equal(p.baIraPoints,1,'Clamor genera Ira sin Ira I');
+  assert.equal(p.fv,9,'Clamor cuesta 1 FV');
+  const weaponBonus=session.getStats(p).weaponDamage;
+  session.selected='baRage';
+  assert.ok(session.valid(p,'baRage',p.x,p.y));
+  session.act(p.x,p.y);
+  assert.equal(p.baIraPoints,2,'Rabia genera Ira sin Ira I');
+  assert.equal(p.baRageDamage,3,'Rabia II concede +3 al daño con armas');
+  assert.equal(session.getStats(p).weaponDamage,weaponBonus+3,'el bono entra una sola vez en la contribución del arma');
+  session.selected='baFrenzyCombat';
+  assert.ok(!session.valid(p,'baFrenzyCombat',p.x,p.y),'dos puntos no alcanzan para activar el Frenesí');
+  p.baIraPoints=6;
+  assert.ok(session.valid(p,'baFrenzyCombat',p.x,p.y));
+  session.act(p.x,p.y);
+  assert.deepEqual([p.baIraPoints,p.baRageDamage,p.baFrenzyState.consumed,p.baFrenzyState.dexterity],[0,0,6,4]);
+  assert.equal(session.effectiveAttr(p,9),p.attrs[9]+4,'Frenesí de combate modifica Destreza temporalmente');
+  delete p.used.baRage;
+  session.selected='baRage';
+  assert.ok(!session.valid(p,'baRage',p.x,p.y),'Rabia no coexiste con un Frenesí');
+  p.baIraPoints=5;
+  session.selected='baFrenzyWar';
+  assert.ok(session.valid(p,'baFrenzyWar',p.x,p.y));
+  session.act(p.x,p.y);
+  assert.deepEqual([p.baIraPoints,p.baFrenzyState.type,p.baFurySpent,p.baFuryBoost],[0,'baFrenzyWar',false,true]);
+  p.baIraPoints=6;
+  session.selected='baFrenzyChallenge';
+  assert.ok(session.valid(p,'baFrenzyChallenge',p.x,p.y));
+  session.act(p.x,p.y);
+  assert.deepEqual([p.baIraPoints,p.baFrenzyState.protection,session.getStats(p).reduction],[0,2,2]);
+  session.selected='hit';
+  assert.ok(session.valid(p,'hit',e.x,e.y));
+  session.act(e.x,e.y);
+  assert.equal(e.baChallenge.id,p.id,'el primer impacto directo provoca al objetivo');
+  session.beginTurn(p);
+  assert.equal(p.baFrenzyState.turns,1);
+  session.beginTurn(p);
+  assert.equal(p.baFrenzyState,undefined,'el Frenesí termina al completar el siguiente turno propio');
+ }
+ {
+  const {p,e,e2}=world('barbaro',{level:10,learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1,baFury:1,baShock:1,shout:1,stampede:1},actions:8,fv:12,baIraPoints:6});
+  e.dmg=0;e2.dmg=0;e2.x=p.x+1;e2.y=p.y+1;
+  for(const k of ['baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge']){
+   assert.ok(session.skillPool(p).includes(k),k+' debe ser aprendible en el repertorio del Bárbaro');
+  }
+  assert.equal(session.rankedFVCost(p,'baFrenzyCombat'),0);
+  assert.equal(session.rankedFVCost(p,'baFrenzyWar'),0);
+  assert.equal(session.rankedFVCost(p,'baFrenzyChallenge'),0);
+  assert.equal(session.rankedFVCost(p,'baClamor'),1);
+  assert.equal(session.rankedFVCost(p,'baRage'),1);
+  assert.ok(!/mitad de salud|poca salud/i.test(SIGN.barbaro),'SIGN.barbaro no debe mencionar poca salud');
+  // Rabia termina al finalizar el turno propio.
+  session.selected='baRage';
+  session.act(p.x,p.y);
+  assert.equal(p.baRageDamage,3);
+  session.endTurn();
+  assert.equal(p.baRageDamage,undefined,'Rabia debe terminar al final del turno propio');
+  // Frenesí de guerra bonifica los gritos ofensivos (+1) sin duplicarlo sobre Furia (+3).
+  p.actions=8;p.fv=12;p.baIraPoints=5;p.used={};p.ultUsed=false;session.state.phase='battle';session.state.active=0;
+  p.baFurySpent=true;
+  session.selected='baFrenzyWar';
+  session.act(p.x,p.y);
+  assert.equal(p.baFurySpent,false);
+  assert.equal(p.baFuryBoost,true);
+  let before=e.hp;
+  session.selected='baClamor';
+  session.act(e.x,e.y);
+  assert.equal(before-e.hp,3,'Clamor recibe +1 de Frenesí de guerra');
+  before=e.hp;
+  session.selected='baShock';
+  session.act(e.x,e.y);
+  assert.equal(before-e.hp,3,'Conmocionar recibe +1 de Frenesí de guerra');
+  before=e.hp;
+  session.selected='stampede';
+  session.act(p.x,p.y);
+  assert.equal(before-e.hp,4,'Estampida recibe +1 de Frenesí de guerra');
+  p.ultUsed=false;
+  before=e.hp;
+  session.selected='baFury';
+  session.act(p.x,p.y);
+  assert.equal(before-e.hp,7,'Furia recibe +3 de baFuryBoost sin duplicar el +1 de Frenesí de guerra');
+  // Frenesí de desafío no se activa por áreas indirectas ni al cambiar de Frenesí.
+  p.actions=8;p.fv=12;p.baIraPoints=6;p.used={};delete p.baFrenzyProvoked;delete e.baChallenge;delete e2.baChallenge;
+  session.selected='baFrenzyChallenge';
+  session.act(p.x,p.y);
+  session.selected='shout';
+  session.act(e.x,e.y);
+  assert.equal(e.baChallenge,undefined,'shout en área no provoca');
+  assert.equal(e2.baChallenge,undefined);
+  session.selected='hit';
+  session.act(e.x,e.y);
+  assert.equal(e.baChallenge?.id,p.id,'primer impacto directo provoca');
+  p.baIraPoints=6;delete p.used.baFrenzyCombat;delete p.used.baFrenzyChallenge;
+  session.selected='baFrenzyCombat';
+  session.act(p.x,p.y);
+  session.selected='baFrenzyChallenge';
+  session.act(p.x,p.y);
+  session.selected='hit';
+  session.act(e2.x,e2.y);
+  assert.equal(e2.baChallenge,undefined,'cambiar de Frenesí no reinicia la provocación del turno');
+ }
  console.log('Descripciones de definitivas, Eyección y acciones auxiliares arcanas OK');
  } finally { Math.random = previousRandom; }
 });
@@ -239,10 +345,7 @@ test("accionesFisicas", () => {
  p.cls='mistico';a.cls='encantador';p.talents=['ecoAdapt'];p.talTurn={};p.copyAlly=a.id;p.attrs[8]=15;p.drive46=0;
  session.establish(p,a);session.establish(p,a);assert.deepEqual([p.physical59,p.drive46],[0,0]);session.beginTurn(p);assert.deepEqual([p.physical59,p.drive46],[1,2]);
  delete p.copyAlly;p.cls='barbaro';p.talents=['baCorner','baCorner2','baCorner3','baIra','baFrenzyTal','baFrenzyTal2'];p.hp=2;
- session.beginTurn(p);assert.equal(p.physical59,3);p.actions=0;
- for(const k of ['throwDisc','throwKnife','throwShuriken']){
-  p.inventory[session.THROW_SKILLS[k]]=1;go(k,e);assert.equal(p.inventory[session.THROW_SKILLS[k]],0);
- }
+ session.beginTurn(p);assert.equal(p.physical59,0);p.actions=0;
  assert.equal(p.physical59,0);assert.equal(p.actions,0);
  console.log('Acciones físicas, Sobremarcha, munición, talentos y fin de turno OK');
  } finally { Math.random = previousRandom; }
@@ -427,5 +530,151 @@ test("regresionesReliquias2026", () => {
   assert(!session.valid(p,'move',1,2),'el movimiento adicional no se conserva para el siguiente turno');
  }
  console.log('Regresiones 2026: eventos, corazón, vial, pluma, reloj y Fuerza OK');
+ } finally { Math.random = previousRandom; }
+});
+
+test("arcanistaTaquionesYHabilidadesNuevas", () => {
+ const session = createCombatSession();
+ const previousRandom = Math.random;
+ try {
+ const assert=require('node:assert/strict');
+ session.render=()=>{};session.save=()=>true;
+ const newSkills=['acSleep','acPhotonGeyser','acTransfusion','acStrangle','acDrainForce','acDrainWill','acAbyssDevour','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
+ function setup(extra={},enemyExtra={}){
+  const p={id:'p0',name:'Ena',cls:'arcanista',attrs:[0,0,0,4,2,16,0,0,0,0],level:5,weapon:0,hp:10,fv:20,actions:10,attacks:0,
+   armor:0,armorDur:0,gear:{armor:1,relics:[]},offhand:'none',talents:[],learned:{},inventory:{stone:0,knife:0},
+   conjured:{},used:{},talTurn:{},pain:{},saves:0,x:1,y:1,acTachions:0,acOverload:0,...extra};
+  const e={id:'e0',name:'Enemigo',hp:100,max:100,dmg:2,maxActions:3,fv:2,maxFV:2,x:2,y:1,range:1,armor:0,armorDur:0,stun:0,root:0,corrupt:0,...enemyExtra};
+  session.state={party:[p],order:['p0'],active:0,phase:'battle',enemies:[e],fam:[],walls:[],log:[],
+   stage:0,round:1,airZones:[],geysers:[],acZones:[],gold:0,books:{},relicInventory:[],nextRelicId:1,encounterId:1,
+   resolvedEncounters:[],rewardedEncounters:{},stock:{armor:[],relic:['none'],weapons:[]}};
+  session.acOmni=null;session.selected='move';
+  return {p,e};
+ }
+ // 1. Todas las habilidades nuevas están en el repertorio aprendible del Arcanista.
+ {
+  const {p}=setup();
+  const pool=session.skillPool(p);
+  for(const k of newSkills){
+   assert.ok(pool.includes(k),k+' debe estar en skillPool del Arcanista');
+   p.learned[k]=3;
+   assert.ok(session.skillDescription(p,k,3).includes(session.rankedFVCost(p,k,3)+' FV'),k+' muestra su coste de rango III');
+   assert.equal(session.skillDef(p,k)[4],session.skillDescription(p,k,3),k+' comparte descripción de combate y aprendizaje');
+  }
+  assert.equal(session.rankedFVCost(p,'acPhotonGeyser',3),1);
+ }
+ // 2. Consumidoras requieren taquiones y descuentan exactamente su coste.
+ {
+  const {p,e}=setup({acTachions:5,learned:{acPhotonGeyser:1,acTransfusion:1,acStrangle:1,acDrainSoul:1,acSingularCut:1,acGravityPull:1,acSheep:1,acClone:1,acHole:1,acPetrify:1,acTimeRewind:1}});
+  e.x=1;e.y=2;
+  // Polimorfia (1), Reflejo exacto (1), Agujero negro (2)
+  session.selected='acSheep';assert.ok(session.valid(p,'acSheep',e.x,e.y));session.act(e.x,e.y);
+  assert.equal(p.acTachions,4,'Polimorfia consume 1 taquión');
+  session.selected='acClone';assert.ok(session.valid(p,'acClone',2,1));session.act(2,1);
+  assert.equal(p.acTachions,3,'Reflejo exacto consume 1 taquión');
+  session.selected='acHole';assert.ok(session.valid(p,'acHole',3,3));session.act(3,3);
+  assert.equal(p.acTachions,1,'Agujero negro consume 2 taquiones y no genera');
+  assert.equal(p.acOverload,0);
+  // Corte singular solo cuerpo a cuerpo (alcance 1), crítico garantizado.
+  p.ultUsed=false;p.acTachions=5;
+  e.x=3;e.y=1;
+  assert.ok(!session.valid(p,'acSingularCut',e.x,e.y),'Corte singular no alcanza distancia >1');
+  e.x=2;e.y=1;
+  const beforeCut=e.hp;
+  session.selected='acSingularCut';assert.ok(session.valid(p,'acSingularCut',e.x,e.y));session.act(e.x,e.y);
+  assert.ok(e.hp<beforeCut);assert.equal(p.acLastCrit,true);assert.equal(p.acTachions,4);
+  // Géiser fotónico (1) y Estrangulamiento (1) y Drenar alma (2)
+  const beforeG=e.hp;
+  session.selected='acPhotonGeyser';session.act(e.x,e.y);
+  assert.ok(e.hp<beforeG);assert.equal(p.acTachions,3);
+  session.selected='acStrangle';session.act(e.x,e.y);
+  assert.equal(e.stun,1);assert.equal(p.acTachions,2);
+  const beforeSoul=e.hp;p.fv=3;p.hp=5;
+  session.selected='acDrainSoul';session.act(e.x,e.y);
+  assert.ok(e.hp<beforeSoul);assert.ok(p.hp>5);assert.equal(e.fv,1);assert.equal(p.acTachions,0);
+  // Sin taquiones se rechazan acciones consumidoras sin alterar estado.
+  session.selected='acPetrify';assert.ok(!session.valid(p,'acPetrify',e.x,e.y));
+  const snap=JSON.stringify(session.state);
+  session.act(e.x,e.y);
+  assert.equal(JSON.stringify(session.state),snap);
+  // Transfusión de taquiones sustituye al antiguo botón.
+  p.acTachions=1;p.hp=5;p.fv=2;
+  session.selected='acTransfusion';assert.ok(session.valid(p,'acTransfusion',p.x,p.y));session.act(p.x,p.y);
+  assert.equal(p.acTachions,0);assert.equal(p.hp,8);assert.equal(p.fv,3);
+  // Atracción gravitatoria desplaza y daña.
+  p.acTachions=1;e.x=4;e.y=1;const beforePull=e.hp;
+  session.selected='acGravityPull';assert.ok(session.valid(p,'acGravityPull',e.x,e.y));session.act(e.x,e.y);
+  assert.equal(p.acTachions,0);assert.ok(e.hp<beforePull);assert.ok(e.x<4);
+ }
+ // 3. Dormir, Drenar fuerza, Drenar voluntad y Devoración abisal.
+ {
+  const {p,e}=setup({learned:{acSleep:1,acDrainForce:2,acDrainWill:1,acAbyssDevour:1},acTachions:0,acOverload:0});
+  session.selected='acSleep';session.act(e.x,e.y);
+  assert.equal(e.acSleepActions,2,'Dormir elimina 2 acciones');
+  assert.deepEqual([p.acTachions,p.acOverload],[0,0],'Dormir no genera taquiones');
+  session.selected='acDrainForce';session.act(e.x,e.y);
+  assert.deepEqual([p.acForceBuff.bonus,e.acForceDebuff.penalty],[5,5]);
+  assert.equal(p.acOverload,1,'Drenar fuerza genera 1 carga');
+  session.selected='acDrainWill';session.act(e.x,e.y);
+  assert.equal(e.fv,1,'Drenar voluntad resta 1 FV enemigo');
+  assert.equal(p.acOverload,2,'Drenar voluntad genera 1 carga');
+  p.fv=6;
+  session.selected='acAbyssDevour';session.act(e.x,e.y);
+  assert.equal(p.acTachions,1,'Devoración abisal genera 1 taquión directo');
+ }
+ // 4. Petrificación (3 taquiones, no jefes, finaliza encuentro).
+ {
+  const {p,e}=setup({acTachions:3,learned:{acPetrify:1}});
+  session.selected='acPetrify';assert.ok(session.valid(p,'acPetrify',e.x,e.y));session.act(e.x,e.y);
+  assert.equal(p.acTachions,0);assert.equal(e.hp,0);assert.equal(e.acPetrified,true);
+  assert.equal(session.state.phase,'victory','Petrificar al último enemigo resuelve el encuentro');
+ }
+ // 5. Retroceso temporal restaura posición, PS y FV sin recuperar acciones ni reiniciar combate.
+ {
+  const {p}=setup({acTachions:2,learned:{acTimeRewind:1}});
+  const ally={...p,id:'p1',name:'Luz',cls:'barbaro',x:2,y:2,hp:12,fv:5,learned:{},acTachions:0,acOverload:0};
+  session.state.party.push(ally);session.state.order.push('p1');
+  session.beginTurn(ally);
+  ally.x=3;ally.y=3;ally.hp=3;ally.fv=1;ally.actions=0;
+  session.selected='acTimeRewind';assert.ok(session.valid(p,'acTimeRewind',ally.x,ally.y));session.act(ally.x,ally.y);
+  assert.deepEqual([p.acTachions,ally.x,ally.y,ally.hp,ally.fv,ally.actions],[0,2,2,12,5,0]);
+ }
+ // 6. Reinicio de encuentro limpia taquiones y estados arcanos; useTach ya no existe.
+ {
+  const {p}=setup({acTachions:4,acOverload:2,acForceBuff:{bonus:3,turns:2}});
+  session.newEncounter();
+  assert.equal(p.acTachions,undefined);
+  assert.equal(p.acOverload,undefined);
+  assert.equal(p.acForceBuff,undefined);
+  assert.equal(session.useTach,undefined);
+ }
+ // 7. Validación e importación migran tach antiguo sin duplicar recursos y rechazan valores inválidos.
+ {
+  session.draft=[{name:'Ena',cls:'arcanista',attrs:[0,0,0,0,5,0,0,0,0,0],level:1,portrait:1,
+   weapon:0,gear:{armor:1},offhand:'none',learned:{acDis:1},talents:['acChance']}];
+  session.start();
+  session.newEncounter();
+  const oldSave=JSON.parse(JSON.stringify(session.state));
+  oldSave.party[0].tach=4;
+  delete oldSave.party[0].acTachions;
+  delete oldSave.party[0].acOverload;
+  assert.equal(session.validImport(oldSave),true,'una partida antigua con tach debe poder importarse');
+  const migrated=session.initState(JSON.parse(JSON.stringify(oldSave)));
+  assert.deepEqual([migrated.party[0].tach,migrated.party[0].acTachions,migrated.party[0].acOverload],[undefined,1,1]);
+  const noDup=JSON.parse(JSON.stringify(oldSave));
+  noDup.party[0].acTachions=2;noDup.party[0].acOverload=0;
+  const migratedNoDup=session.initState(noDup);
+  assert.deepEqual([migratedNoDup.party[0].tach,migratedNoDup.party[0].acTachions,migratedNoDup.party[0].acOverload],[undefined,2,0]);
+  const badOver=JSON.parse(JSON.stringify(oldSave));
+  delete badOver.party[0].tach;badOver.party[0].acTachions=1;badOver.party[0].acOverload=3;
+  assert.equal(session.validImport(badOver),false);
+  const badTach=JSON.parse(JSON.stringify(oldSave));
+  delete badTach.party[0].tach;badTach.party[0].acTachions=6;badTach.party[0].acOverload=0;
+  assert.equal(session.validImport(badTach),false);
+  badTach.party[0].acTachions=5;badTach.party[0].acOverload=1;
+  assert.equal(session.validImport(badTach),false,'al alcanzar el límite no conserva cargas parciales');
+  badTach.party[0].acOverload=0;badTach.party[0].acPrevState={x:10,y:0,hp:3,fv:2};
+  assert.equal(session.validImport(badTach),false,'estado temporal fuera del tablero');
+ }
  } finally { Math.random = previousRandom; }
 });

@@ -102,6 +102,7 @@ export function createPlayerAttributes(context, rules) {
     let value = forgeBonus(p, i) + (i === 3 ? enchanterCunning(p) : 0) +
       (i === 5 ? channel40(p) : 0) + armorBonus(p, i) + (p.attrs?.[i] || 0) +
       equipmentBonus(p, i) + partyAura(p, i) + synergy(p, i);
+    if(i===9&&p.cls==='barbaro')value+=p.baFrenzyState?.dexterity||0;
     if (i === 3 && state?.phase === 'battle') value += p.baOrch || 0;
     if (i === 7 && acR(p, 'acLuck')) value += p.level || 1;
     if (i === 5) value += 2 * talRank(p, 'devotion');

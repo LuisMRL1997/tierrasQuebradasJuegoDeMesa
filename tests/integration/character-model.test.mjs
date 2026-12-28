@@ -60,7 +60,7 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  const levels=[1,4,5,7,10,13,16,20];
  const expected={
   aruspice:[54,30],conjurador:[[159,84],[160,85],[160,85],[161,85],[175,93],[175,93],[175,93],[175,93]],
-  evocador:[63,32],arcanista:[56,31],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
+  evocador:[63,32],arcanista:[60,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
  };
  for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
   const level=levels[i];
@@ -150,7 +150,7 @@ test('567 fichas, atributos y daños idénticos a 2.6',()=>{
  console.log('Fase 2.7: 567 fichas, atributos y daños idénticos a 2.6 OK');
 });
 
-test('150 casos de repertorio, talentos y equipo idénticos a 6.8',()=>{
+test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()=>{
  const c=characterModel();
  const {C,S,WEAP,ARM,OFFHAND,defaultWeapon,skillPool,maxSkill26,hasLearned,wisdomUsed,wisdomFree,validSpecs,rank,skillCost,canRank,rankedFVCost,talentOptions,canTalent,initialTalent,trimWisdom,weaponClassOK,canWeapon,pieceCost55,canArmor,gearLegal,canOffhand,normalizeEquipment,strengthUsed,strengthFree,weaponPower}=c;
  const entries=[],rolls=[];
@@ -183,11 +183,14 @@ test('150 casos de repertorio, talentos y equipo idénticos a 6.8',()=>{
      pieceCost55(legacy,'offhand','none'),strengthUsed(legacy)]);
    }
   }
+  // La referencia de las cinco clases no rediseñadas se conserva desde 6.8.
+  const unchanged=entries.filter((_,i)=>!['arcanista','barbaro'].includes(entries[Math.floor(i/5)*5][0]));
+  assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'47c71fb526c763bbe222bbb0ea02d34e39c62afd9389b26c6bc7b61168bcc11a');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'a637e12e5d5d313f4e027a7536a935dab8674d2146c41609b5597e36b6c6e65e'
+   entries:150,randomCalls:0,hash:'cbc34a530142669d3ed17b78d5322c9613fbf463bc1127e7c3910829acd61560'
   });
-  console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo idénticos a 6.8 OK');
+  console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: cinco clases conservan sus reglas de 6.8 OK');
  }finally{Math.random=original}
 });
 

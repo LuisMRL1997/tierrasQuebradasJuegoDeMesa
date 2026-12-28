@@ -1,4 +1,57 @@
+import {acDrainForcePower} from './arcane-rules.mjs';
+import { TACHION_CAPACITY, TACHION_CHARGE_THRESHOLD } from '../data/classes/arcanista/abilities.mjs';
+
 export function createArcaneTechniques(context) {
+  const TACHION_GENERATORS = new Set([
+    'acDis', 'acSing', 'acDrain', 'acPush', 'acPull', 'acCollision', 'acGravity',
+    'acSwap', 'acCollapse', 'acHug', 'acTouch', 'acHyper', 'acDrainForce', 'acDrainWill'
+  ]);
+  const ABYSS_DRAINS = new Set(['acDrain', 'acDrainForce', 'acDrainWill']);
+  function clampTachions(p) {
+    p.acTachions = Math.min(TACHION_CAPACITY, Math.max(0, Math.floor(p.acTachions || 0)));
+    p.acOverload = Math.min(TACHION_CHARGE_THRESHOLD - 1, Math.max(0, Math.floor(p.acOverload || 0)));
+    if (p.acTachions >= TACHION_CAPACITY) p.acOverload = 0;
+  }
+  function grantDirectTachion(p, amount = 1) {
+    if (p.cls !== 'arcanista' || p.ecoBorrowing || context.ecoCtx?.p === p) return 0;
+    clampTachions(p);
+    if (p.acTachions >= TACHION_CAPACITY) return 0;
+    const before = p.acTachions;
+    p.acTachions = Math.min(TACHION_CAPACITY, p.acTachions + Math.max(0, Math.floor(amount)));
+    if (p.acTachions >= TACHION_CAPACITY) p.acOverload = 0;
+    return p.acTachions - before;
+  }
+  function generateTachion(p, key) {
+    if (p.cls !== 'arcanista' || p.ecoBorrowing || context.ecoCtx?.p === p || !TACHION_GENERATORS.has(key)) return;
+    clampTachions(p);
+    if (p.acTachions >= TACHION_CAPACITY) return;
+    const critical = !!p.acExecCrit && (0, context.hasTalent)(p, 'acConvergence');
+    const hunger = ABYSS_DRAINS.has(key) && (0, context.hasTalent)(p, 'acAbyssHunger') && !p.acHungerUsed;
+    if (hunger) p.acHungerUsed = true;
+    let directGain = false;
+    if (critical) {
+      p.acTachions = Math.min(TACHION_CAPACITY, p.acTachions + 1);
+      directGain = true;
+    } else if (hunger) {
+      if ((0, context.hasTalent)(p, 'acAbyssHunger2')) {
+        p.acTachions = Math.min(TACHION_CAPACITY, p.acTachions + 1);
+        directGain = true;
+      } else {
+        p.acOverload += 2;
+      }
+    } else {
+      p.acOverload += 1;
+    }
+    if (!directGain) {
+      while (p.acOverload >= TACHION_CHARGE_THRESHOLD && p.acTachions < TACHION_CAPACITY) {
+        p.acOverload -= TACHION_CHARGE_THRESHOLD;
+        p.acTachions++;
+      }
+    }
+    if (p.acTachions >= TACHION_CAPACITY) p.acOverload = 0;
+    else p.acOverload = Math.min(TACHION_CHARGE_THRESHOLD - 1, p.acOverload);
+    (0, context.log)(p.name + ' acumula sobrecarga taquiónica · ' + p.acOverload + '/3 · Taquiones ' + p.acTachions + '/' + TACHION_CAPACITY + '.');
+  }
   function acOmniHit(p,t){
     let c=(0,context.acAdjacent)(t).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b))[0];
     if(!c)return;
@@ -19,6 +72,8 @@ export function createArcaneTechniques(context) {
     };
     p.acUsed??={};
     p.acCombat??={};
+    p.acExecCrit=false;
+    p.acTrackCrit=true;
     p.acUsed[k]=(0,context.acUse)(p,k)+1;
     p.acCombat[k]=(0,context.acOnce)(p,k)+1;
     if(context.AC_ULT.includes(k))p.ultUsed=true;
@@ -28,7 +83,11 @@ export function createArcaneTechniques(context) {
       if(r('acNova'))for(let e of context.state.enemies.filter(e=>e!==t&&(0,context.alive)(e)&&(0,context.distance)(e,t)<=1))(0,context.presenceHit)(p,e,p.level);
       break;
       case'acVoid':
-      hit(4+(r('acDeep')===2?p.level+2:r('acDeep')?2:0),{forced:true});
+      hit(4+(r('acDeep')===2?p.level+2:r('acDeep')?2:0),{
+        forced:true,
+        melee:false,
+        weaponMelee:(0,context.hasTalent)(p,'acVoidEdge')&&(0,context.distance)(p,t)===1
+      });
       break;
       case'acDrain':
       {
@@ -191,7 +250,94 @@ export function createArcaneTechniques(context) {
       case'acUbi':
       (0,context.acSpawnCopies)(p,x,y,5,true);
       break;
+      case'acSleep':
+      t.acSleepActions=Math.max(t.acSleepActions||0,2);
+      (0,context.log)(t.name+' · Dormir: pierde 2 acciones en su próximo turno.');
+      break;
+      case'acPhotonGeyser':
+      hit(7);
+      break;
+      case'acTransfusion':
+      (0,context.restore)(p,n+2);
+      (0,context.acFV)(p,1+Math.floor(n/2));
+      (0,context.log)(p.name+' · Transfusión de taquiones.');
+      break;
+      case'acStrangle':
+      hit(5);
+      if((0,context.alive)(t))(0,context.earthControl)(t,'stun',1);
+      break;
+      case'acDrainForce':
+      {
+        hit(4);
+        if ((0,context.alive)(t)) {
+          const bonus=acDrainForcePower(p,n,context.effectiveAttr);
+          // Only one stolen power effect per caster; refreshing cannot stack it.
+          for (const e of context.state.enemies) {
+            if (e.acForceDebuff?.owner===p.id) delete e.acForceDebuff;
+          }
+          p.acForceBuff={bonus,turns:2};
+          t.acForceDebuff={penalty:bonus,turns:1,owner:p.id};
+        }
+      }
+      break;
+      case'acDrainWill':
+      hit(3);
+      if((t.fv||0)>0){
+        t.fv=Math.max(0,t.fv-1);
+        (0,context.acFV)(p,1);
+        (0,context.log)(p.name+' transfiere 1 FV de '+t.name+'.');
+      }
+      break;
+      case'acAbyssDevour':
+      {
+        const v=hit(5);
+        (0,context.restore)(p,Math.min(v,n+3));
+        const gained=grantDirectTachion(p,1);
+        if(gained)(0,context.log)(p.name+' · Devoración abisal genera 1 taquión ('+p.acTachions+'/'+TACHION_CAPACITY+').');
+        break;
+      }
+      case'acDrainSoul':
+      {
+        const v=hit(6);
+        (0,context.restore)(p,Math.min(v,n+3));
+        if((t.fv||0)>0){
+          t.fv=Math.max(0,t.fv-1);
+          (0,context.acFV)(p,1);
+        }
+        break;
+      }
+      case'acSingularCut':
+      hit(7,{forced:true,melee:true});
+      break;
+      case'acGravityPull':
+      hit(4);
+      if((0,context.alive)(t))(0,context.acShift)(p,t,...(0,context.acToward)(t,p),n+3);
+      break;
+      case'acPetrify':
+      t.acPetrified=true;
+      t.evCorpseUsed=true;
+      t.hp=0;
+      (0,context.log)(t.name+' queda petrificado.');
+      break;
+      case'acTimeRewind':
+      {
+        const prev=t.acPrevState;
+        if(prev){
+          const st=(0,context.getStats)(t);
+          t.hp=Math.min(st.hp,Math.max(1,prev.hp));
+          t.fv=Math.min(st.fv,Math.max(0,prev.fv));
+          if(prev.x>=0&&prev.x<10&&prev.y>=0&&prev.y<10&&((prev.x===t.x&&prev.y===t.y)||(0,context.free)(prev.x,prev.y))){
+            t.x=prev.x;
+            t.y=prev.y;
+          }
+          (0,context.log)(p.name+' · Retroceso temporal sobre '+t.name+'.');
+        }
+        break;
+      }
     }
+    generateTachion(p, k);
+    delete p.acExecCrit;
+    delete p.acTrackCrit;
   };
   const actionLayer = delegate => function(x,y){
     let p=(0,context.current)(),k=context.selected,t=(0,context.at)(x,y);

@@ -81,7 +81,23 @@ export function createClassMigrations(deps) {
     return x;
   }
 
+  function migrateLegacyTachions(x){
+    if(!x||!Array.isArray(x.party))return x;
+    for(const p of x.party){
+      if(!p||!p.tach)continue;
+      if(p.cls==='arcanista'&&p.acTachions===undefined&&p.acOverload===undefined){
+        const raw=Number.isSafeInteger(p.tach)?Math.max(0,p.tach):0;
+        const converted=Math.min(5,Math.floor(raw/3));
+        p.acTachions=converted;
+        p.acOverload=converted>=5?0:raw%3;
+      }
+      delete p.tach;
+    }
+    return x;
+  }
+
   function acMigrate(x){
+    migrateLegacyTachions(x);
     if(!x||x.arcane0109)return x;
     for(let p of x.party||[]){
       if(p.cls!=='arcanista')continue;

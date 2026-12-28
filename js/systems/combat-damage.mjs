@@ -35,6 +35,7 @@ export function createCombatDamage(
     acRecover,
     echoRank,
     earnIra,
+    reactiveIra,
     combatRank,
     secondWind,
     syncPartyAura,
@@ -241,8 +242,7 @@ export function createCombatDamage(
   function damageBarbarian(t, ...args) {
     let v = damageEcho(t, ...args)
     if (v > 0) {
-      earnIra(t)
-      if (t.baFrenzy && combatRank(t, 'baFrenzyTal')) earnIra(t)
+      reactiveIra(t)
       secondWind(t)
     }
     if (!alive(t) && context.state?.party?.includes(t)) {
@@ -444,7 +444,7 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);
     if(step)step*=cover44(p,t);
     p.attacks+=step;
-    let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.hp<=st.hp/2?2:0)));
+    let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.baFrenzyState?2:0)));
     p.boost=0;
     if(!magic)p.physBoost=0;
     let crit=sab38||!!p.forcePulse33||p.casting==='sniper'||p.attacks%st.critEvery<step;
@@ -477,7 +477,9 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
  }
     if(p.extraBoost33)raw=Math.floor(raw*1.5);
     if(recordHit)recordHit(raw);
-    let v=battleHit(p,t,raw,ignore);
+    const indirectChallengeSkills=new Set(['baFury','shout','bladeStorm','stampede','shockWave']);
+    const isDirectHit=p.cls==='barbaro'&&context.action24?.p===p&&!indirectChallengeSkills.has(p.casting)&&!context.turretActive58&&!context.starTarget58;
+    let v=battleHit(p,t,raw,ignore,isDirectHit);
     meleeEffects(p,t,crit,v);
     let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);
     log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);

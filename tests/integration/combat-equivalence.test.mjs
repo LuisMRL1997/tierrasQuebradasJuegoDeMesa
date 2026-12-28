@@ -99,8 +99,8 @@ test("combat-context-equivalence", () => {
   return [key,typeof session.combatClassContext[key],!!descriptor.get,!!descriptor.set,descriptor.configurable,descriptor.enumerable];
  });
  const hash=crypto.createHash('sha256').update(JSON.stringify(shape)).digest('hex');
- assert.equal(shape.length,542);
- assert.equal(hash,'f496c1f046e24fe08553bb93a55003a144fbc6f82279fd8e9c248e2798d5f47f');
+ assert.equal(shape.length,545);
+ assert.equal(hash,'cddceb545cec33e23a0d19956bf5f23eec8b2ef54628551b218ae62bf06b6a73');
  console.log('EQUIVALENCIA75',shape.length,hash);
  } finally { Math.random = previousRandom; }
 });
@@ -147,11 +147,14 @@ test("combat-queries-equivalence", () => {
     }
    }
   }
+  // Las consultas de las otras cinco clases retienen la huella anterior al rediseño.
+  const unchanged=entries.filter(x=>!['arcanista','barbaro'].includes(x[0]));
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'91c5bde752196216f2f8b7f039051b3e5e808a84e8da3958375346f8658d3777');
   const hash=crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:63,randomCalls:0,hash:'f53748ecc7e3954f4044ca6f8cd312091e65b3a2d25237e3cccb39afca83788a'
+   entries:63,randomCalls:0,hash:'f68eef838ee15ac55b42c9fb30e3eabef80b5882f0bc81404fc9dad0712873d8'
   });
-  console.log('Fase 7.2: 63 escenarios de consultas de combate idénticos a 7.1 OK');
+  console.log('Fase 7.2: 63 escenarios de consultas de combate: cinco clases idénticas a 7.1 OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });
@@ -597,7 +600,7 @@ test("enemy-support-equivalence", () => {
   const digest=v=>crypto.createHash('sha256').update(JSON.stringify(v)).digest('hex');
   assert.deepEqual({entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls)},{
    entries:23,randomCalls:97,
-   stateHash:'43d77758484d6763f9e3169cee003628fce615e261a9a230eea15debf4bf0739',
+   stateHash:'88ea6c4c625f50c24346b8c20ad5f7dac9889e8276ec57f22c9af8c8cf64ec34',
    randomHash:'ceb314b06278c401d8b07355433fc4ad49e6cf0726bb1610578f8372e502d8d7'
   });
   console.log('Fase 6.4: 23 estados y 97 tiradas de apoyo enemigo idénticos a 6.3 OK');
@@ -712,14 +715,17 @@ test("skill-text-equivalence", () => {
    }
   }
   const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
+  const unchanged=cls=>!["arcanista","barbaro"].includes(cls);
+  assert.equal(digest(entries.filter(x=>unchanged(x[0]))),"eea457d062b475c070568eb0f9f645d20f26688889dee304f200336e2a13c3ee");
+  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"3a359c9b029189de78ba604cdc8c572e8dc92ad75eecd8514658942dcc1bd0af");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
-   entries:825,randomCalls:0,
-   textHash:'dccec7dfa6adea8485b077d55b8dcb69e62cfbc05dbeab448d2d17616711d382',
-   stateHash:'d3b52439622c26f66e431b518f13e191c021c86181fe2fb55bde8e9986abc2fb',
+   entries:876,randomCalls:0,
+   textHash:'985db714f7cb066777544a080a73ea594d3ddaa6844cee5b71e9b3c2dff53ce3',
+   stateHash:'6e503c3ae46b1443be349cd0f4f16fc9a253a9496fd580535ce202b94d3a7ce6',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });
-  console.log('Fase 6.8: 825 consultas de habilidades, estados y ausencia de tiradas idénticos a 6.7 OK');
+  console.log('Fase 6.8: 876 consultas de habilidades: cinco clases y ausencia de tiradas idénticas a 6.7 OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });

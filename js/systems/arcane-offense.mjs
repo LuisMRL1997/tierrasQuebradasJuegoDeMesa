@@ -25,7 +25,7 @@ export function createArcaneOffense(context) {
       (0,context.log)('Bloqueo temporal · Ralentizar sobre '+t.name+'.')
     }
   }
-  function acHit(p,t,base,{forced=false,ignore=0,melee=false,rankBonus=true,weapon=true}={}){
+  function acHit(p,t,base,{forced=false,ignore=0,melee=false,rankBonus=true,weapon=true,weaponMelee=melee}={}){
     if(!(0,context.alive)(t))return 0;
     let st=(0,context.getStats)(p),k=p.casting,crit=forced;
     if(!forced){
@@ -37,7 +37,7 @@ export function createArcaneOffense(context) {
         p.attacks=0;
       }
     }
-    let n=base+destiny27(p)+(melee?(0,context.acR)(p,'acReap'):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,melee,true):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
+    let n=base+destiny27(p)+(p.acForceBuff?.bonus||0)+(melee?(0,context.acR)(p,'acReap'):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,weaponMelee,true):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
     p.boost=0;
     if(crit)n+=st.crit;
     if(k==='acDis'&&crit&&(0,context.acR)(p,'acCrit')){
@@ -51,6 +51,7 @@ export function createArcaneOffense(context) {
     let old=t.hp,v=(0,context.damage)(t,Math.max(0,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p)),ignore),real=Math.min(old,v);
     if(melee&&real>0)contact27(p,t);
     p.acLastCrit=crit;
+    if(p.acTrackCrit)p.acExecCrit=!!p.acExecCrit||crit;
     if(crit&&!forced){
       if((0,context.acR)(p,'acPerfect')&&!p.acPerfectUsed){
         p.acPerfectUsed=true;
