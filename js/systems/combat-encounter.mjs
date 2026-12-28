@@ -4,13 +4,13 @@ import * as enemyRepertoires from './enemy-repertoires.mjs';
 import {order51 as buildInitiative} from './combat-turns.mjs';
 
 // Preparación enemiga compartida por los encuentros, las invocaciones y las migraciones.
-export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, labels57}) {
+export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, labels57, random = () => Math.random()}) {
   const partyLevel = () => Math.max(...context.state.party.map(p=>p.level||1));
   function assignEnemies50(enemies, stage) {
-    enemyGeneration.assignEnemies50(enemies,stage,partyLevel(),C,enemyRules);
+    enemyGeneration.assignEnemies50(enemies,stage,partyLevel(),C,enemyRules,random);
   }
   function roll51(level=partyLevel()) {
-    return enemyStats.roll51(level);
+    return enemyStats.roll51(level,random);
   }
   function order51() {
     return buildInitiative(context.state,{
@@ -20,11 +20,11 @@ export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, 
   function summon53() {
     const level=partyLevel();
     const e={agility:roll51(level)};
-    enemyStats.agility53(e,level);
+    enemyStats.agility53(e,level,random);
     return e;
   }
   function learnEnemySkills(e) {
-    enemyRepertoires.learn(e,context.S,isUlt);
+    enemyRepertoires.learn(e,context.S,isUlt,random);
   }
   function init57() {
     const state=context.state;

@@ -1,3 +1,5 @@
+import {createRandomSource} from './random-source.mjs';
+
 function initialSessionState() {
   return {
     state: null,
@@ -92,8 +94,12 @@ const writableContextFields = {
   periodic: ['wildPoisonKiller', 'wildPeriodic']
 };
 
-export function createSessionState(initial = {}) {
-  return { ...initialSessionState(), ...initial };
+export function createSessionState(initial = {}, randomOptions = {}) {
+  const session = { ...initialSessionState(), ...initial };
+  Object.defineProperty(session, 'random', {
+    value: createRandomSource({random: randomOptions.random, seed: randomOptions.randomSeed})
+  });
+  return session;
 }
 
 function projectFields(session, fields, writableFields) {

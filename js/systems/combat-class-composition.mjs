@@ -6,7 +6,7 @@ import * as etherCombat from './ether-combat.mjs';
 import * as arcaneCombat from './arcane-combat.mjs';
 import * as echoCombat from './echo-combat.mjs';
 
-export function createClassSystems(context) {
+export function createClassSystems(context, random = () => Math.random()) {
   return {
     auraRules: auraCombat.createAuraRules(context),
     barbarianTechniques: auraCombat.createBarbarianTechniques(context),
@@ -21,13 +21,13 @@ export function createClassSystems(context) {
     radianceMastery: radianceCombat.createRadianceMastery(context),
     radianceHerbal: radianceCombat.createRadianceHerbal(context),
     radianceControl: radianceCombat.createRadianceControl(context),
-    rulesBaryon: baryonCombat.createBaryonRules(context),
+    rulesBaryon: baryonCombat.createBaryonRules(context, random),
     fireBaryon: baryonCombat.createBaryonFire(context),
     airBaryon: baryonCombat.createBaryonAir(context),
     waterBaryon: baryonCombat.createBaryonWater(context),
     earthBaryon: baryonCombat.createBaryonEarth(context),
     familiarsBaryon: baryonCombat.createBaryonFamiliars(context),
-    wildBaryon: baryonCombat.createBaryonWild(context),
+    wildBaryon: baryonCombat.createBaryonWild(context, random),
     normalityBaryon: baryonCombat.createBaryonNormality(context),
     distortionBaryon: baryonCombat.createBaryonDistortion(context),
     tempestBaryon: baryonCombat.createBaryonTempest(context),
