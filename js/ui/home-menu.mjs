@@ -4,7 +4,7 @@ const modes = {
     copy: 'Forma tu grupo y explora Cazal, encuentro a encuentro.',
     options: [
       ['solo', 'En solitario', 'Abre una expedición guardada o comienza una nueva.'],
-      ['online', 'Online', 'Consulta los modos multijugador previstos.'],
+      ['online', 'Online', 'Crea una sala y prueba el combate con amigos.'],
       ['tutorial', 'Tutorial', 'Aprende a moverte, combatir y preparar al grupo.']
     ]
   },
@@ -18,8 +18,9 @@ const modes = {
   },
   online: {
     title: 'Online',
-    copy: 'Los modos en línea aún no están disponibles.',
+    copy: 'Prueba el combate cooperativo conectado a un servidor de partida.',
     options: [
+      ['online-playtest', 'Combate cooperativo', 'Prueba online · sala de 2 a 4 jugadores.'],
       ['online-campaign', 'Campaña (Expedición)', 'Próximamente'],
       ['online-infinite', 'Juego infinito', 'Próximamente']
     ]
@@ -89,8 +90,9 @@ function renderTutorial() {
 }
 
 export class HomeMenu {
-  constructor(shell) {
+  constructor(shell, openOnline = () => globalThis.location.assign('./multiplayer.html')) {
     this.shell = shell;
+    this.openOnline = openOnline;
     this.view = 'root';
   }
 
@@ -103,7 +105,7 @@ export class HomeMenu {
     root.innerHTML = `<section class="home-menu" aria-labelledby="homeTitle">${content}</section>`;
     for (const button of root.querySelectorAll('[data-home]')) {
       const target = button.dataset.home;
-      button.onclick = actions[target] || (() => this.show(target, actions, true));
+      button.onclick = actions[target] || (target === 'online-playtest' ? this.openOnline : () => this.show(target, actions, true));
     }
     this.shell.report('');
     this.shell.show(`home:${view}`, view === 'tutorial' ? 'Cómo jugar' : 'Menú principal');

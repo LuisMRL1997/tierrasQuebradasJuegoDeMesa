@@ -1,10 +1,11 @@
 # Diseño técnico: multijugador online
 
-**Estado:** plan iniciado en 10.0, actualizado tras 10.3. La separación de
+**Estado:** plan iniciado en 10.0, actualizado tras 10.4. La separación de
 dominio y presentación de 9.5 está completa. Se implementaron la
 [sesión de comandos](command-session-api.md) y el
 [coordinador de salas en memoria](room-service-api.md) y el
-[servidor local HTTP/SSE](multiplayer-server-api.md). Estos contratos
+[servidor local HTTP/SSE](multiplayer-server-api.md) y el
+[cliente web cooperativo](multiplayer-client.md). Estos contratos
 describen el código vigente; el resto de esta propuesta es un diseño para
 la red, el almacenamiento y la operación posteriores, no una API desplegada.
 
@@ -50,7 +51,7 @@ la red, el almacenamiento y la operación posteriores, no una API desplegada.
 | Aleatoriedad | `random-source.mjs` guarda la fuente en una propiedad privada no enumerable. `randomSeed` inicia una secuencia reproducible, pero el estado del generador no forma parte del guardado. | La aleatoriedad debe pertenecer al servidor. Para reiniciar o migrar una sala hay que persistir aparte versión, semilla comprometida y estado/contador recuperable del generador. |
 | Persistencia | `SaveRepository` en `js/storage/saves.mjs` guarda un JSON de campaña en `localStorage` con clave `tq:campaign:<id>`; `save-session.mjs` coordina carga y escritura. No hay revisiones, transacciones compartidas, usuarios ni registro de comandos. | `localStorage` sigue siendo útil para la campaña individual; no puede ser autoridad ni almacén compartido de una partida online. |
 | Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `js/main.mjs` compone servicios visuales; `createGameSession(platform, createPresentation)` recibe la fábrica de presentación. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
-| Red e identidad | Hay protocolo, membresía y permisos en memoria; 10.3 proporciona HTTP/SSE y credenciales temporales de invitado. | Falta interfaz conectada, identidad durable y operación segura pública. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
+| Red e identidad | Hay protocolo, membresía y permisos en memoria; 10.3 proporciona HTTP/SSE y credenciales temporales de invitado. | Hay una interfaz conectada inicial (10.4); faltan identidad durable y operación segura pública. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
 
 **Conclusión headless:** los catálogos, generadores y muchas reglas de dominio
 se ejecutan realmente sin DOM. La fase 9.5 probó además que una sesión puede
@@ -313,9 +314,11 @@ snapshot canónico completo si se introduce información privada.
    Credenciales temporales, códigos con expiración, límites y HTTP/SSE.
    Los clientes de prueba reciben instantáneas autorizadas; no se añade
    persistencia permanente. Véase [API del servidor](multiplayer-server-api.md).
-4. **Acciones PvE autoritativas.** Integrar turnos e IA; contrastar estado y
-   secuencia de azar en replay determinista. Añadir asignación de héroes y
-   prueba con dos clientes reales en una sala.
+4. **10.4 — Cliente web cooperativo (implementado como prototipo).**
+   Sala de espera, fichas iniciales, tablero y comandos PvE autorizados.
+   Se comprueba la sincronización con clientes HTTP reales; se añade un
+   E2E de dos navegadores. Pendientes el repertorio completo de acciones,
+   creador, progresión y prueba privada con equipos distintos.
 5. **Persistencia transaccional y recuperación.** PostgreSQL, comandos
    idempotentes, checkpoints/versiones, reconnect por `afterSeq`, failover
    controlado y migración/compatibilidad. Añadir fallos simulados entre

@@ -1,6 +1,6 @@
 # Arquitectura actual
 
-Estado vigente tras la fase 10.3. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
+Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
@@ -240,8 +240,21 @@ que autentica invitados por token, consulta y despacha comandos al servicio
 de salas, publica instantáneas confirmadas y limita solicitudes, memoria y
 conexiones. El usuario puede reconectar el transporte al mismo proceso con
 su token vigente; todavía no hay cuentas, renovación, recuperación tras
-reiniciar, persistencia online ni interfaz web conectada. El frontend sigue
-siendo estático y puede alojarse separado del backend.
+reiniciar ni persistencia online. El frontend sigue siendo estático y
+puede alojarse separado del backend.
+
+La fase 10.4 añade el [cliente cooperativo](multiplayer-client.md):
+`multiplayer.html` se abre desde el menú Online sin montar el motor
+individual. `room-client.mjs` conecta comandos y consultas HTTP a snapshots
+SSE monotónicos; `room-event-stream.mjs` lee los eventos con fetch
+autenticado. La interfaz proyecta sala, fichas iniciales y tablero en
+`multiplayer-page.mjs`, `multiplayer-presets.mjs` y `multiplayer-board.mjs`.
+El token permanece en memoria por página. Se reconecta con la identidad
+vigente y se reintentan explícitamente comandos inciertos con el mismo
+identificador. No hay simulación local ni escrituras de campaña compartida
+desde el navegador. Los objetivos dependen de la revisión confirmada.
+Las pruebas privadas no equivalen a un despliegue público ni a una campaña
+online completa.
 
 No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.

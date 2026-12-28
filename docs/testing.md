@@ -71,6 +71,15 @@ Las pruebas de persistencia usan almacenamiento en memoria o un perfil vacío co
 - `tests/integration/campaign-persistence-regression.test.mjs`, `character-campaign-regression.test.mjs` y `tests/unit/persistence-progression.test.mjs` verifican campañas reales, formatos anteriores y progresión.
 - Un cambio en la forma del estado guardado necesita migración en la carga, validación en la importación y una prueba con un guardado de la forma anterior. Los índices y claves persistidos no se reordenan ni se borran.
 
+## Cliente conectado y combate cooperativo
+
+`node --test tests/unit/room-client.test.mjs tests/unit/multiplayer-board.test.mjs tests/integration/multiplayer-client.test.mjs`
+comprueba dos clientes autenticados con HTTP/SSE real, reconexión, acuses
+antiguos, objetivos por revisión y rechazo de acciones ajenas.
+`python tests/e2e/multiplayer.py` abre dos contextos Playwright con servidor
+y frontend en puertos loopback efímeros sin usar guardados personales.
+Véase [prueba privada](multiplayer-client.md).
+
 ## Límite de archivos
 
 Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. No quedan excepciones heredadas desde la fase 9.5. `scripts/ci/check-line-limits.mjs` aplica el límite general y cualquier techo documentado en `AGENTS.md`; el comando manual para listar archivos que lo superen está en [Tamaño de archivos](../AGENTS.md#tamaño-de-archivos). Si un módulo crece, se divide por responsabilidad, nunca por cuota ni comprimiendo líneas.
@@ -84,6 +93,7 @@ Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`
 3. Ejecuta `node pruebas.cjs` como regresiones heredadas.
 4. Ejecuta directamente `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`.
 5. Ejecuta `python tests/e2e/expedition.py`.
+6. Ejecuta `python tests/e2e/multiplayer.py`.
 
 ## Recorrido E2E y criterios de interfaz
 

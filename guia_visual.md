@@ -52,3 +52,13 @@ Los colores se comparten entre héroes y enemigos: amarillo Teurgo (`#ffda35`), 
 - Paginar textos y catálogos por espacio disponible; nunca resolver el exceso reduciendo toda la interfaz, desactivando zoom u ocultando el único botón que permite continuar.
 - Con teclado virtual, conservar el campo en foco y medir la altura visible. Probar nombres largos, cuatro integrantes, cambios de orientación, 200 % de ampliación y navegación completa con teclado.
 - Antes de aprobar una pantalla, comprobar tanto *ausencia de overflow del documento* como *acceso a todos sus controles*. Un recorte que hace desaparecer un botón no cuenta como ajuste.
+
+## Prueba cooperativa conectada
+
+La página separada usa los tokens oscuros y las miniaturas del juego.
+Las casillas doradas y rojas identifican exclusivamente destinos admitidos
+por el servidor; un borde claro identifica al actor y la selección.
+Las acciones permanecen bloqueadas fuera del turno o sin sincronización.
+En pantallas estrechas los paneles se apilan y el área de sala se desplaza
+dentro de la ventana sin recortar los controles ni reducir el zoom.
+No es aún la presentación completa de combate individual.
