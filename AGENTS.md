@@ -98,8 +98,11 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Composición de los sistemas de clase de cada sesión | `js/systems/combat-class-composition.mjs` | `tests/unit/session-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Dependencias compartidas entre combate y vistas | `js/ui/view-context.mjs` | `tests/unit/session-context.test.mjs`, `tests/integration/session-context.test.mjs` |
 | Golpes de héroes, reservas adicionales, consumibles, munición, hemorragias, desplazamiento y familiares automáticos | `js/systems/combat-damage.mjs`, `combat-action-cost.mjs`, `combat-personal-actions.mjs`, `combat-periodic.mjs`, `combat-geometry.mjs`, `combat-turns.mjs`, `combat-targeting.mjs` | `tests/unit/combat-base-rules.test.mjs`, `tests/integration/base-combat-equivalence.test.mjs` |
-| Reglas de combate todavía no extraídas | `js/game.mjs` (heredado) | `tests/integration/combat-actions-regression.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
-| Conectar un módulo nuevo con el motor | `js/main.mjs` | las tres suites |
+| Raíz de composición de dominio y conexión de la API | `js/engine/create-game-session.mjs`, fachada `js/game.mjs` | `tests/integration/engine-composition.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
+| Proyección de catálogos y estado vigente para combate | `js/engine/session-combat-context.mjs` | `tests/unit/session-composition-ports.test.mjs` |
+| Inicio de campaña, atributos y operaciones de progresión sobre la sesión | `js/systems/campaign-session-operations.mjs` | `tests/unit/session-composition-ports.test.mjs`, `tests/integration/campaign-persistence-regression.test.mjs` |
+| Composición y montaje de la presentación de una sesión | `js/ui/game-presentation.mjs` | `tests/integration/engine-composition.test.mjs`, `tests/e2e/expedition.py` |
+| Conectar un módulo nuevo con el motor | `js/engine/create-game-session.mjs` (dominio), `js/ui/game-presentation.mjs` (presentación), `js/main.mjs` (arranque del navegador) | las tres suites |
 
 Seguir siempre el recorrido **entrada → módulo que decide → efecto observable**, y corregir el módulo dueño de la regla en vez de duplicarla en la vista. Si se crea un módulo o una regla cambia de dueño, añadir su fila a esta tabla en la misma entrega.
 
@@ -119,11 +122,11 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Solo un archivo heredado lo supera y **no puede crecer**: `js/game.mjs` (techo: 1450 líneas). `pruebas.cjs` vuelve a estar sujeto al límite general de 1.000 líneas. La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
-- Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
+- Desde la fase 9.5 no existen excepciones heredadas al límite de 1.000 líneas. `js/game.mjs` es la fachada pública: no añadirle reglas ni presentación. La funcionalidad nueva va en su módulo responsable y las pruebas nuevas en `tests/`.
+- Si un módulo necesita crecer, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
-Comprobación (funciona en Bash y PowerShell; hoy solo debe listar el archivo heredado, sin superar su techo):
+Comprobación (funciona en Bash y PowerShell; no debe listar ningún archivo):
 
 ```
 node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');for(const f of x('git ls-files -co --exclude-standard').toString().split('\n').filter(f=>['.mjs','.cjs','.js','.css','.py','.html'].some(e=>f.endsWith(e)))){const s=fs.readFileSync(f,'utf8'),n=s.split('\n').length-(s.endsWith('\n')?1:0);if(n>1000)console.log(n,f)}"
@@ -210,8 +213,7 @@ Quitar cada punto de la lista en la entrega que lo resuelva.
 
 1. **Dos pestañas pueden sobrescribirse la misma campaña.** Guardar una revisión por campaña y, si cambió desde que se abrió, ofrecer recargar o guardar como copia.
 2. **Sin espacio para guardar no se puede volver al Archivo.** Ofrecer reintentar, exportar copia o salir sin guardar.
-3. **Reducir `js/game.mjs` por responsabilidades,** una por entrega y con pruebas: vista de combate y resolución de habilidades. La IA enemiga y el ciclo base de turnos ya están modularizados. Etapas en [docs/architecture.md](docs/architecture.md).
-4. **Validar en un móvil físico** teclado virtual, áreas seguras y zoom al 200 %.
+3. **Validar en un móvil físico** teclado virtual, áreas seguras y zoom al 200 %.
 
 ## Mantener este documento
 

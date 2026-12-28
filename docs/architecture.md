@@ -1682,3 +1682,51 @@ visual conserva su dependencia inyectada del documento cuando se monta la app.
   cambios; equivalencia 3.5 conserva 1522 estados y 692 tiradas.
 - `py tests/e2e/expedition.py`, el verificador de límites y `git diff --check`
   aprobados.
+
+## Fase 9.5 — Fachada pública y composición definitiva
+
+La entrada `js/game.mjs` conserva `createGame(platform)` y
+`startApp(services, platform)` y deja de contener reglas o vistas.
+`game-session-api.mjs` mantiene intacto el contrato público y devuelve
+instantáneas copiadas del estado.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/engine/create-game-session.mjs` | Composición del dominio de cada sesión, tuberías históricas y puertos de campaña, persistencia y combate. |
+| `js/engine/session-combat-context.mjs` | Proyección de los catálogos y definiciones, estado vivo y permisos de escritura del contexto de combate. |
+| `js/systems/campaign-session-operations.mjs` | Inicio, atributos, inicialización temporal, libros, reliquias, rasgos y recompensas sobre la campaña vigente. |
+| `js/ui/game-presentation.mjs` | Montaje y composición de las vistas de creador, refugio, manual y batalla. |
+
+La raíz del dominio no importa módulos de `js/ui/`. Recibe una fábrica
+de presentación al final de la composición, con puertos de dominio y
+contextos de sesión. El adaptador de navegador conserva sus servicios y
+efectos visuales; una presentación sin DOM puede implementar
+`mount` y `render` para operar sobre la misma sesión.
+`createGameSession` es un punto interno de composición, no un protocolo
+de red ni una ampliación de la API pública. Los accesos de integración
+`viewContext` y `attrLabel` se conservan para las pruebas existentes.
+
+Se mantienen el orden de las capas de reglas, las migraciones, el formato
+JSON, las selecciones y el consumo de azar por sesión. No se introduce
+multijugador, autenticación, servidor ni cambios visuales en esta fase.
+
+### Verificación
+
+- `js/game.mjs`: 1450 → 15 líneas físicas (1435 menos).
+- La nueva raíz de composición del dominio tiene 956 líneas; la
+  presentación, 317; las operaciones de campaña, 154; y la proyección
+  de combate, 72. No queda ninguna excepción al límite general de 1000.
+- Seis pruebas nuevas: instantáneas y guardado de combate sin DOM,
+  equivalencia entre presentación inyectada y navegador simulado con
+  la misma semilla, accesores vivos y permisos, duplicados, e
+  inicialización temporal correcta y ante errores.
+- `node pruebas.cjs`: 482 pruebas aprobadas (incluye la suite completa
+  de módulos); huellas históricas de estado, azar, contextos y guardados
+  conservadas, sin modificar los resultados esperados.
+- Comprobación de límites y diferencias de Git aprobada.
+- E2E intentado: Playwright no pudo arrancar porque Chromium no está
+  instalado en el entorno de verificación. Pendiente en Windows y CI.
+
+La composición del motor sigue siendo explícita; la nueva raíz no es
+una implementación del multijugador. Las decisiones sobre autoridad,
+sincronización y transporte quedan para su diseño posterior.
