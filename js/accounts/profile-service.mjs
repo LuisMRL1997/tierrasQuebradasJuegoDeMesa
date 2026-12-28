@@ -1,13 +1,22 @@
 // Servicio desacoplado de estado de cuenta, perfil, resultados del test y preferencias.
-// El juego individual y el modo invitado funcionan intactos cuando el adaptador está deshabilitado.
+// Mantiene un contador de versión de sesión para descartar respuestas tardías y limpiar
+// datos privados inmediatamente al cerrar sesión o cambiar de usuario.
 import { DEFAULT_CLASS_IDS } from './profile-validation.mjs';
 import { buildCharacterCreationSuggestion } from './profile-contracts.mjs';
 import { createDisabledProfileAdapter } from './supabase-profile-adapter.mjs';
+
+const STALE_SESSION_RESULT = Object.freeze({
+  ok: false,
+  error: 'SESSION_CHANGED',
+  message: 'La sesión cambió antes de completar la operación.',
+  status: null
+});
 
 export class ProfileService {
   #adapter;
   #validClassIds;
   #listeners = new Set();
+  #sessionVersion = 0;
   #state;
 
   constructor({
@@ -58,25 +67,61 @@ export class ProfileService {
     }
   }
 
-  #recordFailure(result) {
+  #clearPrivateState(mode, error = null) {
+    this.#update({
+      mode,
+      user: null,
+      profile: null,
+      latestQuizResult: null,
+      preferences: null,
+      error
+    });
+  }
+
+  #recordFailure(result, expectedVersion = this.#sessionVersion) {
+    if (expectedVersion !== this.#sessionVersion || result?.error === 'SESSION_CHANGED') {
+      return result?.error === 'SESSION_CHANGED' ? result : STALE_SESSION_RESULT;
+    }
     const error = { error: result.error, message: result.message, status: result.status ?? null };
     this.#update({ error });
     return result;
+  }
+
+  #isCurrent(version, userId = null) {
+    if (version !== this.#sessionVersion) {
+      return false;
+    }
+    if (userId !== null) {
+      return this.#state.user?.id === userId && this.#adapter.getSession()?.user?.id === userId;
+    }
+    return true;
   }
 
   async signUp(credentials) {
     if (!this.#adapter.enabled) {
       return this.#recordFailure(await this.#adapter.signUp(credentials));
     }
+    const version = ++this.#sessionVersion;
+    this.#clearPrivateState('guest', null);
     const result = await this.#adapter.signUp(credentials);
+    if (version !== this.#sessionVersion) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
     }
     if (!result.value.requiresEmailConfirmation && result.value.user) {
-      this.#update({ mode: 'authenticated', user: result.value.user, error: null });
+      this.#update({
+        mode: 'authenticated',
+        user: result.value.user,
+        profile: null,
+        latestQuizResult: null,
+        preferences: null,
+        error: null
+      });
       await this.loadAccountData();
     } else {
-      this.#update({ mode: 'guest', user: null, error: null });
+      this.#clearPrivateState('guest', null);
     }
     return result;
   }
@@ -85,13 +130,21 @@ export class ProfileService {
     if (!this.#adapter.enabled) {
       return this.#recordFailure(await this.#adapter.signInWithPassword(credentials));
     }
+    const version = ++this.#sessionVersion;
+    this.#clearPrivateState('guest', null);
     const result = await this.#adapter.signInWithPassword(credentials);
+    if (version !== this.#sessionVersion) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
     }
     this.#update({
       mode: 'authenticated',
       user: result.value.user,
+      profile: null,
+      latestQuizResult: null,
+      preferences: null,
       error: null
     });
     await this.loadAccountData();
@@ -99,15 +152,20 @@ export class ProfileService {
   }
 
   async signOut() {
+    const version = ++this.#sessionVersion;
+    const targetMode = this.#adapter.enabled ? 'guest' : 'disabled';
+    this.#clearPrivateState(targetMode, null);
     const result = await this.#adapter.signOut();
-    this.#update({
-      mode: this.#adapter.enabled ? 'guest' : 'disabled',
-      user: null,
-      profile: null,
-      latestQuizResult: null,
-      preferences: null,
-      error: result.ok ? null : { error: result.error, message: result.message, status: result.status ?? null }
-    });
+    if (version !== this.#sessionVersion) {
+      return STALE_SESSION_RESULT;
+    }
+    if (!result.ok) {
+      this.#clearPrivateState(targetMode, {
+        error: result.error,
+        message: result.message,
+        status: result.status ?? null
+      });
+    }
     return result;
   }
 
@@ -115,30 +173,28 @@ export class ProfileService {
     if (!this.#adapter.enabled) {
       return { ok: true, value: this.getCharacterCreationSuggestion() };
     }
+    const version = this.#sessionVersion;
     const session = this.#adapter.getSession();
-    if (!session?.user) {
-      this.#update({
-        mode: 'guest',
-        user: null,
-        profile: null,
-        latestQuizResult: null,
-        preferences: null,
-        error: null
-      });
+    if (!session?.user?.id) {
+      this.#clearPrivateState('guest', null);
       return { ok: true, value: this.getCharacterCreationSuggestion() };
     }
+    const activeUserId = session.user.id;
     const [profileRes, quizRes, prefsRes] = await Promise.all([
       this.#adapter.getProfile(),
       this.#adapter.getLatestQuizResult(),
       this.#adapter.getCharacterPreferences()
     ]);
+    if (!this.#isCurrent(version, activeUserId)) {
+      return STALE_SESSION_RESULT;
+    }
     const firstError = [profileRes, quizRes, prefsRes].find(res => !res.ok) ?? null;
     this.#update({
       mode: 'authenticated',
       user: session.user,
-      profile: profileRes.ok ? profileRes.value : this.#state.profile,
-      latestQuizResult: quizRes.ok ? quizRes.value : this.#state.latestQuizResult,
-      preferences: prefsRes.ok ? prefsRes.value : this.#state.preferences,
+      profile: profileRes.ok ? profileRes.value : null,
+      latestQuizResult: quizRes.ok ? quizRes.value : null,
+      preferences: prefsRes.ok ? prefsRes.value : null,
       error: firstError ? { error: firstError.error, message: firstError.message, status: firstError.status ?? null } : null
     });
     if (firstError) {
@@ -156,27 +212,42 @@ export class ProfileService {
   }
 
   async updateProfile(input) {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
     const result = await this.#adapter.updateProfile(input);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
     }
     this.#update({ profile: result.value, error: null });
     return result;
   }
 
   async saveQuizResult(input) {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
     const result = await this.#adapter.saveQuizResult(input);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
     }
     this.#update({ latestQuizResult: result.value, error: null });
     return result;
   }
 
   async updateQuizResultPrivacy(quizResultId, visibility) {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
     const result = await this.#adapter.updateQuizResultPrivacy(quizResultId, visibility);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
     }
     if (this.#state.latestQuizResult?.id === quizResultId) {
       this.#update({ latestQuizResult: result.value, error: null });
@@ -186,21 +257,63 @@ export class ProfileService {
     return result;
   }
 
-  async saveCharacterPreferences(input) {
-    const result = await this.#adapter.saveCharacterPreferences(input);
+  async deleteQuizResult(quizResultId) {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
+    const result = await this.#adapter.deleteQuizResult(quizResultId);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
+    }
     if (!result.ok) {
-      return this.#recordFailure(result);
+      return this.#recordFailure(result, version);
+    }
+    if (this.#state.latestQuizResult?.id === quizResultId) {
+      const nextLatest = await this.#adapter.getLatestQuizResult();
+      if (!this.#isCurrent(version, userId)) {
+        return STALE_SESSION_RESULT;
+      }
+      this.#update({
+        latestQuizResult: nextLatest.ok ? nextLatest.value : null,
+        error: nextLatest.ok ? null : { error: nextLatest.error, message: nextLatest.message, status: nextLatest.status ?? null }
+      });
+    } else {
+      this.#update({ error: null });
+    }
+    return result;
+  }
+
+  async saveCharacterPreferences(input) {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
+    const result = await this.#adapter.saveCharacterPreferences(input);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
+    }
+    if (!result.ok) {
+      return this.#recordFailure(result, version);
     }
     this.#update({ preferences: result.value, error: null });
     return result;
   }
 
   async withdrawNameSharingConsent() {
+    const version = this.#sessionVersion;
+    const userId = this.#state.user?.id ?? null;
     const result = await this.#adapter.withdrawNameSharingConsent();
-    if (!result.ok) {
-      return this.#recordFailure(result);
+    if (!this.#isCurrent(version, userId)) {
+      return STALE_SESSION_RESULT;
     }
-    this.#update({ preferences: result.value, error: null });
+    if (!result.ok) {
+      return this.#recordFailure(result, version);
+    }
+    const nextQuiz = this.#state.latestQuizResult?.visibility === 'community_name_only'
+      ? { ...this.#state.latestQuizResult, visibility: 'private' }
+      : this.#state.latestQuizResult;
+    this.#update({
+      preferences: result.value ?? this.#state.preferences,
+      latestQuizResult: nextQuiz,
+      error: null
+    });
     return result;
   }
 
@@ -215,9 +328,13 @@ export class ProfileService {
   }
 
   async listCommunityNames(options = {}) {
+    const version = this.#sessionVersion;
     const result = await this.#adapter.listAuthorizedCommunityNames(options);
     if (!result.ok) {
-      return this.#recordFailure(result);
+      if (version === this.#sessionVersion) {
+        this.#recordFailure(result, version);
+      }
+      return result;
     }
     return result;
   }

@@ -1,28 +1,34 @@
 -- Fase 10.7A — Separación de nombres comunitarios autorizados.
--- Los clientes no escriben directamente en esta tabla: se sincroniza desde
--- public.character_preferences mediante triggers y exige haber completado el test.
+-- El catálogo se alimenta EXCLUSIVAMENTE de resultados del test en public.quiz_results
+-- marcados expresamente con visibility = 'community_name_only'.
+-- Cambiar public.character_preferences nunca publica un nombre ni una clase distinta.
 
 create table public.community_character_names (
   id uuid primary key default gen_random_uuid(),
-  owner_user_id uuid not null unique references auth.users(id) on delete cascade,
+  source_quiz_result_id uuid not null unique references public.quiz_results(id) on delete cascade,
+  owner_user_id uuid not null references auth.users(id) on delete cascade,
   class_id text not null references public.game_classes(id),
   character_name text not null
     check (
-      char_length(btrim(character_name)) between 1 and 40
+      char_length(character_name) between 1 and 40
+      and char_length(btrim(character_name)) between 1 and 40
+      and character_name = btrim(character_name)
       and character_name !~ '[[:cntrl:]]'
     ),
-  source_quiz_result_id uuid references public.quiz_results(id) on delete set null,
   consent_granted boolean not null default true,
   consented_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 
 comment on table public.community_character_names is
-  'Registro aislado de nombres aportados voluntariamente. owner_user_id y source_quiz_result_id nunca se conceden a clientes.';
+  'Registro aislado de nombres provenientes únicamente de quiz_results autorizados. owner_user_id y source_quiz_result_id nunca se conceden a clientes.';
 
 create index idx_community_character_names_class_active
   on public.community_character_names (class_id)
   where consent_granted = true;
+
+create index idx_community_character_names_owner
+  on public.community_character_names (owner_user_id);
 
 create trigger trg_community_character_names_updated_at
   before update on public.community_character_names
@@ -56,73 +62,49 @@ comment on view public.community_name_pool is
 revoke all on table public.community_name_pool from public, anon, authenticated;
 grant select on table public.community_name_pool to anon, authenticated;
 
--- Sincronización automática desde preferencias de personaje.
--- Retirar el consentimiento o borrar las preferencias elimina de inmediato la fila pública.
-create or replace function private.sync_community_character_name()
+-- Sincronización exclusiva desde public.quiz_results.
+-- Pasar un resultado a 'private' o eliminarlo retira inmediatamente su aportación.
+create or replace function private.sync_community_name_from_quiz()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
-declare
-  latest_public_quiz_id uuid;
-  has_completed_quiz boolean;
 begin
   if tg_op = 'DELETE' then
     delete from public.community_character_names
-    where owner_user_id = old.user_id;
+    where source_quiz_result_id = old.id;
     return old;
   end if;
 
-  if not new.share_name_consent then
+  if new.visibility <> 'community_name_only' then
     delete from public.community_character_names
-    where owner_user_id = new.user_id;
+    where source_quiz_result_id = new.id;
     return new;
   end if;
 
-  select exists (
-    select 1
-    from public.quiz_results qr
-    where qr.user_id = new.user_id
-  ) into has_completed_quiz;
-
-  if not has_completed_quiz then
-    raise exception 'Debes completar el test de personalidad antes de compartir un nombre comunitario.'
-      using errcode = '23514';
-  end if;
-
-  -- Solo enlaza un resultado si el usuario marcó ese resultado como community_name_only.
-  select qr.id
-  into latest_public_quiz_id
-  from public.quiz_results qr
-  where qr.user_id = new.user_id
-    and qr.visibility = 'community_name_only'
-  order by qr.completed_at desc, qr.created_at desc
-  limit 1;
-
   insert into public.community_character_names (
+    source_quiz_result_id,
     owner_user_id,
     class_id,
     character_name,
-    source_quiz_result_id,
     consent_granted,
     consented_at,
     updated_at
   )
   values (
+    new.id,
     new.user_id,
-    new.preferred_class_id,
-    pg_catalog.btrim(new.preferred_character_name),
-    latest_public_quiz_id,
+    new.class_id,
+    pg_catalog.btrim(new.character_name),
     true,
     pg_catalog.now(),
     pg_catalog.now()
   )
-  on conflict (owner_user_id) do update
+  on conflict (source_quiz_result_id) do update
   set
     class_id = excluded.class_id,
     character_name = excluded.character_name,
-    source_quiz_result_id = excluded.source_quiz_result_id,
     consent_granted = true,
     updated_at = pg_catalog.now();
 
@@ -130,31 +112,34 @@ begin
 end;
 $$;
 
-revoke all on function private.sync_community_character_name() from public, anon, authenticated;
+revoke all on function private.sync_community_name_from_quiz() from public, anon, authenticated;
 
-create trigger trg_character_preferences_sync_community
-  after insert or update or delete on public.character_preferences
-  for each row execute function private.sync_community_character_name();
+create trigger trg_quiz_results_sync_community
+  after insert or update of visibility, class_id, character_name or delete on public.quiz_results
+  for each row execute function private.sync_community_name_from_quiz();
 
--- Si un resultado del test vuelve a ser privado, elimina la referencia interna.
-create or replace function private.unlink_private_quiz_result()
+-- Retirar el consentimiento global desde character_preferences (true -> false)
+-- revoca los resultados autorizados del usuario. Activar share_name_consent o
+-- modificar preferred_class_id / preferred_character_name NO publica nada.
+create or replace function private.withdraw_community_on_preferences()
 returns trigger
 language plpgsql
 security definer
 set search_path = ''
 as $$
 begin
-  if new.visibility = 'private' and old.visibility is distinct from 'private' then
-    update public.community_character_names
-    set source_quiz_result_id = null
-    where source_quiz_result_id = new.id;
+  if old.share_name_consent = true and new.share_name_consent = false then
+    update public.quiz_results
+    set visibility = 'private'
+    where user_id = new.user_id
+      and visibility = 'community_name_only';
   end if;
   return new;
 end;
 $$;
 
-revoke all on function private.unlink_private_quiz_result() from public, anon, authenticated;
+revoke all on function private.withdraw_community_on_preferences() from public, anon, authenticated;
 
-create trigger trg_quiz_results_unlink_private
-  after update of visibility on public.quiz_results
-  for each row execute function private.unlink_private_quiz_result();
+create trigger trg_character_preferences_withdraw_community
+  after update of share_name_consent on public.character_preferences
+  for each row execute function private.withdraw_community_on_preferences();

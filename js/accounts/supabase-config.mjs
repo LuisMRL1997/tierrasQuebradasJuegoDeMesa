@@ -2,7 +2,15 @@
 // Nunca acepta claves privilegiadas (sb_secret_* ni JWT service_role) en cliente.
 
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
-const FORBIDDEN_SECRET_FIELDS = ['secretKey', 'serviceRoleKey', 'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY'];
+const FORBIDDEN_SECRET_FIELDS = [
+  'secretKey',
+  'serviceRoleKey',
+  'secret',
+  'privateKey',
+  'SUPABASE_SECRET_KEY',
+  'SUPABASE_SECRET_KEYS',
+  'SUPABASE_SERVICE_ROLE_KEY'
+];
 
 function decodeJwtRole(token) {
   if (typeof token !== 'string') {
@@ -30,7 +38,7 @@ export function isPrivilegedSupabaseKey(key) {
     return false;
   }
   const trimmed = key.trim();
-  if (trimmed.startsWith('sb_secret_')) {
+  if (trimmed.toLowerCase().startsWith('sb_secret_')) {
     return true;
   }
   return decodeJwtRole(trimmed) === 'service_role';

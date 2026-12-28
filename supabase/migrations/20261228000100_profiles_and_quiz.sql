@@ -50,11 +50,14 @@ create policy "Anyone can read game class ids"
   using (true);
 
 -- Perfil privado de Tierras Quebradas. No duplica email ni credenciales de auth.users.
+-- Se valida longitud real (sin espacios de relleno) y se exige valor recortado.
 create table public.profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null default 'Expedicionario'
     check (
-      char_length(btrim(display_name)) between 1 and 40
+      char_length(display_name) between 1 and 40
+      and char_length(btrim(display_name)) between 1 and 40
+      and display_name = btrim(display_name)
       and display_name !~ '[[:cntrl:]]'
     ),
   created_at timestamptz not null default now(),
@@ -107,7 +110,10 @@ begin
   if pg_catalog.char_length(candidate) = 0 then
     candidate := 'Expedicionario';
   else
-    candidate := pg_catalog.left(candidate, 40);
+    candidate := pg_catalog.btrim(pg_catalog.left(candidate, 40));
+    if pg_catalog.char_length(candidate) = 0 then
+      candidate := 'Expedicionario';
+    end if;
   end if;
 
   insert into public.profiles (id, display_name)
@@ -125,18 +131,24 @@ create trigger on_auth_user_created
   for each row execute function private.handle_new_user();
 
 -- Resultados del test de personalidad asociados a la cuenta.
+-- `visibility` es la única autorización explícita para publicar el nombre y la clase
+-- obtenidos en ese resultado dentro del catálogo comunitario.
 create table public.quiz_results (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   class_id text not null references public.game_classes(id),
   character_name text not null
     check (
-      char_length(btrim(character_name)) between 1 and 40
+      char_length(character_name) between 1 and 40
+      and char_length(btrim(character_name)) between 1 and 40
+      and character_name = btrim(character_name)
       and character_name !~ '[[:cntrl:]]'
     ),
   quiz_version text not null
     check (
-      char_length(btrim(quiz_version)) between 1 and 32
+      char_length(quiz_version) between 1 and 32
+      and char_length(btrim(quiz_version)) between 1 and 32
+      and quiz_version = btrim(quiz_version)
       and quiz_version !~ '[[:cntrl:]]'
     ),
   visibility text not null default 'private'
@@ -155,9 +167,26 @@ create index idx_quiz_results_user_completed
 create index idx_quiz_results_class_id
   on public.quiz_results (class_id);
 
+create or replace function private.protect_quiz_result_owner()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.user_id is distinct from old.user_id then
+    raise exception 'El propietario de un resultado del test no puede modificarse.'
+      using errcode = '42501';
+  end if;
+  new.updated_at := pg_catalog.now();
+  return new;
+end;
+$$;
+
+revoke all on function private.protect_quiz_result_owner() from public, anon, authenticated;
+
 create trigger trg_quiz_results_updated_at
   before update on public.quiz_results
-  for each row execute function private.set_updated_at();
+  for each row execute function private.protect_quiz_result_owner();
 
 alter table public.quiz_results enable row level security;
 revoke all on table public.quiz_results from public, anon, authenticated;
@@ -188,7 +217,9 @@ create policy "Users can delete their own quiz results"
   to authenticated
   using ((select auth.uid()) = user_id);
 
--- Preferencias de personaje (opcionales y no vinculantes para el creador).
+-- Preferencias de personaje (editables e independientes del test y del catálogo público).
+-- Cambiar preferred_class_id o preferred_character_name NUNCA publica nombres comunitarios.
+-- Desactivar share_name_consent (true -> false) sí revoca resultados previamente compartidos.
 create table public.character_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   preferred_class_id text references public.game_classes(id),
@@ -196,23 +227,20 @@ create table public.character_preferences (
     check (
       preferred_character_name is null
       or (
-        char_length(btrim(preferred_character_name)) between 1 and 40
+        char_length(preferred_character_name) between 1 and 40
+        and char_length(btrim(preferred_character_name)) between 1 and 40
+        and preferred_character_name = btrim(preferred_character_name)
         and preferred_character_name !~ '[[:cntrl:]]'
       )
     ),
   share_name_consent boolean not null default false,
   share_consent_updated_at timestamptz,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint chk_share_consent_requires_name_and_class
-    check (
-      not share_name_consent
-      or (preferred_class_id is not null and preferred_character_name is not null)
-    )
+  updated_at timestamptz not null default now()
 );
 
 comment on table public.character_preferences is
-  'Preferencias privadas para proponer clase y nombre en el creador y gestionar consentimiento comunitario.';
+  'Preferencias privadas para proponer clase y nombre en el creador. No publican nombres en el catálogo comunitario.';
 
 create index idx_character_preferences_class_id
   on public.character_preferences (preferred_class_id)
@@ -229,8 +257,14 @@ begin
     if new.share_name_consent then
       new.share_consent_updated_at := pg_catalog.now();
     end if;
-  elsif new.share_name_consent is distinct from old.share_name_consent then
-    new.share_consent_updated_at := pg_catalog.now();
+  else
+    if new.user_id is distinct from old.user_id then
+      raise exception 'El propietario de las preferencias no puede modificarse.'
+        using errcode = '42501';
+    end if;
+    if new.share_name_consent is distinct from old.share_name_consent then
+      new.share_consent_updated_at := pg_catalog.now();
+    end if;
   end if;
   return new;
 end;
@@ -247,6 +281,8 @@ revoke all on table public.character_preferences from public, anon, authenticate
 grant select, delete on table public.character_preferences to authenticated;
 grant insert (user_id, preferred_class_id, preferred_character_name, share_name_consent)
   on table public.character_preferences to authenticated;
+-- user_id NO recibe permiso UPDATE: el cliente actualiza vía PATCH sin user_id en el cuerpo
+-- (con respaldo POST si la fila aún no existe), manteniendo el propietario inmutable.
 grant update (preferred_class_id, preferred_character_name, share_name_consent)
   on table public.character_preferences to authenticated;
 

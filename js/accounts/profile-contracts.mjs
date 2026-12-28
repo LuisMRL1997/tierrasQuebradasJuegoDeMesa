@@ -64,9 +64,17 @@ export function fromPreferencesRow(row) {
   });
 }
 
-export function toPreferencesUpsert(input, userId) {
+export function toPreferencesInsert(input, userId) {
   return {
     user_id: userId,
+    preferred_class_id: input.preferredClassId,
+    preferred_character_name: input.preferredCharacterName,
+    share_name_consent: input.shareNameConsent
+  };
+}
+
+export function toPreferencesPatch(input) {
+  return {
     preferred_class_id: input.preferredClassId,
     preferred_character_name: input.preferredCharacterName,
     share_name_consent: input.shareNameConsent

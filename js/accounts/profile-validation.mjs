@@ -33,15 +33,15 @@ export function normalizeSafeText(value, maxLength, fieldLabel) {
   if (typeof value !== 'string') {
     return { ok: false, error: 'INVALID_TEXT', message: `${fieldLabel} debe ser texto.` };
   }
+  if (CONTROL_CHAR_PATTERN.test(value)) {
+    return { ok: false, error: 'INVALID_CHARACTERS', message: `${fieldLabel} contiene caracteres de control no permitidos.` };
+  }
+  if (value.length > maxLength) {
+    return { ok: false, error: 'TEXT_TOO_LONG', message: `${fieldLabel} supera el máximo de ${maxLength} caracteres.` };
+  }
   const trimmed = value.trim();
   if (!trimmed) {
     return { ok: false, error: 'EMPTY_TEXT', message: `${fieldLabel} no puede estar vacío.` };
-  }
-  if (CONTROL_CHAR_PATTERN.test(trimmed)) {
-    return { ok: false, error: 'INVALID_CHARACTERS', message: `${fieldLabel} contiene caracteres de control no permitidos.` };
-  }
-  if (trimmed.length > maxLength) {
-    return { ok: false, error: 'TEXT_TOO_LONG', message: `${fieldLabel} supera el máximo de ${maxLength} caracteres.` };
   }
   return { ok: true, value: trimmed };
 }
@@ -150,13 +150,6 @@ export function validateCharacterPreferencesInput(input, validClassIds = DEFAULT
       ok: false,
       error: 'INVALID_CONSENT',
       message: 'El consentimiento para compartir el nombre debe ser booleano.'
-    };
-  }
-  if (input.shareNameConsent && (!preferredClassId || !preferredCharacterName)) {
-    return {
-      ok: false,
-      error: 'CONSENT_REQUIRES_NAME_AND_CLASS',
-      message: 'Para compartir un nombre comunitario debes indicar clase y nombre preferidos.'
     };
   }
   return {
