@@ -30,7 +30,10 @@ jobs:
           version: '2.84.2'
 
       - name: Initialize Supabase
-        run: supabase init
+        run: |
+          if [ ! -f supabase/config.toml ]; then
+            supabase init
+          fi
 
       - name: Start test database
         run: supabase db start
