@@ -1624,6 +1624,41 @@ formato de guardado ni diseño visual.
   La composición y el aislamiento de la sesión pertenecen a las otras fases.
 - No se cambia intencionadamente el balance, los guardados, la API ni la interfaz.
 
+## Fase 9.3 — Composición de los sistemas de combate y de interfaz
+
+La composición por sesión se reparte en cuatro fábricas; las reglas
+permanecen en sus respectivos módulos:
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-pipeline-composition.mjs` | Crear las reliquias y las tuberías de textos, consultas y acciones en el orden histórico. |
+| `js/systems/combat-support-composition.mjs` | Conectar curación, daño, efectos periódicos, estados, purga e IA a sus contextos. |
+| `js/ui/character-view-composition.mjs` | Componer vistas de atributos, habilidades, talentos, equipo, navegación y eventos de personajes. |
+| `js/ui/camp-view-composition.mjs` | Componer el refugio, grupo, tienda e inventario con las operaciones de campaña inyectadas. |
+
+Las fábricas de dominio no importan la interfaz. Cada instancia crea sus
+propias tuberías, servicios y vistas. Los accesos al estado, borrador,
+almacenamiento y servicios visuales siguen siendo diferidos cuando lo
+eran antes. No se reordenan las capas de reglas ni se modifica el azar.
+El ciclo de turnos, la composición de clase y la API pública conservan
+sus contratos; la preparación determinista y la consolidación final se
+reservan para 9.4 y 9.5.
+
+### Verificación
+
+- Base integrada 9.1 + 9.2: 1514 líneas de `js/game.mjs`.
+- Resultado: 1450 líneas (64 menos); se actualiza el techo de AGENTS.md.
+- Cuatro pruebas nuevas: construcción sin lecturas anticipadas y
+  aislamiento de reliquias, curación con contexto vigente, eventos del
+  creador y compras sobre la campaña vigente.
+- 468 pruebas unitarias y de integración aprobadas, incluidas las
+  equivalencias históricas de estados, azar y guardados.
+- El E2E se intentó ejecutar, pero el entorno no dispone de un Chromium
+  utilizable. Pendiente comprobarlo en el entorno local antes del commit.
+
+No se introducen cambios intencionados de reglas, balance, guardados,
+diseño visual ni API pública.
+
 ## Fase 9.4 — Aleatoriedad por sesión y motor sin DOM
 
 `createGame(platform)` usa `platform.random` cuando se inyecta una función,

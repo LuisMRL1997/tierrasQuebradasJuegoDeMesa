@@ -1,10 +1,10 @@
-import * as combatQueryComposition from './systems/combat-query-pipeline.mjs';
+import { createCampPresentation } from './ui/camp-view-composition.mjs';
+import { createCharacterPresentation } from './ui/character-view-composition.mjs';
+import { createCombatSupportSystems } from './systems/combat-support-composition.mjs';
+import { createCombatPipelines } from './systems/combat-pipeline-composition.mjs';
 import * as characterLearning from './systems/character-learning.mjs';
 import * as characterTalents from './systems/character-talents.mjs';
 import * as characterEquipment from './systems/character-equipment.mjs';
-import * as skillTextComposition from './systems/skill-text-pipeline.mjs';
-import * as combatActionPipeline from './systems/combat-action-pipeline.mjs';
-import * as relicCombatSystem from './systems/relic-combat.mjs';
 import { createViewContext } from './ui/view-context.mjs';
 import * as combatContextComposition from './systems/combat-context.mjs';
 import { createGameApi } from './systems/game-session-api.mjs';
@@ -27,17 +27,7 @@ import { combatMarkers } from './ui/combat-markers.mjs';
 import { renderCombatTiles, bindCombatTiles } from './ui/combat-tiles.mjs';
 import { combatOverlays } from './ui/combat-overlays.mjs';
 import * as campActions from './systems/camp-actions.mjs';
-import { createCampView } from './ui/camp.mjs';
-import { createCampPartyView } from './ui/camp-party.mjs';
-import { createCampShopView } from './ui/camp-shop.mjs';
-import { createCampInventoryView } from './ui/camp-inventory.mjs';
 import * as characterActions from './systems/character-actions.mjs';
-import { createCharacterEvents } from './ui/character-events.mjs';
-import { createLegacyNavigation } from './ui/legacy-navigation.mjs';
-import { createEquipmentViews } from './ui/equipment.mjs';
-import { createTalentViews } from './ui/talents.mjs';
-import { createSkillViews } from './ui/skills.mjs';
-import { createAttributeViews } from './ui/attributes.mjs';
 import { relabelSkillPointText, createViewRenderer } from './ui/navigation.mjs';
 import { createSessionPresentation } from './ui/session-presentation.mjs';
 import * as saveSession from './systems/save-session.mjs';
@@ -45,10 +35,8 @@ import * as saveValidation from './systems/save-validation.mjs';
 import * as saveClassMigrations from './systems/save-class-migrations.mjs';
 import * as saveEquipmentMigrations from './systems/save-equipment-migrations.mjs';
 import * as saveInitialization from './systems/save-initialization.mjs';
-import * as combatDispel from './systems/combat-dispel.mjs';
 import * as combatStatus from './systems/combat-status.mjs';
 import * as combatPeriodic from './systems/combat-periodic.mjs';
-import * as combatHealing from './systems/combat-healing.mjs';
 import * as combatDamage from './systems/combat-damage.mjs';
 import * as combatTurns from './systems/combat-turns.mjs';
 import * as playerProgression from './systems/player-progression.mjs';
@@ -519,19 +507,16 @@ let {
 let {
  beginMysticTurn, endMysticTurn
 }=echoTurns;
-const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
- damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,random:sessionState.random,
- onImpact:(...args)=>sessionState.desktop?.combat.impact(...args)
-});
+const {relicCombat,skillTextPipeline,queryPipeline,actionPipeline}=createCombatPipelines(
+ combatClassContext,classSystems,
+ {damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,random:sessionState.random,
+  onImpact:(...args)=>sessionState.desktop?.combat.impact(...args)},
+ {canUseSkill,valid,spend,advancedAct,act}
+);
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
-const skillTextPipeline=skillTextComposition.createSkillTextPipeline(combatClassContext,classSystems);
 const {skillDef,skillDescription}=skillTextPipeline;
-const queryPipeline=combatQueryComposition.createCombatQueryPipeline(combatClassContext,classSystems,relicCombat);
 const {availableSkills,abilityRange,rangePreview,pendingReserved,reachable,chooseEnemyTarget,enemyMove,enemyRange,
  zoneReach31,routes38}=queryPipeline;
-const actionPipeline=combatActionPipeline.createActionPipeline(combatClassContext,classSystems,relicCombat,{
- canUseSkill,valid,spend,advancedAct,act
-});
 ({canUseSkill,valid,spend,advancedAct,act}=actionPipeline);
 const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
  emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
@@ -1339,62 +1324,24 @@ let {save,load,openCampaign,importCampaign}=saveSession.createSaveSession({
  getRepository:()=>sessionState.desktop.repo,getStorage:platform.getStorage,makeId:platform.makeId,
  maps:MAPS,initState,validImport,syncPartyAura,ecoRestore,resolveResonance,checkLinks,report:message=>sessionState.desktop?.shell.report(message)
 });
-const combatDamageContext = sessionContexts.damage;
-const combatHealingSystem = combatHealing.createCombatHealing(sessionContexts.enemyAI,{
- alive,getStats,normMax,talRank,activeHerbal,log,echoRank,
- addRenew,addRejuv,distance,presenceHit
-});
-const combatDamageSystem = combatDamage.createCombatDamage(combatDamageContext,{
- ARM,log,adapted,getStats,protect26,earthBearReduction,guard44,current,
- hasOffShield,offhandItem,evShieldAbsorb,shareDamage,reprisal,evPreserve,
- earthLastStand,evShieldBurst,alive,restore,lastFlower,enforceHerbalLinks,
- wildArmorInit,wildDeath,normMax,normRank,distDeath,evOwner,evRank,distance,
- evMap,acR,acRecover,echoRank,earnIra,combatRank,secondWind,syncPartyAura,
- immune31,explode38,rank,normEnemy,channel40,
- normalThrow,near62,venom63,owner63,guard63,foes62,trait62,
- normEnemyDamage,attack57,enemyMove,recover61,damage
-});
-
-const combatPeriodicSystem = combatPeriodic.createCombatPeriodic(sessionContexts.periodic,{alive,damage,log,woundTick,evTick,fireRank,fireSplash,
- wildRank,evOwner,evRank,distance,battleReward});
-
-const combatStatusSystem = combatStatus.createCombatStatus(sessionContexts.enemyAI,{
- alive,damage,restore,log,talRank,earthRank,evRank,trait62,
- distance,evTick,airEnemyTick,burn44,tick40,rendTick,radEnd,
- conjurerBurnEnd,wildEndEffects,distProgress,evEndEffects,tick63,wear62,mine62
-});
-
-const combatDispelSystem = combatDispel.createCombatDispel({
- normEnemy,normRank,getStats,distCount,distOwner,distRank,distClamp,log
-});
-
-const enemyAIContext = sessionContexts.combat;
-
-const enemyAISystem = enemyAI.createEnemyAI(enemyAIContext,{
- abilities:S,
- isUlt,
- meleeOnly:close62,
- oncePerCombat:once62,
- throwItems:THROW_ITEMS,
- throwSkills:THROW_SKILLS,
- alive,distance,free,reachable,
- enemyMove,enemyRange,enemyBudget33,enemyTravel,
- herbalCell61,wounded61,foes62,party62,near62,
- owner63,child63,trait62,getStats,chooseEnemyTarget,
- challenged,evImmobile,evAnchor,anchored38,
- immune31,distCount,distBoss,
- remove38,normMax,spent57,calmValue,
- enemyAirWeak,fearCut,
- damage,normEnemyDamage,normEnemyCast,
- normInitEnemy,normTrigger,attack57,
- hit62,impact61,recover61,pullVines,name61,
- step62,wear62,crystal62,
- burn63,venom63,spawn63,bonus35,aura57,
- interceptAttack,territoryIntercept,preparedCounter,
- earthRetaliate,wildSpinesAttack,evOffense,
+const {combatHealingSystem,combatDamageSystem,combatPeriodicSystem,combatStatusSystem,
+ combatDispelSystem,enemyAISystem}=createCombatSupportSystems(sessionContexts,{
+ alive, getStats, normMax, talRank, activeHerbal, log, echoRank, addRenew, addRejuv, distance,
+ presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
+ offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
+ restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
+ evRank, evMap, acR, acRecover, earnIra, combatRank, secondWind, syncPartyAura, immune31, explode38,
+ rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62, trait62,
+ normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank, fireSplash,
+ wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd, conjurerBurnEnd,
+ wildEndEffects, distProgress, evEndEffects, tick63, wear62, mine62, distCount, distOwner, distRank,
+ distClamp, S, isUlt, close62, once62, THROW_ITEMS, THROW_SKILLS, free, reachable, enemyRange,
+ enemyBudget33, enemyTravel, herbalCell61, wounded61, party62, child63, chooseEnemyTarget,
+ challenged, evImmobile, evAnchor, anchored38, distBoss, remove38, spent57, calmValue, enemyAirWeak,
+ fearCut, normEnemyCast, normInitEnemy, normTrigger, hit62, impact61, pullVines, name61, step62,
+ crystal62, burn63, spawn63, bonus35, aura57, interceptAttack, territoryIntercept, preparedCounter,
+ earthRetaliate, wildSpinesAttack, evOffense, start57, clawEnd, evPossessedTurn, furyTurn, device62,
  setAttackShieldOwner:owner=>{sessionState.evAttackShieldOwner=owner},
- airEnemyTick,start57,clawEnd,evPossessedTurn,
- furyTurn,device62,log,
  onCombatActor:(game,actor,label)=>sessionState.desktop?.combat.actor(game,actor,label),
  onCombatLabel:(game,actor,label)=>sessionState.desktop?.combat.label(game,actor,label)
 });
@@ -1416,35 +1363,6 @@ const sessionPresentation=createSessionPresentation({
  save:()=>save(),rules
 });
 const {campContext,showLibrary,showCreator}=sessionPresentation;
-const {attrLabel,masteryDesc,previewStats,allocationUI}=createAttributeViews({
- ATTR,ADESC,equipmentBonus:(...a)=>equipmentBonus(...a),traitAttribute:(...a)=>traitAttribute(...a),
- getStats:p=>getStats(p),masteryHeal:p=>masteryHeal(p),conjMastery:p=>conjMastery(p),remaining:p=>remaining(p),
- evMastery:p=>evMastery(p),acStarCount:p=>acStarCount(p),talRank:(...a)=>talRank(...a),devotionRest:p=>devotionRest(p),
- cjAdaptBonus:p=>cjAdaptBonus(p),partyAura:(...a)=>partyAura(...a),synergy:(...a)=>synergy(...a)
-});
-
-const {wisdomUI}=createSkillViews({
- S,BA25,EN37,ULT,
- skillPool:p=>skillPool(p),wisdomFree:p=>wisdomFree(p),wisdom:p=>wisdom(p),
- rank:(...a)=>rank(...a),skillCost:(...a)=>skillCost(...a),canRank:(...a)=>canRank(...a),isUlt:k=>isUlt(k),
- rankedFVCost:(...a)=>rankedFVCost(...a),skillDescription:(...a)=>skillDescription(...a),
- rangePreview:(...a)=>rangePreview(...a),freeElement:(...a)=>freeElement(...a),specs:p=>specs(p)
-});
-
-const {talentUI}=createTalentViews({TAL,RT,SIGN,EV_TAL,talentOptions:(...a)=>talentOptions(...a),initialTalent:(...a)=>initialTalent(...a),hasTalent:(...a)=>hasTalent(...a),canTalent:(...a)=>canTalent(...a),specs:(...a)=>specs(...a),specLimit:(...a)=>specLimit(...a),stormRank:(...a)=>stormRank(...a)});
-const {equipmentText,strengthBadge,armText,gearSlotInfo,equipmentPicker,equipmentExtra,gearControls}=createEquipmentViews({
- ATTR,WEAP,ARM,OFFHAND,WREQ,WEAPON_ATTRS,getPickerState:()=>sessionState.gearPickerState,getState:()=>sessionState.state,
- strengthUsed:(...a)=>strengthUsed(...a),strengthTotal:(...a)=>strengthTotal(...a),strengthFree:(...a)=>strengthFree(...a),
- gearValue,pieceCost55,weaponPower:(...a)=>weaponPower(...a),scaleArm,esc,weaponClassOK,gearLegal,getStats:p=>getStats(p),
- offhandItem:(...a)=>offhandItem(...a),canOffhand,equippedRelicDefs:(...a)=>equippedRelicDefs(...a),
- equipCap:(...a)=>equipCap(...a),equipLv:(...a)=>equipLv(...a),canUpgrade:(...a)=>canUpgrade(...a),gearPrice:(...a)=>gearPrice(...a),relicCap:(...a)=>relicCap(...a)
-});
-const {renderCharacterNavigation}=createLegacyNavigation({
- C,playerProgression,getDocument:()=>platform.document,getDraft:()=>sessionState.draft,getState:()=>sessionState.state,
- remaining:(...a)=>remaining(...a),wisdomFree:(...a)=>wisdomFree(...a),
- initialTalent:(...a)=>initialTalent(...a),portrait:(...a)=>portrait(...a),
- esc,hasLearned:(...a)=>hasLearned(...a),getWindow:()=>platform.window
-});
 const characterOperations = characterActions.createCharacterActions({
   WEAP, FIRE_SKILLS, AIR_SKILLS, WATER_SKILLS, EARTH_SKILLS,
   WILD_SKILLS, NORMAL_SKILLS, DIST_SKILLS, CJ_SPEC,
@@ -1454,34 +1372,52 @@ const characterOperations = characterActions.createCharacterActions({
   canOffhand, gearLegal, gearValue,
   spendTalentPoint:(p,k)=>playerProgression.spendTalentPoint(p,k,canTalent)
 });
-const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
-  picker:sessionState.gearPickerState, actions:characterOperations,
-  getDocument:()=>platform.document, getDraft:()=>sessionState.draft, getState:()=>sessionState.state,
-  setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
-  gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
+const {
+ attrLabel, masteryDesc, previewStats, allocationUI, wisdomUI, talentUI, equipmentText,
+ equipmentPicker, gearControls,
+ renderCharacterNavigation, bindWisdom, bindTalents, bindEquipmentExtra
+}=createCharacterPresentation({
+ ATTR, ADESC, equipmentBonus, traitAttribute, getStats, masteryHeal, conjMastery, remaining,
+ evMastery, acStarCount, talRank, devotionRest, cjAdaptBonus, partyAura, synergy, S, BA25, EN37,
+ ULT, skillPool, wisdomFree, wisdom, rank, skillCost, canRank, isUlt, rankedFVCost,
+ skillDescription, rangePreview, freeElement, specs, TAL, RT, SIGN, EV_TAL, talentOptions,
+ initialTalent, hasTalent, canTalent, specLimit, stormRank, WEAP, ARM, OFFHAND, WREQ, WEAPON_ATTRS,
+ strengthUsed, strengthTotal, strengthFree, gearValue, pieceCost55, weaponPower, scaleArm, esc,
+ weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs, equipCap, equipLv,
+ canUpgrade, gearPrice, relicCap, C, playerProgression, portrait, hasLearned, characterOperations,
+ setup, camp,
+ getPickerState:()=>sessionState.gearPickerState,
+ getState:()=>sessionState.state,
+ getDraft:()=>sessionState.draft,
+ getDocument:()=>platform.document,
+ getWindow:()=>platform.window,
+ save:(...a)=>save(...a)
 });
 const campOperations=campActions.createCampActions({
  ITEMS,ARM,REL,WEAP,AMMO_BAGS,canWeapon,canArmor,relicCap,
  addRelic:(game,key)=>relicSystem.addRelic(game,key),talentOptions:p=>talentOptions(p),canTalent:(...a)=>canTalent(...a)
 });
-const campServices={
- $,getState:()=>sessionState.state,getDocument:()=>platform.document,refresh:camp,save:(...a)=>save(...a),
- actions:campOperations,esc,setTab:value=>{sessionState.campTab=value},setRelicMessage:value=>{sessionState.relicMessage=value}
-};
-const renderParty=createCampPartyView({
- ...campServices,C,ATTR,getStats,portrait,masteryHeal,conjMastery,masteryDesc,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
- upgradeGear,allocateUpgradePoint,bindTalents,bindWisdom,bindEquipmentExtra,renderCharacterNavigation
-});
-const renderShop=createCampShopView({
- ...campServices,ITEMS,THROW_ITEMS,AMMO_BAGS,ARM,COSTS_55,REL,STORE_RELIC_KEYS,equipmentText,startingAmmo:(...a)=>startingAmmo(...a),log
-});
-const renderProgression=createCampInventoryView({
- ...campServices,REL,BOOKS,ATTR,TRAITS,PLAYER_PROGRESSION_RULES,traitSystem,relicCap,relicDefinition,equippedRelicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),relicRecord,
- equipRelic,unequipRelic,bookResult,addBook,progressionClamp,traitCounts,getRelicMessage:()=>sessionState.relicMessage,confirm:platform.confirm
-});
-const renderCamp=createCampView({
- ...campServices,MAPS,getTab:()=>sessionState.campTab,setMode:value=>{sessionState.mode=value},newEncounter:()=>newEncounter(),setup:()=>setup(),
- exportSave,renderParty,renderShop,renderProgression,relabel:relabelSkillPointText,campContext
+const {renderCamp}=createCampPresentation({
+ $, camp, campOperations, esc, C, ATTR, getStats, portrait, masteryHeal, conjMastery, masteryDesc,
+ attrLabel, wisdomUI, talentUI, equipmentPicker, gearControls, upgradeGear, allocateUpgradePoint,
+ bindTalents, bindWisdom, bindEquipmentExtra, renderCharacterNavigation, ITEMS, THROW_ITEMS,
+ AMMO_BAGS, ARM, COSTS_55, REL, STORE_RELIC_KEYS, equipmentText, log, BOOKS, TRAITS,
+ PLAYER_PROGRESSION_RULES, traitSystem, relicCap, relicDefinition, relicRecord, equipRelic,
+ unequipRelic, bookResult, addBook, progressionClamp, traitCounts, MAPS, setup, exportSave,
+ campContext,
+ getState:()=>sessionState.state,
+ getDocument:()=>platform.document,
+ setTab:value=>{sessionState.campTab=value},
+ setRelicMessage:value=>{sessionState.relicMessage=value},
+ equippedRelicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),
+ getRelicMessage:()=>sessionState.relicMessage,
+ confirm:platform.confirm,
+ getTab:()=>sessionState.campTab,
+ setMode:value=>{sessionState.mode=value},
+ relabel:relabelSkillPointText,
+ save:(...a)=>save(...a),
+ startingAmmo:(...a)=>startingAmmo(...a),
+ newEncounter:()=>newEncounter()
 });
 const startApp=services=>sessionPresentation.mount(services);
 
