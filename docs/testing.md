@@ -80,6 +80,10 @@ antiguos, objetivos por revisión y rechazo de acciones ajenas.
 y frontend en puertos loopback efímeros sin usar guardados personales.
 Véase [prueba privada](multiplayer-client.md).
 
+## Perfiles y Supabase (10.7A)
+
+Las pruebas Node de `profile-service`, `profile-validation`, `supabase-config` y `supabase-migrations` cubren los contratos y un doble de Auth/PostgREST. No prueban PostgreSQL real. Antes de aplicar migraciones a un proyecto remoto, inicializar Supabase CLI local (si falta `supabase/config.toml`), iniciar Docker con `npx supabase start` y ejecutar `npx supabase test db --local`. Consultar [la guía de perfiles](supabase-profiles.md#9-procedimiento-para-configurar-supabase-posteriormente).
+
 ## Límite de archivos
 
 Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. No quedan excepciones heredadas desde la fase 9.5. `scripts/ci/check-line-limits.mjs` aplica el límite general y cualquier techo documentado en `AGENTS.md`; el comando manual para listar archivos que lo superen está en [Tamaño de archivos](../AGENTS.md#tamaño-de-archivos). Si un módulo crece, se divide por responsabilidad, nunca por cuota ni comprimiendo líneas.

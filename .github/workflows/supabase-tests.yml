@@ -1,0 +1,39 @@
+name: Supabase Tests
+
+on:
+  pull_request:
+    branches: [develop, main]
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/supabase-tests.yml'
+
+  push:
+    branches: [develop, main]
+    paths:
+      - 'supabase/**'
+      - '.github/workflows/supabase-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  database-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: '2.84.2'
+
+      - name: Initialize Supabase
+        run: supabase init
+
+      - name: Start test database
+        run: supabase db start
+
+      - name: Run SQL and RLS tests
+        run: supabase test db --local
