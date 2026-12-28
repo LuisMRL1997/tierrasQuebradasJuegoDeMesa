@@ -36,6 +36,14 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 
 Las pruebas unitarias y de integración importan los módulos de producción. No se evalúa el código fuente con `new Function` ni se duplica la lógica del juego. Las regresiones de combate y persistencia usan sesiones reales aisladas y una plataforma simulada o mínima; el acceso interno de integración (`openInternalGameSession`) es transitorio y no amplía la API pública.
 
+## Comandos y salas sin navegador
+
+`node --test tests/integration/command-session.test.mjs tests/unit/room-protocol.test.mjs tests/integration/multiplayer-room.test.mjs`
+comprueba fichas, acciones, permisos, turnos de dos miembros, deduplicación,
+secuencias, snapshots, semillas independientes y fallos del motor. No requiere
+servidor, cuentas, Playwright ni conexiones externas. Los tests se incluyen
+también en el lanzador y la CI existentes.
+
 ## Determinismo y equivalencia
 
 - Inyectar `platform.random` (función) o `platform.randomSeed` (semilla numérica o textual) hace reproducible una sesión; sin ninguna de las dos, se delega dinámicamente en `Math.random`.
