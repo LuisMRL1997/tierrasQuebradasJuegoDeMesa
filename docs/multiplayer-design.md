@@ -1,0 +1,376 @@
+# Diseño técnico: multijugador online
+
+**Estado:** propuesta de fase 10.0, basada en el árbol actual de fase 9.4.
+La consolidación de la API prevista para 9.5 no se da por terminada. Este
+documento define límites y contratos preliminares; no prescribe cambios en
+esa fase ni implementa servicios.
+
+## Diagnóstico del proyecto
+
+### Preparado para reutilizar
+
+- El proyecto usa módulos ES nativos y los catálogos de `js/data/` no
+  dependen del navegador. Las reglas están repartidas entre módulos de
+  `js/systems/`, incluidos `combat-actions.mjs`, `combat-turns.mjs`,
+  `combat-encounter.mjs` y `enemy-ai.mjs`.
+- `createGame(platform)` crea estado por instancia. En 9.4 se comprobó que
+  puede construirse y consultarse sin `document`; `createGameApi` ofrece
+  `snapshot()` mediante una copia estructurada. Esto permite reutilizar
+  módulos en Node, pero no es todavía un contrato completo de motor headless.
+- Las consultas y acciones tienen dueños claros. El motor puede validar una
+  acción con `canUseSkill`, `valid` y las reglas de objetivo; la IA y el ciclo
+  de iniciativa ya son módulos importables.
+- `platform.random` y `platform.randomSeed` permiten inyectar una fuente
+  aleatoria por instancia. La equivalencia existente protege el número y el
+  orden de tiradas heredados.
+- Las pruebas crean sesiones aisladas y cubren reglas mediante módulos reales
+  o `createGame`, no mediante un navegador real. Son una buena base para
+  pruebas de dominio y de concurrencia.
+
+### Aún acoplado o ausente
+
+| Área | Código observado | Consecuencia para multijugador |
+| --- | --- | --- |
+| Inicio de campaña | `start()` en `js/game.mjs` crea el estado desde el borrador del creador, carga, guarda y renderiza. No es una operación de la API pública. | El servidor necesita una operación de creación/carga de campaña independiente de `start()` y del creador visual. |
+| API pública | `js/systems/game-session-api.mjs` congela `mount`, `snapshot`, `status`, `refresh`, `save`, `selectAction`, `canTarget`, `act` y `endTurn`. No ofrece crear campaña, iniciar encuentro, asignar actor, cargar estado ni recibir una acción completa como un solo comando. | No conviene diseñar el servidor alrededor del contrato actual. La fase 9.5 debe determinar el límite público; después hará falta una adaptación explícita para comandos remotos. |
+| Resolución y presentación | `act()` delega en la resolución que recibe `save` y `render`; el ciclo de turnos también guarda y renderiza. `selectBattleAction()` cambia selección y llama a `render()`. | Algunas reglas son ejecutables sin DOM, pero las rutas públicas de una jugada pueden terminar en efectos de presentación o almacenamiento. Un servidor no debe llamar a esas rutas hasta que exista una sesión de dominio headless con efectos sustituibles. |
+| Estado de sesión | `js/systems/session-state.mjs` separa estado mutable y contextos. `snapshot()` copia el estado de campaña, pero no crea una sesión nueva desde ese estado. | Hace falta construir/reponer una instancia de motor desde un checkpoint durable y aislar una sesión por sala. |
+| Aleatoriedad | `random-source.mjs` guarda la fuente en una propiedad privada no enumerable. `randomSeed` inicia una secuencia reproducible, pero el estado del generador no forma parte del guardado. | La aleatoriedad debe pertenecer al servidor. Para reiniciar o migrar una sala hay que persistir aparte versión, semilla comprometida y estado/contador recuperable del generador. |
+| Persistencia | `SaveRepository` en `js/storage/saves.mjs` guarda un JSON de campaña en `localStorage` con clave `tq:campaign:<id>`; `save-session.mjs` coordina carga y escritura. No hay revisiones, transacciones compartidas, usuarios ni registro de comandos. | `localStorage` sigue siendo útil para la campaña individual; no puede ser autoridad ni almacén compartido de una partida online. |
+| Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `main.mjs` compone servicios visuales. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
+| Red e identidad | No hay autenticación, servidor, protocolo, pertenencia a salas ni control de acceso online. | Todo eso es trabajo nuevo. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
+
+**Conclusión headless:** los catálogos, generadores y muchas reglas de dominio
+se ejecutan realmente sin DOM; también se ha probado crear una instancia y
+consultar su estado. Las pruebas de combate usan plataformas simuladas. Aún no
+se ha demostrado que una campaña pueda iniciarse, restaurarse, jugar una
+secuencia completa de turnos y persistirse desde un proceso Node sin ninguna
+dependencia visual. Ese es un prerrequisito de integración, no una capacidad
+que deba inferirse de que `createGame()` no arroje un error al construir.
+
+## Arquitectura recomendada
+
+Usar un **servidor autoritativo Node.js LTS**, con **Socket.IO** como transporte
+de salas y mensajes, y una base SQL durable accesible solo por el servidor.
+PostgreSQL administrado (por ejemplo, el Postgres de Supabase) es la primera
+opción de persistencia que conviene evaluar. El servidor, no Supabase Realtime,
+Firebase ni el cliente, importa y ejecuta las reglas del juego.
+
+Empezar con un proceso Node y un escritor serial por sala. No añadir Redis ni
+despliegue multiinstancia al primer prototipo. Socket.IO rooms sirven para
+distribuir mensajes; no reemplazan el bloqueo/escritor único del estado. Si se
+escala, particionar salas por escritor y usar un adaptador compartido solo para
+fanout, con una estrategia durable de liderazgo o compare-and-swap por sala.
+
+```mermaid
+flowchart LR
+  subgraph clients[Clientes navegador]
+    UI1[UI jugador A]
+    UI2[UI jugador B]
+    API[Adaptador de red del cliente]
+    UI1 --> API
+    UI2 --> API
+  end
+  API <-->|WSS · comandos y eventos| GW[Gateway Socket.IO]
+  GW --> AUTH[Identidad y autorización de sala]
+  GW --> ROOMS[Coordinador de salas · cola serial por sala]
+  ROOMS --> VALID[Validador de comandos]
+  VALID --> ENGINE[Adaptador headless de sesión]
+  ENGINE --> RULES[Módulos de reglas y catálogos ES]
+  ROOMS --> STORE[(PostgreSQL · sala, checkpoint y comandos)]
+  ROOMS -->|evento comprometido| GW
+  GW -->|snapshot / cambio confirmado| UI1
+  GW -->|snapshot / cambio confirmado| UI2
+```
+
+### Responsabilidad y confianza
+
+1. El cliente muestra la proyección recibida y envía intención: nunca manda un
+   estado de campaña como una actualización autorizada.
+2. El gateway autentica la conexión, limita tráfico y enruta mensajes. Socket.IO
+   rooms solo agrupa conexiones para emitir eventos.
+3. El coordinador verifica membresía, asignación, fase, actor activo, versión,
+   idempotencia y límites del comando. Luego aplica una sola operación al motor.
+4. El motor del servidor decide resultado, consumo de recursos, IA y azar.
+5. Solo después de persistir de forma durable, el servidor emite el resultado
+   confirmado y avanza la secuencia de sala.
+
+Para el primer modo, todos los héroes y enemigos se representan en el estado
+canónico del servidor. La IA enemiga ya vive en `enemy-ai.mjs`; el servidor
+ejecuta sus turnos dentro del mismo avance autoritativo. Un jugador solo puede
+ordenar acciones a los héroes que tenga asignados y cuando la iniciativa
+permita actuar al héroe correspondiente.
+
+## Alternativas tecnológicas
+
+| Opción | Encaje y complejidad | Seguridad y recuperación | Coste y mantenimiento |
+| --- | --- | --- | --- |
+| **Node.js** | Buen runtime para ejecutar directamente módulos ES del proyecto y alojar conexiones concurrentes. No es por sí solo un protocolo, base de datos ni gestor de salas. | El equipo implementa autorización, límites, validación y recuperación. Mantener una versión LTS soportada. | Sin coste de licencia; se paga el proceso/hosting, observabilidad y operación. Node documenta un WebSocket cliente integrado, no un servidor WebSocket integrado; el servidor requiere biblioteca o servicio. |
+| **WebSocket del navegador / protocolo WebSocket** | El cliente del navegador ya tiene WebSocket. El protocolo es pequeño y permite un contrato propio. | El proyecto tendría que construir ack, reconexión, rooms, autenticación, límites, replay y compatibilidad de mensajes. El transporte no valida reglas. | Menos dependencias directas; mayor coste de desarrollo y mantenimiento del protocolo propio. |
+| **Socket.IO** | API de eventos, acknowledgements, rooms y reconexión simplifican la capa de transporte y encajan con partidas pequeñas por sala. Requiere dependencia en servidor y cliente y su protocolo propio. | Entrega por defecto «como máximo una vez»; no garantiza que un evento perdido reaparezca al reconectar. Se requieren `commandId`, secuencia, deduplicación y replay/snapshot de aplicación. Rooms no son autorización. | Licencia abierta; hosting y tráfico son el coste principal. Si hay varias instancias, el adaptador distribuido comparte broadcasts, pero el estado del juego necesita además un único escritor. |
+| **Supabase** | Aporta Postgres, Auth y Realtime Broadcast/Presence administrados. Puede reducir operación de DB y servir como almacén SQL. | RLS y autorización de canales protegen acceso a mensajes/datos, pero no ejecutan automáticamente las reglas del motor. Los clientes no deben escribir directamente el estado de juego. Un servicio Node sigue validando y comprometiendo comandos. | Cuota y sobreuso dependen del plan, mensajes y conexiones; revisar precios vigentes con una carga estimada. Realtime y base crean dependencias operativas adicionales. |
+| **Firebase** | Realtime Database/Firestore, Auth y SDK web ofrecen sincronización gestionada y caché offline. | Security Rules controlan lecturas/escrituras de datos, pero no sustituyen la lógica autoritativa del combate. Escrituras offline optimistas son difíciles de reconciliar con turnos y comandos no conmutativos; las mutaciones deben pasar por backend confiable. | El coste se liga a conexiones, almacenamiento, lecturas/descargas y funciones según producto/plan. Puede ser sencillo para sincronización de datos, pero añade SDK/proveedor y acopla el modelo a su base. |
+
+Node con Socket.IO y Postgres es la recomendación porque permite reutilizar
+reglas ES y mantener un punto de autoridad claro. Supabase puede administrar
+Postgres y, si la evaluación operativa lo favorece, Auth; no debe decidir
+acciones. Firebase queda como alternativa si se prioriza su ecosistema de
+identidad/sincronización frente a conservar un modelo SQL y un comando de juego
+transaccional. El protocolo de dominio propuesto no debe depender de Socket.IO:
+debe poder transportarse en WebSocket estándar más adelante.
+
+## Contrato preliminar de comandos y eventos
+
+Los mensajes son JSON versionado. El transporte puede hacer ack, pero la
+idempotencia y la versión son responsabilidad de la aplicación.
+
+```json
+{
+  "protocol": 1,
+  "commandId": "uuid-generado-por-cliente",
+  "roomId": "id-opaco",
+  "expectedSeq": 41,
+  "type": "game.action",
+  "payload": {
+    "actorId": "p0",
+    "action": "move",
+    "target": {"x": 4, "y": 3}
+  }
+}
+```
+
+`playerId` no se acepta como prueba de identidad desde el payload: se deriva
+del ticket autenticado de conexión. `expectedSeq` es la última secuencia que el
+cliente confirmó; evita aplicar una intención calculada sobre un tablero viejo.
+El servidor rechaza campos desconocidos o fuera de rango y limita tamaño y
+frecuencia.
+
+### Comandos cliente → servidor
+
+| Tipo | Campos relevantes | Regla de servidor |
+| --- | --- | --- |
+| `room.create` | preferencias de sala, versión de reglas aceptada | Autenticar/crear identidad; limitar frecuencia; generar ID y código de invitación impredecibles. |
+| `room.join` | código de invitación, `resumeToken` opcional | Comparar código sin filtrar enumeración, verificar cupo y emitir credencial de miembro con alcance limitado. |
+| `room.leave` | — | Registrar salida voluntaria y política elegida para el asiento; no confiar en un `playerId` enviado por el cliente. |
+| `room.resume` | token de miembro, `afterSeq` | Reautorizar, reanudar el asiento y responder con eventos faltantes o snapshot si el historial ya expiró. |
+| `room.start` | roster/confirmaciones | Solo host; validar plantilla, miembros, número de héroes y asignaciones; crear estado inicial en servidor. |
+| `party.assign` | `heroId`, `memberId` | Solo host antes de iniciar (o política de reasignación acordada); impedir héroes duplicados o jugadores fuera de la sala. |
+| `game.action` | `actorId`, `action`, `target`, opciones tipadas | Verificar turno, propietario, acción conocida, recursos, fase y objetivo con reglas del motor. Aplicar una única vez. |
+| `game.endTurn` | `actorId` | Verificar que el actor sea el actual y que la regla permita terminar el turno. |
+| `room.ready` | listo/no listo | Solo lobby; no cambia el estado del juego. |
+
+En la adaptación inicial, `game.action` puede llamar internamente a
+`selectAction(action)` y luego a `act(x,y)`, pero solo dentro del servidor y
+después de validar que la operación completa sea aplicable. La selección
+visual no se transmite como mutación separada. Las acciones que no usan una
+casilla requieren una variante de `target` tipada. El contrato final debe
+seguir el API que resulte de 9.5 y no filtrarlo hacia el protocolo.
+
+### Eventos servidor → cliente
+
+| Tipo | Contenido |
+| --- | --- |
+| `room.created` / `room.joined` | `roomId`, código solo al crear, credencial del asiento, `seq`, roster visible y versión del protocolo. |
+| `room.snapshot` | `seq`, estado canónico o proyección autorizada, roster y asignaciones. Incluye versión de motor/esquema; nunca semilla secreta o credenciales ajenas. |
+| `room.memberJoined` / `room.memberLeft` | Cambio de miembro y secuencia de sala. |
+| `room.assignmentChanged` | Asignación de héroe confirmada y secuencia. |
+| `game.committed` | `seq`, `commandId`, actor, resultado público, estado/proyección confirmada y nuevo turno. |
+| `room.paused` / `room.resumed` / `room.closed` | Ciclo de vida y motivo. |
+| `presence.changed` | Indicador efímero online/desconectado; no forma parte del estado de reglas. |
+| `command.rejected` | `commandId`, código estable (`NOT_YOUR_TURN`, `STALE_SEQ`, `INVALID_TARGET`, `DUPLICATE`, etc.), `seq` actual y snapshot opcional. |
+
+La respuesta de ack devuelve `{commandId, accepted, seq, error?}`. Si un
+cliente reintenta con el mismo `commandId`, el servidor devuelve el resultado
+registrado sin volver a ejecutar la acción. Un rechazo por secuencia vieja
+requiere recibir estado nuevo y decidir si volver a enviar; el servidor no
+reinterpreta automáticamente una intención vieja.
+
+## Estado de una sala
+
+Guardar el agregado de multijugador separado del JSON legado de campaña. No
+añadir `playerId` a héroes guardados en esta fase de diseño.
+
+```text
+Room {
+  id, inviteCodeHash, ownerMemberId, status, rulesVersion, schemaVersion,
+  seq, createdAt, updatedAt,
+  members: Map<MemberId, {authSubject, role, connectionState, lastSeenSeq}>,
+  assignments: Map<HeroId, MemberId>,
+  gameSnapshot: JSON,                 // solo lo escribe el motor servidor
+  rng: {algorithm, version, checkpoint, drawCount, commitment},
+  commandResults: Map<CommandId, {memberId, accepted, seq, responseHash}>,
+  eventRange: {firstSeq, lastSeq}
+}
+```
+
+La tabla de comandos/eventos persistente no necesita conservar toda la
+respuesta para siempre: retener deduplicación mientras exista la sala y
+compactar eventos ya cubiertos por checkpoint. El historial de partida puede
+tener su propia política de conservación. `authSubject` debe guardar una
+identidad estable; no usar el código de invitación como ID de miembro.
+
+## Sincronización y validación
+
+1. Serializar todas las mutaciones de una sala mediante una cola por `roomId`.
+   Confirmar `expectedSeq === room.seq`; una acción antigua no puede saltar
+   por encima de otra. En una instancia, el coordinador es único. En varias,
+   reclamar liderazgo o hacer compare-and-swap durable antes de ejecutar.
+2. Deduplicar por `(roomId, memberId, commandId)` antes de validar. Una
+   repetición devuelve el ack original. Una clave reutilizada por otro miembro
+   es inválida.
+3. Validar pertenencia, rol, fase, turno, ownership de héroe, alcance/coordenada,
+   acción, recursos y límites. Volver a calcular toda condición en servidor;
+   nunca confiar en una previsualización o estado enviado por el cliente.
+4. Aplicar el comando a la sesión autoritativa con azar del servidor. No
+   aceptar rolls, daños, rewards, enemigos generados, acciones enemigas ni
+   estado final propuestos por el cliente.
+5. Persistir de forma atómica resultado, próximo `seq`, checkpoint/evento y
+   recibo idempotente. Publicar `game.committed` solo tras confirmar la
+   transacción. Si guardar falla, no emitir éxito; reconstruir la sesión desde
+   el último checkpoint durable antes de aceptar otro comando.
+6. En la primera versión, el evento puede incluir una snapshot JSON completa
+   tras cada acción confirmada: el juego tiene turnos discretos y esto reduce
+   lógica de réplica. Medir tamaño antes de decidir. Después se pueden emitir
+   deltas etiquetados por versión, conservando snapshot completo para
+   recuperación. La UI renderiza el estado recibido; nunca simula el resultado.
+7. Rechazar secuencias fuera de orden y snapshots con versión de reglas
+   incompatible. Mantener la UI optimista limitada a animación/selección y
+   revertirla al snapshot si el comando se rechaza.
+
+La primera entrega es cooperativa PvE: la IA decide en el servidor con
+`enemy-ai.mjs` y el orden de actores sale del motor. En el futuro PvP, el
+servidor conserva el árbitro único, pero tendrá que enviar proyecciones por
+jugador para no revelar mano, rasgos o información oculta. No difundir el
+snapshot canónico completo si se introduce información privada.
+
+## Persistencia y reconexión
+
+- Crear tablas conceptuales `rooms`, `room_members`, `room_checkpoints`,
+  `room_events` y `room_commands`. Un índice único sobre sala/miembro/comando
+  implementa deduplicación durable. La transacción asigna el `seq` siguiente,
+  escribe evento/estado y guarda el recibo del comando.
+- Guardar un checkpoint con el JSON de campaña después de cada acción
+  confirmada en el MVP. Si el volumen crece, checkpoint cada N comandos y
+  reconstrucción con eventos posteriores. La política de N debe medirse.
+- Guardar `rulesVersion`, `schemaVersion` y versión de migración en cada
+  checkpoint. No cargar una sala en una versión incompatible sin migración
+  explícita o cierre controlado.
+- Persistir el estado recuperable del PRNG junto al checkpoint, en metadatos
+  del servidor separados del JSON de campaña. La fase 9.4 no exporta/restaura
+  el estado interno del generador; habrá que ampliar esa interfaz o reconstruir
+  desde semilla y contador en una fase posterior. No guardar la semilla cruda
+  en un canal visible para clientes.
+- Al crear sala, comprometer `SHA-256(seed || roomId || rulesVersion)` y guardar
+  el compromiso. Si se quiere auditabilidad, revelar semilla al cierre y
+  comprobarla; esto detecta algunas alteraciones posteriores, no demuestra
+  por sí solo que el servidor no haya elegido otra semilla antes de empezar.
+- Socket.IO puede recuperar una conexión breve, pero sus garantías no
+  reemplazan el historial de aplicación. Reautenticar y comprobar membresía en
+  cada reconexión; pedir `afterSeq`; devolver eventos consecutivos hasta la
+  cabeza o, si hay hueco/retención vencida, un snapshot nuevo. Nunca aplicar
+  comandos pendientes locales automáticamente tras recuperar.
+- Una desconexión inesperada conserva el asiento y sus héroes durante una
+  ventana configurable. `presence.changed` es informativo; salida explícita y
+  caducidad son reglas separadas. La política para el turno de un jugador
+  ausente (pausar, esperar o delegar control) queda pendiente de producto.
+- `localStorage` permanece para campañas individuales/exportación. Para una
+  sala online, la copia local es caché no autoritativa; al reconectar se
+  reemplaza o valida por `seq` del servidor.
+
+## Plan de implementación
+
+1. **Cerrar el límite de dominio tras 9.5.** Documentar qué operaciones
+   inicializan, consultan, mutan y serializan una sesión. Añadir adaptador
+   headless con reloj/azar/storage inyectados; no introducir red aún. Probar
+   campaña nueva y un encuentro completo sin documento.
+2. **Definir el agregado y protocolo en memoria.** Implementar reducer/orquestador
+   de sala sin Socket.IO ni DB: membership, asignación, secuencia, permisos y
+   deduplicación. Pruebas de comandos válidos/rechazados.
+3. **Servicio Node de proceso único.** Añadir autenticación inicial de invitado
+   o proveedor elegido, creación/unión por código con expiración y rate limit,
+   y Socket.IO. El servidor llama al orquestador; clientes solo reciben
+   confirmaciones. Sin persistencia permanente al principio.
+4. **Acciones PvE autoritativas.** Integrar turnos e IA; contrastar estado y
+   secuencia de azar en replay determinista. Añadir asignación de héroes y
+   prueba con dos clientes reales en una sala.
+5. **Persistencia transaccional y recuperación.** PostgreSQL, comandos
+   idempotentes, checkpoints/versiones, reconnect por `afterSeq`, failover
+   controlado y migración/compatibilidad. Añadir fallos simulados entre
+   mutación, commit y broadcast.
+6. **Endurecer y observar.** TLS/WSS, validación de origen y auth, límites de
+   payload/ritmo, logs con `roomId/seq/commandId` sin secretos, métricas de
+   latencia/rechazo y procedimientos de respaldo. Probar concurrencia y abuso.
+7. **PvP como alcance aparte.** Diseñar turnos/ownership y proyecciones de
+   información oculta; revisar anticheat, desconexiones y nuevas pruebas antes
+   de permitirlo.
+
+## Estrategia de pruebas
+
+- **Dominio:** importar las reglas reales y comparar estado, retorno, azar y
+  guardado con casos históricos. Para la misma semilla/versión/comandos,
+  comprobar igualdad de resultado; para sesiones distintas, que las fuentes no
+  compartan avance. No actualizar hashes para ocultar cambios.
+- **Headless:** iniciar, jugar, terminar turno, resolver IA, guardar y restaurar
+  desde Node con plataforma sin `document`, `window` ni `localStorage` real.
+  Usar almacenamiento en memoria y reloj fijo.
+- **Protocolo:** validar esquema, campos extra, coordenadas límite, tamaños,
+  IDs inválidos, versiones obsoletas, mensajes duplicados, IDs reciclados,
+  eventos perdidos y replay/snapshot.
+- **Autorización:** jugador no miembro, código expirado, rate limit, jugador
+  que controla héroe ajeno, comando desde sala incorrecta, intento de actuar
+  fuera de turno, replay tras salida y token revocado.
+- **Concurrencia:** dos comandos simultáneos para un mismo `seq`; exactamente
+  uno puede comprometerse. Repetición tras timeout no ejecuta doble. Dos salas
+  paralelas no comparten estado, RNG ni cola.
+- **Durabilidad:** reinicio del proceso y de DB; crash antes/después de commit;
+  fallo de escritura; versión antigua; reconexión con historial disponible y
+  expirado. El cliente no ve éxito antes del commit durable.
+- **Red/E2E:** dos o tres navegadores/perfiles aislados; crear código, unirse,
+  asignar héroes, jugar cooperativo, perder/reanudar conexión, rechazar intento
+  inválido y verificar que todos terminan con la misma `seq` y estado visible.
+- **Futuro PvP:** probar filtración de datos ocultos, carreras entre acciones
+  de jugadores, retirada de un jugador y consistencia de las proyecciones.
+
+## Riesgos y decisiones pendientes
+
+- **API 9.5:** no congelar estos nombres de método como API de motor. La
+  propuesta usa comandos de dominio externos al cliente y un adaptador que
+  traducirá al contrato final.
+- **Recrear sesiones:** decidir cómo inicializar/rehidratar un estado arbitrario
+  sin llamar a vistas ni volver a sortear valores ya persistidos.
+- **Azar durable:** definir algoritmo/versionado, exportación de estado o
+  contador reproducible, semillas por sala, auditoría y migración entre
+  versiones. Nunca confiar en semilla que aporte el cliente.
+- **Identidad:** elegir cuentas formales, invitado con token renovable o
+  combinación; decidir propiedad, recuperación y transferencia de campañas.
+- **Salas:** aforo, expiración de lobby, quién puede iniciar, si el host puede
+  ceder el rol, salida voluntaria, espectador y cierre de sala.
+- **Ausencia y turno:** definir tiempo de espera, pausa, retirada, reemplazo
+  manual por host y eventual control automático. Hoy no hay autopiloto de
+  aliados humanos equivalente a la IA enemiga.
+- **Persistencia/operación:** confirmar proveedor SQL, región, backups, coste
+  presupuestado, privacidad y retención. Supabase/Firebase cambian cuotas y
+  tarifas; volver a calcular con tamaño de snapshots, frecuencia de acciones,
+  conexiones simultáneas y volumen de mensajes reales.
+- **Escala:** una cola en memoria solo sirve con un proceso. El despliegue con
+  varias réplicas necesita escritor único durable y política de partición; un
+  adaptador Socket.IO por sí solo no evita dos motores aplicando a la misma
+  sala.
+- **Versiones:** definir qué pasa si clientes y servidor tienen distinto
+  catálogo/reglas. No aceptar mezcla de hashes de catálogos en una sala.
+- **Privacidad y seguridad:** el código de invitación es una capacidad
+  filtrable, no una identidad; usar expiración, rate limit, entropía, revocación
+  y autorización por miembro. CORS no sustituye autorización de WebSocket.
+- **Balance y compatibilidad:** en modo online el servidor es la verdad aunque
+  el cliente muestre una predicción. La UI debe resolver rechazo y snapshots
+  atrasados sin volver a ejecutar reglas.
+
+## Fuentes técnicas
+
+Documentación oficial consultada para las capacidades y restricciones de los
+servicios; cuotas y precios se deben verificar de nuevo al implementar:
+
+- [Node.js: WebSocket nativo](https://nodejs.org/learn/getting-started/websocket) y [versiones/LTS](https://nodejs.org/en/about/previous-releases).
+- [Socket.IO: garantías de entrega](https://socket.io/docs/v4/delivery-guarantees/), [rooms](https://socket.io/docs/v4/rooms/) y [middlewares de autenticación](https://socket.io/docs/v4/middlewares/).
+- [Supabase Realtime](https://supabase.com/docs/guides/realtime), [autorización con RLS](https://supabase.com/docs/guides/realtime/authorization) y [precios de Realtime](https://supabase.com/docs/guides/realtime/pricing).
+- [Firebase Realtime Database](https://firebase.google.com/docs/database), [reglas de seguridad](https://firebase.google.com/docs/database/security) y [precios](https://firebase.google.com/pricing).
