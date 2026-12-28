@@ -19,7 +19,7 @@ dependen del navegador ni de las vistas:
 - `legalTargets(subject, roomId, actorId, action)`: consultar destinos para el
   héroe propio en turno. Devuelve `{accepted:true,seq,targets}` o rechazo.
 
-**Subject es un identificador de confianza proporcionado por la futura capa
+**Subject es un identificador de confianza proporcionado por la capa
 de autenticación**, no una credencial por sí mismo. No se acepta dentro del
 mensaje. No exponer directamente estas funciones a usuarios remotos, permitir
 que el cliente decida su propia identidad ni interpretar el código de
@@ -125,12 +125,14 @@ no devuelve su secuencia ni instantánea.
 
 ## Alcance y trabajo posterior
 
-No se ha añadido red, servidor desplegable, autenticación, interfaz online,
-reconexión, persistencia, expiración ni límites por usuario sobre el número
-de salas o comandos. Los registros de deduplicación conservan las respuestas
-completas durante la vida del servicio de pruebas; antes de una exposición
-real se requieren políticas de memoria y caducidad, límites de ritmo y tamaño
-de mensaje en el transporte, identidad verificada y gestión de desconexión.
+La API local no implementa por sí misma la red, autenticación ni persistencia.
+Desde 10.3 acepta opciones internas `now`, `invitationTtlMs`, `maxRooms` y
+`maxReceipts` (sin límites adicionales por defecto para las pruebas locales).
+El [servidor HTTP/SSE](multiplayer-server-api.md) configura límites finitos,
+caducidad de invitaciones, credenciales temporales y transporte. Las
+respuestas deduplicadas se conservan hasta que termina el proceso, sin
+compactación; los límites rechazan nuevas intenciones sin olvidar las
+anteriores. Faltan recuperación durable y gestión de jugadores ausentes.
 No hay reasignaciones, espectadores ni ingreso tardío a combate en esta fase.
 
 El objetivo inicial es probar PvE existente, no crear aún el mundo abierto ni

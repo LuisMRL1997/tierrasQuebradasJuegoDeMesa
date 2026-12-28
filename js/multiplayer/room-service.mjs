@@ -3,16 +3,20 @@ import {createRoom} from './room.mjs';
 import {isEntryCommand, MAX_MEMBERS, parseRoomCommand, validSubject, validToken} from './room-protocol.mjs';
 
 // Identidades generadas por el servicio, no por el mensaje del jugador.
-// El futuro gateway entrega el subject autenticado como argumento separado.
+// El gateway entrega el subject autenticado como argumento separado.
 const secureId = () => globalThis.crypto.randomUUID();
 
 export function createRoomService({
   makeId = secureId,
   makeSeed = secureId,
-  createSession = createCommandSession
+  createSession = createCommandSession,
+  now = Date.now,
+  invitationTtlMs = Infinity,
+  maxRooms = Infinity,
+  maxReceipts = Infinity
 } = {}) {
   const rooms = new Map(), invitations = new Map(), entryReceipts = new Map();
-  let busy = false;
+  let busy = false, receiptCount = 0;
 
   function uniqueId(kind, exists) {
     for(let attempt=0;attempt<8;attempt++) {
@@ -38,10 +42,12 @@ export function createRoomService({
   }
   function remember(receipts,subject,command,fingerprint,response) {
     receipts.set(command.commandId,{subject,fingerprint,response:structuredClone(response)});
+    receiptCount++;
     return response;
   }
 
   function create(subject,{commandId,payload}) {
+    if (rooms.size>=maxRooms) return reject(commandId,'ROOM_CAPACITY');
     const roomId = uniqueId('room',id=>rooms.has(id));
     const inviteCode = uniqueId('invite',code=>invitations.has(code));
     const memberId = uniqueId('member',()=>false);
@@ -54,13 +60,14 @@ export function createRoomService({
       game:createSession({randomSeed})
     });
     rooms.set(roomId,{room,receipts:new Map()});
-    invitations.set(inviteCode,roomId);
+    invitations.set(inviteCode,{roomId,expiresAt:now()+invitationTtlMs});
     return accept(commandId,room,{memberId,inviteCode});
   }
 
   function join(subject,{commandId,payload}) {
-    const roomId = invitations.get(payload.inviteCode);
-    const room = rooms.get(roomId)?.room;
+    const invitation = invitations.get(payload.inviteCode);
+    if (!invitation || now()>=invitation.expiresAt) return reject(commandId,'ROOM_UNAVAILABLE');
+    const room = rooms.get(invitation.roomId)?.room;
     if (!room || room.status==='closed' || room.status==='failed') return reject(commandId,'ROOM_UNAVAILABLE');
     if (room.status!=='lobby') return reject(commandId,'INVALID_ROOM_PHASE');
     if (room.hasMember(subject)) return reject(commandId,'ALREADY_MEMBER');
@@ -71,10 +78,11 @@ export function createRoomService({
   }
 
   function entry(subject,command,fingerprint) {
-    if (!entryReceipts.has(subject)) entryReceipts.set(subject,new Map());
-    const receipts = entryReceipts.get(subject);
+    const receipts = entryReceipts.get(subject) ?? new Map();
     const replay = findReceipt(receipts,subject,command,fingerprint);
     if (replay) return replay;
+    if (receiptCount>=maxReceipts) return reject(command.commandId,'SERVICE_CAPACITY');
+    if (!entryReceipts.has(subject)) entryReceipts.set(subject,receipts);
     let response;
     try {
       response = command.type==='room.create' ? create(subject,command) : join(subject,command);
@@ -97,6 +105,7 @@ export function createRoomService({
     }
     const replay = findReceipt(receipts,subject,command,fingerprint,room.seq);
     if (replay) return replay;
+    if (receiptCount>=maxReceipts) return reject(command.commandId,'SERVICE_CAPACITY',room.seq);
     let response;
     if (command.expectedSeq!==room.seq) {
       response = reject(command.commandId,'STALE_SEQ',room.seq);
