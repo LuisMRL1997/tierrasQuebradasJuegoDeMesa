@@ -2,7 +2,19 @@
 
 Juego táctico por turnos en el navegador: módulos ES nativos, sin compilación, sin backend y sin dependencias de ejecución. Las partidas se guardan en `localStorage` mientras dura el desarrollo. Textos de interfaz y documentación en español.
 
-Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/architecture.md](docs/architecture.md); cómo debe verse y comportarse la interfaz, en [guia_visual.md](guia_visual.md). Enlazar esos documentos en vez de copiar su contenido aquí.
+Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los documentos especializados en vez de copiar su contenido aquí; abrir solo lo que corresponda a la tarea.
+
+## Documentación
+
+| Documento | Cuándo consultarlo |
+| --- | --- |
+| [AGENTS.md](AGENTS.md) | Reglas de trabajo, mapa de cambios, límites, guardado y trabajo pendiente. |
+| [docs/architecture.md](docs/architecture.md) | Arquitectura vigente tras la fase 9.5, composición de la sesión y módulos por responsabilidad. |
+| [docs/testing.md](docs/testing.md) | Comandos, suites, requisitos de Playwright, determinismo, persistencia, integración continua y criterios de interfaz. |
+| [docs/refactoring-history.md](docs/refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
+| [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
+| [docs/multiplayer-design.md](docs/multiplayer-design.md) | Propuesta de multijugador online; no está implementada. |
+| [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
 
@@ -12,9 +24,9 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Pruebas de módulos y regresiones (atajo compatible) | `node pruebas.cjs` |
 | Pruebas de módulos | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
 | Recorrido en navegador | `python tests/e2e/expedition.py` |
-| Archivos sobre el límite | ver [Tamaño de archivos](#tamaño-de-archivos) |
+| Archivos sobre el límite | `node scripts/ci/check-line-limits.mjs` o ver [Tamaño de archivos](#tamaño-de-archivos) |
 
-- El recorrido en navegador necesita Playwright para Python: `python -m pip install playwright` y `python -m playwright install chromium`. Para usar Edge ya instalado: `PW_CHANNEL=msedge` (Bash) o `$env:PW_CHANNEL='msedge'` (PowerShell). Levanta su propio servidor y usa un perfil vacío: no toca partidas reales.
+- Instalación de Playwright, uso de Edge con `PW_CHANNEL=msedge`, perfil vacío del E2E y alternativas de Windows están en [docs/testing.md](docs/testing.md).
 - No usar `python -m http.server`: en Windows puede servir `.mjs` como `text/plain` y el navegador rechaza los módulos sin mostrar el juego.
 
 ## Dónde va cada cambio
@@ -145,33 +157,8 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 - Una refactorización no debe modificar las reglas, el balance ni el formato de las partidas sin autorización explícita.
 - Mantener las pruebas deterministas de equivalencia existentes. Cuando se extraiga una responsabilidad nueva, comparar estados, resultados y secuencia de números aleatorios con la versión anterior.
 - No actualizar hashes esperados simplemente para ocultar una regresión. Cualquier cambio intencional de comportamiento debe justificarse y probarse.
-- Fase 3.1: 708 estados y 6411 tiradas idénticas a la fase 2.8.
-- Fase 3.2: 1101 estados y 5331 tiradas idénticas a la fase 3.1.
-- Fase 3.3: 2980 estados y 40 tiradas idénticas a la fase 3.2.
-- Fase 3.4: 1193 estados idénticos a la fase 3.3, sin tiradas en los escenarios específicos de efectos.
-- Fase 3.5: 1522 estados y 692 tiradas idénticas a la fase 3.4.
-- Fase 4.1: navegación y coordinación de vistas separadas; 26 pruebas de módulos aprobadas, recorrido E2E correcto y huellas de equivalencia anteriores sin cambios.
-- Fase 5.1: la equivalencia por la API real conserva 37 entradas de objetivos/acciones/estados, 26 tiradas y todos los registros de guardado de la fase 4.6.
-- Fase 5.2: 97 entradas de objetivos/acciones/estados, 32 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.1 en un combate de bárbaro y encantador.
-- Fase 5.3: 87 entradas de objetivos/acciones/estados, 27 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.2 en un combate de Radiancia.
-- Fase 5.4: 334 entradas de objetivos/acciones/estados, 168 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.3 en siete combates de Barión.
-- Fase 5.5: 114 entradas de objetivos/acciones/estados, 77 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.4 en tres combates de Éter.
-- Fase 5.6: 137 entradas de objetivos/acciones/estados, 88 tiradas y huellas de estado, azar y guardados idénticas a la fase 5.5 en cinco combates de Arcano.
-- Fase 5.7: 137 entradas de acciones/objetivos/estados, 63 tiradas y huellas idénticas a 5.6 en tres combates de Eco.
-- Fase 6.1: 12 estados antes/después de turnos, 40 tiradas y huellas de estado, guardados y orden de actores idénticas a 5.7.
-- Fase 6.2: 10 instantáneas de preparación de los cinco mapas, 162 tiradas y huellas idénticas de estado, azar, guardados y actores a 6.1.
-- Fase 6.3: 8 instantáneas de victoria, derrota, práctica y cierre de campaña, 20 tiradas y huellas idénticas de estado, azar y guardados a 6.2.
-- Fase 6.4: 23 estados y 97 tiradas de maestrías, impactos, invocaciones y dispositivos enemigos idénticos a 6.3.
-- Fase 6.5: 12 entradas de estados, navegación y objetivos, 31 tiradas y huellas idénticas de estado, azar y guardados a 6.4 en dos sesiones.
-- Fase 6.6: 13 entradas de estados de reliquias, 1 tirada y huellas idénticas a 6.5 de estado, azar y guardados.
-- Fase 6.7: 31 entradas, 2 tiradas y huellas idénticas a 6.6 de estado, azar y guardados. Las cinco cadenas de acciones se componen una vez por sesión en orden histórico.
-- Fase 6.8: 825 consultas de definición y descripción, huellas idénticas a 6.7 de textos y estados y ninguna tirada. Las dos cadenas se componen una vez por sesión.
-- Fase 7.1: 150 casos de repertorio, rangos, talentos y equipo con huella idéntica a 6.8 y sin tiradas.
-- Fase 7.2: 63 escenarios de consultas de combate, resultados y estados idénticos a 7.1 sin tiradas.
-- Fase 7.3: descanso, reparación, recogida de munición y despacho base de habilidades avanzadas delegados a operaciones de combate; se conservan las capas de clase y reliquias.
-- Fase 8.5: todas las regresiones importan módulos reales; 453 pruebas aprobadas y equivalencias históricas conservadas. `pruebas.cjs` es un lanzador, no evalúa código fuente.
 - La reproducción visual observa el combate ya resuelto. Pausar, avanzar u omitir una animación no debe alterar el estado jugable ni consumir azar adicional.
-- En Windows, si `python` no está disponible en PATH, se puede utilizar el lanzador `py` para ejecutar el servidor y las pruebas E2E.
+- El registro detallado de fases, recuentos, decisiones y huellas de equivalencia está en [docs/refactoring-history.md](docs/refactoring-history.md). Los criterios de prueba y determinismo están en [docs/testing.md](docs/testing.md).
 
 ## Guardado local (etapa actual)
 
@@ -186,26 +173,10 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 1. **Ubicar.** Buscar la fila en «Dónde va cada cambio» e identificar una entrada, la regla que decide y su efecto observable.
 2. **Fijar el comportamiento.** Escribir primero la prueba: una por regla nueva y una regresión por fallo corregido. Probar resultados (estado, PS, lo que se guardó), no el HTML generado. Fijar azar y reloj cuando el escenario dependa de ellos.
 3. **Cambiar lo mínimo.** Un cambio por entrega: no mezclar una extracción de código con una regla nueva ni con un rediseño.
-4. **Verificar.** Ejecutar las tres suites y la comprobación de tamaño. Para interfaz, revisar además móvil vertical, apaisado y escritorio; foco con teclado; estados vacío y de error; y que no haya scroll **ni controles recortados**.
-5. **Actualizar el mapa.** Tabla de este documento, [docs/architecture.md](docs/architecture.md) y [guia_visual.md](guia_visual.md) si cambian módulos, dueños de reglas o patrones visuales.
+4. **Verificar.** Ejecutar las tres suites y la comprobación de tamaño según [docs/testing.md](docs/testing.md). Para interfaz, revisar además móvil vertical, apaisado y escritorio; foco con teclado; estados vacío y de error; y que no haya scroll **ni controles recortados**.
+5. **Actualizar el mapa.** Tabla de este documento, [docs/architecture.md](docs/architecture.md), [guia_visual.md](guia_visual.md) si cambian patrones visuales y [docs/testing.md](docs/testing.md) si cambian comandos o criterios de prueba.
 6. **Informar con exactitud.** Decir qué se ejecutó y qué no. Lo comprobado solo en emulación (teclado virtual, áreas seguras, zoom nativo) se declara pendiente de dispositivo real.
 7. **No hacer commit, tag ni push** sin autorización explícita. Dejar los cambios en el árbol de trabajo y resumir qué cambió.
-
-## Fase 9.4 — Aleatoriedad por sesión y motor sin DOM
-
-`createGame(platform)` acepta `platform.random` como fuente aleatoria o
-`platform.randomSeed` como semilla numérica o textual. Sin ambas opciones,
-la sesión delega dinámicamente en `Math.random`, conservando el comportamiento
-heredado. La secuencia sembrada vive dentro de la sesión y no se guarda en la
-campaña.
-
-Los sorteos de enemigos, Barión, reliquias, recompensas y rasgos reciben la
-fuente de la sesión en sus operaciones. No se cambia el orden de sus llamadas.
-`createGame` puede construirse y consultarse sin `document` si no se monta una
-interfaz; los efectos visuales siguen llegando por la plataforma al montar.
-
-Verificación de la fase: 472 pruebas aprobadas; equivalencias históricas sin
-cambios; E2E y límite de líneas aprobados.
 
 ## Trabajo pendiente priorizado
 

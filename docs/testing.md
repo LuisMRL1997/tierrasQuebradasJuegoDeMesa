@@ -1,0 +1,85 @@
+# Pruebas y verificación
+
+Guía central de comandos, suites y criterios de comprobación. Las reglas de trabajo y el mapa de responsabilidades están en [AGENTS.md](../AGENTS.md); la arquitectura vigente, en [docs/architecture.md](architecture.md); el registro histórico de fases, huellas y recuentos, en [docs/refactoring-history.md](refactoring-history.md).
+
+## Requisitos
+
+- **Juego y pruebas de módulos:** Node.js para ejecutar las pruebas; no hace falta Node.js para jugar. La integración continua usa Node.js 22.
+- **Recorrido en navegador:** Python 3 (la integración continua usa 3.12) y Playwright para Python. Instalación local: `python -m pip install playwright` y `python -m playwright install chromium`. En Windows, si `python` no está en `PATH`, se puede usar `py`.
+- **Sin dependencias de ejecución:** el juego usa módulos ES nativos y rutas relativas; no hay compilación, bundler, framework ni backend.
+
+## Comandos principales
+
+| Para | Comando |
+| --- | --- |
+| Abrir el juego | `python servir.py` y abrir `http://127.0.0.1:8000` |
+| Pruebas de módulos mediante el lanzador compatible | `node pruebas.cjs` |
+| Pruebas de módulos invocando Node directamente | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
+| Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
+| Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
+| Comprobar espacios y conflictos del diff | `git diff --check` |
+
+- `pruebas.cjs` descubre los `*.test.mjs` de `tests/unit/` y `tests/integration/` y los ejecuta con `node --test`; no evalúa código fuente ni mantiene una lista paralela de pruebas.
+- Para usar Edge ya instalado en el E2E: `PW_CHANNEL=msedge` en Bash o `$env:PW_CHANNEL='msedge'` en PowerShell.
+- El E2E levanta su propio servidor y abre un perfil vacío; no toca partidas reales del navegador. Admite `TQ_E2E_ARTIFACTS` para guardar capturas de pantalla.
+- No usar `python -m http.server`: en Windows puede servir `.mjs` como `text/plain` y el navegador rechaza los módulos sin mostrar el juego.
+
+## Organización de las suites
+
+| Ruta | Qué cubre |
+| --- | --- |
+| `tests/unit/*.test.mjs` | Reglas puras y módulos de dominio, catálogos, validación y migraciones, fuentes aleatorias, API de sesión, composición, vistas, creador, refugio, tablero, reproducción y ayudantes de navegador. |
+| `tests/integration/*.test.mjs` | Sesiones reales aisladas con `createGame(platform)`, compatibilidad y persistencia de campañas, progresión, combate, IA, equivalencia de acciones y azar determinista. |
+| `tests/helpers/` | Utilidades compartidas de las pruebas: `game-fixture.mjs`, `combat-session.mjs` y `character-model.mjs`. No son módulos de juego. |
+| `tests/e2e/expedition.py` | Recorrido real en Chromium o Edge mediante Playwright. |
+| `pruebas.cjs` | Entrada compatible que ejecuta las suites de módulos. |
+
+Las pruebas unitarias y de integración importan los módulos de producción. No se evalúa el código fuente con `new Function` ni se duplica la lógica del juego. Las regresiones de combate y persistencia usan sesiones reales aisladas y una plataforma simulada o mínima; el acceso interno de integración (`openInternalGameSession`) es transitorio y no amplía la API pública.
+
+## Determinismo y equivalencia
+
+- Inyectar `platform.random` (función) o `platform.randomSeed` (semilla numérica o textual) hace reproducible una sesión; sin ninguna de las dos, se delega dinámicamente en `Math.random`.
+- La secuencia sembrada pertenece a cada sesión y no se serializa en la campaña. Dos sesiones con la misma semilla y las mismas operaciones deben dar el mismo estado; sesiones con semillas distintas no comparten avance.
+- El orden de las tiradas es parte del comportamiento observable. Al extraer o cambiar una responsabilidad, no se altera el orden de llamadas al azar ni se consume azar durante la reproducción visual.
+- Las pruebas deterministas de equivalencia comparan estados, resultados, secuencia de azar y registros de guardado con las referencias históricas. El detalle de fases, recuentos y huellas está en [docs/refactoring-history.md](refactoring-history.md).
+- No actualizar hashes o expectativas para ocultar una regresión. Un cambio intencional de comportamiento debe estar autorizado, justificado y cubierto por una prueba.
+
+## Persistencia y compatibilidad
+
+Las pruebas de persistencia usan almacenamiento en memoria o un perfil vacío con datos ficticios. Nunca deben leer, modificar ni borrar partidas reales del usuario.
+
+- `tests/integration/saves.test.mjs` cubre el contrato de `SaveRepository` y las claves de `localStorage`.
+- `tests/integration/save-session.test.mjs` cubre guardado, carga, apertura, importación y serialización.
+- `tests/unit/save-validation.test.mjs` y `tests/unit/save-migrations.test.mjs` cubren validación de importaciones y migraciones de clases, equipo y estadísticas.
+- `tests/integration/campaign-persistence-regression.test.mjs`, `character-campaign-regression.test.mjs` y `tests/unit/persistence-progression.test.mjs` verifican campañas reales, formatos anteriores y progresión.
+- Un cambio en la forma del estado guardado necesita migración en la carga, validación en la importación y una prueba con un guardado de la forma anterior. Los índices y claves persistidos no se reordenan ni se borran.
+
+## Límite de archivos
+
+Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. No quedan excepciones heredadas desde la fase 9.5. `scripts/ci/check-line-limits.mjs` aplica el límite general y cualquier techo documentado en `AGENTS.md`; el comando manual para listar archivos que lo superen está en [Tamaño de archivos](../AGENTS.md#tamaño-de-archivos). Si un módulo crece, se divide por responsabilidad, nunca por cuota ni comprimiendo líneas.
+
+## Integración continua
+
+`.github/workflows/ci.yml` se ejecuta en `pull_request` y `push` hacia `develop` y `main`. En Ubuntu con Node.js 22 y Python 3.12:
+
+1. Instala Playwright para Python y Chromium con dependencias del sistema (`python -m playwright install --with-deps chromium`).
+2. Ejecuta `node scripts/ci/check-line-limits.mjs`.
+3. Ejecuta `node pruebas.cjs` como regresiones heredadas.
+4. Ejecuta directamente `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`.
+5. Ejecuta `python tests/e2e/expedition.py`.
+
+## Recorrido E2E y criterios de interfaz
+
+`tests/e2e/expedition.py` comprueba el menú inicial y sus modos próximos, el foco visible con teclado, el Archivo, la importación de copias y el rechazo de JSON inválido, el códice, el creador, el refugio y la tienda, el combate libre, la reproducción pausada, la reanudación tras recargar, la exportación, la victoria y derrota, y los estados de práctica y campaña cerrada. Repite las comprobaciones de ajuste en cinco ventanas: `320×568`, `390×844`, `844×390`, `768×1024` y `1366×768`. También recorre el creador con cuatro héroes y el manual en móvil pequeño.
+
+Criterios que debe cumplir la interfaz al modificar vistas o estilos:
+
+- Sin scroll de documento ni controles recortados en móvil vertical, móvil apaisado y escritorio.
+- Navegación por teclado con foco visible y estados vacío y de error comprensibles.
+- Los datos externos se muestran como texto no fiable; un error de guardado o importación dice qué falló y qué se conservó.
+- La vista puede recordar página, pestaña, selección y cursor de reproducción, pero no recalcula ni reejecuta reglas ni consume azar.
+- Lo comprobado solo en emulación (teclado virtual, áreas seguras, zoom nativo) se declara pendiente de dispositivo real. Sigue pendiente validar en un móvil físico el teclado virtual, las áreas seguras y el zoom al 200 %.
+
+## Al informar de una entrega
+
+Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.

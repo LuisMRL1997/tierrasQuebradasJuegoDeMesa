@@ -1,9 +1,9 @@
 # Diseño técnico: multijugador online
 
-**Estado:** propuesta de fase 10.0, basada en el árbol actual de fase 9.4.
-La consolidación de la API prevista para 9.5 no se da por terminada. Este
-documento define límites y contratos preliminares; no prescribe cambios en
-esa fase ni implementa servicios.
+**Estado:** propuesta de fase 10.0, basada en el árbol actual tras la fase 9.5.
+La consolidación de la API y la separación entre dominio y presentación de 9.5
+están completas. Este documento define límites y contratos preliminares para
+trabajo futuro; no implementa servicios ni prescribe cambios de reglas.
 
 ## Diagnóstico del proyecto
 
@@ -13,40 +13,53 @@ esa fase ni implementa servicios.
   dependen del navegador. Las reglas están repartidas entre módulos de
   `js/systems/`, incluidos `combat-actions.mjs`, `combat-turns.mjs`,
   `combat-encounter.mjs` y `enemy-ai.mjs`.
-- `createGame(platform)` crea estado por instancia. En 9.4 se comprobó que
-  puede construirse y consultarse sin `document`; `createGameApi` ofrece
-  `snapshot()` mediante una copia estructurada. Esto permite reutilizar
-  módulos en Node, pero no es todavía un contrato completo de motor headless.
+- `createGame(platform)` sigue creando estado por instancia. Tras la fase 9.5,
+  `js/game.mjs` es una fachada mínima que delega en
+  `js/engine/create-game-session.mjs` (raíz de composición del dominio) y en
+  `js/ui/game-presentation.mjs` (presentación inyectada al final). La raíz de
+  dominio no importa módulos de `js/ui/`; una presentación sin DOM puede
+  implementar `mount` y `render` para operar sobre la misma sesión.
+  `createGameApi` conserva el contrato público congelado y ofrece `snapshot()`
+  mediante una copia estructurada. Esto permite construir y consultar una
+  sesión y disputar acciones sin DOM con una presentación inyectada, como
+  cubre `tests/integration/engine-composition.test.mjs`, pero no es todavía un
+  servidor de juego completo.
 - Las consultas y acciones tienen dueños claros. El motor puede validar una
-  acción con `canUseSkill`, `valid` y las reglas de objetivo; la IA y el ciclo
-  de iniciativa ya son módulos importables.
+  acción con las consultas y reglas de objetivo; la IA y el ciclo de
+  iniciativa ya son módulos importables.
 - `platform.random` y `platform.randomSeed` permiten inyectar una fuente
   aleatoria por instancia. La equivalencia existente protege el número y el
   orden de tiradas heredados.
 - Las pruebas crean sesiones aisladas y cubren reglas mediante módulos reales
-  o `createGame`, no mediante un navegador real. Son una buena base para
-  pruebas de dominio y de concurrencia.
+  o `createGame`, no mediante un navegador real. Desde 9.5 incluyen una sesión
+  headless con presentación inyectada y pruebas de azar determinista sin DOM.
+  Son una buena base para pruebas de dominio, pero no sustituyen pruebas de
+  concurrencia, persistencia compartida ni protocolo de red.
 
 ### Aún acoplado o ausente
 
 | Área | Código observado | Consecuencia para multijugador |
 | --- | --- | --- |
-| Inicio de campaña | `start()` en `js/game.mjs` crea el estado desde el borrador del creador, carga, guarda y renderiza. No es una operación de la API pública. | El servidor necesita una operación de creación/carga de campaña independiente de `start()` y del creador visual. |
-| API pública | `js/systems/game-session-api.mjs` congela `mount`, `snapshot`, `status`, `refresh`, `save`, `selectAction`, `canTarget`, `act` y `endTurn`. No ofrece crear campaña, iniciar encuentro, asignar actor, cargar estado ni recibir una acción completa como un solo comando. | No conviene diseñar el servidor alrededor del contrato actual. La fase 9.5 debe determinar el límite público; después hará falta una adaptación explícita para comandos remotos. |
-| Resolución y presentación | `act()` delega en la resolución que recibe `save` y `render`; el ciclo de turnos también guarda y renderiza. `selectBattleAction()` cambia selección y llama a `render()`. | Algunas reglas son ejecutables sin DOM, pero las rutas públicas de una jugada pueden terminar en efectos de presentación o almacenamiento. Un servidor no debe llamar a esas rutas hasta que exista una sesión de dominio headless con efectos sustituibles. |
+| Inicio de campaña | `start()` vive en `js/systems/campaign-session-operations.mjs`, se compone en `js/engine/create-game-session.mjs` y se entrega al puerto de presentación. No es una operación de la API pública. | El servidor necesita una operación de creación/carga de campaña independiente del creador visual. |
+| API pública | `js/systems/game-session-api.mjs` congela `mount`, `snapshot`, `status`, `refresh`, `save`, `selectAction`, `canTarget`, `act` y `endTurn`. No ofrece crear campaña, iniciar encuentro, asignar actor, cargar estado ni recibir una acción completa como un solo comando. | El contrato público ya está delimitado por 9.5, pero no conviene diseñar el servidor directamente alrededor de él: hace falta una adaptación explícita para comandos remotos y operaciones que la API no expone. |
+| Resolución y presentación | `act()` delega en la resolución que recibe `save` y `render`; el ciclo de turnos también guarda y renderiza. `selectBattleAction()` cambia selección y llama a `render()`. `js/ui/game-presentation.mjs` ya se inyecta desde la raíz de dominio, sin que esta importe `js/ui/`. | La presentación es sustituible y hay una sesión headless probada, pero las rutas públicas siguen notificando a `save` y `render` y no existe un adaptador de comandos de servidor completo. Un servidor no debe depender de las vistas de navegador. |
 | Estado de sesión | `js/systems/session-state.mjs` separa estado mutable y contextos. `snapshot()` copia el estado de campaña, pero no crea una sesión nueva desde ese estado. | Hace falta construir/reponer una instancia de motor desde un checkpoint durable y aislar una sesión por sala. |
 | Aleatoriedad | `random-source.mjs` guarda la fuente en una propiedad privada no enumerable. `randomSeed` inicia una secuencia reproducible, pero el estado del generador no forma parte del guardado. | La aleatoriedad debe pertenecer al servidor. Para reiniciar o migrar una sala hay que persistir aparte versión, semilla comprometida y estado/contador recuperable del generador. |
 | Persistencia | `SaveRepository` en `js/storage/saves.mjs` guarda un JSON de campaña en `localStorage` con clave `tq:campaign:<id>`; `save-session.mjs` coordina carga y escritura. No hay revisiones, transacciones compartidas, usuarios ni registro de comandos. | `localStorage` sigue siendo útil para la campaña individual; no puede ser autoridad ni almacén compartido de una partida online. |
-| Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `main.mjs` compone servicios visuales. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
+| Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `js/main.mjs` compone servicios visuales; `createGameSession(platform, createPresentation)` recibe la fábrica de presentación. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
 | Red e identidad | No hay autenticación, servidor, protocolo, pertenencia a salas ni control de acceso online. | Todo eso es trabajo nuevo. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
 
 **Conclusión headless:** los catálogos, generadores y muchas reglas de dominio
-se ejecutan realmente sin DOM; también se ha probado crear una instancia y
-consultar su estado. Las pruebas de combate usan plataformas simuladas. Aún no
-se ha demostrado que una campaña pueda iniciarse, restaurarse, jugar una
-secuencia completa de turnos y persistirse desde un proceso Node sin ninguna
-dependencia visual. Ese es un prerrequisito de integración, no una capacidad
-que deba inferirse de que `createGame()` no arroje un error al construir.
+se ejecutan realmente sin DOM. La fase 9.5 probó además que una sesión puede
+iniciarse, guardar, preparar un encuentro, consultar objetivos, ejecutar una
+acción y terminar turno con una presentación inyectada que no crea DOM
+(`tests/integration/engine-composition.test.mjs`). Eso es una base real, pero
+acotada: no demuestra por sí sola restaurar una campaña arbitraria desde un
+checkpoint durable, persistir desde un proceso Node con almacenamiento externo
+ni recuperar el estado del generador aleatorio. Ese es un prerrequisito de
+integración, no una capacidad que deba inferirse de que `createGame()` no
+arroje un error al construir; identidad, concurrencia, salas y transporte
+siguen completamente pendientes.
 
 ## Arquitectura recomendada
 
@@ -164,7 +177,8 @@ En la adaptación inicial, `game.action` puede llamar internamente a
 después de validar que la operación completa sea aplicable. La selección
 visual no se transmite como mutación separada. Las acciones que no usan una
 casilla requieren una variante de `target` tipada. El contrato final debe
-seguir el API que resulte de 9.5 y no filtrarlo hacia el protocolo.
+respetar la API pública congelada en 9.5 sin filtrarla hacia el protocolo; el
+servidor necesitará su propio adaptador de comandos.
 
 ### Eventos servidor → cliente
 
@@ -256,10 +270,10 @@ snapshot canónico completo si se introduce información privada.
   checkpoint. No cargar una sala en una versión incompatible sin migración
   explícita o cierre controlado.
 - Persistir el estado recuperable del PRNG junto al checkpoint, en metadatos
-  del servidor separados del JSON de campaña. La fase 9.4 no exporta/restaura
-  el estado interno del generador; habrá que ampliar esa interfaz o reconstruir
-  desde semilla y contador en una fase posterior. No guardar la semilla cruda
-  en un canal visible para clientes.
+  del servidor separados del JSON de campaña. Las fases 9.4 y 9.5 no exportan
+  ni restauran el estado interno del generador; habrá que ampliar esa interfaz
+  o reconstruir desde semilla y contador en una fase posterior. No guardar la
+  semilla cruda en un canal visible para clientes.
 - Al crear sala, comprometer `SHA-256(seed || roomId || rulesVersion)` y guardar
   el compromiso. Si se quiere auditabilidad, revelar semilla al cierre y
   comprobarla; esto detecta algunas alteraciones posteriores, no demuestra
@@ -279,10 +293,14 @@ snapshot canónico completo si se introduce información privada.
 
 ## Plan de implementación
 
-1. **Cerrar el límite de dominio tras 9.5.** Documentar qué operaciones
-   inicializan, consultan, mutan y serializan una sesión. Añadir adaptador
-   headless con reloj/azar/storage inyectados; no introducir red aún. Probar
-   campaña nueva y un encuentro completo sin documento.
+1. **Ampliar el límite de dominio tras 9.5.** La raíz
+   `js/engine/create-game-session.mjs`, la presentación inyectada
+   `js/ui/game-presentation.mjs` y el contrato congelado de
+   `js/systems/game-session-api.mjs` ya existen. Definir el adaptador de
+   dominio externo que inicializa, consulta, muta y serializa una sesión sin
+   presentación visual, con reloj/azar/storage inyectados. Probar campaña
+   nueva, encuentro completo, guardado y restauración con checkpoint durable y
+   estado de azar recuperable desde Node; no introducir red aún.
 2. **Definir el agregado y protocolo en memoria.** Implementar reducer/orquestador
    de sala sin Socket.IO ni DB: membership, asignación, secuencia, permisos y
    deduplicación. Pruebas de comandos válidos/rechazados.
@@ -333,9 +351,10 @@ snapshot canónico completo si se introduce información privada.
 
 ## Riesgos y decisiones pendientes
 
-- **API 9.5:** no congelar estos nombres de método como API de motor. La
-  propuesta usa comandos de dominio externos al cliente y un adaptador que
-  traducirá al contrato final.
+- **API 9.5:** el contrato público congelado pertenece a la sesión local y no
+  debe convertirse sin más en protocolo de red. La propuesta usa comandos de
+  dominio externos al cliente y un adaptador que traducirá al contrato final
+  del servidor.
 - **Recrear sesiones:** decidir cómo inicializar/rehidratar un estado arbitrario
   sin llamar a vistas ni volver a sortear valores ya persistidos.
 - **Azar durable:** definir algoritmo/versionado, exportación de estado o
