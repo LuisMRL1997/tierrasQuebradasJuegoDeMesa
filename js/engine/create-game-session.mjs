@@ -257,7 +257,7 @@ const {
  usesAura, collect36, powerProgress, geniusFree, auraContext, syncPartyAura, presenceHit
 }=auraRules;
 const {
- iraRank, earnIra, castFury, separationLanding, separation, comboReady, comboFree, rushCell,
+ iraRank, earnIra, generateIra, reactiveIra, consumeIra, activateFrenzy, castFury, separationLanding, separation, comboReady, comboFree, rushCell,
  interceptAttack, takeCry, barbAct, coneEnemies, barbTechnique, preparedCounter
 }=barbarianTechniques;
 const {
@@ -442,7 +442,7 @@ function valid(p,k,x,y){
  }, p, k, x, y);
 }
 function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){
- return combatDamage.resolvePlayerHit({contactBasic,contactSkill,spectralStrike,rawFlesh,sacrificeBonus,FIXED_WEAPON_SKILLS,skillPower,getStats,claim38,basicSteps,cover44,skill58,echoMagic:sessionState.echoMagic,hasTalent,echoRank,rank,isShot33,prime45,weaponFamily,waterBonus,painfulBonus,talRank,distance,log,battlePresence,takeCry,distDamageCut,boost44,battleHit,meleeEffects,combatRank,criticalPain,fireCritical,addClaw,addGreatClaw},p,t,base,ignore,magic,ability,recordHit)
+ return combatDamage.resolvePlayerHit({contactBasic,contactSkill,spectralStrike,rawFlesh,sacrificeBonus,FIXED_WEAPON_SKILLS,skillPower,getStats,claim38,basicSteps,cover44,skill58,echoMagic:sessionState.echoMagic,hasTalent,echoRank,rank,isShot33,prime45,weaponFamily,waterBonus,painfulBonus,talRank,distance,log,battlePresence,takeCry,distDamageCut,boost44,battleHit,meleeEffects,combatRank,criticalPain,fireCritical,addClaw,addGreatClaw,action24:sessionState.action24,turretActive58:sessionState.turretActive58,starTarget58:sessionState.starTarget58},p,t,base,ignore,magic,ability,recordHit)
 }
 
 function spend(p,k){
@@ -509,7 +509,6 @@ function enemyBaseRound(){
   setSelected:value=>{sessionState.selected=value}
  })
 }
-function useTach(...args){return personalActions.useTach(...args)}
 function selectBattleAction(key){
  if(key==='repair')return sessionState.repairAction();
  if(key==='rest')return sessionState.restAction();
@@ -682,7 +681,7 @@ personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
 
 const EV_TWIN_AMMO=['throwConj','throwKnife','throwStone','throwShuriken','throwDisc'];
 
-const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch'];
+const AC_ULT=['acChrono','acHyper','acWish','acHole','acOmni','acUbi'],AC_ONCE=['acSing','acHaste','acZone','acSheep','acCollapse','acVamp','acDrainWill','acPetrify','acTimeRewind',...AC_ULT],AC_TURN=['acVoid','acGather','acVolley','acPush','acPull','acCollision','acTeleport','acClone','acGravity','acHug','acTouch','acSleep','acDrainForce','acAbyssDevour'];
 
 const AC_AMMO=['throwStone',...WILD_AMMO];
 
@@ -694,7 +693,6 @@ itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
 sessionState.repairAllowed=starsArcane.repairLayer(sessionState.repairAllowed);
 sessionState.collectStones=starsArcane.collectLayer(sessionState.collectStones);
-useTach=starsArcane.tachLayer(useTach);
 sessionState.restAction=starsArcane.restLayer(sessionState.restAction);
 
 function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
@@ -704,7 +702,7 @@ function evPay(p,k){return combatActions.payExtraAction({free44,free37,spendPhys
 
 sessionState.restAction=echoActions.restLayer(sessionState.restAction);
 
-const limitedBarb=['baExecute','baShock','maneuver','prepare','shout'];
+const limitedBarb=['baExecute','baShock','baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge','maneuver','prepare','shout'];
 
 const combatKeys=TALENT_GROUPS.barbaro.combat;
 function rendTick(t){return combatPeriodicSystem.rendTick(t)}
@@ -868,7 +866,7 @@ const {combatHealingSystem,combatDamageSystem,combatPeriodicSystem,combatStatusS
  presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
  offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
  restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
- evRank, evMap, acR, acRecover, earnIra, combatRank, secondWind, syncPartyAura, immune31, explode38,
+ evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31, explode38,
  rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62, trait62,
  normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank, fireSplash,
  wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd, conjurerBurnEnd,
@@ -914,7 +912,7 @@ const presentation=createPresentation({
     headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
-    useTach, validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
+    validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
     zeroAttrs, zone31, canUseBeggarCore, skillDef, at, valid, openCampaign, importCampaign,
     wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
     BA25, EN37, skillPool, wisdom, skillCost, canRank, rankedFVCost, skillDescription,

@@ -91,7 +91,6 @@ export function spendBase(context, p, k){
       log(p.name+' sufre '+n+' de daño por sobreesfuerzo.')
     }
   }else p.fv-=cost;
-  if(p.cls==='arcanista'&&cost>0)p.tach++;
   if(cost>0&&hasTalent(p,'focus')&&p.fv===0&&!p.focusUsed){
     p.fv=1;
     p.focusUsed=true;
@@ -129,7 +128,7 @@ export function createPhysicalReserve(context){
     --p.berserk59;
     if(k==='hit'){
      p.baExtra26=Math.max(0,context.rank(p,'berserk')-1);
-     if(context.combatRank(p,'baFrenzyTal')===2)context.earnIra(p)
+     if(context.combatRank(p,'baFrenzyTal')===2)context.generateIra(p)
     }
    }
    return true

@@ -32,7 +32,7 @@ export const abilities = {
     "enemy",
     1,
     2,
-    "Golpe poderoso que aumenta si estás herido."
+    "Golpe cuerpo a cuerpo reforzado por Aura. Su daño escala con el rango, las estadísticas y el arma."
   ],
   "sniper": [
     "Disparo de francotirador",
@@ -125,12 +125,47 @@ export const abilities = {
     1,
     "Grito dirigido que atonta al objetivo."
   ],
+  "baClamor": [
+    "Clamor de combate",
+    "enemy",
+    4,
+    1,
+    "Libera un grito reforzado por Aura que proyecta presión contra un adversario distante."
+  ],
+  "baRage": [
+    "Rabia",
+    "self",
+    0,
+    1,
+    "Intensifica el Aura por músculos y articulaciones para golpear con mayor contundencia."
+  ],
+  "baFrenzyCombat": [
+    "Frenesí de combate",
+    "self",
+    0,
+    0,
+    "Enfoca la Ira para superar sus límites de coordinación y precisión."
+  ],
+  "baFrenzyWar": [
+    "Frenesí de guerra",
+    "self",
+    0,
+    0,
+    "Concentra la Ira en pecho y cuello y amplifica la voz mediante Aura."
+  ],
+  "baFrenzyChallenge": [
+    "Frenesí de desafío",
+    "self",
+    0,
+    0,
+    "Refuerza el cuerpo y adopta una postura firme que invita al adversario a enfrentarlo."
+  ],
   "baFury": [
     "Furia",
     "self",
     0,
     1,
-    "Grito que daña a los enemigos cercanos. Una vez por combate salvo reactivación con Ira."
+    "Grito que daña a los enemigos cercanos. Frenesí de guerra recupera su uso y potencia su siguiente ejecución."
   ],
   "separate": [
     "Separación",

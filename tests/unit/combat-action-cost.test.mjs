@@ -88,7 +88,7 @@ test('la reserva física consume las marcas de Berserker sin duplicar acciones',
   let fury = 0;
   const actions = createPhysicalReserve({
     normalThrow: key => key === 'throwStone', contactBasic: () => true,
-    rank: () => 3, combatRank: () => 2, earnIra: () => {fury++}
+    rank: () => 3, combatRank: () => 2, earnIra: () => {fury++}, generateIra: () => {fury++}
   });
   const p = {physical59: 1, berserk59: 1};
   actions.grantPhysical(p, 1);

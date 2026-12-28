@@ -94,10 +94,6 @@ export function createCombatPersonalActions(context) {
     else return;
     context.render()}
 
-  function useTach(){
-      const {current, getStats, alive, log, save, render}=context;
-      let p=current();if(p.cls==='arcanista'&&p.tach>=3&&p.fv<getStats(p).fv&&alive(p)){p.tach-=3;p.fv++;log(p.name+' consume un taquión y recupera voluntad.');save();render()}}
-
   function startingAmmo(p,k){
       const {AMMO_BAGS, bagLevel}=context;
       if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
@@ -136,5 +132,5 @@ export function createCombatPersonalActions(context) {
     log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()
   }
 
-  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,useTach,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
+  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
 }

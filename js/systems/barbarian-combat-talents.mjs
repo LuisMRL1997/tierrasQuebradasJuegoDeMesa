@@ -25,8 +25,15 @@ export function createBarbarianCombatTalents(context) {
     }
     if((0,context.combatRank)(p,'baHowl')&&(0,context.iraRank)(p))(0,context.earnIra)(p)
   }
-  function battleHit(p,t,n,ignore=0){
+  function battleHit(p,t,n,ignore=0,direct=false){
     const was=(0,context.alive)(t),v=(0,context.ownedDamage40)(p,t,n,ignore);
+    if(direct&&v>0&&(0,context.alive)(t)&&t.id?.startsWith('e')&&p.baFrenzyState?.type==='baFrenzyChallenge'&&!p.baFrenzyProvoked){
+      if(!t.tauntImmune){
+        p.baFrenzyProvoked=true;
+        t.baChallenge={id:p.id,turns:1};
+        (0,context.log)(p.name+' provoca a '+t.name+' con Frenesí de desafío.')
+      }
+    }
     if(was&&!(0,context.alive)(t))(0,context.battleReward)(p,t);
     return v
   }
@@ -69,7 +76,7 @@ export function createBarbarianCombatTalents(context) {
   }
   function beginCombatTalentTurn(next, p){
     next(p);
-    if((0,context.alive)(p)&&(0,context.combatRank)(p,'baCorner'))(0,context.grantPhysical)(p,(0,context.cornerActions)(p));
+    if(p.cls==='barbaro')delete p.baFrenzyProvoked;
     if(p.baPendingAction&&(0,context.alive)(p)){
       delete p.baPendingAction;
       p.actions++;
@@ -130,10 +137,6 @@ export function createBarbarianCombatTalents(context) {
       p.baFocusCount=Math.min((0,context.focusLimit)(p),(p.baFocusCount||0)+1)
     }
   }
-  function cornerActions(p){
-    const n=(0,context.combatRank)(p,'baCorner'),max=(0,context.getStats)(p).hp;
-    return Number(n>=1&&2*p.hp<=max)+Number(n>=2&&4*p.hp<=max)+Number(n>=3&&4*p.hp<=3*max)
-  }
   function berserk(p){
     (p.baFinishers??={}).berserk=true;
     p.baFrenzy=true;
@@ -184,7 +187,6 @@ export function createBarbarianCombatTalents(context) {
   payShot,
   fireShot,
   chargeFocus,
-  cornerActions,
   berserk,
   provoke,
   challenged,

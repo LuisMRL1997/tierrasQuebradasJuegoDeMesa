@@ -1,7 +1,7 @@
 import { abilities as aruspiceAbilities } from './classes/aruspice/abilities.mjs';
 import { abilities as conjuradorAbilities, primaryAbilities, specializationAbilities, travelAbilities } from './classes/conjurador/abilities.mjs';
 import { abilities as evocadorAbilities } from './classes/evocador/abilities.mjs';
-import { abilities as arcanistaAbilities } from './classes/arcanista/abilities.mjs';
+import { abilities as arcanistaAbilities, ARC_RANGE_RULES } from './classes/arcanista/abilities.mjs';
 import { abilities as barbaroAbilities } from './classes/barbaro/abilities.mjs';
 import { abilities as encantadorAbilities } from './classes/encantador/abilities.mjs';
 import { abilities as misticoAbilities } from './classes/mistico/abilities.mjs';
@@ -944,7 +944,8 @@ export const RANGE_RULES = {
   },
   "enImprove": {
     "fixed": 0
-  }
+  },
+  ...ARC_RANGE_RULES
 };
 
 export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","arachbomb","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear"]);

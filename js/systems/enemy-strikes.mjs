@@ -38,7 +38,7 @@ export function createEnemyStrikes(context) {
     [t,guard]=(0,context.interceptAttack)((0,context.territoryIntercept)(t));
     if(t.baReady){(0,context.preparedCounter)(t,e);return}
    }
-   const n=Math.max(0,base+Math.floor((e.cunning||0)/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+flesh61(e)+Math.floor((e.versatility53||0)/3)-guard-(e.corrupt||0)-(0,context.calmValue)(e)-(0,context.enemyAirWeak)(e)-(e.evChill?.damage||0)-(0,context.fearCut)(e));
+   const n=Math.max(0,base+Math.floor((e.cunning||0)/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+flesh61(e)+Math.floor((e.versatility53||0)/3)-guard-(e.corrupt||0)-(0,context.calmValue)(e)-(0,context.enemyAirWeak)(e)-(e.evChill?.damage||0)-(e.acForceDebuff?.penalty||0)-(0,context.fearCut)(e));
    context.evAttackShieldOwner=t.evShield?.owner;
    let v;
    try{v=(0,context.normEnemyDamage)(e,t,n,true);(0,context.earthRetaliate)(t,v);(0,context.wildSpinesAttack)(e,t,v);(0,context.evOffense)(e,t)}finally{context.evAttackShieldOwner=null}
@@ -61,7 +61,7 @@ export function createEnemyStrikes(context) {
    const weapon=melee?e.dmg+(e.improve62||0):Math.floor((e.versatility53||0)/3);
    const value=n+weapon+Math.floor(e.cunning/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+(e.focus62||0)+(e.song62||0)+(e.adapt62||0)
    +Math.floor((e.improve62||0)*(0,context.trait62)(e,'Acero encantado')/2)+((0,context.trait62)(e,'Forzar el destino')?Math.floor(e.luck/(5-e.ai62.rank)):0)
-   -block-(e.corrupt||0)-(0,context.calmValue)(e)-(0,context.enemyAirWeak)(e)-(e.evChill?.damage||0)-(0,context.fearCut)(e);
+   -block-(e.corrupt||0)-(0,context.calmValue)(e)-(0,context.enemyAirWeak)(e)-(e.evChill?.damage||0)-(e.acForceDebuff?.penalty||0)-(0,context.fearCut)(e);
    const old=context.evAttackShieldOwner;context.evAttackShieldOwner=t.evShield?.owner;
    try{
     const v=(0,context.normEnemyDamage)(e,t,Math.max(0,value),true);

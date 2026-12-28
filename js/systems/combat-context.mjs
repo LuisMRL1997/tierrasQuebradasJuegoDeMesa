@@ -12,7 +12,7 @@ const classDependencies = {
   ],
   barbarianCombatTalents: [
     'challenged', 'battleHit', 'battleReward', 'chargeFocus', 'combatRank',
-    'cornerActions', 'focusLimit', 'isShot', 'loadedShot', 'recoverBattleFV', 'shockWave',
+    'focusLimit', 'isShot', 'loadedShot', 'recoverBattleFV', 'shockWave',
     'shotBonus', 'shotChoice', 'shotCost', 'shotName', 'shotOptions', 'shotReach',
     'secondWind',
   ],
@@ -117,8 +117,9 @@ const classDependencies = {
   ],
   barbarianTechniques: [
     'barbAmmo', 'barbChoice', 'barbImpact', 'bounceOptions', 'choosingBounce', 'comboFree',
-    'comboReady', 'coneEnemies', 'counterAttack', 'earnIra', 'furyRadius', 'iraRank',
-    'launchHead', 'refreshFury', 'rushCell', 'separationLanding', 'takeCry',
+    'comboReady', 'coneEnemies', 'counterAttack', 'earnIra', 'generateIra', 'reactiveIra',
+    'consumeIra', 'activateFrenzy', 'furyRadius', 'iraRank', 'launchHead', 'refreshFury',
+    'rushCell', 'separationLanding', 'takeCry',
     'interceptAttack', 'preparedCounter',
   ],
   enchanterMastery: [

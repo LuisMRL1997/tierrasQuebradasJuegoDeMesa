@@ -94,7 +94,7 @@ export function executeAdvancedBase(context, p, k, t, x, y, stats) {
       log(p.name + ' desafía a los enemigos.');
       break;
     case 'rage':
-      hurt(p,t,stats.unarmed + 3 + Math.floor((stats.hp - p.hp) / 3),0,false,true);
+      hurt(p,t,stats.unarmed + 3,0,false,true);
       break;
     case 'turret':
       cast32(p,k,t,x,y);
@@ -290,6 +290,11 @@ function dispatchAction(context,p,k,t,x,y,st,dragging38){
       castFury(p);
       break;
     case 'baShock':
+    case 'baClamor':
+    case 'baRage':
+    case 'baFrenzyCombat':
+    case 'baFrenzyWar':
+    case 'baFrenzyChallenge':
     case 'maneuver':
     case 'prepare':
     case 'shout':

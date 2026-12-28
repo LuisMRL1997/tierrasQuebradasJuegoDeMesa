@@ -1,4 +1,5 @@
 import { classThemeAttributes, resolveClassTheme } from '../data/class-themes.mjs';
+import { BARBARIAN_IRA_CAPACITY } from '../data/classes/barbaro/rules.mjs';
 
 // Ficha de aliado y estados visibles. Las consultas de reglas se inyectan.
 export function renderUnitCard(p, active, api) {
@@ -47,8 +48,16 @@ export function renderUnitCard(p, active, api) {
 
   function completeCard(p,a){
    const parts=[];
-   if(state?.phase==='battle'&&iraRank(p)){
-    parts.push('Ira '+(p.baIraPoints||0)+'/5');
+   if(state?.phase==='battle'&&p.cls==='arcanista'){
+    parts.push('Taquiones '+(p.acTachions||0)+'/5 · Sobrecarga '+(p.acOverload||0)+'/3');
+   }
+   if(state?.phase==='battle'&&p.cls==='barbaro'){
+    parts.push('Ira '+(p.baIraPoints||0)+'/'+BARBARIAN_IRA_CAPACITY);
+    if(p.baRageDamage)parts.push('Rabia +'+p.baRageDamage+' daño con armas');
+    if(p.baFrenzyState){
+     const names={baFrenzyCombat:'Combate',baFrenzyWar:'Guerra',baFrenzyChallenge:'Desafío'};
+     parts.push('Frenesí de '+names[p.baFrenzyState.type]+' · '+p.baFrenzyState.turns+' turno(s) · '+p.baFrenzyState.consumed+' Ira');
+    }
     if(p.baFuryBoost)parts.push('Furia potenciada');
     if(iraRank(p)===3){let c=getStats(p).critEvery;parts.push(p.baIraCrit?'Crítico listo':'Crítico '+(p.attacks||0)%c+'/'+c)}
    }

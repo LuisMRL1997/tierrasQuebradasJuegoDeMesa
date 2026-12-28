@@ -164,6 +164,7 @@ export function createCombatStatus(context, {
     distProgress(enemy)
     evEndEffects(enemy)
     if (enemy.evLance) delete enemy.evLance
+    if (enemy.acForceDebuff && --enemy.acForceDebuff.turns <= 0) delete enemy.acForceDebuff
   }
 
   function earthControl(target, key, count) {

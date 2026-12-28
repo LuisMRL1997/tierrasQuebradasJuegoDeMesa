@@ -1,4 +1,20 @@
 export const talents = {
+  "acConvergence": [
+    "Convergencia taquiónica",
+    "Cuando una habilidad ofensiva generadora consigue un crítico, genera un taquión completo en lugar de cargas. No se aplica a Corte de vacío ni a consumidores."
+  ],
+  "acVoidEdge": [
+    "Filo del Vacío",
+    "Corte de vacío cuerpo a cuerpo utiliza el 100 % de la contribución de daño del arma."
+  ],
+  "acAbyssHunger": [
+    "Hambre del Abismo I",
+    "La primera habilidad básica de drenaje de cada turno genera dos cargas de sobrecarga."
+  ],
+  "acAbyssHunger2": [
+    "Hambre del Abismo II",
+    "La primera habilidad básica de drenaje de cada turno genera un taquión completo. Reemplaza la mejora de Hambre del Abismo I."
+  ],
   "acSky": [
     "Firmamento I",
     "+1 FV máxima y +1 alcance de habilidades a distancia."
@@ -227,6 +243,10 @@ export const talents = {
 
 export const groups = {
   "entries": [
+    "acConvergence",
+    "acVoidEdge",
+    "acAbyssHunger",
+    "acAbyssHunger2",
     "acSky",
     "acReap",
     "acLock",

@@ -109,7 +109,7 @@ export const talents = {
   ],
   "baIra": [
     "Ira I",
-    "Cada impacto que te cause daño genera 1 de Ira. Con 5 recuperas Furia tras gastarla. La siguiente Furia tiene +3 de daño y +2 de radio."
+    "La primera vez que recibes daño efectivo entre el comienzo de dos turnos propios, generas 1 de Ira. No se activa por daño evitado ni después de morir."
   ],
   "baIra2": [
     "Ira II",
@@ -196,24 +196,24 @@ export const talents = {
     "Con 3 cargas, Disparo concentrado no consume acciones ni FV."
   ],
   "baFrenzyTal": [
-    "Frenesí I",
-    "Desde Berserker hasta tu siguiente turno, recibes el doble de Ira al sufrir daño."
+    "Instinto berserker I",
+    "Mientras Berserker está activo, la primera vez que recibes daño efectivo en cada ciclo propio genera 1 Ira adicional."
   ],
   "baFrenzyTal2": [
-    "Frenesí II",
+    "Instinto berserker II",
     "Los golpes básicos cuerpo a cuerpo con las acciones de Berserker también generan 1 de Ira cada uno."
   ],
   "baCorner": [
     "Acorralado I",
-    "Si empiezas tu turno con 50 % de PS o menos, ganas una acción física."
+    "Mientras tienes un Frenesí activo, tus ataques con armas infligen +1 daño."
   ],
   "baCorner2": [
     "Acorralado II",
-    "Con 25 % de PS o menos ganas otra acción física."
+    "Mientras tienes un Frenesí activo, tus ataques con armas infligen +2 daño en total."
   ],
   "baCorner3": [
     "Acorralado III",
-    "Con 75 % de PS o menos ganas otra acción física. Hasta tres en total."
+    "Mientras tienes un Frenesí activo, tus ataques con armas infligen +3 daño en total."
   ],
   "baWave": [
     "Onda de choque I",

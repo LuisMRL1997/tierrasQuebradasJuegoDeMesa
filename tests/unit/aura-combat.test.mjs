@@ -68,17 +68,47 @@ test('perder Aura de Agilidad ajusta la reserva una sola vez', () => {
   assert.equal(calls.length,1);
 });
 
-test('Ira recarga Furia potenciada al alcanzar cinco puntos', () => {
+test('Ira alcanza seis puntos sin consumirla ni recuperar Furia automáticamente', () => {
   const {context:c,calls}=fixture();
   const p={cls:'barbaro',hp:5,talents:['baIra2'],baFurySpent:true,baIraPoints:4};
   c.earnIra(p,3);
   assert.equal(p.baIraPoints,4);
   c.earnIra(p,2);
-  assert.deepEqual([p.baIraPoints,p.baFurySpent,p.baFuryBoost],[0,false,true]);
-  assert.equal(calls.length,1);
+  assert.deepEqual([p.baIraPoints,p.baFurySpent,p.baFuryBoost],[5,true,undefined]);
+  c.generateIra(p,4);
+  assert.equal(p.baIraPoints,6);
+  assert.equal(calls.length,0);
   c.state={phase:'camp'};
   c.earnIra(p);
-  assert.equal(p.baIraPoints,0);
+  assert.equal(p.baIraPoints,6);
+});
+
+test('los generadores principales no requieren Ira I y el Frenesí consume de forma explícita', () => {
+  const {context:c}=fixture();
+  c.S.baFrenzyCombat=['Frenesí de combate'];
+  const p={id:'p0',cls:'barbaro',name:'Ada',hp:10,baIraPoints:5,talents:[]};
+  assert.equal(c.generateIra(p),1);
+  assert.equal(c.activateFrenzy(p,'baFrenzyCombat'),true);
+  assert.deepEqual([p.baIraPoints,p.baFrenzyState.consumed,p.baFrenzyState.dexterity],[0,6,4]);
+  c.S.baFrenzyChallenge=['Frenesí de desafío'];
+  p.baIraPoints=3;
+  assert.equal(c.activateFrenzy(p,'baFrenzyChallenge'),true);
+  assert.deepEqual([p.baIraPoints,p.baFrenzyState.type,p.baFrenzyState.protection],[0,'baFrenzyChallenge',1]);
+});
+
+test('Ira I solo reacciona al primer daño efectivo de cada ciclo propio', () => {
+  const {context:c}=fixture();
+  const p={cls:'barbaro',name:'Ada',hp:10,baIraPoints:0,talents:['baIra']};
+  c.reactiveIra(p);
+  c.reactiveIra(p);
+  assert.equal(p.baIraPoints,1);
+  p.baIraReactiveUsed=false;
+  c.reactiveIra(p);
+  assert.equal(p.baIraPoints,2);
+  p.hp=0;
+  p.baIraReactiveUsed=false;
+  c.reactiveIra(p);
+  assert.equal(p.baIraPoints,2);
 });
 
 test('Segundo aliento restaura FV solo una vez al caer al umbral', () => {
@@ -188,4 +218,31 @@ test('Ingenio no se aplica a una forja ya gratuita ni tras su primer uso', () =>
   assert.equal(c.geniusFree(p,'enImprove'),false);
   p.geniusUsed=true;
   assert.equal(c.geniusFree(p,'pulse'),false);
+});
+
+test('Frenesí de desafío solo provoca con daño directo y no se reinicia al cambiar de Frenesí', () => {
+  const {context:c}=fixture();
+  c.S.baFrenzyCombat=['Frenesí de combate'];
+  c.S.baFrenzyChallenge=['Frenesí de desafío'];
+  c.ownedDamage40=(p,t,n)=>n;
+  c.battleReward=()=>{};
+  const p={id:'p0',cls:'barbaro',name:'Ada',hp:20,baIraPoints:6,baFrenzyState:{type:'baFrenzyChallenge',turns:2,consumed:3,protection:1}};
+  const a={id:'e0',name:'A',hp:20},b={id:'e1',name:'B',hp:20},imm={id:'e2',name:'I',hp:20,tauntImmune:true};
+  c.battleHit(p,a,3,0,false);
+  assert.equal(a.baChallenge,undefined,'el daño indirecto no provoca');
+  c.battleHit(p,a,3,0,true);
+  assert.deepEqual(a.baChallenge,{id:'p0',turns:1});
+  assert.equal(p.baFrenzyProvoked,true);
+  assert.equal(c.activateFrenzy(p,'baFrenzyCombat'),true);
+  p.baIraPoints=6;
+  assert.equal(c.activateFrenzy(p,'baFrenzyChallenge'),true);
+  assert.equal(p.baFrenzyProvoked,true,'cambiar de Frenesí en el mismo turno no reinicia la provocación');
+  c.battleHit(p,b,3,0,true);
+  assert.equal(b.baChallenge,undefined);
+  p.baFrenzyProvoked=false;
+  c.battleHit(p,imm,3,0,true);
+  assert.equal(imm.baChallenge,undefined,'respeta tauntImmune');
+  assert.equal(p.baFrenzyProvoked,false);
+  c.battleHit(p,b,3,0,true);
+  assert.deepEqual(b.baChallenge,{id:'p0',turns:1});
 });
