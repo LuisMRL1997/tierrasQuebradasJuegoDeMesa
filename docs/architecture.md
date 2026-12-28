@@ -1,6 +1,6 @@
 # Arquitectura actual
 
-Estado vigente tras la fase 9.5. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación, sin backend y sin dependencias de ejecución. Las partidas se guardan en `localStorage` mediante un repositorio inyectado.
+Estado vigente tras la fase 10.3. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
@@ -39,6 +39,7 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/engine/create-game-session.mjs` | Composición del dominio de una sesión y entrega de los puertos a la presentación inyectada. |
 | `js/engine/command-session.mjs`, `command-character.mjs` | Adaptador de comandos y validador de fichas iniciales sin navegador. |
 | `js/multiplayer/` | Protocolo versionado, agregado por sala, membresía, permisos y deduplicación en memoria. |
+| `server/` | Servidor HTTP/SSE, identidades invitadas, límites de transporte y publicación de snapshots autorizados. |
 | `js/engine/session-combat-context.mjs` | Proyección de catálogos, reglas y estado vivo para los sistemas de combate. |
 | `js/systems/` | Reglas, operaciones y composición: combate, clases, enemigos, personajes, reliquias, libros, rasgos, recompensas, refugio, azar, persistencia y API de sesión. |
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
@@ -234,6 +235,13 @@ que instancia ese motor por sala, mantiene miembros y asignaciones, controla
 permisos por héroe y turno, y confirma comandos versionados con secuencias y
 deduplicación. Las lecturas son copias y no reciben referencias al motor.
 
-No se cambia el arranque individual ni su guardado. No existe aún transporte,
-servidor desplegable, autenticación, persistencia online ni reconexión. Véase
+La fase 10.3 añade un [servidor local HTTP/SSE](multiplayer-server-api.md)
+que autentica invitados por token, consulta y despacha comandos al servicio
+de salas, publica instantáneas confirmadas y limita solicitudes, memoria y
+conexiones. El usuario puede reconectar el transporte al mismo proceso con
+su token vigente; todavía no hay cuentas, renovación, recuperación tras
+reiniciar, persistencia online ni interfaz web conectada. El frontend sigue
+siendo estático y puede alojarse separado del backend.
+
+No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.

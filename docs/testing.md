@@ -6,7 +6,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 
 - **Juego y pruebas de módulos:** Node.js para ejecutar las pruebas; no hace falta Node.js para jugar. La integración continua usa Node.js 22.
 - **Recorrido en navegador:** Python 3 (la integración continua usa 3.12) y Playwright para Python. Instalación local: `python -m pip install playwright` y `python -m playwright install chromium`. En Windows, si `python` no está en `PATH`, se puede usar `py`.
-- **Sin dependencias de ejecución:** el juego usa módulos ES nativos y rutas relativas; no hay compilación, bundler, framework ni backend.
+- **Sin dependencias de ejecución:** el juego usa módulos ES nativos y rutas relativas; no hay compilación, bundler ni framework. El backend opcional usa solo módulos nativos de Node.
 
 ## Comandos principales
 
@@ -43,6 +43,15 @@ comprueba fichas, acciones, permisos, turnos de dos miembros, deduplicación,
 secuencias, snapshots, semillas independientes y fallos del motor. No requiere
 servidor, cuentas, Playwright ni conexiones externas. Los tests se incluyen
 también en el lanzador y la CI existentes.
+
+## Integración del servidor multijugador
+
+`node --test tests/integration/multiplayer-server.test.mjs tests/unit/server-guards.test.mjs`
+prueba peticiones HTTP y streams SSE reales en loopback con puertos efímeros,
+identidad opaca, autorización, límites, caducidad, secuencias, recepción de
+estado en dos clientes y reconexión al proceso vivo. No accede a Internet ni
+requiere Chromium. Se incluye automáticamente en las dos suites de módulos.
+Arranque y contrato: [docs/multiplayer-server-api.md](multiplayer-server-api.md).
 
 ## Determinismo y equivalencia
 

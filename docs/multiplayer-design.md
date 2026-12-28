@@ -1,9 +1,10 @@
 # Diseño técnico: multijugador online
 
-**Estado:** plan iniciado en 10.0, actualizado tras 10.2. La separación de
+**Estado:** plan iniciado en 10.0, actualizado tras 10.3. La separación de
 dominio y presentación de 9.5 está completa. Se implementaron la
 [sesión de comandos](command-session-api.md) y el
-[coordinador de salas en memoria](room-service-api.md). Estos contratos
+[coordinador de salas en memoria](room-service-api.md) y el
+[servidor local HTTP/SSE](multiplayer-server-api.md). Estos contratos
 describen el código vigente; el resto de esta propuesta es un diseño para
 la red, el almacenamiento y la operación posteriores, no una API desplegada.
 
@@ -49,7 +50,7 @@ la red, el almacenamiento y la operación posteriores, no una API desplegada.
 | Aleatoriedad | `random-source.mjs` guarda la fuente en una propiedad privada no enumerable. `randomSeed` inicia una secuencia reproducible, pero el estado del generador no forma parte del guardado. | La aleatoriedad debe pertenecer al servidor. Para reiniciar o migrar una sala hay que persistir aparte versión, semilla comprometida y estado/contador recuperable del generador. |
 | Persistencia | `SaveRepository` en `js/storage/saves.mjs` guarda un JSON de campaña en `localStorage` con clave `tq:campaign:<id>`; `save-session.mjs` coordina carga y escritura. No hay revisiones, transacciones compartidas, usuarios ni registro de comandos. | `localStorage` sigue siendo útil para la campaña individual; no puede ser autoridad ni almacén compartido de una partida online. |
 | Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `js/main.mjs` compone servicios visuales; `createGameSession(platform, createPresentation)` recibe la fábrica de presentación. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
-| Red e identidad | Hay protocolo, membresía y permisos en memoria; falta autenticar identidades y añadir servidor y transporte. | La capa de red sigue siendo trabajo nuevo. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
+| Red e identidad | Hay protocolo, membresía y permisos en memoria; 10.3 proporciona HTTP/SSE y credenciales temporales de invitado. | Falta interfaz conectada, identidad durable y operación segura pública. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
 
 **Conclusión headless:** los catálogos, generadores y muchas reglas de dominio
 se ejecutan realmente sin DOM. La fase 9.5 probó además que una sesión puede
@@ -60,20 +61,24 @@ acotada: no demuestra por sí sola restaurar una campaña arbitraria desde un
 checkpoint durable, persistir desde un proceso Node con almacenamiento externo
 ni recuperar el estado del generador aleatorio. Ese es un prerrequisito de
 integración, no una capacidad que deba inferirse de que `createGame()` no
-arroje un error al construir; identidad autenticada, concurrencia distribuida, persistencia y transporte
-siguen pendientes. Las salas y los comandos síncronos ya se prueban en memoria.
+arroje un error al construir. El servidor local ya usa identidades invitadas y
+transporta comandos y snapshots; quedan la identidad durable, concurrencia
+distribuida, persistencia, interfaz y despliegue público.
 
 ## Arquitectura recomendada
 
-Usar un **servidor autoritativo Node.js LTS**, con **Socket.IO** como transporte
-de salas y mensajes, y una base SQL durable accesible solo por el servidor.
+Usar un **servidor autoritativo Node.js LTS** y una base SQL durable accesible
+solo por el servidor. Para 10.3 se eligió HTTP JSON + SSE nativos, en lugar de
+Socket.IO, para mantener el prototipo sin dependencias de ejecución.
+Socket.IO y WebSocket son alternativas futuras si el tráfico o la exploración
+en tiempo real justifican otra capa de transporte.
 PostgreSQL administrado (por ejemplo, el Postgres de Supabase) es la primera
 opción de persistencia que conviene evaluar. El servidor, no Supabase Realtime,
 Firebase ni el cliente, importa y ejecuta las reglas del juego.
 
 Empezar con un proceso Node y un escritor serial por sala. No añadir Redis ni
-despliegue multiinstancia al primer prototipo. Socket.IO rooms sirven para
-distribuir mensajes; no reemplazan el bloqueo/escritor único del estado. Si se
+despliegue multiinstancia al primer prototipo. Los streams distribuyen
+instantáneas; no reemplazan el bloqueo/escritor único del estado. Si se
 escala, particionar salas por escritor y usar un adaptador compartido solo para
 fanout, con una estrategia durable de liderazgo o compare-and-swap por sala.
 
@@ -86,7 +91,7 @@ flowchart LR
     UI1 --> API
     UI2 --> API
   end
-  API <-->|WSS · comandos y eventos| GW[Gateway Socket.IO]
+  API <-->|HTTP JSON · SSE| GW[Gateway Node]
   GW --> AUTH[Identidad y autorización de sala]
   GW --> ROOMS[Coordinador de salas · cola serial por sala]
   ROOMS --> VALID[Validador de comandos]
@@ -102,13 +107,14 @@ flowchart LR
 
 1. El cliente muestra la proyección recibida y envía intención: nunca manda un
    estado de campaña como una actualización autorizada.
-2. El gateway autentica la conexión, limita tráfico y enruta mensajes. Socket.IO
-   rooms solo agrupa conexiones para emitir eventos.
+2. El gateway autentica peticiones y streams, limita tráfico y enruta mensajes.
+   Los suscriptores reciben solo instantáneas de salas a las que pertenecen.
 3. El coordinador verifica membresía, asignación, fase, actor activo, versión,
    idempotencia y límites del comando. Luego aplica una sola operación al motor.
 4. El motor del servidor decide resultado, consumo de recursos, IA y azar.
-5. Solo después de persistir de forma durable, el servidor emite el resultado
-   confirmado y avanza la secuencia de sala.
+5. En 10.3 el servidor emite el resultado confirmado en memoria, sin
+   durabilidad. La etapa de persistencia deberá confirmar de forma durable
+   antes de publicar la secuencia de sala.
 
 Para el primer modo, todos los héroes y enemigos se representan en el estado
 canónico del servidor. La IA enemiga ya vive en `enemy-ai.mjs`; el servidor
@@ -126,7 +132,7 @@ permita actuar al héroe correspondiente.
 | **Supabase** | Aporta Postgres, Auth y Realtime Broadcast/Presence administrados. Puede reducir operación de DB y servir como almacén SQL. | RLS y autorización de canales protegen acceso a mensajes/datos, pero no ejecutan automáticamente las reglas del motor. Los clientes no deben escribir directamente el estado de juego. Un servicio Node sigue validando y comprometiendo comandos. | Cuota y sobreuso dependen del plan, mensajes y conexiones; revisar precios vigentes con una carga estimada. Realtime y base crean dependencias operativas adicionales. |
 | **Firebase** | Realtime Database/Firestore, Auth y SDK web ofrecen sincronización gestionada y caché offline. | Security Rules controlan lecturas/escrituras de datos, pero no sustituyen la lógica autoritativa del combate. Escrituras offline optimistas son difíciles de reconciliar con turnos y comandos no conmutativos; las mutaciones deben pasar por backend confiable. | El coste se liga a conexiones, almacenamiento, lecturas/descargas y funciones según producto/plan. Puede ser sencillo para sincronización de datos, pero añade SDK/proveedor y acopla el modelo a su base. |
 
-Node con Socket.IO y Postgres es la recomendación porque permite reutilizar
+Node con HTTP/SSE y futura persistencia Postgres permite reutilizar
 reglas ES y mantener un punto de autoridad claro. Supabase puede administrar
 Postgres y, si la evaluación operativa lo favorece, Auth; no debe decidir
 acciones. Firebase queda como alternativa si se prioriza su ecosistema de
@@ -303,10 +309,10 @@ snapshot canónico completo si se introduce información privada.
 2. **10.2 — Agregado y protocolo en memoria (implementado).** Salas,
    asignación, secuencia, permisos y deduplicación sobre comandos reales.
    Véase [API de salas](room-service-api.md).
-3. **Servicio Node de proceso único.** Añadir autenticación inicial de invitado
-   o proveedor elegido, creación/unión por código con expiración y rate limit,
-   y Socket.IO. El servidor llama al orquestador; clientes solo reciben
-   confirmaciones. Sin persistencia permanente al principio.
+3. **10.3 — Servicio Node de proceso único (implementado localmente).**
+   Credenciales temporales, códigos con expiración, límites y HTTP/SSE.
+   Los clientes de prueba reciben instantáneas autorizadas; no se añade
+   persistencia permanente. Véase [API del servidor](multiplayer-server-api.md).
 4. **Acciones PvE autoritativas.** Integrar turnos e IA; contrastar estado y
    secuencia de azar en replay determinista. Añadir asignación de héroes y
    prueba con dos clientes reales en una sala.
