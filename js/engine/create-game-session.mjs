@@ -236,7 +236,7 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  skillTextPipelinePrevious:()=>skillTextPipeline.previous,
  relicCombat:()=>relicCombat,
  skillTextPipeline:()=>skillTextPipeline,
- enemyStats:()=>enemyStats,
+ enemyStats:()=>({pick52}),
 });
 const classSystems=combatClassComposition.createClassSystems(combatClassContext,sessionState.random);
 const {
@@ -721,7 +721,7 @@ function tick40(t){return combatPeriodicSystem.tick40(t)}
 function burn44(t){return combatPeriodicSystem.burn44(t)}
 
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
-const { pick52 } = enemyStats;
+const pick52=items=>enemyStats.pick52(items,sessionState.random);
 const {assignEnemies50, learnEnemySkills, init57, roll51, order51, summon53}=combatEncounter.createEncounterEnemies(
  combatClassContext,{C,enemyRules,isUlt,specs57,labels57,random:sessionState.random}
 );
