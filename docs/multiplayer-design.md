@@ -1,9 +1,11 @@
 # Diseño técnico: multijugador online
 
-**Estado:** propuesta de fase 10.0, basada en el árbol actual tras la fase 9.5.
-La consolidación de la API y la separación entre dominio y presentación de 9.5
-están completas. Este documento define límites y contratos preliminares para
-trabajo futuro; no implementa servicios ni prescribe cambios de reglas.
+**Estado:** plan iniciado en 10.0, actualizado tras 10.2. La separación de
+dominio y presentación de 9.5 está completa. Se implementaron la
+[sesión de comandos](command-session-api.md) y el
+[coordinador de salas en memoria](room-service-api.md). Estos contratos
+describen el código vigente; el resto de esta propuesta es un diseño para
+la red, el almacenamiento y la operación posteriores, no una API desplegada.
 
 ## Diagnóstico del proyecto
 
@@ -40,14 +42,14 @@ trabajo futuro; no implementa servicios ni prescribe cambios de reglas.
 
 | Área | Código observado | Consecuencia para multijugador |
 | --- | --- | --- |
-| Inicio de campaña | `start()` vive en `js/systems/campaign-session-operations.mjs`, se compone en `js/engine/create-game-session.mjs` y se entrega al puerto de presentación. No es una operación de la API pública. | El servidor necesita una operación de creación/carga de campaña independiente del creador visual. |
-| API pública | `js/systems/game-session-api.mjs` congela `mount`, `snapshot`, `status`, `refresh`, `save`, `selectAction`, `canTarget`, `act` y `endTurn`. No ofrece crear campaña, iniciar encuentro, asignar actor, cargar estado ni recibir una acción completa como un solo comando. | El contrato público ya está delimitado por 9.5, pero no conviene diseñar el servidor directamente alrededor de él: hace falta una adaptación explícita para comandos remotos y operaciones que la API no expone. |
-| Resolución y presentación | `act()` delega en la resolución que recibe `save` y `render`; el ciclo de turnos también guarda y renderiza. `selectBattleAction()` cambia selección y llama a `render()`. `js/ui/game-presentation.mjs` ya se inyecta desde la raíz de dominio, sin que esta importe `js/ui/`. | La presentación es sustituible y hay una sesión headless probada, pero las rutas públicas siguen notificando a `save` y `render` y no existe un adaptador de comandos de servidor completo. Un servidor no debe depender de las vistas de navegador. |
-| Estado de sesión | `js/systems/session-state.mjs` separa estado mutable y contextos. `snapshot()` copia el estado de campaña, pero no crea una sesión nueva desde ese estado. | Hace falta construir/reponer una instancia de motor desde un checkpoint durable y aislar una sesión por sala. |
+| Inicio de campaña | `start()` vive en `js/systems/campaign-session-operations.mjs`, se compone en `js/engine/create-game-session.mjs` y se entrega al puerto de presentación. No es una operación de la API pública. | 10.1 ya permite iniciar una campaña con fichas válidas sin creador visual; falta la carga de checkpoints durables. |
+| API pública | `js/systems/game-session-api.mjs` congela `mount`, `snapshot`, `status`, `refresh`, `save`, `selectAction`, `canTarget`, `act` y `endTurn`. No ofrece crear campaña, iniciar encuentro, asignar actor, cargar estado ni recibir una acción completa como un solo comando. | El contrato público ya está delimitado por 9.5, pero no conviene diseñar el servidor directamente alrededor de él: 10.1 ofrece una adaptación explícita inicial de comandos; quedan operaciones por ampliar. |
+| Resolución y presentación | `act()` delega en la resolución que recibe `save` y `render`; el ciclo de turnos también guarda y renderiza. `selectBattleAction()` cambia selección y llama a `render()`. `js/ui/game-presentation.mjs` ya se inyecta desde la raíz de dominio, sin que esta importe `js/ui/`. | La presentación es sustituible y hay una sesión headless probada, pero las rutas públicas siguen notificando a `save` y `render` y el contrato headless inicial cubre un subconjunto de operaciones. Un servidor no debe depender de las vistas de navegador. |
+| Estado de sesión | `js/systems/session-state.mjs` separa estado mutable y contextos. `snapshot()` copia el estado de campaña, pero no crea una sesión nueva desde ese estado. | 10.2 aísla una sesión por sala en memoria; falta reponerla desde un checkpoint durable. |
 | Aleatoriedad | `random-source.mjs` guarda la fuente en una propiedad privada no enumerable. `randomSeed` inicia una secuencia reproducible, pero el estado del generador no forma parte del guardado. | La aleatoriedad debe pertenecer al servidor. Para reiniciar o migrar una sala hay que persistir aparte versión, semilla comprometida y estado/contador recuperable del generador. |
 | Persistencia | `SaveRepository` en `js/storage/saves.mjs` guarda un JSON de campaña en `localStorage` con clave `tq:campaign:<id>`; `save-session.mjs` coordina carga y escritura. No hay revisiones, transacciones compartidas, usuarios ni registro de comandos. | `localStorage` sigue siendo útil para la campaña individual; no puede ser autoridad ni almacén compartido de una partida online. |
 | Plataforma | `js/ui/browser-platform.mjs` inyecta `document`, `window`, `localStorage`, `crypto.randomUUID`, confirmaciones, temporizadores y descargas. `js/main.mjs` compone servicios visuales; `createGameSession(platform, createPresentation)` recibe la fábrica de presentación. | El servidor debe inyectar almacenamiento y reloj propios, y no importar `main.mjs` ni montar componentes de `js/ui/`. |
-| Red e identidad | No hay autenticación, servidor, protocolo, pertenencia a salas ni control de acceso online. | Todo eso es trabajo nuevo. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
+| Red e identidad | Hay protocolo, membresía y permisos en memoria; falta autenticar identidades y añadir servidor y transporte. | La capa de red sigue siendo trabajo nuevo. Un código de invitación no puede ser la única identidad ni autorización de un jugador. |
 
 **Conclusión headless:** los catálogos, generadores y muchas reglas de dominio
 se ejecutan realmente sin DOM. La fase 9.5 probó además que una sesión puede
@@ -58,8 +60,8 @@ acotada: no demuestra por sí sola restaurar una campaña arbitraria desde un
 checkpoint durable, persistir desde un proceso Node con almacenamiento externo
 ni recuperar el estado del generador aleatorio. Ese es un prerrequisito de
 integración, no una capacidad que deba inferirse de que `createGame()` no
-arroje un error al construir; identidad, concurrencia, salas y transporte
-siguen completamente pendientes.
+arroje un error al construir; identidad autenticada, concurrencia distribuida, persistencia y transporte
+siguen pendientes. Las salas y los comandos síncronos ya se prueban en memoria.
 
 ## Arquitectura recomendada
 
@@ -134,6 +136,8 @@ debe poder transportarse en WebSocket estándar más adelante.
 
 ## Contrato preliminar de comandos y eventos
 
+El [contrato de 10.2](room-service-api.md) define los comandos implementados
+localmente. Las extensiones de red descritas aquí son preliminares.
 Los mensajes son JSON versionado. El transporte puede hacer ack, pero la
 idempotencia y la versión son responsabilidad de la aplicación.
 
@@ -167,18 +171,18 @@ frecuencia.
 | `room.leave` | — | Registrar salida voluntaria y política elegida para el asiento; no confiar en un `playerId` enviado por el cliente. |
 | `room.resume` | token de miembro, `afterSeq` | Reautorizar, reanudar el asiento y responder con eventos faltantes o snapshot si el historial ya expiró. |
 | `room.start` | roster/confirmaciones | Solo host; validar plantilla, miembros, número de héroes y asignaciones; crear estado inicial en servidor. |
-| `party.assign` | `heroId`, `memberId` | Solo host antes de iniciar (o política de reasignación acordada); impedir héroes duplicados o jugadores fuera de la sala. |
+| `party.setHero` | `hero` (ficha inicial) | Cada miembro elige su propio héroe en lobby; el motor asigna los identificadores al iniciar. |
+| `room.close` | — | Solo anfitrión. |
+| `game.startEncounter` | — | Solo anfitrión, con validación de fase por el motor. |
 | `game.action` | `actorId`, `action`, `target`, opciones tipadas | Verificar turno, propietario, acción conocida, recursos, fase y objetivo con reglas del motor. Aplicar una única vez. |
 | `game.endTurn` | `actorId` | Verificar que el actor sea el actual y que la regla permita terminar el turno. |
 | `room.ready` | listo/no listo | Solo lobby; no cambia el estado del juego. |
 
-En la adaptación inicial, `game.action` puede llamar internamente a
-`selectAction(action)` y luego a `act(x,y)`, pero solo dentro del servidor y
-después de validar que la operación completa sea aplicable. La selección
-visual no se transmite como mutación separada. Las acciones que no usan una
-casilla requieren una variante de `target` tipada. El contrato final debe
-respetar la API pública congelada en 9.5 sin filtrarla hacia el protocolo; el
-servidor necesitará su propio adaptador de comandos.
+La adaptación inicial de 10.1 valida y ejecuta la acción completa en el
+motor, sin llamar a la selección visual de acciones. La sala de 10.2
+comprueba propiedad, turno y secuencia antes de delegar. Las acciones que
+requieren opciones distintas de una casilla necesitarán variantes tipadas
+en fases posteriores.
 
 ### Eventos servidor → cliente
 
@@ -293,17 +297,12 @@ snapshot canónico completo si se introduce información privada.
 
 ## Plan de implementación
 
-1. **Ampliar el límite de dominio tras 9.5.** La raíz
-   `js/engine/create-game-session.mjs`, la presentación inyectada
-   `js/ui/game-presentation.mjs` y el contrato congelado de
-   `js/systems/game-session-api.mjs` ya existen. Definir el adaptador de
-   dominio externo que inicializa, consulta, muta y serializa una sesión sin
-   presentación visual, con reloj/azar/storage inyectados. Probar campaña
-   nueva, encuentro completo, guardado y restauración con checkpoint durable y
-   estado de azar recuperable desde Node; no introducir red aún.
-2. **Definir el agregado y protocolo en memoria.** Implementar reducer/orquestador
-   de sala sin Socket.IO ni DB: membership, asignación, secuencia, permisos y
-   deduplicación. Pruebas de comandos válidos/rechazados.
+1. **10.1 — Adaptador de dominio inicial (implementado).** Sesión de comandos
+   sin navegador, fichas validadas, comienzo de encuentros y acciones iniciales.
+   Quedan para persistencia durable la rehidratación y recuperación del azar.
+2. **10.2 — Agregado y protocolo en memoria (implementado).** Salas,
+   asignación, secuencia, permisos y deduplicación sobre comandos reales.
+   Véase [API de salas](room-service-api.md).
 3. **Servicio Node de proceso único.** Añadir autenticación inicial de invitado
    o proveedor elegido, creación/unión por código con expiración y rate limit,
    y Socket.IO. El servidor llama al orquestador; clientes solo reciben

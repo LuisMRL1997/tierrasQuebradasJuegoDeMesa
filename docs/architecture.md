@@ -2,7 +2,7 @@
 
 Estado vigente tras la fase 9.5. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación, sin backend y sin dependencias de ejecución. Las partidas se guardan en `localStorage` mediante un repositorio inyectado.
 
-Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y la propuesta de multijugador —no implementada—, en [docs/multiplayer-design.md](multiplayer-design.md).
+Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
 
@@ -37,6 +37,8 @@ La dirección de dependencias es **vista → motor → datos**:
 | `index.html`, `css/`, `assets/portraits/`, `assets/arenas/` | Documento de entrada, estilos compartidos por `css/tokens.css` y recursos visuales de retratos y escenarios. |
 | `js/main.mjs`, `js/game.mjs` | Arranque del navegador y fachada pública de creación y montaje de la sesión. |
 | `js/engine/create-game-session.mjs` | Composición del dominio de una sesión y entrega de los puertos a la presentación inyectada. |
+| `js/engine/command-session.mjs`, `command-character.mjs` | Adaptador de comandos y validador de fichas iniciales sin navegador. |
+| `js/multiplayer/` | Protocolo versionado, agregado por sala, membresía, permisos y deduplicación en memoria. |
 | `js/engine/session-combat-context.mjs` | Proyección de catálogos, reglas y estado vivo para los sistemas de combate. |
 | `js/systems/` | Reglas, operaciones y composición: combate, clases, enemigos, personajes, reliquias, libros, rasgos, recompensas, refugio, azar, persistencia y API de sesión. |
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
@@ -225,4 +227,13 @@ Las limitaciones conocidas de persistencia y de validación en dispositivo físi
 
 ## Límite entre sesión local y multijugador
 
-La fase 9.5 dejó una raíz de dominio separada de la presentación y una API pública congelada de nueve operaciones. Eso permite construir y consultar una sesión sin DOM y probar instantáneas, combate y guardado con presentación inyectada. No existe servidor, transporte, autenticación, sala ni protocolo de comandos; la propuesta de [docs/multiplayer-design.md](multiplayer-design.md) sigue pendiente y no debe confundirse con capacidades implementadas.
+La fase 9.5 dejó una raíz de dominio separada de la presentación y una API pública congelada de nueve operaciones. Eso permite construir y consultar una sesión sin DOM y probar instantáneas, combate y guardado con presentación inyectada. La fase 10.1 añadió un [contrato de comandos headless](command-session-api.md)
+que crea fichas validadas, inicia encuentros y resuelve diez acciones y fin de
+turno. La fase 10.2 añade un [servicio de salas en memoria](room-service-api.md)
+que instancia ese motor por sala, mantiene miembros y asignaciones, controla
+permisos por héroe y turno, y confirma comandos versionados con secuencias y
+deduplicación. Las lecturas son copias y no reciben referencias al motor.
+
+No se cambia el arranque individual ni su guardado. No existe aún transporte,
+servidor desplegable, autenticación, persistencia online ni reconexión. Véase
+[el plan de multijugador](multiplayer-design.md) para el trabajo posterior.

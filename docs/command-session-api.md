@@ -54,6 +54,10 @@ la acción ni consume azar. Las técnicas con elecciones de dirección,
 objetivos múltiples, control de familiares, copias, etc. quedan pendientes
 de un contrato explícito.
 
+Antes de crear una campaña, `validateCharacter(input)` comprueba una ficha
+individual con las mismas reglas de creación, sin crear el héroe definitivo
+ni consumir azar. El coordinador de salas usa esta operación durante el lobby.
+
 ## Respuestas y aislamiento
 
 - Éxito: `{ok:true, revision, snapshot}`. El contador empieza en cero y
@@ -80,10 +84,10 @@ guardado ni la ruta heredada de `Math.random` cuando no hay semilla.
 
 ## Siguientes fases
 
-Es una API local, no un servidor, y no hay autenticación ni propiedad de
-héroe por usuario todavía. El futuro adaptador de sala deberá asignar un
-héroe por jugador online, comprobar la propiedad antes de despachar,
-serializar los comandos y controlar revisiones, repetición y reconexión.
+Es una API local, no un servidor ni una API de autenticación. La fase 10.2
+implementa el [coordinador de salas en memoria](room-service-api.md), que
+asigna un héroe por miembro, comprueba propiedad y turno y controla
+secuencias y repetición. El transporte y la reconexión siguen pendientes.
 No se ha añadido persistencia remota ni restauración de la fuente
 aleatoria, y todavía no hay comandos para talentos de nivel superior,
 tienda, inventario de refugio o exploración. El avance tras una victoria

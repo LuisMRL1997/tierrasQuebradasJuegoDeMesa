@@ -170,5 +170,6 @@ export function createCommandSession({randomSeed, random} = {}) {
     }
   }
 
-  return Object.freeze({dispatch, snapshot, status, legalTargets, supportedActions: () => [...actions]});
+  const validateCharacter = input => !busy && !failed && !context.state && !!createCommandCharacter(input, domain);
+  return Object.freeze({dispatch, snapshot, status, legalTargets, validateCharacter, supportedActions: () => [...actions]});
 }
