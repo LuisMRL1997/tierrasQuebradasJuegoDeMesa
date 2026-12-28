@@ -1,5 +1,5 @@
 // Reglas de Barión: Salvaje, toxinas y arañas.
-export function createBaryonWild(context) {
+export function createBaryonWild(context, random = () => Math.random()) {
   function wildRank(p,k){
     return p?.cls==='conjurador'&&(0,context.hasTalent)(p,'wild')?((0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
   }
@@ -117,7 +117,7 @@ export function createBaryonWild(context) {
       if(!(0,context.alive)(p))continue;
       let r=wildRank(p,'wildSpread');
       if(r)for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,t)<=1))wildPoisonAdd(p,e,r===2?v.count:1);
-      if(context.wildPoisonKiller?.id===id&&context.wildPoisonKiller?.target===t&&wildRank(p,'wildHatch')&&Math.random()<(wildRank(p,'wildHatch')===2?1:.5))wildSpawn(p,t.x,t.y,1,true);
+      if(context.wildPoisonKiller?.id===id&&context.wildPoisonKiller?.target===t&&wildRank(p,'wildHatch')&&random()<(wildRank(p,'wildHatch')===2?1:.5))wildSpawn(p,t.x,t.y,1,true);
     }
     if(t.wildParasite){
       let p=context.state.party.find(a=>a.id===t.wildParasite.owner);

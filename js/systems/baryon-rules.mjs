@@ -1,5 +1,5 @@
 // Reglas de Barión: especializaciones, creaciones y riesgo caótico.
-export function createBaryonRules(context) {
+export function createBaryonRules(context, random = () => Math.random()) {
   function chaosCount(p){
     return Number.isSafeInteger(p.chaosLoads)&&p.chaosLoads>=0?p.chaosLoads:0
   }
@@ -21,13 +21,13 @@ export function createBaryonRules(context) {
   function applyChaos(p){
     if(p.cls!=='conjurador'||!p.chaosDue)return;
     for(const chance of chaosChecks(p)){
-      if(Math.random()*100>=chance){
+      if(random()*100>=chance){
         (0,context.log)(p.name+' · Barión inestable: sin accidente ('+chance+' %).');
         continue;
       }
       const targets=context.state.party.filter(context.alive);
       if(!targets.length)continue;
-      const t=targets[Math.min(targets.length-1,Math.floor(Math.random()*targets.length))];
+      const t=targets[Math.min(targets.length-1,Math.floor(random()*targets.length))];
       const n=Math.max(1,p.level||1),v=(0,context.damage)(t,n);
       if(v>0){
         (0,context.log)(p.name+' · Reacción caótica: '+t.name+' recibe '+v+' daño.');
@@ -37,7 +37,7 @@ export function createBaryonRules(context) {
   }
   function failedSummon(p,x,y){
     if(!p.chaosDue)return false;
-    const checks=chaosChecks(p).map(chance=>Math.random()*100<chance);
+    const checks=chaosChecks(p).map(chance=>random()*100<chance);
     if(!checks.some(Boolean))return false;
     let i=0;
     while(context.state.enemies.some(e=>e.id==='eDemon'+i))i++;

@@ -88,7 +88,7 @@ export function createGame(platform) {
 // El estado de una sesión pertenece a esta instancia.
 const $=s=>platform.document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const sessionState=createSessionState();
+const sessionState=createSessionState({},platform);
 const sessionContexts=createSessionContexts(sessionState);
 // Dependencias vivas: las capas históricas se conectan en su orden original.
 const combatClassContext=combatContextComposition.createCombatContext({
@@ -333,7 +333,7 @@ const combatClassContext=combatContextComposition.createCombatContext({
  skillTextPipeline:()=>skillTextPipeline,
  enemyStats:()=>enemyStats,
 });
-const classSystems=combatClassComposition.createClassSystems(combatClassContext);
+const classSystems=combatClassComposition.createClassSystems(combatClassContext,sessionState.random);
 const {
  auraRules, barbarianTechniques, barbarianCombatTalents, barbarianMastery,
  enchanterDevices, enchanterProjectiles, enchanterGear, enchanterEnchantments,
@@ -520,7 +520,7 @@ let {
  beginMysticTurn, endMysticTurn
 }=echoTurns;
 const relicCombat=relicCombatSystem.createRelicCombat(combatClassContext,{
- damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,
+ damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,random:sessionState.random,
  onImpact:(...args)=>sessionState.desktop?.combat.impact(...args)
 });
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
@@ -1021,7 +1021,7 @@ function burn44(t){return combatPeriodicSystem.burn44(t)}
 const enemyRules = { weaponClassOK, weaponFamily, offhandItem, scaleArm, strengthUsed };
 const { pick52 } = enemyStats;
 const {assignEnemies50, learnEnemySkills, init57, roll51, order51, summon53}=combatEncounter.createEncounterEnemies(
- combatClassContext,{C,enemyRules,isUlt,specs57,labels57}
+ combatClassContext,{C,enemyRules,isUlt,specs57,labels57,random:sessionState.random}
 );
 const {newEncounter}=combatEncounter.createEncounterSystem(combatClassContext,{
  MAPS,resetRelicEffects:effectSystem.resetPartyRelicCombatEffects,emitRelicEvent,
@@ -1032,7 +1032,7 @@ const {newEncounter}=combatEncounter.createEncounterSystem(combatClassContext,{
  refillAmmo,resetEarth,reset45,assignEnemies50,init57,order51,spectralStart,advance51
 });
 function profile50(role,magic){return enemyGeneration.profile50(role,magic,C)}
-function generate52(e,level){return enemyGeneration.generate52(e,level,enemyRules)}
+function generate52(e,level){return enemyGeneration.generate52(e,level,enemyRules,sessionState.random)}
 function valid52(e){return enemyGeneration.valid52(e,strengthUsed)}
 function border50(e){if(e.pet57)return ';border:3px dashed '+colors50.conjurador;
  return types50[e.archetype]&&colors50[e.enemyClass]?';border:3px solid '+colors50[e.enemyClass]+';box-shadow:0 0 0 1px #98a2ad':''
@@ -1144,8 +1144,8 @@ function unequipRelic(p,uid){
  if(result.message)sessionState.relicMessage=result.message;
  return result.ok
 }
-function awardCombatReward(id){return rewardSystem.awardCombatReward(sessionState.state,id)}
-function updateTraitChoices(){return traitSystem.updateTraitChoices(sessionState.state)}
+function awardCombatReward(id){return rewardSystem.awardCombatReward(sessionState.state,id,{random:sessionState.random})}
+function updateTraitChoices(){return traitSystem.updateTraitChoices(sessionState.state,{random:sessionState.random})}
 normEnemyDamage=relicCombat.enemyDamageLayer(normEnemyDamage);
 furyTurn=relicCombat.furyLayer(furyTurn);
 strike38=relicCombat.strikeLayer(strike38);

@@ -1623,3 +1623,27 @@ formato de guardado ni diseño visual.
 - El archivo `game.mjs` pasa de 1606 a 1572 líneas físicas.
   La composición y el aislamiento de la sesión pertenecen a las otras fases.
 - No se cambia intencionadamente el balance, los guardados, la API ni la interfaz.
+
+## Fase 9.4 — Aleatoriedad por sesión y motor sin DOM
+
+`createGame(platform)` usa `platform.random` cuando se inyecta una función,
+`platform.randomSeed` cuando se proporciona una semilla textual o numérica,
+y delega dinámicamente en `Math.random` en el modo heredado. La implementación
+sembrada es una fuente de estado privado de cada instancia. No se serializa y
+no cambia el formato de campaña.
+
+La fuente llega a la generación de enemigos, repertorios, iniciativa y
+familiares; a las reglas de riesgo de Barión; y a las selecciones de reliquias,
+recompensas y rasgos. Las rutas conservan el orden de consumo aleatorio. Las
+equivalencias históricas mantienen sus huellas de estado y tiradas.
+
+La API `createGame` puede construirse y consultarse con una plataforma que no
+tenga `document`, siempre que la sesión no monte ni invoque una vista. La capa
+visual conserva su dependencia inyectada del documento cuando se monta la app.
+
+### Verificación
+
+- 472 pruebas unitarias y de integración aprobadas, con hashes históricos sin
+  cambios; equivalencia 3.5 conserva 1522 estados y 692 tiradas.
+- `py tests/e2e/expedition.py`, el verificador de límites y `git diff --check`
+  aprobados.

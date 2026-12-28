@@ -8,7 +8,7 @@ import {spendRelicAction} from './combat-action-cost.mjs';
 // Coordina la atribución y emisión de eventos; las reglas de cada reliquia
 // siguen en relic-effects.mjs. El contexto pertenece a una sola sesión.
 export function createRelicCombat(context, {
-  damageEnemyProtection, hasRelic, equippedRelicDefs, onImpact = () => {}
+  damageEnemyProtection, hasRelic, equippedRelicDefs, onImpact = () => {}, random = () => Math.random()
 }) {
   const relicEvents = effects.createRelicEventHandlers({
     rawDamage: rawRelicDamage,
@@ -16,7 +16,7 @@ export function createRelicCombat(context, {
     getStats: p => (0,context.getStats)(p),
     log: (...args) => (0,context.log)(...args),
     grantPhysical: (...args) => (0,context.grantPhysical)(...args),
-    chooseRandom,
+    chooseRandom: items => chooseRandom(items, random),
     alive: (...args) => (0,context.alive)(...args),
     distance: (...args) => (0,context.distance)(...args)
   });

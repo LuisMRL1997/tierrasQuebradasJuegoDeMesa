@@ -39,6 +39,7 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Archivo de campañas (crear, abrir, importar) | `js/ui/library.mjs` | `tests/unit/library.test.mjs`, `tests/e2e/expedition.py` |
 | Coordinación de sesión y presentación de campañas (archivo, creador, refugio y montaje) | `js/ui/session-presentation.mjs` | `tests/unit/session-presentation.test.mjs`, `tests/e2e/expedition.py` |
 | Estado mutable por instancia y proyecciones para combate, persistencia, jugador e interfaz | `js/systems/session-state.mjs` | `tests/unit/session-state.test.mjs`, `tests/integration/session-context.test.mjs` |
+| Fuente aleatoria por sesión y ejecución reproducible | `js/systems/random-source.mjs`, inyectada desde `createGame(platform)` | `tests/unit/random-source.test.mjs`, `tests/integration/deterministic-random.test.mjs` y equivalencias históricas |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
@@ -184,6 +185,22 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 5. **Actualizar el mapa.** Tabla de este documento, [docs/architecture.md](docs/architecture.md) y [guia_visual.md](guia_visual.md) si cambian módulos, dueños de reglas o patrones visuales.
 6. **Informar con exactitud.** Decir qué se ejecutó y qué no. Lo comprobado solo en emulación (teclado virtual, áreas seguras, zoom nativo) se declara pendiente de dispositivo real.
 7. **No hacer commit, tag ni push** sin autorización explícita. Dejar los cambios en el árbol de trabajo y resumir qué cambió.
+
+## Fase 9.4 — Aleatoriedad por sesión y motor sin DOM
+
+`createGame(platform)` acepta `platform.random` como fuente aleatoria o
+`platform.randomSeed` como semilla numérica o textual. Sin ambas opciones,
+la sesión delega dinámicamente en `Math.random`, conservando el comportamiento
+heredado. La secuencia sembrada vive dentro de la sesión y no se guarda en la
+campaña.
+
+Los sorteos de enemigos, Barión, reliquias, recompensas y rasgos reciben la
+fuente de la sesión en sus operaciones. No se cambia el orden de sus llamadas.
+`createGame` puede construirse y consultarse sin `document` si no se monta una
+interfaz; los efectos visuales siguen llegando por la plataforma al montar.
+
+Verificación de la fase: 472 pruebas aprobadas; equivalencias históricas sin
+cambios; E2E y límite de líneas aprobados.
 
 ## Trabajo pendiente priorizado
 
