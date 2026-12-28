@@ -36,10 +36,10 @@ export function createCharacterRuleDefinitions(TAL,TALENT_GROUPS){
   const partyAuraKeys=TALENT_GROUPS.barbaro.auras;
   const BA25=['sniper','bladeStorm','stampede'];
   const new26=['adrenaline','disarm','guardAura'];
-  const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
+  const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
   const EN37=['enTime','enSuit','enMaster'];
   const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
-  const AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch'];
+  const AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch','acSingularCut'];
   CJ_SPEC.wild={name:'Salvaje',skill:'poisonblade',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
   CJ_SPEC.normality.skill='protoray';
   RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu en total; conserva +1 FV al descansar.','+6 Espíritu en total; Descansar recupera +2 FV.'];

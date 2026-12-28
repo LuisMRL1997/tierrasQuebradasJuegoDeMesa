@@ -32,11 +32,13 @@ export function createEchoBorrowing(context) {
     if(k==='acStar'||!a||!(0,context.availableSkills)(p).includes(k)||['link','imitate'].includes(k))return fn();
     let learned=ecoRanks(p,a),old={cls:p.cls,learned:p.learned,talents:p.talents};
     context.ecoCtx={p,old};
+    Object.defineProperty(p,'ecoBorrowing',{value:true,writable:true,configurable:true});
     Object.assign(p,{cls:a.cls,learned,talents:[...old.talents.filter(k=>context.ECHO_PASSIVES.includes(k)),...(a.cls==='conjurador'?(0,context.specs)(a):[])]});
     try{
       return fn()
     }finally{
       ecoRestore()
+      delete p.ecoBorrowing
     }
   }
 

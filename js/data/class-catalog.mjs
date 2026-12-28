@@ -151,7 +151,7 @@ export const C = {
     "color": CLASS_THEMES.arcanista.accent,
     ...codex("Arcano", "Manipulan el espacio y el tiempo mediante la telequinesis, la teletransportación y la creación de singularidades.", {
       darkAspect: "Su faceta oscura, el Abismo, permite absorber energía y alterar la realidad.",
-      overexertion: "El uso excesivo del Arcano provoca la pérdida progresiva de los sentidos."
+      overexertion: "El uso excesivo de lo Arcano provoca la pérdida progresiva de los sentidos."
     }),
     "mark": "✧",
     "role": "Daño y espacio-tiempo",
@@ -196,7 +196,19 @@ export const C = {
       "acWish",
       "acHole",
       "acOmni",
-      "acUbi"
+      "acUbi",
+      "acSleep",
+      "acPhotonGeyser",
+      "acTransfusion",
+      "acStrangle",
+      "acDrainForce",
+      "acDrainWill",
+      "acAbyssDevour",
+      "acDrainSoul",
+      "acSingularCut",
+      "acGravityPull",
+      "acPetrify",
+      "acTimeRewind"
     ]
   },
   "barbaro": {
@@ -244,7 +256,12 @@ export const C = {
       "intervene",
       "headhunter",
       "cry",
-      "pummel"
+      "pummel",
+      "baClamor",
+      "baRage",
+      "baFrenzyCombat",
+      "baFrenzyWar",
+      "baFrenzyChallenge"
     ]
   },
   "encantador": {
@@ -335,7 +352,7 @@ export const SIGN = {
   "conjurador": "Escarabajo: +3 PS y +2 de daño.",
   "evocador": "Liberación otorga 3 de barrera extra.",
   "arcanista": "Cronosfera amplía su radio a 2.",
-  "barbaro": "Inflige +2 de daño si tienes menos de la mitad de salud.",
+  "barbaro": "Inflige +2 de daño mientras tienes un Frenesí activo.",
   "encantador": "Dron y torreta: +3 PS y +2 de daño.",
   "mistico": "Eco aprendido alcanza el 100 % del daño base."
 };

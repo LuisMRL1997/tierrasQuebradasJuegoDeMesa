@@ -1,4 +1,5 @@
 // Inicialización histórica de campañas. Las llamadas anidadas conservan el orden anterior a la extracción.
+import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 export function createSaveInitialization(deps) {
   const {
     WEAP, PLAYER_PROGRESSION_RULES, chaosCount, markCount, getStats, effectiveAttr, hasTalent,
@@ -25,6 +26,7 @@ export function createSaveInitialization(deps) {
       p.gear.weaponLevels??={};
       p.gear.armorLevels??={};
       p.talents??=[];
+      if(p.cls==='barbaro'&&p.baIraPoints!==undefined)p.baIraPoints=Math.min(BARBARIAN_IRA_CAPACITY,Math.max(0,Number.isInteger(p.baIraPoints)?p.baIraPoints:0));
       migrateLegacyAruspiceWildTalents(p);
       p.tp??=PLAYER_PROGRESSION_RULES.legacyDefaultTalentPoints;
       p.armorDur??=0;

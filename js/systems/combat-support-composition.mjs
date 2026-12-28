@@ -11,7 +11,7 @@ export function createCombatSupportSystems(contexts, {
   presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
   offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
   restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
-  evRank, evMap, acR, acRecover, earnIra, combatRank, secondWind, syncPartyAura, immune31,
+  evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31,
   explode38, rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62,
   trait62, normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank,
   fireSplash, wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd,
@@ -34,7 +34,7 @@ export function createCombatSupportSystems(contexts, {
    hasOffShield,offhandItem,evShieldAbsorb,shareDamage,reprisal,evPreserve,
    earthLastStand,evShieldBurst,alive,restore,lastFlower,enforceHerbalLinks,
    wildArmorInit,wildDeath,normMax,normRank,distDeath,evOwner,evRank,distance,
-   evMap,acR,acRecover,echoRank,earnIra,combatRank,secondWind,syncPartyAura,
+   evMap,acR,acRecover,echoRank,earnIra,reactiveIra,combatRank,secondWind,syncPartyAura,
    immune31,explode38,rank,normEnemy,channel40,
    normalThrow,near62,venom63,owner63,guard63,foes62,trait62,
    normEnemyDamage,attack57,enemyMove,recover61,damage

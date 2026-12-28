@@ -24,8 +24,8 @@ test("catalogCounts", () => {
     skills[cls]=session.skillPool(player).length;
     talents[cls]=session.talentOptions(player).length;
    }
-   assert.deepEqual(skills,{aruspice:26,conjurador:46,evocador:30,arcanista:29,barbaro:28,encantador:34,mistico:2});
-   assert.deepEqual(talents,{aruspice:54,conjurador:175,evocador:63,arcanista:56,barbaro:80,encantador:76,mistico:60});
+   assert.deepEqual(skills,{aruspice:26,conjurador:46,evocador:30,arcanista:41,barbaro:33,encantador:34,mistico:2});
+   assert.deepEqual(talents,{aruspice:54,conjurador:175,evocador:63,arcanista:60,barbaro:80,encantador:76,mistico:60});
    console.log('Reglas de personaje: cantidades de habilidades y talentos por clase OK');
  } finally { Math.random = previousRandom; }
 });

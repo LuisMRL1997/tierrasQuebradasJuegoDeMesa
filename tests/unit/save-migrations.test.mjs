@@ -126,3 +126,29 @@ test('los drones y el alcance antiguo migran sin eliminar torretas ni duplicar r
   migrate40(game);
   assert.deepEqual(game, migrated);
 });
+
+test('la migración de tach antiguo convierte sin duplicar recursos y es idempotente', () => {
+  const { acMigrate } = createClassMigrations({
+    hasTalent: () => false, DIST_ALL: [], NORMAL_ALL: [], DIST_TAL: {}, NORMAL_TAL: {},
+    CJ_SPEC: {}, specs: () => [], EV_SKILLS: {}, EV_TAL: {}, trimWisdom: () => {},
+    evNumb: () => 0, evDebt: () => 0, ARC: { acDis: [] }, AC_TAL: {}, ECHO_PASSIVES: [],
+    WEAP: [], getStats: () => ({ hp: 10 }), wisdomFree: () => 0
+  });
+  const legacy = {
+    arcane0109: true,
+    party: [
+      { cls: 'arcanista', tach: 4 },
+      { cls: 'arcanista', tach: 20 },
+      { cls: 'arcanista', tach: 5, acTachions: 2, acOverload: 1 },
+      { cls: 'barbaro', tach: 3 }
+    ]
+  };
+  acMigrate(legacy);
+  assert.deepEqual(legacy.party[0], { cls: 'arcanista', acTachions: 1, acOverload: 1 });
+  assert.deepEqual(legacy.party[1], { cls: 'arcanista', acTachions: 5, acOverload: 0 });
+  assert.deepEqual(legacy.party[2], { cls: 'arcanista', acTachions: 2, acOverload: 1 });
+  assert.deepEqual(legacy.party[3], { cls: 'barbaro' });
+  const snap = structuredClone(legacy);
+  acMigrate(legacy);
+  assert.deepEqual(legacy, snap);
+});

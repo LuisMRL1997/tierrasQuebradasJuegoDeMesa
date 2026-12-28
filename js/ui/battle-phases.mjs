@@ -17,7 +17,7 @@ export function classifyCombatButtons(buttons, currentSkill) {
   const support = [];
   buttons.forEach((btn, idx) => {
     const skillKey = btn.dataset?.skill || '';
-    const isItem = btn.matches?.('#tach,[data-item]') || Boolean(btn.dataset?.item);
+    const isItem = btn.matches?.('[data-item]') || Boolean(btn.dataset?.item);
     if (!skillKey && !isItem) return;
     const rawTitle = btn.querySelector?.('strong')?.textContent?.trim()
       || btn.textContent?.trim().split('\n')[0]?.trim()

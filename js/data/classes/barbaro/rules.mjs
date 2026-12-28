@@ -1,0 +1,1 @@
+export const BARBARIAN_IRA_CAPACITY = 6;

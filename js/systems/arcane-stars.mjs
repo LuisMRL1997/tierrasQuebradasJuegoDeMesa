@@ -95,11 +95,6 @@ export function createArcaneStars(context) {
     if(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))return;
     return delegate()
   };
-  const tachLayer = delegate => function(){
-    let p=(0,context.current)();
-    if(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))return;
-    return delegate()
-  };
   const restLayer = delegate => function(){
     if(acStarReady((0,context.current)()))return;
     return delegate()
@@ -119,7 +114,6 @@ export function createArcaneStars(context) {
     throwLayer,
     repairLayer,
     collectLayer,
-    tachLayer,
     restLayer
   };
 }

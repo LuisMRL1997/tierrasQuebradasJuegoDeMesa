@@ -266,6 +266,139 @@ test('la resolución de Ráfaga consume todos los proyectiles aunque el objetivo
   assert.equal(p.acCombat.acVolley,1);
 });
 
+test('la sobrecarga genera taquiones una vez por ejecución y se detiene en cinco',()=>{
+  const {c}=fixture();
+  const p=hero({learned:{acDis:1},acOverload:2});
+  const t=hero({id:'e0',hp:20});
+  Object.assign(c,{
+    ARC:{acDis:['Desintegrar']},AC_ULT:[],AC_AMMO:[],
+    acN:()=>1,acR:()=>0,acUse:()=>0,acOnce:()=>0,
+    skill58:()=>0,destiny27:()=>0,armContribution:()=>0,battlePresence:()=>0,
+    takeCry:()=>0,distDamageCut:()=>0,cover44:()=>0,
+    damage:(enemy,n)=>{enemy.hp-=n;return n;},restore:()=>{}
+  });
+  const resolve=arcane.createArcaneTechniques(c).advancedActionLayer(()=>{});
+  resolve(p,'acDis',t,1,1,{});
+  assert.equal(p.acTachions,1);
+  assert.equal(p.acOverload,0);
+  p.acTachions=5;
+  p.acOverload=0;
+  resolve(p,'acDis',t,1,1,{});
+  assert.equal(p.acTachions,5);
+  assert.equal(p.acOverload,0);
+});
+
+test('Filo del Vacío usa la contribución cuerpo a cuerpo solo si es adyacente y sin efectos cuerpo a cuerpo',()=>{
+  const {c}=fixture();
+  const calls=[];
+  const p=hero({learned:{acVoid:1},talents:['acVoidEdge'],x:0,y:0});
+  const adj=hero({id:'e0',x:1,y:0});
+  const far=hero({id:'e1',x:3,y:0});
+  Object.assign(c,{
+    ARC:{acVoid:['Corte de vacío']},AC_ULT:[],
+    acN:()=>1,acR:()=>0,acUse:()=>0,acOnce:()=>0,
+    acHit:(...args)=>calls.push(args)
+  });
+  const exec=arcane.createArcaneTechniques(c).advancedActionLayer(()=>{});
+  exec(p,'acVoid',adj,adj.x,adj.y,{});
+  exec(p,'acVoid',far,far.x,far.y,{});
+  assert.deepEqual(calls[0][3],{forced:true,melee:false,weaponMelee:true});
+  assert.deepEqual(calls[1][3],{forced:true,melee:false,weaponMelee:false});
+  assert.equal(p.acTachions,undefined);
+  assert.equal(p.acOverload,undefined);
+});
+
+test('Hambre del Abismo II no bloquea la conversión posterior en el mismo turno ni acumula Convergencia',()=>{
+  const {c}=fixture();
+  const p=hero({learned:{acDrain:1},talents:['acAbyssHunger','acAbyssHunger2','acConvergence'],acTachions:0,acOverload:2});
+  const t=hero({id:'e0',hp:50});
+  Object.assign(c,{
+    ARC:{acDrain:['Drenar vida']},AC_ULT:[],
+    acN:()=>1,acR:()=>0,acUse:()=>0,acOnce:()=>0,
+    acHit:(attacker)=>{attacker.acExecCrit=false;return 2;},
+    restore:()=>{}
+  });
+  const exec=arcane.createArcaneTechniques(c).advancedActionLayer(()=>{});
+  // Primer drenaje del turno: Hambre II da +1 taquión directo, conserva 2 cargas previas.
+  exec(p,'acDrain',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload,p.acHungerUsed],[1,2,true]);
+  // Segundo drenaje del turno: suma 1 carga -> 3 cargas se convierten en +1 taquión (no queda bloqueado en 3).
+  exec(p,'acDrain',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[2,0]);
+  // Con crítico + Convergencia + Hambre disponible solo gana 1 taquión (no acumula bonos).
+  delete p.acHungerUsed;
+  c.acHit=(attacker)=>{attacker.acExecCrit=true;return 2;};
+  exec(p,'acDrain',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[3,0]);
+  assert.equal(p.acHungerUsed,true,'el crítico consume también la oportunidad de Hambre del turno');
+  c.acHit=(attacker)=>{attacker.acExecCrit=false;return 2;};
+  exec(p,'acDrain',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[3,1],'el drenaje posterior solo genera una carga');
+});
+
+test('la sobrecarga no supera dos cargas y las consumidoras nunca generan taquiones',()=>{
+  const {c}=fixture();
+  const p=hero({learned:{acDis:1,acHole:1,acPhotonGeyser:1,acAbyssDevour:1},acTachions:5,acOverload:9});
+  const t=hero({id:'e0',hp:50,x:1,y:0});
+  c.state.enemies=[t];
+  Object.assign(c,{
+    ARC:{acDis:[],acHole:[],acPhotonGeyser:[],acAbyssDevour:[]},AC_ULT:['acHole'],
+    acN:()=>1,acR:()=>0,acUse:()=>0,acOnce:()=>0,
+    acHit:(attacker)=>{attacker.acExecCrit=true;return 5;},
+    restore:()=>{}
+  });
+  const exec=arcane.createArcaneTechniques(c).advancedActionLayer(()=>{});
+  exec(p,'acDis',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[5,0]);
+  p.acTachions=2;p.acOverload=2;
+  exec(p,'acHole',t,t.x,t.y,{});
+  exec(p,'acPhotonGeyser',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[2,2],'ni Agujero negro ni Géiser fotónico generan taquiones');
+  // Devoración abisal genera 1 taquión directo sin activar Convergencia ni Hambre.
+  p.talents=['acConvergence','acAbyssHunger','acAbyssHunger2'];
+  exec(p,'acAbyssDevour',t,t.x,t.y,{});
+  assert.deepEqual([p.acTachions,p.acOverload],[3,2]);
+});
+
+test('la validación de habilidades consumidoras bloquea al Místico y exige taquiones y objetivos válidos',()=>{
+  const {c,rules}=fixture();
+  Object.assign(c,{
+    ARC:{acTransfusion:['Transfusión','self',0,0,''],acPetrify:['Petrificación','enemy',2,2,''],acTimeRewind:['Retroceso','ally',2,2,''],acSheep:['Polimorfia','enemy',2,2,''],acClone:['Reflejo','empty',1,1,''],acHole:['Agujero negro','empty',3,3,'']},
+    AC_ULT:['acHole'],AC_ONCE:['acSheep','acPetrify','acTimeRewind','acHole'],AC_TURN:['acClone'],
+    personalUsable:()=>true,normBlocked:()=>false,abilityRange:()=>3,rankedFVCost:()=>1,normMax:()=>0,
+    getStats:()=>({move:3,hp:20,fv:8}),distBoss:t=>!!t.boss,immune31:t=>!!t.immune,at:(x,y)=>c.state.party.concat(c.state.enemies).find(u=>u.x===x&&u.y===y)
+  });
+  const p=hero({cls:'arcanista',level:5,hp:20,fv:8,actions:2,acTachions:0,learned:{acTransfusion:1,acPetrify:1,acTimeRewind:1,acSheep:1,acClone:1,acHole:1}});
+  const ally=hero({id:'p1',x:1,y:0,hp:10});
+  const boss=hero({id:'e0',x:1,y:1,boss:true});
+  const imm=hero({id:'e1',x:2,y:0,immune:true});
+  c.state.party=[p,ally];c.state.enemies=[boss,imm];
+  const canUse=rules.canUseLayer(()=>true);
+  const canTarget=rules.targetLayer(()=>true);
+  c.canUseSkill=canUse;
+  c.skillDef=rules.definitionLayer(()=>null);
+  c.AC_MELEE=[];
+  assert.equal(canUse(p,'acSheep'),false,'Polimorfia requiere 1 taquión');
+  assert.equal(canUse(p,'acClone'),false,'Reflejo exacto requiere 1 taquión');
+  assert.equal(canUse(p,'acHole'),false,'Agujero negro requiere 2 taquiones');
+  assert.equal(canUse(p,'acTransfusion'),false,'Transfusión requiere taquión y daño/FV faltante');
+  p.acTachions=3;
+  assert.equal(canUse(p,'acTransfusion'),false,'Transfusión bloqueada con PS y FV llenos');
+  p.hp=10;
+  assert.equal(canUse(p,'acTransfusion'),true);
+  assert.equal(canTarget(p,'acPetrify',boss.x,boss.y),false,'Petrificación respeta jefes');
+  assert.equal(canTarget(p,'acPetrify',imm.x,imm.y),false,'Petrificación respeta inmunidades');
+  assert.equal(canTarget(p,'acTimeRewind',ally.x,ally.y),false,'Retroceso requiere estado previo');
+  ally.acPrevState={x:10,y:0,hp:18,fv:4};
+  assert.equal(canTarget(p,'acTimeRewind',ally.x,ally.y),false,'posición previa fuera del tablero');
+  ally.acPrevState={x:1,y:0,hp:18,fv:4};
+  assert.equal(canTarget(p,'acTimeRewind',ally.x,ally.y),true);
+  // El Místico no puede usar habilidades consumidoras de taquiones.
+  p.ecoBorrowing=true;
+  assert.equal(canUse(p,'acSheep'),false);
+  assert.equal(canUse(p,'acHole'),false);
+});
+
 test('Omnipresencia registra golpes por objetivo y consulta el daño vigente',()=>{
   const {c,calls}=fixture();
   const p=hero(), t=hero({id:'e0',x:3,y:3});
