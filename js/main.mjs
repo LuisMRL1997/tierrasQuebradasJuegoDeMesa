@@ -23,7 +23,7 @@ startApp({
   combat,
   battle,
   library,
-  homeMenu: new HomeMenu(shell),
+  homeMenu: new HomeMenu(shell, () => window.location.assign('./multiplayer.html')),
   menu,
   busy: () => document.querySelector('#duel').open || document.querySelector('#menuDialog').open,
   creator: new Creator(),

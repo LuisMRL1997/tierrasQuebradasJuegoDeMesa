@@ -49,3 +49,6 @@ jobs:
 
       - name: Recorrido E2E con Playwright
         run: python tests/e2e/expedition.py
+
+      - name: Recorrido multijugador con dos navegadores
+        run: python tests/e2e/multiplayer.py

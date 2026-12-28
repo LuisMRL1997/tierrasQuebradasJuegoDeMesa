@@ -8,7 +8,7 @@ motor ni cambios de balance, guardado individual o interfaz.
 Se usa HTTP JSON para intenciones y Server-Sent Events (SSE) para actualizaciones
 confirmadas. Es una alternativa al Socket.IO previsto originalmente: para el
 prototipo por turnos permite cumplir la regla de no añadir dependencias.
-Node 22 basta; no hay `npm install` ni compilación. El futuro cliente web
+Node 22 basta; no hay `npm install` ni compilación. El cliente web
 puede seguir siendo estático, también en GitHub Pages, pero el servidor
 requiere otro proceso/hosting.
 
@@ -27,7 +27,8 @@ Invoke-RestMethod http://127.0.0.1:8080/health
 ```
 
 La respuesta contiene `ok: true` y `protocol: 1`. No es una página del
-juego: todavía no hay interfaz de salas conectada.
+juego: el cliente de la fase 10.4 se abre desde el frontend estático.
+Véase [cómo probarlo](multiplayer-client.md).
 
 Configuración mediante variables de entorno:
 
@@ -161,7 +162,7 @@ identidad, permisos, dos clientes, turnos, simultaneidad, deduplicación,
 aislamiento, suscripciones, reconexión en memoria, errores y límites. No
 necesitan abrir dos navegadores ni depender de servicios externos.
 
-Faltan el cliente web conectado y la cobertura completa de acciones,
+La fase 10.4 incorpora un cliente web inicial. Faltan la cobertura completa de acciones,
 progresión, tienda e inventario, persistencia compartida, renovación y
 revocación de credenciales, reconexión tras reinicio, gestión de jugadores
 ausentes y despliegue seguro. Las instantáneas contienen el estado PvE

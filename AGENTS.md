@@ -9,7 +9,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Documento | Cuándo consultarlo |
 | --- | --- |
 | [AGENTS.md](AGENTS.md) | Reglas de trabajo, mapa de cambios, límites, guardado y trabajo pendiente. |
-| [docs/architecture.md](docs/architecture.md) | Arquitectura vigente tras la fase 10.3, composición de la sesión y módulos por responsabilidad. |
+| [docs/architecture.md](docs/architecture.md) | Arquitectura vigente tras la fase 10.4, composición de la sesión y módulos por responsabilidad. |
 | [docs/testing.md](docs/testing.md) | Comandos, suites, requisitos de Playwright, determinismo, persistencia, integración continua y criterios de interfaz. |
 | [docs/refactoring-history.md](docs/refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
@@ -17,6 +17,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
+| [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
 | [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
@@ -24,10 +25,11 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Para | Comando |
 | --- | --- |
 | Abrir el juego | `python servir.py` y abrir `http://127.0.0.1:8000` |
-| Arrancar servidor multijugador local | `node server/start.mjs` (puerto 8080, sin interfaz online aún) |
+| Arrancar servidor multijugador local | `node server/start.mjs` (puerto 8080; Online → Combate cooperativo) |
 | Pruebas de módulos y regresiones (atajo compatible) | `node pruebas.cjs` |
 | Pruebas de módulos | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
 | Recorrido en navegador | `python tests/e2e/expedition.py` |
+| Recorrido cooperativo en dos navegadores | `python tests/e2e/multiplayer.py` |
 | Archivos sobre el límite | `node scripts/ci/check-line-limits.mjs` o ver [Tamaño de archivos](#tamaño-de-archivos) |
 
 - Instalación de Playwright, uso de Edge con `PW_CHANNEL=msedge`, perfil vacío del E2E y alternativas de Windows están en [docs/testing.md](docs/testing.md).
@@ -49,6 +51,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
 | Servidor de red, identidad invitada, eventos y límites | `server/multiplayer-server.mjs`, `guest-registry.mjs`, `room-events.mjs`, `request-limits.mjs` | `tests/integration/multiplayer-server.test.mjs`, `tests/unit/server-guards.test.mjs` |
+| Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
 | Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
 | Composición y controles especializados de combate | `js/ui/battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-scene.mjs` | `tests/unit/battle-render-pipeline.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |

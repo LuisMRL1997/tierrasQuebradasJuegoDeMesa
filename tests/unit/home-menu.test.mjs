@@ -19,8 +19,8 @@ function fixture() {
     report() {},
     show() {}
   };
-  const menu = new HomeMenu(shell);
   const calls = [];
+  const menu = new HomeMenu(shell, () => calls.push('online-playtest'));
   const render = view => menu.show(view, { archive: () => calls.push('archive'), manual: () => calls.push('manual') });
   const click = id => buttons.get(id).onclick();
   return { render, click, buttons, calls, shell, menu };
@@ -44,7 +44,8 @@ test('los modos vuelven a su submenú y solo la campaña solitaria abre el Archi
     assert.match(shell.root.innerHTML, /Próximamente/);
     click('online');
   }
-  assert.deepEqual(calls, ['archive']);
+  click('online-playtest');
+  assert.deepEqual(calls, ['archive', 'online-playtest']);
 });
 
 test('el Tutorial permite desplegar los pasos y abrir el manual o la campaña', () => {
