@@ -39,6 +39,8 @@ Este documento dice **cómo trabajar**. Qué hace cada módulo está en [docs/ar
 | Archivo de campañas (crear, abrir, importar) | `js/ui/library.mjs` | `tests/unit/library.test.mjs`, `tests/e2e/expedition.py` |
 | Coordinación de sesión y presentación de campañas (archivo, creador, refugio y montaje) | `js/ui/session-presentation.mjs` | `tests/unit/session-presentation.test.mjs`, `tests/e2e/expedition.py` |
 | Estado mutable por instancia y proyecciones para combate, persistencia, jugador e interfaz | `js/systems/session-state.mjs` | `tests/unit/session-state.test.mjs`, `tests/integration/session-context.test.mjs` |
+| Composición de tuberías, efectos y servicios de combate | `js/systems/combat-pipeline-composition.mjs`, `js/systems/combat-support-composition.mjs` | `tests/unit/system-composition.test.mjs`, `tests/integration/game-api.test.mjs` |
+| Composición de vistas y eventos de personajes y refugio | `js/ui/character-view-composition.mjs`, `js/ui/camp-view-composition.mjs` | `tests/unit/system-composition.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
@@ -116,7 +118,7 @@ Seguir siempre el recorrido **entrada → módulo que decide → efecto observab
 ## Tamaño de archivos
 
 - Ningún archivo de código propio (módulos, pruebas, scripts, estilos, HTML) puede superar **1.000 líneas físicas**, contando comentarios y líneas en blanco. Un archivo que hoy está dentro del límite no puede cruzarlo.
-- Solo un archivo heredado lo supera y **no puede crecer**: `js/game.mjs` (techo: 1514 líneas). `pruebas.cjs` vuelve a estar sujeto al límite general de 1.000 líneas. La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
+- Solo un archivo heredado lo supera y **no puede crecer**: `js/game.mjs` (techo: 1450 líneas). `pruebas.cjs` vuelve a estar sujeto al límite general de 1.000 líneas. La funcionalidad nueva va en un módulo y las pruebas nuevas en `tests/`; en el archivo heredado solo queda la conexión mínima. Si una entrega reduce uno de ellos, bajar aquí su techo.
 - Si hay que tocar un archivo heredado, extraer la responsabilidad afectada con su prueba, sin reescribir lo que no forma parte del cambio.
 - No dividir por cuota ni comprimir líneas para pasar el límite: se divide por responsabilidad.
 
