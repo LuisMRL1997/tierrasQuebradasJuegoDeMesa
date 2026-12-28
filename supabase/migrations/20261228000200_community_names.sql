@@ -118,7 +118,7 @@ create trigger trg_quiz_results_sync_community
   after insert or update of visibility, class_id, character_name or delete on public.quiz_results
   for each row execute function private.sync_community_name_from_quiz();
 
--- Retirar el consentimiento global desde character_preferences (true -> false)
+-- Retirar el consentimiento global desde character_preferences (false explícito)
 -- revoca los resultados autorizados del usuario. Activar share_name_consent o
 -- modificar preferred_class_id / preferred_character_name NO publica nada.
 create or replace function private.withdraw_community_on_preferences()
@@ -128,7 +128,7 @@ security definer
 set search_path = ''
 as $$
 begin
-  if old.share_name_consent = true and new.share_name_consent = false then
+  if new.share_name_consent = false then
     update public.quiz_results
     set visibility = 'private'
     where user_id = new.user_id
@@ -141,5 +141,28 @@ $$;
 revoke all on function private.withdraw_community_on_preferences() from public, anon, authenticated;
 
 create trigger trg_character_preferences_withdraw_community
-  after update of share_name_consent on public.character_preferences
+  after insert or update of share_name_consent on public.character_preferences
   for each row execute function private.withdraw_community_on_preferences();
+
+-- Una sola transacción, usando exclusivamente los permisos y la identidad del usuario.
+create or replace function public.withdraw_community_names()
+returns setof public.character_preferences
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  -- El mismo orden de bloqueo que el trigger de preferencias.
+  return query update public.character_preferences
+  set share_name_consent = false
+  where user_id = (select auth.uid())
+  returning *;
+
+  update public.quiz_results
+  set visibility = 'private'
+  where user_id = (select auth.uid())
+    and visibility = 'community_name_only';
+end;
+$$;
+revoke all on function public.withdraw_community_names() from public, anon, authenticated;
+grant execute on function public.withdraw_community_names() to authenticated;

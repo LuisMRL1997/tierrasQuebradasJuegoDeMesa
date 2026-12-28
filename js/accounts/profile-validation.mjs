@@ -8,8 +8,9 @@ export const MAX_DISPLAY_NAME_LENGTH = 40;
 export const MAX_CHARACTER_NAME_LENGTH = 40;
 export const MAX_QUIZ_VERSION_LENGTH = 32;
 
-const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f]/;
+const CONTROL_CHAR_PATTERN = /[\u0000-\u001f\u007f-\u009f]/;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isValidUuid = value => typeof value === 'string' && UUID_PATTERN.test(value);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function isPlainRecord(value) {
@@ -36,7 +37,7 @@ export function normalizeSafeText(value, maxLength, fieldLabel) {
   if (CONTROL_CHAR_PATTERN.test(value)) {
     return { ok: false, error: 'INVALID_CHARACTERS', message: `${fieldLabel} contiene caracteres de control no permitidos.` };
   }
-  if (value.length > maxLength) {
+  if ([...value].length > maxLength) {
     return { ok: false, error: 'TEXT_TOO_LONG', message: `${fieldLabel} supera el máximo de ${maxLength} caracteres.` };
   }
   const trimmed = value.trim();
@@ -108,7 +109,7 @@ export function validateQuizResultInput(input, validClassIds = DEFAULT_CLASS_IDS
   }
   let completedAt = null;
   if (input.completedAt !== undefined && input.completedAt !== null) {
-    const parsed = new Date(input.completedAt);
+    const parsed = typeof input.completedAt === 'string' ? new Date(input.completedAt) : new Date(NaN);
     if (Number.isNaN(parsed.getTime())) {
       return { ok: false, error: 'INVALID_DATE', message: 'La fecha de realización del test no es válida.' };
     }

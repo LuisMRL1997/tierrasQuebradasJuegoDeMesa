@@ -70,7 +70,7 @@ test('validateQuizResultInput exige clase válida, nombre, versión y privacidad
   }).error, 'INVALID_DATE');
 });
 
-test('validateCharacterPreferencesInput exige nombre y clase al consentir y permite retirar consentimiento', () => {
+test('validateCharacterPreferencesInput permite preferencias independientes del consentimiento por resultado', () => {
   const withoutConsent = validateCharacterPreferencesInput({
     preferredClassId: null,
     preferredCharacterName: null,
@@ -83,8 +83,8 @@ test('validateCharacterPreferencesInput exige nombre y clase al consentir y perm
     preferredCharacterName: null,
     shareNameConsent: true
   });
-  assert.equal(missingData.ok, false);
-  assert.equal(missingData.error, 'CONSENT_REQUIRES_NAME_AND_CLASS');
+  assert.equal(missingData.ok, true);
+  assert.equal(missingData.value.preferredCharacterName, null);
 
   const withConsent = validateCharacterPreferencesInput({
     preferredClassId: 'arcanista',

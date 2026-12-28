@@ -40,29 +40,28 @@ function createFakeSupabaseFetch() {
     return match ? tokens.get(match[1]) ?? null : null;
   }
 
-  function syncCommunity(userId) {
-    const pref = preferences.get(userId);
-    if (!pref || !pref.share_name_consent) {
-      communityNames.delete(userId);
-      return { ok: true };
+  function syncCommunity(quiz) {
+    if (quiz.visibility !== 'community_name_only') {
+      communityNames.delete(quiz.id);
+      return;
     }
-    const userQuizzes = [...quizResults.values()].filter(q => q.user_id === userId);
-    if (userQuizzes.length === 0) {
-      return { ok: false, message: 'Debes completar el test antes de compartir un nombre.' };
-    }
-    const latestPublic = userQuizzes
-      .filter(q => q.visibility === 'community_name_only')
-      .sort((a, b) => b.completed_at.localeCompare(a.completed_at))[0];
-    const existing = communityNames.get(userId);
-    communityNames.set(userId, {
-      id: existing?.id ?? nextUuid(),
-      owner_user_id: userId,
-      class_id: pref.preferred_class_id,
-      character_name: pref.preferred_character_name,
-      source_quiz_result_id: latestPublic?.id ?? null,
+    communityNames.set(quiz.id, {
+      id: communityNames.get(quiz.id)?.id ?? nextUuid(),
+      owner_user_id: quiz.user_id,
+      class_id: quiz.class_id,
+      character_name: quiz.character_name,
+      source_quiz_result_id: quiz.id,
       consent_granted: true
     });
-    return { ok: true };
+  }
+
+  function revoke(userId) {
+    for (const quiz of quizResults.values()) {
+      if (quiz.user_id === userId) {
+        quiz.visibility = 'private';
+        syncCommunity(quiz);
+      }
+    }
   }
 
   const fetchMock = async (rawUrl, init = {}) => {
@@ -157,7 +156,8 @@ function createFakeSupabaseFetch() {
       if (method === 'GET') {
         const rows = [...quizResults.values()]
           .filter(q => q.user_id === callerId)
-          .sort((a, b) => b.completed_at.localeCompare(a.completed_at));
+          .sort((a, b) => b.completed_at.localeCompare(a.completed_at) || b.id.localeCompare(a.id))
+          .slice(0, Number(url.searchParams.get('limit') ?? 20));
         return createJsonResponse(rows, 200);
       }
       if (method === 'POST') {
@@ -172,6 +172,7 @@ function createFakeSupabaseFetch() {
           updated_at: '2026-12-28T10:30:00.000Z'
         };
         quizResults.set(row.id, row);
+        syncCommunity(row);
         return createJsonResponse([row], 201);
       }
       if (method === 'PATCH') {
@@ -182,14 +183,24 @@ function createFakeSupabaseFetch() {
         }
         const updated = { ...existing, visibility: body.visibility, updated_at: '2026-12-28T12:00:00.000Z' };
         quizResults.set(targetId, updated);
-        if (updated.visibility === 'private') {
-          const entry = communityNames.get(callerId);
-          if (entry && entry.source_quiz_result_id === targetId) {
-            entry.source_quiz_result_id = null;
-          }
-        }
+        syncCommunity(updated);
         return createJsonResponse([updated], 200);
       }
+      if (method === 'DELETE') {
+        const targetId = url.searchParams.get('id')?.replace(/^eq\./, '');
+        const existing = quizResults.get(targetId);
+        if (!existing || existing.user_id !== callerId) return createJsonResponse([], 200);
+        quizResults.delete(targetId);
+        communityNames.delete(targetId);
+        return createJsonResponse([existing], 200);
+      }
+    }
+
+    if (url.pathname === '/rest/v1/rpc/withdraw_community_names' && method === 'POST') {
+      revoke(callerId);
+      const pref = preferences.get(callerId);
+      if (pref) pref.share_name_consent = false;
+      return createJsonResponse(pref ? [pref] : [], 200);
     }
 
     if (url.pathname === '/rest/v1/character_preferences') {
@@ -211,17 +222,9 @@ function createFakeSupabaseFetch() {
           created_at: '2026-12-28T10:40:00.000Z',
           updated_at: '2026-12-28T10:40:00.000Z'
         };
-        const previous = preferences.get(callerId);
+        if (preferences.has(callerId)) return createJsonResponse({code:'23505'}, 409);
         preferences.set(callerId, row);
-        const synced = syncCommunity(callerId);
-        if (!synced.ok) {
-          if (previous) {
-            preferences.set(callerId, previous);
-          } else {
-            preferences.delete(callerId);
-          }
-          return createJsonResponse({ code: '23514', message: synced.message }, 400);
-        }
+        if (!row.share_name_consent) revoke(callerId);
         return createJsonResponse([row], 201);
       }
       if (method === 'PATCH') {
@@ -231,12 +234,12 @@ function createFakeSupabaseFetch() {
         }
         const updated = {
           ...preferences.get(callerId),
-          share_name_consent: body.share_name_consent,
+          ...body,
           share_consent_updated_at: '2026-12-28T12:15:00.000Z',
           updated_at: '2026-12-28T12:15:00.000Z'
         };
         preferences.set(callerId, updated);
-        syncCommunity(callerId);
+        if (updated.share_name_consent === false) revoke(callerId);
         return createJsonResponse([updated], 200);
       }
     }
@@ -286,14 +289,14 @@ test('flujo completo: registro, test, sugerencia editable, consentimiento comuni
   assert.equal(service.getState().mode, 'authenticated');
   assert.equal(service.getState().profile.displayName, 'Alba');
 
-  // Rechaza compartir nombre comunitario antes de completar el test.
+  // Preferencias no publican nada, incluso con el indicador histórico activo.
   const prematureShare = await service.saveCharacterPreferences({
-    preferredClassId: 'aruspice',
-    preferredCharacterName: 'Lira',
+    preferredClassId: null,
+    preferredCharacterName: null,
     shareNameConsent: true
   });
-  assert.equal(prematureShare.ok, false);
-  assert.equal(prematureShare.error, '23514');
+  assert.equal(prematureShare.ok, true);
+  assert.deepEqual((await service.listCommunityNames()).value, []);
 
   // Guardar resultado del test (privado por defecto).
   const savedQuiz = await service.saveQuizResult({
@@ -330,11 +333,12 @@ test('flujo completo: registro, test, sugerencia editable, consentimiento comuni
   await service.signOut();
   assert.equal(service.getState().mode, 'guest');
 
-  const publicPool = await service.listCommunityNames({ classId: 'barbaro' });
+  const publicPool = await service.listCommunityNames({ classId: 'aruspice' });
+  assert.deepEqual((await service.listCommunityNames({ classId: 'barbaro' })).value, []);
   assert.equal(publicPool.ok, true);
   assert.equal(publicPool.value.length, 1);
-  assert.equal(publicPool.value[0].classId, 'barbaro');
-  assert.equal(publicPool.value[0].characterName, 'Kora');
+  assert.equal(publicPool.value[0].classId, 'aruspice');
+  assert.equal(publicPool.value[0].characterName, 'Lira');
   assert.equal(Object.hasOwn(publicPool.value[0], 'owner_user_id'), false);
   assert.equal(Object.hasOwn(publicPool.value[0], 'email'), false);
 
@@ -350,13 +354,15 @@ test('flujo completo: registro, test, sugerencia editable, consentimiento comuni
   assert.equal(second.getState().profile.displayName, 'Bram');
   assert.equal(second.getState().latestQuizResult, null);
   assert.equal(second.getState().preferences, null);
+  assert.equal((await second.updateQuizResultPrivacy(savedQuiz.value.id, 'private')).error, 'NOT_FOUND');
+  assert.equal((await second.deleteQuizResult(savedQuiz.value.id)).error, 'NOT_FOUND');
 
   // Alba vuelve a iniciar sesión, cambia privacidad de test y retira consentimiento.
   await service.signIn({ email: 'alba@example.invalid', password: 'password123' });
   assert.equal(service.getState().latestQuizResult.classId, 'aruspice');
   await service.updateQuizResultPrivacy(savedQuiz.value.id, 'private');
-  const firstEntry = [...fake.communityNames.values()][0];
-  assert.equal(firstEntry.source_quiz_result_id, null);
+  assert.equal(fake.communityNames.size, 0);
+  await service.updateQuizResultPrivacy(savedQuiz.value.id, 'community_name_only');
 
   const withdrawn = await service.withdrawNameSharingConsent();
   assert.equal(withdrawn.ok, true);
@@ -392,4 +398,73 @@ test('errores de red y confirmación de correo se reportan explícitamente', asy
   assert.equal(offline.ok, false);
   assert.equal(offline.error, 'NETWORK_ERROR');
   assert.equal(failingService.getState().error.error, 'NETWORK_ERROR');
+});
+
+
+test('retirada sin preferencias y eliminación retiran aportaciones de cada resultado', async () => {
+  const fake = createFakeSupabaseFetch();
+  const service = new ProfileService({ adapter: createSupabaseProfileAdapter({ config: TEST_CONFIG, fetch: fake.fetchMock }) });
+  await service.signUp({ email: 'a@example.invalid', password: 'password123' });
+  const first = await service.saveQuizResult({classId:'arcanista',characterName:'A',quizVersion:'v1',visibility:'community_name_only',completedAt:'2026-12-28T10:00:00Z'});
+  const second = await service.saveQuizResult({classId:'barbaro',characterName:'B',quizVersion:'v1',visibility:'community_name_only',completedAt:'2026-12-27T10:00:00Z'});
+  assert.equal(first.ok && second.ok, true);
+  assert.equal(service.getState().latestQuizResult.id, first.value.id);
+  assert.equal((await service.listCommunityNames()).value.length, 2);
+  assert.equal((await service.deleteQuizResult(first.value.id)).ok, true);
+  assert.equal(service.getState().latestQuizResult.id, second.value.id);
+  assert.equal((await service.listCommunityNames()).value.length, 1);
+  assert.equal((await service.withdrawNameSharingConsent()).ok, true);
+  assert.equal(service.getState().latestQuizResult.visibility, 'private');
+  assert.equal((await service.listCommunityNames()).value.length, 0);
+  assert.equal(fake.calls.filter(call => call.url.includes('/rpc/withdraw_community_names')).length, 1);
+});
+
+test('un intento inválido de cambiar de cuenta invalida la sesión anterior y las respuestas tardías', async () => {
+  const fake = createFakeSupabaseFetch();
+  let release;
+  const gate = new Promise(resolve => { release = resolve; });
+  let delay = false;
+  const adapter = createSupabaseProfileAdapter({ config: TEST_CONFIG, fetch: async (url, init) => {
+    const response = await fake.fetchMock(url, init);
+    if (delay && url.includes('/auth/v1/token')) await gate;
+    return response;
+  } });
+  const service = new ProfileService({ adapter });
+  const credentials = { email:'a@example.invalid',password:'password123' };
+  await service.signUp(credentials);
+  assert.equal(service.getState().mode, 'authenticated');
+  delay = true;
+  const pending = service.signIn(credentials);
+  const invalid = await service.signIn({email:'invalid',password:'password123'});
+  assert.equal(invalid.error, 'INVALID_EMAIL');
+  release();
+  assert.equal((await pending).error, 'SESSION_CHANGED');
+  assert.equal(adapter.getSession(), null);
+  assert.equal(service.getState().mode, 'guest');
+  assert.equal(service.getState().profile, null);
+  assert.equal((await service.updateProfile({displayName:'No'})).error, 'UNAUTHENTICATED');
+});
+
+test('errores externos no devuelven textos ni códigos arbitrarios que puedan contener secretos', async () => {
+  const adapter = createSupabaseProfileAdapter({ config:TEST_CONFIG, fetch: async () =>
+    createJsonResponse({code:'token_privado',message:'password123 y refresh_token sensible'},400) });
+  const result = await adapter.signInWithPassword({email:'a@example.invalid',password:'password123'});
+  assert.equal(result.error,'HTTP_400');
+  assert.doesNotMatch(JSON.stringify(result), /password123|refresh_token|token_privado/);
+});
+
+test('una respuesta privada 401 limpia el perfil y la sesión local', async () => {
+  const fake = createFakeSupabaseFetch();
+  let expired = false;
+  const adapter = createSupabaseProfileAdapter({ config: TEST_CONFIG, fetch: (url, init) =>
+    expired && url.includes('/rest/v1/profiles') ? createJsonResponse({message:'Expired'},401) : fake.fetchMock(url, init) });
+  const service = new ProfileService({adapter});
+  await service.signUp({email:'a@example.invalid',password:'password123'});
+  assert.equal(service.getState().mode,'authenticated');
+  expired = true;
+  const result = await service.loadAccountData();
+  assert.equal(result.error,'UNAUTHENTICATED');
+  assert.equal(service.getState().mode,'guest');
+  assert.equal(service.getState().profile,null);
+  assert.equal(adapter.getSession(),null);
 });

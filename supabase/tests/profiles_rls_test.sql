@@ -2,7 +2,9 @@
 -- NOTA: No se ejecutaron en este entorno por ausencia de PostgreSQL/Supabase CLI local.
 
 begin;
-select plan(30);
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select plan(36);
 
 -- Usuarios de prueba en auth.users (dispara private.handle_new_user).
 insert into auth.users (id, email, raw_user_meta_data)
@@ -66,8 +68,8 @@ select throws_ok(
 );
 
 select lives_ok(
-  $$insert into public.quiz_results (id, user_id, class_id, character_name, quiz_version, visibility)
-    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111', 'aruspice', 'Lira', 'v1', 'private')$$,
+  $$insert into public.quiz_results (user_id, class_id, character_name, quiz_version, visibility)
+    values ('11111111-1111-1111-1111-111111111111', 'aruspice', 'Lira', 'v1', 'private')$$,
   'usuario A guarda un resultado privado del test'
 );
 
@@ -127,7 +129,7 @@ set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","r
 select lives_ok(
   $$update public.quiz_results
     set visibility = 'community_name_only'
-    where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
+    where character_name = 'Lira' and user_id = '11111111-1111-1111-1111-111111111111'$$,
   'usuario A autoriza compartir su resultado del test'
 );
 
@@ -168,13 +170,11 @@ select is(
   'usuario B no puede leer preferencias de usuario A'
 );
 
--- 8. Retirar consentimiento global desde preferencias retira la aportación.
+-- 8. Retirar consentimiento global retira la aportación, incluso sin preferencias.
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 
 select lives_ok(
-  $$update public.character_preferences
-    set share_name_consent = false
-    where user_id = '11111111-1111-1111-1111-111111111111'$$,
+  $$select * from public.withdraw_community_names()$$,
   'usuario A puede retirar el consentimiento global'
 );
 
@@ -194,11 +194,11 @@ set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","r
 select lives_ok(
   $$update public.quiz_results
     set visibility = 'community_name_only'
-    where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
+    where character_name = 'Lira' and user_id = '11111111-1111-1111-1111-111111111111'$$,
   'usuario A puede volver a autorizar su resultado'
 );
 select lives_ok(
-  $$delete from public.quiz_results where id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
+  $$delete from public.quiz_results where character_name = 'Lira' and user_id = '11111111-1111-1111-1111-111111111111'$$,
   'usuario A puede eliminar su resultado del test'
 );
 
@@ -209,6 +209,36 @@ select is(
   (select count(*) from public.community_name_pool),
   0::bigint,
   'eliminar el resultado autorizado retira el nombre de community_name_pool'
+);
+
+-- Retirada sin preferencias y verificación de privilegios de la RPC.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+select lives_ok(
+  $$insert into public.quiz_results (user_id, class_id, character_name, quiz_version, visibility)
+    values ('22222222-2222-2222-2222-222222222222', 'barbaro', 'Bram', 'v1', 'community_name_only')$$,
+  'usuario B comparte un resultado sin haber guardado preferencias'
+);
+select lives_ok(
+  $$select * from public.withdraw_community_names()$$,
+  'la retirada funciona sin fila de preferencias'
+);
+select is(
+  (select count(*) from public.quiz_results where visibility = 'community_name_only'),
+  0::bigint,
+  'todos los resultados propios quedan privados'
+);
+select ok(
+  not has_column_privilege('authenticated', 'public.quiz_results', 'id', 'insert')
+  and not has_column_privilege('authenticated', 'public.quiz_results', 'user_id', 'update'),
+  'id y propietario no son editables por el cliente'
+);
+set local role anon;
+reset request.jwt.claims;
+select is((select count(*) from public.community_name_pool), 0::bigint, 'retirada sin preferencias vacía el catálogo');
+select throws_ok(
+  $$select * from public.withdraw_community_names()$$,
+  '42501', null, 'anon no puede ejecutar la retirada de consentimiento'
 );
 
 -- 10. Escrituras directas desde anon siguen bloqueadas.

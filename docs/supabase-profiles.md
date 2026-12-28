@@ -1,6 +1,6 @@
 # Fase 10.7A — Cuentas, perfiles y resultados del test (Supabase)
 
-**Estado:** preparación desacoplada completada en local. **No existe todavía un proyecto Supabase real ni conexión en producción.** El juego individual (`localStorage`) y el servidor multijugador Node con identidades invitadas (fases 10.3 y 10.4) siguen funcionando sin necesidad de cuenta ni backend de Supabase.
+**Estado:** preparación desacoplada completada en local. **No se ha verificado todavía la conexión real ni se han aplicado migraciones desde esta entrega.** El juego individual (`localStorage`) y el servidor multijugador Node con identidades invitadas (fases 10.3 y 10.4) siguen funcionando sin necesidad de cuenta ni backend de Supabase.
 
 No se modificaron clases, habilidades, talentos, estadísticas, catálogo de clases, motor de combate, API de comandos ni el generador de nombres actual. No se implementó la fase 10.5 (persistencia transaccional de partidas de combate).
 
@@ -53,7 +53,7 @@ Principios:
 Las migraciones están en `supabase/migrations/`:
 
 1. [`20261228000100_profiles_and_quiz.sql`](../supabase/migrations/20261228000100_profiles_and_quiz.sql): esquema interno `private`, `game_classes`, `profiles`, `quiz_results`, `character_preferences`, triggers de mantenimiento, privilegios y políticas RLS.
-2. [`20261228000200_community_names.sql`](../supabase/migrations/20261228000200_community_names.sql): tabla aislada `community_character_names`, vista pública segura `community_name_pool`, sincronización automática desde `character_preferences` y desvinculación si un resultado vuelve a ser privado.
+2. [`20261228000200_community_names.sql`](../supabase/migrations/20261228000200_community_names.sql): tabla aislada `community_character_names`, vista pública segura `community_name_pool`, sincronización exclusiva desde resultados del test autorizados y eliminación inmediata de su aportación al pasar a privado o borrarse.
 
 ### `public.game_classes`
 
@@ -96,14 +96,14 @@ Historial privado de resultados del test de personalidad. No obliga al jugador a
 
 ### `public.character_preferences`
 
-Preferencias privadas y editables para la creación de personajes y el consentimiento voluntario comunitario.
+Preferencias privadas y editables para la creación de personajes, independientes del resultado del test.
 
 | Columna | Tipo | Detalle |
 | --- | --- | --- |
 | `user_id` | `uuid` PK / FK | Propietario (`auth.users(id) on delete cascade`). |
 | `preferred_class_id` | `text` FK nullable | Clase preferida (`public.game_classes(id)`). Puede diferir del test. |
 | `preferred_character_name` | `text` nullable | Nombre preferido (1–40 caracteres, sin control). |
-| `share_name_consent` | `boolean` | Consentimiento voluntario (`false` por defecto). Exige clase y nombre preferidos si es `true`. |
+| `share_name_consent` | `boolean` | Indicador heredado de consentimiento (`false` por defecto). Guardar `false` retira todos los resultados compartidos; `true` nunca autoriza publicar. La autorización real reside en cada resultado. |
 | `share_consent_updated_at` | `timestamptz` nullable | Momento del último cambio de consentimiento (mantenido por trigger). |
 | `created_at` | `timestamptz` | Fecha de creación. |
 | `updated_at` | `timestamptz` | Actualizado por trigger. |
@@ -115,10 +115,10 @@ Separación física entre datos privados y nombres disponibles públicamente par
 | Columna en tabla base | Tipo | Expuesta a clientes |
 | --- | --- | --- |
 | `id` | `uuid` PK | Sí |
-| `owner_user_id` | `uuid` FK unique | **No** (sin `SELECT` para `anon` ni `authenticated`). |
+| `owner_user_id` | `uuid` FK | **No** (sin `SELECT` para `anon` ni `authenticated`). |
 | `class_id` | `text` FK | Sí |
 | `character_name` | `text` | Sí |
-| `source_quiz_result_id` | `uuid` FK nullable | **No** (solo se enlaza si el test está en `community_name_only`). |
+| `source_quiz_result_id` | `uuid` FK unique, no nulo | **No** (elimina la aportación al borrar el resultado). |
 | `consent_granted` | `boolean` | **No** (filtrada por política RLS). |
 | `consented_at` | `timestamptz` | **No** |
 | `updated_at` | `timestamptz` | **No** |
@@ -132,11 +132,11 @@ erDiagram
   "auth.users" ||--|| profiles : "id (cascade)"
   "auth.users" ||--o{ quiz_results : "user_id (cascade)"
   "auth.users" ||--o| character_preferences : "user_id (cascade)"
-  "auth.users" ||--o| community_character_names : "owner_user_id (cascade)"
+  "auth.users" ||--o{ community_character_names : "owner_user_id (cascade)"
   game_classes ||--o{ quiz_results : "class_id"
   game_classes ||--o{ character_preferences : "preferred_class_id"
   game_classes ||--o{ community_character_names : "class_id"
-  quiz_results |o--o{ community_character_names : "source_quiz_result_id (set null)"
+  quiz_results ||--o| community_character_names : "source_quiz_result_id (cascade)"
 ```
 
 ## 4. Políticas de acceso (RLS) y privilegios
@@ -146,7 +146,7 @@ En todas las tablas del esquema `public`:
 - `alter table ... enable row level security;`
 - `revoke all on table ... from public, anon, authenticated;` antes de otorgar únicamente los permisos mínimos.
 - Todas las políticas de usuario usan `to authenticated` y `(select auth.uid())` para evitar evaluaciones por fila y excluir al rol `anon`.
-- Las funciones `security definer` (`private.handle_new_user`, `private.sync_community_character_name`, `private.unlink_private_quiz_result`) viven en el esquema no expuesto `private`, fijan `set search_path = ''` y tienen `revoke all ... from public, anon, authenticated`.
+- Las funciones `security definer` (`private.handle_new_user`, `private.sync_community_name_from_quiz`, `private.withdraw_community_on_preferences`) viven en el esquema no expuesto `private`, fijan `set search_path = ''` y tienen `revoke all ... from public, anon, authenticated`.
 
 Resumen por tabla:
 
@@ -161,9 +161,11 @@ Resumen por tabla:
 
 Flujo de consentimiento comunitario y retirada:
 
-1. El usuario debe tener al menos un registro en `public.quiz_results` antes de activar `share_name_consent = true` (el trigger lanza `23514` en caso contrario).
-2. Solo si el último resultado tiene `visibility = 'community_name_only'`, se guarda la referencia interna `source_quiz_result_id`; si el resultado vuelve a `'private'`, otro trigger limpia esa referencia.
-3. Al cambiar `share_name_consent = false` (o borrar las preferencias / la cuenta), la fila en `public.community_character_names` se **elimina de inmediato**.
+1. Los resultados son privados por defecto. Solo un resultado con `visibility = 'community_name_only'` aporta su propio nombre y clase. Las preferencias editables nunca publican nombres.
+2. Hacer privado o borrar cualquier resultado retira su aportación. Puede haber varias aportaciones de una misma cuenta si autoriza varios resultados. Borrar la cuenta elimina sus aportaciones por cascada.
+3. Guardar preferencias con `share_name_consent = false` retira todos los resultados compartidos. Borrar preferencias no borra resultados ni el consentimiento individual. El indicador no es una fuente de autorización.
+4. `withdrawNameSharingConsent()` llama a `public.withdraw_community_names()`: RPC sin argumentos, `security invoker`, permisos de ejecución solo para `authenticated` y filtro por `auth.uid()`. Retira todos los resultados propios y actualiza las preferencias si existen, en una sola transacción.
+5. La procedencia del nombre está limitada a un registro de test; en esta fase el resultado se envía desde el cliente y no se certifica que el test se haya completado legítimamente. Antes de usar el catálogo públicamente se debe decidir cómo validar resultados y moderar nombres.
 
 ## 5. Variables de entorno
 
@@ -176,7 +178,7 @@ Plantilla sin secretos en [`.env.example`](../.env.example).
 | `SUPABASE_URL` | Solo servidor Node futuro | Mismo origen del proyecto. |
 | `SUPABASE_SECRET_KEY` | Solo servidor Node futuro | Clave `sb_secret_...` (`BYPASSRLS`). **Nunca** subir al repo ni exponer al navegador. |
 
-Nota sobre migración de claves: Supabase anunció el retiro progresivo de las claves heredadas `anon` y `service_role` para principios de 2027; este diseño adopta `sb_publishable_...` y `sb_secret_...`.
+Se priorizan las claves actuales `sb_publishable_...`. Para compatibilidad con entornos locales también se admite una clave JWT heredada con rol `anon`; se rechazan claves desconocidas y privilegiadas.
 
 ## 6. Módulos implementados (`js/accounts/`)
 
@@ -190,12 +192,12 @@ Nota sobre migración de claves: Supabase anunció el retiro progresivo de las c
 
 ## 7. Integración futura con el test de personalidad
 
-Cuando exista el test web y un proyecto Supabase:
+Cuando se integre el test web con Supabase:
 
 1. Si el usuario completó el test sin iniciar sesión, conservar el resultado localmente (o en memoria) y ofrecer guardarlo tras registrarse o iniciar sesión.
 2. Al guardar mediante `profileService.saveQuizResult({ classId, characterName, quizVersion })`, usar siempre el **identificador estable de clase** (`aruspice`, `conjurador`, etc.), nunca el nombre visible.
 3. Dejar `visibility: 'private'` por defecto. Solo ofrecer una casilla explícita y desmarcada para compartir el nombre en el catálogo comunitario.
-4. Si el usuario activa compartir el nombre, guardar preferencias con `saveCharacterPreferences({ preferredClassId, preferredCharacterName, shareNameConsent: true })` y mostrar en su perfil una opción clara para retirar el consentimiento (`withdrawNameSharingConsent()`).
+4. Si el usuario activa compartir el nombre, guardar el resultado con `visibility: "community_name_only"` o llamar a `updateQuizResultPrivacy(id, "community_name_only")` después y mostrar en su perfil una opción clara para retirar el consentimiento (`withdrawNameSharingConsent()`).
 
 ## 8. Integración futura con el creador de personajes
 
@@ -219,11 +221,10 @@ Sin modificar todavía `js/ui/creator.mjs` ni `js/ui/creator-cards.mjs`:
 
 ## 9. Procedimiento para configurar Supabase posteriormente
 
-1. **Crear proyecto** (cuando el equipo lo autorice) en el panel de Supabase o levantar un entorno local con Supabase CLI (`supabase init` y `supabase start` con Docker).
-2. **Aplicar migraciones:**
-   - Local: `supabase db reset` (ejecuta `supabase/migrations/*.sql` en orden).
-   - Remoto: `supabase link --project-ref <PROJECT_REF>` y `supabase db push`.
-3. **Ejecutar pruebas SQL/RLS reales:** `supabase test db` (incluye [`supabase/tests/profiles_rls_test.sql`](../supabase/tests/profiles_rls_test.sql)).
+1. **Validar localmente** con Node.js, Docker y Supabase CLI. Si falta `supabase/config.toml`, ejecutar `npx supabase init` una sola vez. No modificar migraciones existentes al inicializar.
+2. `npx supabase start` levanta el entorno local y aplica las migraciones. Si ya hay una instancia de pruebas desechable, `npx supabase db reset --local` vuelve a aplicar las migraciones (borra los datos locales).
+3. `npx supabase test db --local` ejecuta las pruebas SQL/RLS reales. No confundir una prueba de Node con PostgreSQL. No enlazar ni aplicar las migraciones al proyecto remoto hasta que pasen. Revisar primero el historial y el esquema remoto; si ya se aplicaron migraciones anteriores, preparar una migración incremental en vez de reescribirlas. Solo después de autorizar ese paso: `npx supabase link --project-ref <PROJECT_REF>` y `npx supabase db push --dry-run`.
+
 4. **Revisar Security Advisor** en el panel de Supabase para confirmar que no hay tablas sin RLS, vistas sin `security_invoker` ni funciones `security definer` expuestas en `public`.
 5. **Configurar Auth:**
    - Activar proveedor de correo/contraseña (y confirmar URL de redirección del frontend).
@@ -235,10 +236,11 @@ Sin modificar todavía `js/ui/creator.mjs` ni `js/ui/creator-cards.mjs`:
 
 ## 10. Decisiones pendientes y limitaciones
 
-- **Sin conexión real validada:** en esta fase no existe proyecto Supabase ni `psql`/Supabase CLI en el entorno de ejecución; las migraciones SQL se validaron de forma estática y mediante dobles de prueba en Node, pero **no** contra un PostgreSQL real.
+- **Sin conexión real validada:** en el entorno de revisión no se dispone de `psql`/Supabase CLI ni Docker; las migraciones SQL se validaron de forma estática y mediante dobles de prueba en Node, pero **no** contra un PostgreSQL real.
 - **Almacenamiento de sesión en navegador:** `supabase-profile-adapter.mjs` guarda el JWT solo en memoria por defecto (mismo criterio que `room-client.mjs`). Falta decidir persistencia/renovación con *refresh token* cuando se conecte la interfaz.
 - **Moderación de nombres comunitarios:** antes de exponer nombres reales al generador público conviene definir filtro de palabras ofensivas, límite de longitud/alfabeto, reporte y deduplicación.
 - **Vinculación con el multijugador:** en el futuro, el servidor Node podrá verificar el JWT de Supabase (usando claves de firma asimétricas / JWKS) para sustituir o complementar las identidades invitadas de la fase 10.3.
-- **Estrategia de borrado del historial del test:** actualmente, si el usuario borra su último `quiz_results` tras haber compartido un nombre, la FK `source_quiz_result_id` pasa a `null` y el nombre compartido sigue activo hasta que retire `share_name_consent` en `character_preferences`. Conviene confirmar en producto si borrar todos los tests también debe revocar el consentimiento automáticamente.
+- **Historial del test:** cada resultado eliminado o privatizado pierde su aportación. El resultado más reciente restante se usa para sugerir un personaje, salvo preferencia privada explícita.
+- **Aislamiento de sesión:** cada intento de autenticación invalida el anterior, incluso si las credenciales son inválidas. Las respuestas privadas tardías se descartan y los mensajes externos de error no se reproducen. No existe renovación de sesión automática todavía.
 - **Catálogo sincronizado:** cuando otras ramas añadan o renombren clases, actualizar `public.game_classes` mediante una nueva migración (añadiendo IDs o marcando `is_active = false`, nunca borrando IDs referenciados).
 - **Fuentes oficiales consultadas:** [Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security), [User Management](https://supabase.com/docs/guides/auth/managing-user-data), [API Keys](https://supabase.com/docs/guides/getting-started/api-keys) y [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started).

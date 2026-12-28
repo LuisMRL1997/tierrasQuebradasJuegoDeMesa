@@ -130,6 +130,10 @@ create trigger on_auth_user_created
   after insert on auth.users
   for each row execute function private.handle_new_user();
 
+-- Cubre cuentas creadas antes de aplicar la primera migración.
+insert into public.profiles (id)
+select id from auth.users on conflict (id) do nothing;
+
 -- Resultados del test de personalidad asociados a la cuenta.
 -- `visibility` es la única autorización explícita para publicar el nombre y la clase
 -- obtenidos en ese resultado dentro del catálogo comunitario.
@@ -219,7 +223,7 @@ create policy "Users can delete their own quiz results"
 
 -- Preferencias de personaje (editables e independientes del test y del catálogo público).
 -- Cambiar preferred_class_id o preferred_character_name NUNCA publica nombres comunitarios.
--- Desactivar share_name_consent (true -> false) sí revoca resultados previamente compartidos.
+-- Guardar share_name_consent = false sí revoca resultados previamente compartidos.
 create table public.character_preferences (
   user_id uuid primary key references auth.users(id) on delete cascade,
   preferred_class_id text references public.game_classes(id),

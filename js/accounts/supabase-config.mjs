@@ -74,7 +74,7 @@ export function normalizeSupabaseUrl(rawUrl) {
 }
 
 export function resolveSupabasePublicConfig(input) {
-  if (!input || (typeof input.url !== 'string' && typeof input.publishableKey !== 'string')) {
+  if (!input) {
     return Object.freeze({ enabled: false, reason: 'NOT_CONFIGURED' });
   }
   for (const field of FORBIDDEN_SECRET_FIELDS) {
@@ -85,6 +85,9 @@ export function resolveSupabasePublicConfig(input) {
         message: 'No se permiten claves privilegiadas en la configuración pública del cliente.'
       });
     }
+  }
+  if (typeof input.url !== 'string' && typeof input.publishableKey !== 'string') {
+    return Object.freeze({ enabled: false, reason: 'NOT_CONFIGURED' });
   }
   const urlResult = normalizeSupabaseUrl(input.url);
   if (!urlResult.ok) {
@@ -109,6 +112,10 @@ export function resolveSupabasePublicConfig(input) {
       message: 'Se rechazó una clave privilegiada (secret/service_role) en la configuración del cliente.'
     });
   }
+  if (!isPublicKey(key)) {
+    return Object.freeze({ enabled: false, reason: 'INVALID_PUBLISHABLE_KEY',
+      message: 'Usa una clave publishable o una clave anon heredada.' });
+  }
   return Object.freeze({
     enabled: true,
     url: urlResult.value,
@@ -116,9 +123,15 @@ export function resolveSupabasePublicConfig(input) {
   });
 }
 
+function isPublicKey(key) {
+  return typeof key === 'string' && (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key) ||
+    (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(key) && decodeJwtRole(key) === 'anon'));
+}
+
 // Las claves publishable actuales (sb_publishable_...) se envían en `apikey`,
 // nunca en `Authorization: Bearer`, que se reserva para el JWT del usuario.
 export function buildSupabasePublicHeaders({ publishableKey, accessToken = null, json = false, prefer = null }) {
+  if (!isPublicKey(publishableKey)) throw new TypeError('Clave pública de Supabase inválida.');
   const headers = { apikey: publishableKey };
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;

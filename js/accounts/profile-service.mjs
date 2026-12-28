@@ -83,7 +83,13 @@ export class ProfileService {
       return result?.error === 'SESSION_CHANGED' ? result : STALE_SESSION_RESULT;
     }
     const error = { error: result.error, message: result.message, status: result.status ?? null };
-    this.#update({ error });
+    if (result.error === 'UNAUTHENTICATED' && this.#state.mode === 'authenticated') {
+      ++this.#sessionVersion;
+      this.#adapter.clearSession?.();
+      this.#clearPrivateState('guest', error);
+    } else {
+      this.#update({ error });
+    }
     return result;
   }
 
@@ -102,8 +108,9 @@ export class ProfileService {
       return this.#recordFailure(await this.#adapter.signUp(credentials));
     }
     const version = ++this.#sessionVersion;
+    const pending = this.#adapter.signUp(credentials);
     this.#clearPrivateState('guest', null);
-    const result = await this.#adapter.signUp(credentials);
+    const result = await pending;
     if (version !== this.#sessionVersion) {
       return STALE_SESSION_RESULT;
     }
@@ -119,7 +126,9 @@ export class ProfileService {
         preferences: null,
         error: null
       });
+      if (!this.#isCurrent(version, result.value.user.id)) return STALE_SESSION_RESULT;
       await this.loadAccountData();
+      if (!this.#isCurrent(version, result.value.user.id)) return STALE_SESSION_RESULT;
     } else {
       this.#clearPrivateState('guest', null);
     }
@@ -131,8 +140,9 @@ export class ProfileService {
       return this.#recordFailure(await this.#adapter.signInWithPassword(credentials));
     }
     const version = ++this.#sessionVersion;
+    const pending = this.#adapter.signInWithPassword(credentials);
     this.#clearPrivateState('guest', null);
-    const result = await this.#adapter.signInWithPassword(credentials);
+    const result = await pending;
     if (version !== this.#sessionVersion) {
       return STALE_SESSION_RESULT;
     }
@@ -147,15 +157,18 @@ export class ProfileService {
       preferences: null,
       error: null
     });
+    if (!this.#isCurrent(version, result.value.user.id)) return STALE_SESSION_RESULT;
     await this.loadAccountData();
+    if (!this.#isCurrent(version, result.value.user.id)) return STALE_SESSION_RESULT;
     return result;
   }
 
   async signOut() {
     const version = ++this.#sessionVersion;
     const targetMode = this.#adapter.enabled ? 'guest' : 'disabled';
+    const pending = this.#adapter.signOut();
     this.#clearPrivateState(targetMode, null);
-    const result = await this.#adapter.signOut();
+    const result = await pending;
     if (version !== this.#sessionVersion) {
       return STALE_SESSION_RESULT;
     }
@@ -188,6 +201,8 @@ export class ProfileService {
     if (!this.#isCurrent(version, activeUserId)) {
       return STALE_SESSION_RESULT;
     }
+    const unauthorized = [profileRes, quizRes, prefsRes].find(res => res.error === 'UNAUTHENTICATED');
+    if (unauthorized) return this.#recordFailure(unauthorized, version);
     const firstError = [profileRes, quizRes, prefsRes].find(res => !res.ok) ?? null;
     this.#update({
       mode: 'authenticated',
@@ -235,7 +250,14 @@ export class ProfileService {
     if (!result.ok) {
       return this.#recordFailure(result, version);
     }
-    this.#update({ latestQuizResult: result.value, error: null });
+    const latest = await this.#adapter.getLatestQuizResult();
+    if (!this.#isCurrent(version, userId)) return STALE_SESSION_RESULT;
+    if (latest.error === 'UNAUTHENTICATED') {
+      this.#recordFailure(latest, version);
+      return result;
+    }
+    this.#update({ latestQuizResult: latest.ok ? latest.value : null,
+      error: latest.ok ? null : { error: latest.error, message: latest.message, status: latest.status ?? null } });
     return result;
   }
 
@@ -272,6 +294,10 @@ export class ProfileService {
       if (!this.#isCurrent(version, userId)) {
         return STALE_SESSION_RESULT;
       }
+      if (nextLatest.error === 'UNAUTHENTICATED') {
+        this.#recordFailure(nextLatest, version);
+        return result;
+      }
       this.#update({
         latestQuizResult: nextLatest.ok ? nextLatest.value : null,
         error: nextLatest.ok ? null : { error: nextLatest.error, message: nextLatest.message, status: nextLatest.status ?? null }
@@ -292,7 +318,10 @@ export class ProfileService {
     if (!result.ok) {
       return this.#recordFailure(result, version);
     }
-    this.#update({ preferences: result.value, error: null });
+    const nextQuiz = result.value.shareNameConsent === false && this.#state.latestQuizResult?.visibility === 'community_name_only'
+      ? { ...this.#state.latestQuizResult, visibility: 'private' }
+      : this.#state.latestQuizResult;
+    this.#update({ preferences: result.value, latestQuizResult: nextQuiz, error: null });
     return result;
   }
 
@@ -332,7 +361,7 @@ export class ProfileService {
     const result = await this.#adapter.listAuthorizedCommunityNames(options);
     if (!result.ok) {
       if (version === this.#sessionVersion) {
-        this.#recordFailure(result, version);
+        this.#update({ error: { error: result.error, message: result.message, status: result.status ?? null } });
       }
       return result;
     }

@@ -3,6 +3,7 @@
 // ni contraseñas, y evita UPDATE sobre columnas de propiedad (user_id).
 import {
   DEFAULT_CLASS_IDS,
+  isValidUuid,
   isValidClassId,
   normalizeSafeText,
   MAX_DISPLAY_NAME_LENGTH,
@@ -26,41 +27,19 @@ import {
 import { buildSupabasePublicHeaders, resolveSupabasePublicConfig } from './supabase-config.mjs';
 
 const DEFAULT_TIMEOUT_MS = 12000;
-const SENSITIVE_TEXT_PATTERN = /(sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]*)/i;
 
 function failure(error, message, status = null, extra = {}) {
   return { ok: false, error, message, status, ...extra };
 }
 
 function sanitizeAuthUser(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.id !== 'string' || !raw.id.trim()) {
+  if (!raw || typeof raw !== 'object' || !isValidUuid(raw.id)) {
     return null;
   }
   return Object.freeze({
     id: raw.id,
     email: typeof raw.email === 'string' ? raw.email : null
   });
-}
-
-function safeErrorMessage(data, fallback, secrets = []) {
-  if (!data || typeof data !== 'object') {
-    return fallback;
-  }
-  const candidates = [data.msg, data.message, data.error_description];
-  const found = candidates.find(item => typeof item === 'string' && item.trim());
-  if (!found) {
-    return fallback;
-  }
-  const message = found.trim();
-  if (SENSITIVE_TEXT_PATTERN.test(message)) {
-    return fallback;
-  }
-  for (const secret of secrets) {
-    if (typeof secret === 'string' && secret.length >= 4 && message.includes(secret)) {
-      return fallback;
-    }
-  }
-  return message;
 }
 
 function buildRequestSignal(timeoutMs, sessionSignal = null) {
@@ -171,7 +150,7 @@ export function createSupabaseProfileAdapter({
     return { active };
   }
 
-  async function send(path, { method = 'GET', body, authContext = null, signal = null, prefer = null, secrets = [] } = {}) {
+  async function send(path, { method = 'GET', body, authContext = null, signal = null, prefer = null } = {}) {
     if (authContext && authContext.epoch !== sessionEpoch) {
       return sessionChangedFailure();
     }
@@ -224,12 +203,24 @@ export function createSupabaseProfileAdapter({
       const fallback = `Error HTTP ${response.status} al comunicarse con Supabase.`;
       const code = response.status === 401 ? 'UNAUTHENTICATED'
         : response.status === 403 ? 'FORBIDDEN'
-        : typeof payload?.code === 'string' ? payload.code
+        : typeof payload?.code === 'string' && /^[0-9A-Z]{5}$/.test(payload.code) ? payload.code
         : `HTTP_${response.status}`;
-      const redactList = authContext ? [authContext.accessToken, ...secrets] : secrets;
-      return failure(code, safeErrorMessage(payload, fallback, redactList), response.status);
+      return failure(code, fallback, response.status);
     }
     return { ok: true, value: payload, status: response.status };
+  }
+
+  function ownedRow(result, active, map, { owner = 'user_id', required = false, id = null } = {}) {
+    if (!result.ok) return result;
+    const rows = result.value;
+    if (!Array.isArray(rows) || rows.length > 1 || rows.some(row =>
+      !row || row[owner] !== active.userId || (id !== null && row.id !== id))) {
+      return failure('INVALID_RESPONSE', 'Respuesta de cuenta inválida.');
+    }
+    if (!rows.length) return required
+      ? failure('NOT_FOUND', 'No se encontró el registro solicitado.', 404)
+      : { ok: true, value: null };
+    return { ok: true, value: map(rows[0]) };
   }
 
   return Object.freeze({
@@ -244,7 +235,14 @@ export function createSupabaseProfileAdapter({
       return sessionEpoch;
     },
 
-    async signUp({ email, password, displayName } = {}) {
+    clearSession() {
+      rotateSessionEpoch(null);
+    },
+
+    async signUp(credentials = {}) {
+      const requestEpoch = rotateSessionEpoch(null);
+      const attemptSignal = sessionController.signal;
+      const { email, password, displayName } = credentials ?? {};
       const emailResult = validateEmail(email);
       if (!emailResult.ok) {
         return emailResult;
@@ -261,13 +259,9 @@ export function createSupabaseProfileAdapter({
         }
         safeDisplayName = nameResult.value;
       }
-      // Cada intento de autenticación invalida cualquier sesión u operación previa al completarse.
-      const requestEpoch = rotateSessionEpoch(null);
-      const attemptSignal = sessionController.signal;
       const result = await send('/auth/v1/signup', {
         method: 'POST',
         signal: attemptSignal,
-        secrets: [passwordResult.value],
         body: {
           email: emailResult.value,
           password: passwordResult.value,
@@ -297,7 +291,10 @@ export function createSupabaseProfileAdapter({
       };
     },
 
-    async signInWithPassword({ email, password } = {}) {
+    async signInWithPassword(credentials = {}) {
+      const requestEpoch = rotateSessionEpoch(null);
+      const attemptSignal = sessionController.signal;
+      const { email, password } = credentials ?? {};
       const emailResult = validateEmail(email);
       if (!emailResult.ok) {
         return emailResult;
@@ -306,12 +303,9 @@ export function createSupabaseProfileAdapter({
       if (!passwordResult.ok) {
         return passwordResult;
       }
-      const requestEpoch = rotateSessionEpoch(null);
-      const attemptSignal = sessionController.signal;
       const result = await send('/auth/v1/token?grant_type=password', {
         method: 'POST',
         signal: attemptSignal,
-        secrets: [passwordResult.value],
         body: {
           email: emailResult.value,
           password: passwordResult.value
@@ -361,21 +355,13 @@ export function createSupabaseProfileAdapter({
         );
       }
       if (!response.ok) {
-        let payload = null;
-        if (response.status !== 204 && (response.headers?.get?.('content-type') || '').includes('application/json')) {
-          try {
-            payload = await response.json();
-          } catch {
-            payload = null;
-          }
-        }
         const code = response.status === 401 ? 'LOGOUT_UNAUTHORIZED'
           : response.status === 403 ? 'LOGOUT_FORBIDDEN'
           : `LOGOUT_HTTP_${response.status}`;
         const fallback = `Se cerró la sesión local, pero Supabase devolvió HTTP ${response.status} al cerrar la sesión remota.`;
         return failure(
           code,
-          safeErrorMessage(payload, fallback, [previous.accessToken]),
+          fallback,
           response.status,
           { localSignedOut: true }
         );
@@ -393,7 +379,7 @@ export function createSupabaseProfileAdapter({
         return result;
       }
       const user = sanitizeAuthUser(result.value);
-      if (!user) {
+      if (!user || user.id !== active.userId) {
         return failure('INVALID_USER', 'No se pudo validar el usuario autenticado.', result.status);
       }
       return { ok: true, value: user };
@@ -412,8 +398,7 @@ export function createSupabaseProfileAdapter({
       if (!result.ok) {
         return result;
       }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromProfileRow(row) };
+      return ownedRow(result, active, fromProfileRow, { owner: 'id' });
     },
 
     async updateProfile(input) {
@@ -435,8 +420,7 @@ export function createSupabaseProfileAdapter({
       if (!result.ok) {
         return result;
       }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromProfileRow(row) };
+      return ownedRow(result, active, fromProfileRow, { owner: 'id', required: true });
     },
 
     async saveQuizResult(input) {
@@ -460,8 +444,7 @@ export function createSupabaseProfileAdapter({
       if (!result.ok) {
         return result;
       }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromQuizResultRow(row) };
+      return ownedRow(result, active, fromQuizResultRow, { required: true });
     },
 
     async getLatestQuizResult() {
@@ -479,14 +462,16 @@ export function createSupabaseProfileAdapter({
       }
       const bounded = Number.isInteger(limit) ? Math.min(Math.max(limit, 1), 100) : 20;
       const result = await send(
-        `/rest/v1/quiz_results?select=id,user_id,class_id,character_name,quiz_version,visibility,completed_at,created_at,updated_at&order=completed_at.desc,created_at.desc&limit=${bounded}`,
+        `/rest/v1/quiz_results?select=id,user_id,class_id,character_name,quiz_version,visibility,completed_at,created_at,updated_at&user_id=eq.${encodeURIComponent(active.userId)}&order=completed_at.desc,created_at.desc,id.desc&limit=${bounded}`,
         { authContext: active }
       );
       if (!result.ok) {
         return result;
       }
-      const rows = Array.isArray(result.value) ? result.value : [];
-      return { ok: true, value: rows.map(fromQuizResultRow).filter(Boolean) };
+      if (!Array.isArray(result.value) || result.value.some(row => !row || row.user_id !== active.userId)) {
+        return failure('INVALID_RESPONSE', 'Respuesta de resultados inválida.');
+      }
+      return { ok: true, value: result.value.map(fromQuizResultRow) };
     },
 
     async updateQuizResultPrivacy(quizResultId, visibility) {
@@ -494,7 +479,7 @@ export function createSupabaseProfileAdapter({
       if (denied) {
         return denied;
       }
-      if (typeof quizResultId !== 'string' || !quizResultId.trim()) {
+      if (!isValidUuid(quizResultId)) {
         return failure('INVALID_QUIZ_RESULT_ID', 'Identificador de resultado inválido.');
       }
       const privacy = validatePrivacyMode(visibility);
@@ -503,7 +488,7 @@ export function createSupabaseProfileAdapter({
       }
       const id = encodeURIComponent(quizResultId.trim());
       const result = await send(
-        `/rest/v1/quiz_results?id=eq.${id}&select=id,user_id,class_id,character_name,quiz_version,visibility,completed_at,created_at,updated_at`,
+        `/rest/v1/quiz_results?id=eq.${id}&user_id=eq.${encodeURIComponent(active.userId)}&select=id,user_id,class_id,character_name,quiz_version,visibility,completed_at,created_at,updated_at`,
         {
           method: 'PATCH',
           authContext: active,
@@ -514,8 +499,7 @@ export function createSupabaseProfileAdapter({
       if (!result.ok) {
         return result;
       }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromQuizResultRow(row) };
+      return ownedRow(result, active, fromQuizResultRow, { required: true, id: quizResultId });
     },
 
     async deleteQuizResult(quizResultId) {
@@ -523,18 +507,19 @@ export function createSupabaseProfileAdapter({
       if (denied) {
         return denied;
       }
-      if (typeof quizResultId !== 'string' || !quizResultId.trim()) {
+      if (!isValidUuid(quizResultId)) {
         return failure('INVALID_QUIZ_RESULT_ID', 'Identificador de resultado inválido.');
       }
       const id = encodeURIComponent(quizResultId.trim());
-      const result = await send(`/rest/v1/quiz_results?id=eq.${id}`, {
+      const result = await send(`/rest/v1/quiz_results?id=eq.${id}&user_id=eq.${encodeURIComponent(active.userId)}&select=id,user_id`, {
         method: 'DELETE',
-        authContext: active
+        authContext: active,
+        prefer: 'return=representation'
       });
       if (!result.ok) {
         return result;
       }
-      return { ok: true, value: { id: quizResultId.trim() } };
+      return ownedRow(result, active, row => ({ id: row.id }), { required: true, id: quizResultId });
     },
 
     async getCharacterPreferences() {
@@ -550,8 +535,7 @@ export function createSupabaseProfileAdapter({
       if (!result.ok) {
         return result;
       }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromPreferencesRow(row) };
+      return ownedRow(result, active, fromPreferencesRow);
     },
 
     // Evita `resolution=merge-duplicates` para no requerir permiso UPDATE sobre `user_id`
@@ -583,7 +567,7 @@ export function createSupabaseProfileAdapter({
         return patched;
       }
       if (Array.isArray(patched.value) && patched.value.length > 0) {
-        return { ok: true, value: fromPreferencesRow(patched.value[0]) };
+        return ownedRow(patched, active, fromPreferencesRow, { required: true });
       }
 
       const inserted = await send(
@@ -596,16 +580,14 @@ export function createSupabaseProfileAdapter({
         }
       );
       if (inserted.ok) {
-        const row = Array.isArray(inserted.value) ? inserted.value[0] : null;
-        return { ok: true, value: fromPreferencesRow(row) };
+        return ownedRow(inserted, active, fromPreferencesRow, { required: true });
       }
       if (inserted.status === 409 || inserted.error === '23505') {
         const retried = await patchPreferences();
         if (!retried.ok) {
           return retried;
         }
-        const row = Array.isArray(retried.value) ? retried.value[0] : null;
-        return { ok: true, value: fromPreferencesRow(row) };
+        return ownedRow(retried, active, fromPreferencesRow, { required: true });
       }
       return inserted;
     },
@@ -615,33 +597,12 @@ export function createSupabaseProfileAdapter({
       if (denied) {
         return denied;
       }
-      const id = encodeURIComponent(active.userId);
-      // Retira directamente cualquier resultado compartido, incluso si no existen preferencias.
-      const revokedQuizzes = await send(
-        `/rest/v1/quiz_results?user_id=eq.${id}&visibility=eq.community_name_only`,
-        {
-          method: 'PATCH',
-          authContext: active,
-          body: { visibility: 'private' }
-        }
-      );
-      if (!revokedQuizzes.ok) {
-        return revokedQuizzes;
-      }
-      const result = await send(
-        `/rest/v1/character_preferences?user_id=eq.${id}&select=user_id,preferred_class_id,preferred_character_name,share_name_consent,share_consent_updated_at,created_at,updated_at`,
-        {
-          method: 'PATCH',
-          authContext: active,
-          prefer: 'return=representation',
-          body: { share_name_consent: false }
-        }
-      );
-      if (!result.ok) {
-        return result;
-      }
-      const row = Array.isArray(result.value) ? result.value[0] : null;
-      return { ok: true, value: fromPreferencesRow(row) };
+      const result = await send('/rest/v1/rpc/withdraw_community_names', {
+        method: 'POST',
+        authContext: active,
+        body: {}
+      });
+      return ownedRow(result, active, fromPreferencesRow);
     },
 
     async listAuthorizedCommunityNames({ classId = null, limit = 50 } = {}) {

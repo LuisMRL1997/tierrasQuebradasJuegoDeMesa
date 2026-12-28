@@ -83,3 +83,13 @@ test('buildSupabasePublicHeaders separa apikey y Authorization Bearer', () => {
     }
   );
 });
+
+test('solo se admiten claves públicas reconocibles, incluso al construir encabezados', () => {
+  const url = 'https://demo.supabase.co';
+  for (const key of ['arbitrary-token', fakeJwt('authenticated'), 'sb_secret_test']) {
+    assert.equal(resolveSupabasePublicConfig({url,publishableKey:key}).enabled,false);
+    assert.throws(() => buildSupabasePublicHeaders({publishableKey:key}), TypeError);
+  }
+  assert.equal(resolveSupabasePublicConfig({url,publishableKey:fakeJwt('anon')}).enabled,true);
+  assert.equal(resolveSupabasePublicConfig({secretKey:'secret'}).reason,'FORBIDDEN_SECRET_KEY');
+});
