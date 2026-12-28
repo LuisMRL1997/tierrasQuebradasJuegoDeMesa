@@ -80,6 +80,12 @@ El motor principal `js/game.mjs` pasa de 4.947 a 4.621 líneas.
 
 **Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](AGENTS.md).
 
+El motor está en la fase 7.3 de su descomposición. Las operaciones personales
+de descanso, reparación y recogida de munición viven en
+`js/systems/combat-personal-actions.mjs`; el despacho base de habilidades
+avanzadas, en `js/systems/combat-action-resolution.mjs`. El mapa completo de
+módulos y sus responsabilidades está en [docs/architecture.md](docs/architecture.md).
+
 ## Enemigos de campaña
 
 **Taumaturgo** es el arquetipo de magia ofensiva. **Hechicero** es la clase de Éter. Al combinarlos aparece un **Taumaturgo Hechicero**. **Zahorí** es la clase de Barión disponible para jugadores y enemigos. Un **Taumaturgo Zahorí** se especializa en Fuego y comienza con un león.
@@ -251,7 +257,7 @@ Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Super
 
 ## Comprobaciones
 
-Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. Las pruebas importan los catálogos ES reales y comprueban que `js/game.mjs` se inicializa mediante su grafo de imports de producción. Las pruebas de comportamiento todavía evalúan el mismo archivo fuente en un contexto aislado: las funciones y el estado del motor siguen siendo privados al módulo y aún no existe una API de pruebas. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El comando ejecuta las mismas pruebas unitarias y de integración que `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. Las pruebas importan los catálogos y los módulos ES de producción; las regresiones integradas crean instancias reales aisladas de `createGame` con una plataforma simulada. Ya no se evalúa el código fuente como texto. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
 
 ## Estructura de archivos
 

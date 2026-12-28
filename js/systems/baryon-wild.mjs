@@ -1,5 +1,5 @@
 // Reglas de Barión: Salvaje, toxinas y arañas.
-export function createBaryonWild(context) {
+export function createBaryonWild(context, random = () => Math.random()) {
   function wildRank(p,k){
     return p?.cls==='conjurador'&&(0,context.hasTalent)(p,'wild')?((0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
   }
@@ -117,7 +117,7 @@ export function createBaryonWild(context) {
       if(!(0,context.alive)(p))continue;
       let r=wildRank(p,'wildSpread');
       if(r)for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,t)<=1))wildPoisonAdd(p,e,r===2?v.count:1);
-      if(context.wildPoisonKiller?.id===id&&context.wildPoisonKiller?.target===t&&wildRank(p,'wildHatch')&&Math.random()<(wildRank(p,'wildHatch')===2?1:.5))wildSpawn(p,t.x,t.y,1,true);
+      if(context.wildPoisonKiller?.id===id&&context.wildPoisonKiller?.target===t&&wildRank(p,'wildHatch')&&random()<(wildRank(p,'wildHatch')===2?1:.5))wildSpawn(p,t.x,t.y,1,true);
     }
     if(t.wildParasite){
       let p=context.state.party.find(a=>a.id===t.wildParasite.owner);
@@ -132,7 +132,7 @@ export function createBaryonWild(context) {
     (0,context.log)(e.name+' recibe '+d+' daño de las espinas del escarabajo.');
     if(r===2)wildPoisonAdd(p,e);
   }
-  function beginWildTurn(p){
+  function beginWildTurn(next, p){
     context.wildEnemyPhase=false;
     if(p)for(const f of context.state.fam)if(f.spider&&f.owner===p.id&&(0,context.alive)(f)){
       f.hp=0;
@@ -140,19 +140,19 @@ export function createBaryonWild(context) {
     }
     context.wildChoice=null;
     context.wildSupplyChoice=null;
-    return (0,context.beginEarthTurn)(p)
+    return next(p)
   }
-  function endWildTurn(){
+  function endWildTurn(next){
     if(context.state?.phase==='battle'&&!(0,context.current)()?.windPending){
       let p=(0,context.current)();
       if((0,context.alive)(p))for(const f of context.state.fam.filter(f=>f.spider&&f.owner===p.id&&(0,context.alive)(f)))wildSpiderAttack(p,f);
     }
-    return (0,context.endFamiliarTurn)()
+    return next()
   }
-  function enemyWildRound(){
+  function enemyWildRound(next){
     context.wildEnemyPhase=true;
     try{
-      return (0,context.enemyBaseRound)()
+      return next()
     }finally{
       context.wildEnemyPhase=false
     }
@@ -176,13 +176,12 @@ export function createBaryonWild(context) {
   const wildBearReductionLayer = delegate => function(f){
     return delegate(f)+(f?.element==='wild'&&wildRank(context.state?.party?.find(p=>p.id===f.owner),'wildShell')===2?1:0)
   };
-  const wildCheckLayer = delegate => function(){
+  function cleanupWild(){
     if(context.state?.phase==='battle'){
       for(const t of context.state.enemies)if(!(0,context.alive)(t))wildDeath(t);
       for(const f of context.state.fam)if(f.spider&&!(0,context.alive)(context.state.party.find(p=>p.id===f.owner)))f.hp=0;
     }
-    return delegate()
-  };
+  }
   const wildDescriptionLayer = delegate => function(p,k,n=(0,context.rank)(p,k)||1){
     switch(k){
       case'poisonblade':
@@ -310,12 +309,11 @@ export function createBaryonWild(context) {
     }
     return delegate(x,y)
   };
-  const wildNewLayer = delegate => function(){
+  function resetWildEncounter(){
     context.state.wildSpiderSerial=0;
     context.wildChoice=null;
     context.wildSupplyChoice=null;
-    return delegate()
-  };
+  }
   return {
     wildRank,
     wildOptsLayer,
@@ -342,7 +340,7 @@ export function createBaryonWild(context) {
     wildAreaDamageLayer,
     wildBearReductionLayer,
     wildSpinesAttack,
-    wildCheckLayer,
+    cleanupWild,
     wildDescriptionLayer,
     wildDefLayer,
     wildCanLayer,
@@ -352,6 +350,6 @@ export function createBaryonWild(context) {
     beginWildTurn,
     endWildTurn,
     enemyWildRound,
-    wildNewLayer
+    resetWildEncounter
   };
 }

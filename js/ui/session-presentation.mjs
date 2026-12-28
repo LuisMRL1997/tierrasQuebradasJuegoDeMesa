@@ -1,0 +1,96 @@
+import {
+  initializeNavigation,
+  renderCampContext,
+  renderLibrary,
+  renderCreator
+} from './navigation.mjs';
+
+export function createSessionPresentation(dependencies) {
+  const {
+    $, document, platform, session, makeId, maps, portraits, escape,
+    openCampaign, importCampaign, resetBattle, resetCreator, clearReport,
+    report, render, setup, camp, getCreatorOptions, makeApprentice,
+    save, rules
+  } = dependencies;
+
+  function campContext() {
+    const desktop = session.desktop;
+    return renderCampContext({
+      $, document, desktop, state: session.state, getState: () => session.state,
+      expedition: session.expedition, campTab: session.campTab,
+      setCampTab: value => { session.campTab = value; },
+      camp, render
+    });
+  }
+
+  function showLibrary(view = 'archive') {
+    const desktop = session.desktop;
+    session.mode = 'setup';
+    session.creating = false;
+    session.state = null;
+    session.slot = null;
+    desktop.overview = true;
+    desktop.battle.reset();
+    renderLibrary({
+      $, view, back: desktop.homeMenu ? () => setup() : null, archive: showLibrary,
+      desktop, maps, portraits, escape,
+      create: () => {
+        clearReport();
+        session.creating = true;
+        session.slot = makeId();
+        session.expedition = 'Expedición de Cazal';
+        session.draft = [makeApprentice()];
+        resetCreator();
+        showCreator();
+      },
+      open: campaign => {
+        try {
+          session.state = openCampaign(campaign.id);
+          session.slot = campaign.id;
+          session.expedition = campaign.title;
+          session.selected = 'move';
+          session.campTab = 'party';
+          resetBattle();
+          clearReport();
+          render();
+        } catch {
+          showLibrary();
+          report('No se pudo abrir esta campaña.');
+        }
+      },
+      importGame: (candidate, name) => {
+        const { game, id } = importCampaign(candidate, name);
+        session.slot = id;
+        session.state = game;
+        session.expedition = name;
+        session.selected = 'move';
+        session.campTab = 'party';
+        resetBattle();
+        clearReport();
+        render();
+      }
+    });
+  }
+
+  function showCreator() {
+    session.mode = 'setup';
+    for (const player of session.draft) dependencies.normalizePlayer(player);
+    renderCreator({ $, desktop: session.desktop, ...getCreatorOptions() });
+  }
+
+  function mount(services) {
+    session.desktop = services;
+    initializeNavigation({
+      $, desktop: services,
+      getMode: () => session.mode,
+      getLastMode: () => session.lastMode,
+      isCreating: () => session.creating,
+      getState: () => session.state,
+      setCreating: value => { session.creating = value; },
+      setup, render, rules, save,
+      confirm: platform.confirm
+    });
+  }
+
+  return Object.freeze({ campContext, showLibrary, showCreator, makeApprentice, mount });
+}

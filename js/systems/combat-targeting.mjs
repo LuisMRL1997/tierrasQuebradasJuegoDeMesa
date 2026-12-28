@@ -62,3 +62,21 @@ export function validateRelicAction(context, delegate, p, k, x, y){
   }
   return delegate(p,k,x,y)
 }
+
+export function canUseBaseSkill(context, p,k) {
+  const {
+    isUlt, BA25, EN37, rank, activeHerbal, state, alive
+  } = context;
+if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;
+    if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;
+    if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));
+    if(p.tiger&&!['move','hit','scratch'].includes(k))return false;
+    if(p.bear&&!['move','hit'].includes(k))return false;
+    if(k==='scratch'&&!p.tiger)return false;
+    if(!['move','hit','gel'].includes(k)&&!rank(p,k))return false;
+    if(['tiger','bear','calm','agony','penance','expiation','vine'].includes(k)&&p.used?.[k])return false;
+    if(k==='fury'&&p.furyUsed)return false;
+    if(k==='bird'&&(p.birdUsed||p.root))return false;
+    if(k==='flower'&&!activeHerbal(p))return false;
+    if(k==='herbal'&&state.fam.some(f=>f.herbal&&f.owner===p.id&&alive(f)))return false;
+    return true}

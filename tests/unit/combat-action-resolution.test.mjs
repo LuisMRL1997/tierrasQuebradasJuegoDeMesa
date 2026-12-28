@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {resolveBase,resolveRelicAction} from '../../js/systems/combat-action-resolution.mjs';
+import {executeAdvancedBase,resolveBase,resolveRelicAction} from '../../js/systems/combat-action-resolution.mjs';
 
 function fixture(selected='move') {
   const p={id:'p0',name:'Ada',cls:'barbaro',x:0,y:0,hp:10,actions:2,bleed61:true};
@@ -68,4 +68,22 @@ test('el contexto de ataque de reliquias se restaura tras una excepción', () =>
     throw Error('fallo');
   },2,2),/fallo/);
   assert.equal(f.api.relicAttackContext,previous);
+});
+
+test('la operación avanzada base conserva el drenaje, la curación y la recuperación de FV',()=>{
+  const p={name:'Ada',hp:4,fv:1,castBonus:0};
+  const target={name:'Rival',hp:8};
+  const calls=[];
+  executeAdvancedBase({state:{},alive:unit=>unit.hp>0,distance:()=>1,
+    restore:(unit,amount)=>{unit.hp+=amount;calls.push(['restore',unit,amount])},
+    presenceHit:(attacker,enemy,amount)=>{enemy.hp-=amount;calls.push(['hit',amount])},
+    weaponPower:()=>2,skill58:()=>1,star58:()=>{},hurt:()=>{},damage:()=>{},rank:()=>0,
+    cast32:()=>{},echoSource:()=>null,log:message=>calls.push(['log',message])},
+  p,'drain',target,0,0,{unarmed:3,hp:10,fv:5});
+  assert.equal(target.hp,1);
+  assert.equal(p.hp,11);
+  assert.equal(p.fv,2);
+  assert.deepEqual(calls.map(([name,detail,amount])=>name==='restore'?[name,detail.hp,amount]:[name,detail]),[
+    ['hit',7],['restore',11,7],['log','Ada absorbe energía de Rival.']
+  ]);
 });

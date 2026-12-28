@@ -169,11 +169,11 @@ export function createEnchanterMastery(context) {
     (0,context.grantPhysical)(p,extra);
     if(n>0)(0,context.log)(p.name+' · Sobremarcha +'+n+' · '+p.drive46+'/3'+(extra?' · +'+extra+' acción(es) física(s)':''))
   }
-  function beginOverdriveTurn(p){
+  function beginOverdriveTurn(next, p){
  // Adaptación se comprueba antes de que expire el vínculo al iniciar el turno.
     const linked=p.cls==='mistico'&&p.fv>0&&(0,context.adapted)(p)==='encantador'&&(0,context.alive)((0,context.ecoSource)(p));
     (0,context.clearPhysical)(p);
-    const result=(0,context.beginGrenadeTurn)(p);
+    const result=next(p);
     if((p.cls==='encantador'||linked)&&(0,context.alive)(p))(0,context.charge46)(p,Math.floor((0,context.effectiveAttr)(p,8)/3));
     if(p.drive46>=3&&(0,context.alive)(p))(0,context.convert46)(p,0);
     return result

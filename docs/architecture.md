@@ -880,3 +880,853 @@ la reproducción mediante un callback.
 
 No se modifican intencionadamente las reglas, balance, catálogos, formato
 de guardado, estilo ni consumo de azar.
+
+## Fase 5.5 - Habilidades y talentos de Éter
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/ether-techniques.mjs` | Validación, resolución de técnicas, Proyectil gemelo y mantenimiento de invocaciones. |
+| `js/systems/ether-protection.mjs` | Escudos, rotura, Preservación y daño periódico etéreo. |
+| `js/systems/ether-resonance.mjs` | Marcas por lanzador y orden de las represalias. |
+| `js/systems/ether-necromancy.mjs` | Cadáveres, esqueletos, muros y posesión. |
+| `js/systems/ether-spectral.mjs` | Senda espectral, Aparición, movimiento, miedo y Materialización. |
+| `js/systems/ether-mastery.mjs` | Maestría, reflejo, sobreesfuerzo y deuda de acciones. |
+| `js/systems/ether-rites.mjs` | Santuario, Osamenta, protección temporal y Sacrificio final. |
+| `js/systems/ether-combat.mjs` | Exportaciones de las siete fábricas. |
+
+Se conserva la clave interna `evocador`, los catálogos y las claves de
+persistencia. Las fábricas reciben el contexto vigente del motor y sus
+capas se conectan en el orden histórico. Las reglas compartidas de coste,
+daño, estados periódicos, selección de objetivos y coordinación de
+turnos no se trasladan indiscriminadamente al dominio de Éter.
+No se añaden capas ni dependencias de ejecución.
+
+### Verificación
+
+- Doce pruebas unitarias nuevas; 250 pruebas unitarias y de integración
+  aprobadas sobre la base de 5.4.
+- Regresiones históricas, catálogos y huellas de equivalencia anteriores
+  conservados (`node pruebas.cjs`).
+- Tres escenarios deterministas de la API medidos antes de la extracción:
+  114 entradas de objetivos/acciones/estados, 77 tiradas y huellas
+  idénticas de estados, azar y registros de guardado.
+- `game.mjs`: 3019 líneas (133 menos); `pruebas.cjs`: 2066 líneas.
+- Los módulos no acceden directamente al DOM ni al almacenamiento.
+- Validación local sobre la base de la fase 5.4. La integración con los
+  cambios posteriores de interfaz debe validarse en el repositorio actualizado.
+- E2E pendiente en Windows: el ejecutable Chromium de Playwright no está
+  disponible en el entorno de desarrollo.
+
+No se modifican intencionadamente reglas, balance, catálogos, formato
+de guardado, estilo ni consumo de azar.
+
+## Fase 5.6 - Habilidades y talentos de Arcano
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/arcane-rules.mjs` | Talentos, costes especiales, disponibilidad y objetivos. |
+| `js/systems/arcane-projectiles.mjs` | Ráfaga, munición incrustada y recuperación. |
+| `js/systems/arcane-offense.mjs` | Daño arcano, críticos, Destino, contacto y vampirismo. |
+| `js/systems/arcane-control.mjs` | Empujes, Ralentizar, zonas temporales, reflejos y control enemigo. |
+| `js/systems/arcane-techniques.mjs` | Resolución de técnicas y selección encadenada de Omnipresencia. |
+| `js/systems/arcane-turns.mjs` | Inicio y fin de turno, renovación de estados y encuentro. |
+| `js/systems/arcane-mastery.mjs` | Desvanecimiento, recuperación, alcance y ceguera total. |
+| `js/systems/arcane-stars.mjs` | Maestría, Lluvia de estrellas y restricciones de acción iniciales. |
+| `js/systems/arcane-combat.mjs` | Exportaciones de las ocho fábricas. |
+
+Se han trasladado 41 funciones y 29 capas históricas, conservando el
+orden de conexión. El daño arcano consulta el delegado vigente para
+respetar también el envoltorio de reliquias. El motor conserva las
+selecciones de interfaz, el contexto de sesión y los puentes con las
+reglas compartidas y Eco. Los módulos no acceden directamente al DOM
+ni al almacenamiento. No se modifican intencionadamente reglas,
+balance, catálogos, formato de guardado, estilo ni consumo de azar.
+
+### Verificación
+
+- Diecisiete pruebas unitarias nuevas de Arcano.
+- Cinco escenarios deterministas capturados en 5.5 antes de la extracción:
+  Desintegrar, Corte de vacío, Recolectar, Teletransporte y Reflejo.
+  137 entradas de objetivos/acciones/estados, 88 tiradas y huellas
+  idénticas de estados, azar y registros de guardado.
+- 280 pruebas unitarias y de integración aprobadas sobre la versión
+  actualizada entregada por el usuario; regresiones históricas superadas.
+- `game.mjs`: 3010 líneas (9 menos); `pruebas.cjs`: 2066 líneas.
+- E2E de 5.5 confirmado por el usuario con las 258 pruebas de su repositorio.
+  E2E de 5.6 pendiente de ejecutar en Windows: Chromium de Playwright
+  no está instalado y el ejecutable de sistema tampoco está disponible.
+
+## Fase 5.7 - Habilidades y talentos de Eco
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/echo-borrowing.mjs` | Consulta del vínculo, rangos prestados, restauración de clase y talentos, selección de técnicas. |
+| `js/systems/echo-links.mjs` | Vínculo, Alter ego, Disociación, pulsos y Adaptación. |
+| `js/systems/echo-mastery.mjs` | Recuperación de FV, Persistencia, Concentración y estrellas de Adaptación. |
+| `js/systems/echo-imitation.mjs` | Apariencia, intercambio de objetivo y ocultación. |
+| `js/systems/echo-reactions.mjs` | Enlace, Represalia y Resonancia. |
+| `js/systems/echo-actions.mjs` | Resolución de técnicas copiadas, Imitar y coordinación del contexto de acción. |
+| `js/systems/echo-turns.mjs` | Inicio, fin, reinicio de encuentro y comprobación de vínculos. |
+| `js/systems/echo-combat.mjs` | Exportaciones de las siete fábricas. |
+
+Se han trasladado 30 funciones y 16 capas históricas manteniendo el
+orden de conexión. El contexto temporal de préstamo, de daño y de
+Resonancia permanece en la instancia del motor, con accesores vivos.
+Se conserva la restauración de clase y talentos en caso de excepción.
+No se añaden dependencias de ejecución ni se cambian intencionadamente
+las reglas, el balance, los catálogos, el guardado o la interfaz.
+Los sistemas compartidos de estadísticas, daño y acciones conservan sus
+responsabilidades anteriores.
+
+### Verificación
+
+- 15 pruebas unitarias nuevas de Eco.
+- Tres equivalencias capturadas antes de la extracción: Alter ego,
+  Adaptación con Recolectar prestado e Imitar con ataque imitado.
+  137 entradas de acciones, objetivos y estados; 63 tiradas.
+  Huellas de estado, azar y guardados idénticas a 5.6.
+- 298 pruebas unitarias y de integración aprobadas; regresiones
+  históricas superadas.
+- `game.mjs`: 2899 líneas (111 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no tiene el
+  ejecutable Chromium y el navegador del sistema no arranca.
+
+## Fase 6.1 - Consolidación del ciclo de turnos
+
+`js/systems/combat-turns.mjs` pasa a ser el único dueño del orden de
+las etapas de inicio y fin de turno y de la ronda enemiga heredada.
+`createTurnCycle(hooks)` compone 19 etapas de inicio, 8 de fin y 2 de
+ronda enemiga, además de sus tres operaciones base. Las reglas de
+clase permanecen en sus respectivos módulos. Cada etapa recibe
+explícitamente su continuación en lugar de consultar la función de la
+siguiente clase mediante el contexto del motor.
+
+La composición conserva las operaciones que ocurren antes y después
+del turno base, los retornos tempranos, el valor de retorno y los
+bloques `finally`. No se convierte la cadena en una lista plana porque
+algunas etapas deben impedir el avance o realizar una operación después
+del retorno. Por ejemplo, Sobremarcha consulta Adaptación antes de que
+Eco caduque el vínculo; los familiares comprueban la victoria antes
+de avanzar; las reliquias de inicio se activan al regresar.
+
+`createTurnHooks` recibe las dependencias de las tres etapas que todavía
+estaban en `game.mjs` (inicio y fin con reliquias y salida de
+Excavar). Se eliminan 26 accesores de enlace entre etapas del contexto.
+El ciclo de iniciativa, el reinicio de encuentros, el orden de guardado y
+las políticas de presentación no se modifican. La conexión con la fase
+enemiga moderna sigue usando `advance51`, sin forzar la ruta heredada.
+
+### Verificación
+
+- 11 pruebas unitarias nuevas para el orden de composición, retornos
+  tempranos, restauración de fase enemiga, familiares, Sobremarcha,
+  reloj de arena y salida de bajo tierra.
+- Una prueba de equivalencia de un grupo mixto de Bárbaro, Místico y
+  Arcanista capturada antes de extraer las etapas: 12 instantáneas de
+  antes/después de turno, 40 tiradas y huellas idénticas de estados,
+  azar, guardados y orden de actores.
+- 310 pruebas unitarias y de integración aprobadas; las regresiones
+  históricas conservan sus equivalencias.
+- `game.mjs`: 2866 líneas (33 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no tiene el
+  ejecutable Chromium y el navegador del sistema no arranca.
+
+## Fase 6.2 - Inicialización de encuentros e iniciativa
+
+`js/systems/combat-encounter.mjs` centraliza la preparación de los
+encuentros. `createEncounterSystem` sustituye las diez redefiniciones
+de `newEncounter` por una secuencia explícita: identificador y
+reliquias, Eco, Arcano, maestría y técnicas de Éter, Tempestad,
+Deformidad, Normalidad, Salvaje, munición, reinicio base,
+posiciones, enemigos, iniciativa y primer turno. Los ocho reinicios
+de clase conservan su responsabilidad en los módulos correspondientes,
+sin recibir una continuación ni redefinir el motor.
+
+`createEncounterEnemies` reúne generación, aprendizaje de repertorios,
+maestría inicial, familiares de enemigos y sus tiradas de iniciativa,
+incluidas las operaciones compartidas con invocaciones y migraciones.
+Delega las reglas ya extraídas a los módulos de generación,
+estadísticas, repertorios y turnos. Las dependencias consultan la
+partida vigente en cada llamada. Se conservan las consultas repetidas
+de estadísticas antes de asignar atributos, el orden de las
+operaciones, las condiciones de generación y los campos persistidos.
+
+### Verificación
+
+- 11 pruebas unitarias nuevas para el orden de reinicio, datos
+  persistentes, cinco mapas, contador de encuentros, iniciativa,
+  familiares, maestrías enemigas y reinicios de clase.
+- Una prueba de equivalencia capturada antes de la extracción:
+  10 instantáneas de cinco mapas y 162 tiradas. Huellas idénticas de
+  estado, azar, guardados y orden de actores.
+- 322 pruebas unitarias y de integración aprobadas; regresiones
+  históricas aprobadas con sus huellas conservadas. La prueba previa
+  de movimiento usa una semilla fija, verificada también sobre 6.1,
+  para evitar fallos dependientes de la iniciativa aleatoria.
+- `game.mjs`: 2824 líneas (42 menos); `pruebas.cjs`: 2066 líneas;
+  `combat-encounter.mjs`: 183 líneas.
+- E2E pendiente de comprobar en Windows: el entorno de ejecución
+  no dispone del ejecutable Chromium de Playwright.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni probabilidades.
+
+## Fase 6.3 - Resolución de encuentros y recompensas
+
+`js/systems/combat-outcome.mjs` concentra la comprobación del
+resultado de combate, la liberación de unidades sin dueño, el cierre
+del encuentro, la progresión y la entrega de recompensas. Sustituye
+siete redefiniciones de `check` por una secuencia explícita. Los seis
+efectos de clase se sincronizan en el orden histórico: Aura, Eco,
+Éter, Tempestad, Deformidad y Salvaje. Tras liberar parásitos,
+invocaciones y vínculos de Herbal se decide el resultado, y después
+se restauran los aliados transformados de Deformidad y los vínculos
+de Eco en su orden original.
+
+La derrota prevalece si ambos bandos han caído. Se conserva el
+identificador de encuentro resuelto como protección frente a una
+segunda entrega. En victoria normal o final se mantiene la subida
+de nivel, oro, botín, bonificación de la Moneda del Mercenario,
+evento de reliquias, elección de rasgos y guardado. Las tres marcas
+históricas de práctica omiten botín y evento, pero mantienen la
+progresión anterior. Las reglas de clase y los catálogos permanecen
+en sus módulos correspondientes; las operaciones de recompensa y
+progresión siguen delegadas a sus módulos originales.
+
+### Verificación
+
+- 12 pruebas unitarias nuevas para el orden de efectos, derrota,
+  victoria final, las tres marcas de práctica, resultados repetidos,
+  identificadores heredados, parásitos, invocaciones, Deformidad y Eco.
+- Una prueba de equivalencia capturada antes de extraer el módulo:
+  8 instantáneas de cuatro resultados, 20 tiradas; huellas idénticas
+  de estado, azar y guardados.
+- 335 pruebas unitarias y de integración aprobadas y regresiones
+  históricas con sus huellas conservadas.
+- `game.mjs`: 2789 líneas (35 menos); `pruebas.cjs`: 2066 líneas;
+  `combat-outcome.mjs`: 97 líneas.
+- E2E pendiente de comprobar en Windows: Playwright no dispone del
+  ejecutable Chromium en el entorno de ejecución.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado, probabilidades ni interfaz.
+
+## Fase 6.4 - Operaciones auxiliares del combate enemigo
+
+La IA de `enemy-ai.mjs` conserva la elección de técnicas, objetivos
+y decisiones. Se extraen del motor las operaciones que utiliza al
+ejecutarlas, separadas por responsabilidad:
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/enemy-units.mjs` | Filtros de unidades, posiciones de invocación, propiedad, creación y Guardián pétreo. |
+| `js/systems/enemy-strikes.mjs` | Críticos, Aura, bonificaciones, impactos, contraataques, desgaste y efectos posteriores. |
+| `js/systems/enemy-turn-effects.mjs` | Maestrías activas, mantenimiento, torretas, minas, desplazamientos y efectos de inicio de turno. |
+
+Las tres fábricas reciben el contexto vivo de combate; no importan
+el motor ni introducen dependencias circulares. Se eliminan 32
+definiciones de operaciones de `game.mjs` y la redefinición de
+`hit62` para atribuir el atacante a las reliquias. Esta atribución
+conserva su restauración en `finally`, así como los dos
+comportamientos históricos del dueño del escudo de Éter.
+La casilla de la invocación, el orden de iniciativa, las consultas
+de objetivos, las tiradas por misiles y las reparaciones mantienen
+su secuencia original. Las conexiones de dependencias permanecen
+en el motor mientras se refactoriza su composición.
+
+### Verificación
+
+- 13 pruebas unitarias nuevas para filtros de unidades,
+  invocaciones, Guardián pétreo, críticos, agotamiento, impactos,
+  restauración de contexto, detonaciones, maestrías y dispositivos.
+- Nueva equivalencia capturada antes de extraer las operaciones:
+  23 estados y 97 tiradas idénticos a 6.3, mediante
+  `tests/regression/enemy-support-equivalence.cjs`.
+- 348 pruebas unitarias y de integración aprobadas, junto con
+  todas las regresiones históricas, incluida la fase 3.1
+  (708 estados y 6411 tiradas).
+- `game.mjs`: 2601 líneas (188 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: el entorno no dispone
+  del ejecutable Chromium de Playwright.
+
+Se conservan las reglas, el balance, los catálogos, el formato
+de guardado y la interfaz; no se introducen cambios intencionados
+de jugabilidad.
+
+## Fase 6.5 - Composición de sistemas y contextos de sesión
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-class-composition.mjs` | Instanciar los 45 sistemas de clase, en su orden histórico, para cada motor. |
+| `js/ui/view-context.mjs` | Proyectar las dependencias de combate que necesita la vista, manteniendo sus permisos de acceso. |
+
+Los 114 accesos compartidos (105 de lectura y 9 de lectura/escritura)
+reutilizan los descriptores de combate. No se leen valores durante
+la composición, evitando referencias prematuras a constantes
+del motor. La vista conserva las dependencias propias y no obtiene
+permisos de escritura que no tuviera antes. Cada sesión conserva su
+contexto y sus respectivas funciones: no se añade estado global.
+
+Se mantienen las conexiones de las capas históricas en el motor,
+así como las responsabilidades de los módulos de cada clase.
+La fixture de la API real se comparte entre las pruebas de integración.
+
+### Verificación
+
+- Cuatro pruebas unitarias nuevas para permisos, referencias vivas,
+  aislamiento y creación de los sistemas sin lecturas anticipadas.
+- Una prueba de integración determinista, capturada antes de modificar
+  el motor: 12 entradas, 31 tiradas y huellas idénticas a 6.4 de estado,
+  azar y guardados, con dos partidas intercaladas, navegación y reapertura.
+- 353 pruebas unitarias y de integración aprobadas, junto con todas
+  las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2452 líneas (149 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+## Fase 6.6 - Integración de reliquias en el combate
+
+`js/systems/relic-combat.mjs` coordina los efectos de reliquias
+durante la resolución: atribución del atacante, emisión de eventos,
+críticos, descanso, alcance, munición y acciones del Núcleo y del Reloj.
+Las reglas propias de cada reliquia permanecen en
+`js/systems/relic-effects.mjs`; las validaciones y gastos respectivos
+siguen en los módulos de objetivos y costes.
+
+El nuevo módulo recibe el contexto vivo y una notificación de impacto
+inyectada por la sesión, sin importar la interfaz. Cada instancia
+conserva su atacante, contexto de ataque y protección contra reentradas.
+Los tres se restauran con `finally` en los mismos puntos históricos,
+incluida la eliminación de las marcas transitorias de crítico.
+El motor conserva el orden de instalación de las capas existentes.
+
+### Verificación
+
+- Ocho pruebas unitarias nuevas para eventos, atribución, excepciones,
+  críticos, pluma, núcleo, reloj, aislamiento y bonos de alcance y munición.
+- Nueva equivalencia capturada antes de extraer las operaciones:
+  13 entradas de estados y 1 tirada, con huellas idénticas a 6.5
+  de estados, azar y guardados mediante
+  `tests/regression/relic-combat-equivalence.cjs`.
+- 361 pruebas unitarias y de integración aprobadas, junto con todas
+  las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2333 líneas (119 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+## Fase 6.7 - Composición de la resolución de acciones
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-action-pipeline.mjs` | Componer las cinco cadenas de disponibilidad, objetivos, coste, acción avanzada y ejecución de casilla. |
+| `js/systems/combat-action-layers.mjs` | Adaptar descanso, gel, arrojadizas, recogida de munición y reparación. |
+| `js/systems/baryon-travel.mjs` | Validar y resolver Surf, excavación y salida bajo tierra. |
+
+Las cinco cadenas se instalan una vez por sesión. Las tablas de capas
+conservan el orden histórico desde la función base hasta las reliquias.
+Las veinte referencias a predecesores que todavía necesitan algunos
+módulos se conservan en la instancia de la composición. No se leen
+dependencias de combate durante su construcción. El contexto sigue
+consultando el estado vigente; los módulos no conocen el DOM.
+
+La composición no elimina todavía las demás cadenas históricas como
+`skillDef`, `skillDescription` y `pendingReserved`. Tampoco sustituye
+la evaluación de código de las pruebas heredadas.
+
+### Verificación
+
+- Cuatro pruebas unitarias nuevas para composición diferida, aislamiento,
+  orden de gasto, munición con acciones físicas y salida de excavación.
+- Nueva equivalencia capturada antes de extraer las capas:
+  31 entradas y 2 tiradas, con huellas idénticas a 6.6 de estados,
+  azar y guardados, en `tests/regression/action-pipeline-equivalence.cjs`.
+- 365 pruebas unitarias y de integración aprobadas, junto con las
+  regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2199 líneas (134 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+## Fase 6.8 - Composición de definiciones y descripciones de habilidades
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/skill-text-pipeline.mjs` | Orden de las capas de definición (`skillDef`) y descripción (`skillDescription`) por sesión. |
+| `js/systems/skill-definition-layers.mjs` | Definición base, formas, alcance, coste por rango, descanso, munición, escalado y restricciones de movimiento. |
+
+Las 31 capas de definición y 24 de descripción se instalan de dentro
+hacia fuera respetando su orden histórico. Las 17 referencias a
+predecesores que todavía consultan los sistemas de clase pertenecen a
+la instancia de la composición. Se conserva la consulta diferida de
+las dependencias y no se modifica el catálogo ni la forma de los
+resultados. Los datos y las reglas originales de clase permanecen en
+sus módulos.
+
+Quedan otras cadenas históricas, entre ellas `pendingReserved`,
+`availableSkills` y `abilityRange`, además del adaptador de evaluación
+de texto de las pruebas heredadas.
+
+### Verificación
+
+- Cinco pruebas unitarias nuevas para aislamiento, composición diferida,
+  definición base, costes por rango, munición y escalado/movimiento.
+- Equivalencia capturada antes de la extracción con 825 consultas
+  de habilidades de las siete clases en rangos 1, 3 y 5 y estados
+  de combate adicionales. Huellas idénticas a 6.7 de textos y estados,
+  sin consumo de azar, en `tests/regression/skill-text-equivalence.cjs`.
+- 370 pruebas unitarias y de integración aprobadas, junto con las
+  regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2116 líneas (83 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+## Fase 7 - Descomposición definitiva del motor
+
+Plan cerrado: 7.1 reglas de personajes; 7.2 consultas de combate;
+7.3 operaciones de combate; 7.4 sesión, campañas y presentación;
+7.5 composición de contextos y API. El objetivo es que `game.mjs`
+sea un punto de composición, sin trasladar un monolito a otro archivo.
+La modernización completa de pruebas corresponde a la fase 8.
+
+### Fase 7.1 - Aprendizaje, talentos y equipamiento
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/character-learning.mjs` | Repertorio, rangos, reserva de habilidades, requisitos, recorte de aprendizaje y coste de FV. |
+| `js/systems/character-talents.mjs` | Familias, selección de talentos y composición de especializaciones. |
+| `js/systems/character-equipment.mjs` | Clase, fuerza, manos, stock, normalización, costes históricos y potencia de armas. |
+
+Las comprobaciones de talentos y especializaciones se componen una
+vez por sesión en el orden histórico. Las reglas reciben dependencias
+vivas del contexto sin conocer el DOM. La tabla de costes históricos
+conserva sus referencias a los catálogos de la sesión para la
+migración y validación de partidas. Las operaciones de actualización
+de atributos y presentación que necesitan guardado y refresco siguen
+coordinadas por el motor; no se modifica ese flujo en esta entrega.
+
+#### Verificación
+
+- Seis pruebas unitarias nuevas para rangos gratuitos, reserva y
+  recorte, definitivas, composición diferida, requisitos de equipo,
+  existencia en tienda y costes históricos.
+- 150 casos de las siete clases en niveles 1, 5 y 10, con
+  distintas especializaciones de Barión. Huella idéntica a 6.8
+  y ninguna tirada mediante `tests/regression/character-rules-equivalence.cjs`.
+- 376 pruebas unitarias y de integración aprobadas, junto con
+  todas las regresiones históricas de `pruebas.cjs`.
+- `game.mjs`: 2059 líneas (57 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+### Fase 7.2 - Consultas de combate
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-query-layers.mjs` | Consultas base de disponibilidad, alcance, previsión de alcance, rutas, movilidad y alcance enemigos, objetivos y acciones reservadas. |
+| `js/systems/combat-query-pipeline.mjs` | Composición por sesión de las siete cadenas de consultas en orden histórico; conserva los delegados usados por las reglas de clase. |
+
+Se mantienen el orden de los filtros de objetivos y de las rutas,
+las prioridades de las invocaciones, las restricciones de los estados,
+los costes históricos y las dependencias de la partida vigente.
+Se reutilizan las reglas geométricas y de selección de la IA existentes.
+El motor solo conecta las consultas al contexto de cada sesión.
+
+#### Verificación
+
+- Seis pruebas unitarias nuevas para repertorio, alcance, rutas,
+  prioridades de objetivos, acciones reservadas y composición por sesión.
+- 63 escenarios de las siete clases, con distintos estados y
+  especializaciones: huella idéntica a 7.1, sin consumo de azar.
+- 382 pruebas unitarias y de integración aprobadas y regresiones
+  históricas de `pruebas.cjs` conservadas.
+- `game.mjs`: 1992 líneas (67 menos); `pruebas.cjs`: 2066 líneas.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+### Fase 7.3 - Operaciones de combate
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-personal-actions.mjs` | Operaciones base de descanso, reparación, recogida y cálculo de los lotes de munición; recibe el estado y los efectos de sesión por contexto. |
+| `js/systems/combat-action-resolution.mjs` | Despacho base de acciones avanzadas que no tienen una capa especializada; las capas de clase, viaje y reliquias lo envuelven por delegación. |
+
+`game.mjs` mantiene los puntos de extensión que usan las capas de clase,
+Arcano, Eco y reliquias. `advancedAct` entrega el caso base extraído a la
+tubería antes de componer esos delegados, por lo que cada capa puede interceptar
+la acción y delegar en el comportamiento base. Las operaciones personales no
+conocen la interfaz; el guardado y el refresco se reciben como efectos. Se
+conservan los costes, efectos, registro, selección, guardado y refresco previos.
+
+La prueba de composición fija la delegación avanzada por las capas históricas.
+La prueba de resolución cubre el daño, la curación y la recuperación de FV de
+Drenar. Las regresiones heredadas conservan sus huellas y la suite llega a
+387 pruebas unitarias y de integración aprobadas.
+
+### Fase 7.4 - Sesión, campañas y presentación
+
+`js/ui/session-presentation.mjs` coordina la navegación entre el Archivo,
+la creación de campañas, el creador y el refugio, y conecta el montaje de
+la navegación global. Recibe el estado y los efectos de sesión mediante
+funciones inyectadas; no importa `game.mjs` ni conserva estado global.
+`js/game.mjs` mantiene los contratos de `setup`, `render`, guardado y
+acciones de campaña, y prepara las opciones del creador a partir de sus
+dependencias vigentes. El guardado, la validación y la inicialización de
+partidas siguen en sus sistemas existentes; los componentes visuales
+conservan su presentación en `navigation.mjs` y `library.mjs`.
+
+La prueba específica verifica la creación, apertura e importación de
+campañas, el reinicio de la vista y el aislamiento entre controladores.
+La fase no cambia la API pública de `createGame` ni `startApp`, y deja
+intacto el contexto de composición de combate. El límite documentado de
+líneas de `game.mjs` se actualizará tras integrar la fase 7.5.
+
+### Fase 7.5 - Composición del contexto de combate y API de sesión
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-context.mjs` | Proyección diferida de 313 dependencias estables de las capas de clase y las tuberías, conservando los accesores vivos y sus permisos. |
+| `js/systems/game-session-api.mjs` | Contrato público congelado de la sesión, instantáneas aisladas, selección y guardas de fase y coordenadas. |
+
+El contexto se construye sin leer prematuramente los módulos que lo
+reciben. Los enlaces reemplazables y el estado mutable permanecen
+como accesores explícitos. Las operaciones y las prioridades de las
+capas se conservan; los nombres heredados siguen disponibles para
+las pruebas que todavía evalúan el cuerpo del motor.
+La composición no depende del DOM. `createGame` y `startApp`
+mantienen sus firmas y la API mantiene sus nueve operaciones.
+
+#### Verificación sobre el ZIP base de 7.3
+
+- Ocho pruebas unitarias nuevas para proyección diferida, permisos,
+  aislamiento, duplicados, contrato y guardas de la API.
+- 542 propiedades con idénticos nombres, tipos y permisos de acceso
+  respecto a la base, verificadas con SHA-256. El orden interno de
+  enumeración cambia; ningún contrato público depende de él.
+- 395 pruebas unitarias y de integración aprobadas y regresiones
+  históricas de `pruebas.cjs` conservadas.
+- `game.mjs`: 1677 líneas (315 menos que las 1992 físicas del ZIP);
+  `pruebas.cjs`: 2066 líneas. El techo documentado en el ZIP era
+  1814; el nuevo resultado también está por debajo de ese techo.
+- E2E pendiente de comprobar en Windows: falta Chromium de Playwright
+  en el entorno de verificación.
+- Pendiente de validar nuevamente tras integrar 7.4.
+
+No se modifican intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+## Fase 8.1 - Pruebas independientes de catálogos y datos
+
+`tests/unit/catalog-data.test.mjs` importa los módulos de datos y los
+constructores de catálogos directamente. Absorbe las comprobaciones
+estáticas de `catalogCounts`, `catalogosModulares22` y
+`equipamientoCatalogs23`, junto con las huellas de habilidades y
+repertorios enemigos, los hashes y verificaciones de pureza de los
+generadores de equipo, y la validación de los archivos de retratos.
+Conserva las cantidades, valores, orden, índices, casos históricos con
+`attrs: undefined` y hashes existentes.
+
+Las cuentas de repertorio de personaje y talentos permanecen en la
+prueba heredada porque llaman reglas; también permanecen las consultas
+de familia/ajuste de arma, el cálculo y reposición de munición, y las
+pruebas de migración, guardado y equivalencia. Se eliminan del arranque
+de `pruebas.cjs` las comparaciones estáticas duplicadas y los generadores
+se verifican desde la nueva suite sin evaluar `game.mjs`.
+
+La nueva suite contiene seis pruebas independientes. `pruebas.cjs` pasa
+de 2066 a 1779 líneas, una reducción de 287 líneas; no se cambia aquí su
+techo documentado, pendiente de integrar la fase 8.2.
+
+## Fase 8.2 - Pruebas directas de las reglas de personaje
+
+Se trasladan las pruebas de fórmulas base, aprendizaje, requisitos y
+disponibilidad de talentos, aislamiento de Salvaje y las equivalencias
+de atributos, estadísticas y equipamiento a
+`tests/integration/character-model.test.mjs`. Su modelo utiliza fábricas
+reales de los sistemas de clase y de personaje, sin DOM ni evaluación
+del texto de `game.mjs`. Los metadatos de aprendizaje se comparten
+mediante `js/data/character-rule-definitions.mjs`; no se duplican fórmulas.
+Las comprobaciones de migración, importación y daño de Salvaje permanecen
+en la batería heredada, para las correspondientes fases de persistencia
+y combate. La equivalencia de 7.1 se ejecuta ahora en la suite de Node,
+no en `pruebas.cjs`.
+
+### Verificación de 8.2 (aislada, sobre 7.4/7.5)
+
+- 567 fichas de 2.7 y 150 escenarios de 7.1 con sus SHA-256 originales.
+- 404 pruebas unitarias/de integración aprobadas, incluidas 6 trasladadas.
+- Regresiones heredadas restantes aprobadas.
+- E2E pendiente de ejecución local: Chromium de este entorno no estaba disponible.
+- `game.mjs`: 1643 a 1615 líneas; `pruebas.cjs`: 2066 a 1916 líneas.
+  Estos valores corresponden a 8.2 aislada; la integración con 8.1
+  puede reducir adicionalmente el segundo archivo.
+- Sin cambios intencionados de balance, reglas ni esquema de guardado.
+
+## Fase 8.4 - Pruebas directas de persistencia y progresión
+
+`tests/unit/persistence-progression.test.mjs` importa los módulos reales
+de inicialización de guardado, perfiles enemigos, progresión, libros,
+rasgos, reliquias y recompensas. Se trasladan íntegramente las
+comprobaciones de `nombres64` y el bloque de progresión directa de las
+siete clases que estaba dentro de `progresionIntegrada28`; conservan la
+idempotencia de nombres, sus etiquetas históricas, los puntos y el
+atributo asignado. `tests/unit/save-migrations.test.mjs` recibe también
+la migración directa de equipo 2.3, incluidos los costes históricos de
+arma, armadura y mano secundaria, el equipo válido alternativo, su
+idempotencia y el nombre del escudo. Las pruebas nuevas ejercitan además
+consumo de libros, elecciones de rasgo, restricciones de reliquias y
+recompensa idempotente.
+
+Se mantienen temporalmente en `pruebas.cjs` los recorridos de
+`compatibilidadEquipamiento23`, `migracionFisica`, `guardarRadiancia`,
+`progresion65` y el resto de `progresionIntegrada28`: combinan arranque,
+`initState`/`validImport`, estado global y resolución de encuentros, y no
+se pueden reproducir completos importando un único dueño de persistencia
+sin intervenir en `game.mjs` o cruzar el trabajo de combate de 8.3. La
+prueba `tests/regression/persistence-equivalence.cjs` y su entrada en el
+ejecutor siguen intactas: conserva 1522 estados, 692 llamadas aleatorias
+y los hashes originales de estado y azar.
+
+La migración elimina 73 líneas de `pruebas.cjs` (1629 a 1556 en este
+árbol). No se actualizan aquí los límites globales de archivo; quedan
+pendientes de integrar 8.3 y 8.4.
+
+## Fase 8.3 - Regresiones de combate sobre sesiones reales
+
+Se migran 16 bloques de combate de `pruebas.cjs` y ocho equivalencias
+de `tests/regression/` a tres suites de integración que importan
+`createGame`: acciones, enemigos y equivalencias. Las afirmaciones,
+semillas, conteos y huellas históricas permanecen intactos. Cada caso
+crea una sesión aislada y restaura `Math.random`.
+
+El acceso interno de integración se solicita explícitamente mediante
+un símbolo privado en la plataforma. Los accesores vivos del contexto
+permiten preparar estados y sustituir efectos externos para las pruebas
+históricas, sin añadir métodos al contrato público congelado. Es un
+puente transitorio: cuando se pueda usar un módulo de dominio directamente,
+preferir ese módulo a extender el acceso interno. La reserva física se
+extrae a `combat-action-cost.mjs`, conservando las marcas de Berserker.
+
+- 24 regresiones migradas; tres pruebas nuevas de reserva y aislamiento.
+- 431 pruebas de módulos aprobadas en la base 8.2 + 8.3 aislada.
+- Regresiones restantes de `pruebas.cjs` y hashes históricos aprobados.
+- `game.mjs`: 1615 → 1606 líneas; `pruebas.cjs`: 919 líneas retiradas.
+- E2E pendiente de comprobar en Windows: falta el ejecutable de Chromium
+  para Playwright en el entorno de verificación.
+- Las cifras de los archivos heredados y sus techos finales se consolidan
+  al integrar el trabajo paralelo 8.4.
+
+No se cambian intencionadamente reglas, balance, catálogos, guardados ni
+diseño visual.
+
+## Fase 9.1 - Estado de sesión y contextos por responsabilidad
+
+`js/systems/session-state.mjs` crea un contenedor mutable nuevo por cada
+`createGame`. Centraliza el estado de campaña, la navegación y selección,
+el borrador y los valores transitorios que conectan las capas del motor.
+Los valores anidados que empiezan cada sesión (borrador, selector de equipo
+y dirección de Arcano) también se crean dentro de la fábrica, sin compartir
+referencias entre instancias.
+
+La fábrica proyecta ese contenedor en contextos de combate, daño, IA,
+persistencia, jugador, efectos periódicos y presentación. Cada proyección
+expone solo sus campos y conserva el permiso de escritura que tenía su
+consumidor; los getters siguen consultando el valor vigente después de
+cambiar o cargar una partida. `save-validation.mjs` recibe el contexto de
+persistencia. La presentación recibe el contexto de sesión y deja de
+conectar manualmente una pareja de getters/setters por cada campo.
+
+`createGame` y `startApp` conservan su API pública. La fase no extrae ni
+modifica reglas: las capas de combate siguen conectadas en su orden
+histórico y consultan los mismos valores mutables de la instancia.
+`tests/unit/session-state.test.mjs` fija aislamiento, proyecciones y
+permisos; las pruebas de presentación y la equivalencia de dos sesiones
+verifican cambios de campaña y actualización de contextos.
+
+`js/game.mjs` baja de 1606 a 1548 líneas físicas (58 menos). El techo de
+ese archivo queda actualizado en `AGENTS.md`.
+
+## Fase 8.5 - Cierre de la modernización de pruebas
+
+Las pruebas restantes de `pruebas.cjs` pasan a suites que importan
+los módulos reales:
+
+| Suite | Cobertura |
+| --- | --- |
+| `tests/unit/legacy-domain-regression.test.mjs` | Repertorios sin nuevos sorteos, recompensas, propiedad, rasgos, drenaje y progresión de nivel 1 a 100. |
+| `tests/integration/character-campaign-regression.test.mjs` | Repertorio por clase, munición, colisión histórica de talentos, libros, reliquias y progresión en campañas. |
+| `tests/integration/campaign-persistence-regression.test.mjs` | Costes históricos, reserva física, Radiancia y equivalencia completa de persistencia. |
+
+Cada regresión integrada crea una sesión nueva con almacenamiento y
+plataforma de prueba. Se mantienen los escenarios, las aserciones y
+las huellas históricas. El acceso interno de integración continúa
+siendo un puente transitorio (no es parte de la API pública); permite
+preparar escenarios complejos y acceder a las operaciones reales.
+
+Se elimina la evaluación del motor como texto, el adaptador
+`engine-source.cjs`, tres cargadores y verificadores sin consumidores,
+el antiguo archivo de equivalencia de persistencia y los marcadores
+de extracción en `game.mjs`. La prueba de equivalencia sigue
+ejecutándose, ahora como módulo de integración.
+
+`node pruebas.cjs` se conserva como lanzador portátil de todas las
+pruebas unitarias y de integración. Ejecutar este comando o la suite
+directa es equivalente; no es necesario repetir los dos por separado.
+
+### Verificación
+
+- 12 regresiones trasladadas; 453 pruebas unitarias y de integración
+  aprobadas en la base integrada de 8.1 a 8.5.
+- Equivalencia 3.5: 1522 estados y 692 tiradas; hashes originales
+  de estados y azar conservados. Las demás equivalencias también pasan.
+- `pruebas.cjs`: 637 → 18 líneas (619 menos).
+- `js/game.mjs`: 1606 líneas, mismo tamaño que la base.
+- Solo `js/game.mjs` supera las 1000 líneas de código propio;
+  se actualiza el techo de AGENTS.md a 1606.
+- E2E no ejecutado hasta el final en el entorno de verificación:
+  Playwright no tiene el ejecutable de Chromium disponible.
+  Pendiente ejecutar en Windows antes del commit.
+
+El cambio no modifica intencionadamente reglas, balance, catálogos,
+formato de guardado ni diseño visual.
+
+
+## Fase 9.2 — Reglas y operaciones de combate restantes
+
+- La resolución base del golpe del héroe reside en `combat-damage.mjs`.
+- Las reservas de acciones y sus prioridades pertenecen a `combat-action-cost.mjs`;
+  los requisitos base de habilidades, a `combat-targeting.mjs`.
+- Consumibles, selección y reposición de munición, alcance y daño de arrojadizas
+  y recuperación de taquiones se delegan a `combat-personal-actions.mjs`.
+- El desplazamiento enemigo, hemorragia y turno automático de familiares
+  se resuelven en geometría, efectos periódicos y turnos, respectivamente.
+- Se conserva el orden de las capas de clase y se consultan las dependencias
+  vigentes al ejecutar cada operación. La sesión mantiene adaptadores finos.
+- Equivalencia nueva: 13 registros de estado, efectos y selección, sin tiradas,
+  con huellas obtenidas de la base db2bc09 antes de aplicar la extracción.
+- El archivo `game.mjs` pasa de 1606 a 1572 líneas físicas.
+  La composición y el aislamiento de la sesión pertenecen a las otras fases.
+- No se cambia intencionadamente el balance, los guardados, la API ni la interfaz.
+
+## Fase 9.3 — Composición de los sistemas de combate y de interfaz
+
+La composición por sesión se reparte en cuatro fábricas; las reglas
+permanecen en sus respectivos módulos:
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/systems/combat-pipeline-composition.mjs` | Crear las reliquias y las tuberías de textos, consultas y acciones en el orden histórico. |
+| `js/systems/combat-support-composition.mjs` | Conectar curación, daño, efectos periódicos, estados, purga e IA a sus contextos. |
+| `js/ui/character-view-composition.mjs` | Componer vistas de atributos, habilidades, talentos, equipo, navegación y eventos de personajes. |
+| `js/ui/camp-view-composition.mjs` | Componer el refugio, grupo, tienda e inventario con las operaciones de campaña inyectadas. |
+
+Las fábricas de dominio no importan la interfaz. Cada instancia crea sus
+propias tuberías, servicios y vistas. Los accesos al estado, borrador,
+almacenamiento y servicios visuales siguen siendo diferidos cuando lo
+eran antes. No se reordenan las capas de reglas ni se modifica el azar.
+El ciclo de turnos, la composición de clase y la API pública conservan
+sus contratos; la preparación determinista y la consolidación final se
+reservan para 9.4 y 9.5.
+
+### Verificación
+
+- Base integrada 9.1 + 9.2: 1514 líneas de `js/game.mjs`.
+- Resultado: 1450 líneas (64 menos); se actualiza el techo de AGENTS.md.
+- Cuatro pruebas nuevas: construcción sin lecturas anticipadas y
+  aislamiento de reliquias, curación con contexto vigente, eventos del
+  creador y compras sobre la campaña vigente.
+- 468 pruebas unitarias y de integración aprobadas, incluidas las
+  equivalencias históricas de estados, azar y guardados.
+- El E2E se intentó ejecutar, pero el entorno no dispone de un Chromium
+  utilizable. Pendiente comprobarlo en el entorno local antes del commit.
+
+No se introducen cambios intencionados de reglas, balance, guardados,
+diseño visual ni API pública.
+
+## Fase 9.4 — Aleatoriedad por sesión y motor sin DOM
+
+`createGame(platform)` usa `platform.random` cuando se inyecta una función,
+`platform.randomSeed` cuando se proporciona una semilla textual o numérica,
+y delega dinámicamente en `Math.random` en el modo heredado. La implementación
+sembrada es una fuente de estado privado de cada instancia. No se serializa y
+no cambia el formato de campaña.
+
+La fuente llega a la generación de enemigos, repertorios, iniciativa y
+familiares; a las reglas de riesgo de Barión; y a las selecciones de reliquias,
+recompensas y rasgos. Las rutas conservan el orden de consumo aleatorio. Las
+equivalencias históricas mantienen sus huellas de estado y tiradas.
+
+La API `createGame` puede construirse y consultarse con una plataforma que no
+tenga `document`, siempre que la sesión no monte ni invoque una vista. La capa
+visual conserva su dependencia inyectada del documento cuando se monta la app.
+
+### Verificación
+
+- 472 pruebas unitarias y de integración aprobadas, con hashes históricos sin
+  cambios; equivalencia 3.5 conserva 1522 estados y 692 tiradas.
+- `py tests/e2e/expedition.py`, el verificador de límites y `git diff --check`
+  aprobados.
+
+## Fase 9.5 — Fachada pública y composición definitiva
+
+La entrada `js/game.mjs` conserva `createGame(platform)` y
+`startApp(services, platform)` y deja de contener reglas o vistas.
+`game-session-api.mjs` mantiene intacto el contrato público y devuelve
+instantáneas copiadas del estado.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/engine/create-game-session.mjs` | Composición del dominio de cada sesión, tuberías históricas y puertos de campaña, persistencia y combate. |
+| `js/engine/session-combat-context.mjs` | Proyección de los catálogos y definiciones, estado vivo y permisos de escritura del contexto de combate. |
+| `js/systems/campaign-session-operations.mjs` | Inicio, atributos, inicialización temporal, libros, reliquias, rasgos y recompensas sobre la campaña vigente. |
+| `js/ui/game-presentation.mjs` | Montaje y composición de las vistas de creador, refugio, manual y batalla. |
+
+La raíz del dominio no importa módulos de `js/ui/`. Recibe una fábrica
+de presentación al final de la composición, con puertos de dominio y
+contextos de sesión. El adaptador de navegador conserva sus servicios y
+efectos visuales; una presentación sin DOM puede implementar
+`mount` y `render` para operar sobre la misma sesión.
+`createGameSession` es un punto interno de composición, no un protocolo
+de red ni una ampliación de la API pública. Los accesos de integración
+`viewContext` y `attrLabel` se conservan para las pruebas existentes.
+
+Se mantienen el orden de las capas de reglas, las migraciones, el formato
+JSON, las selecciones y el consumo de azar por sesión. No se introduce
+multijugador, autenticación, servidor ni cambios visuales en esta fase.
+
+### Verificación
+
+- `js/game.mjs`: 1450 → 15 líneas físicas (1435 menos).
+- La nueva raíz de composición del dominio tiene 956 líneas; la
+  presentación, 317; las operaciones de campaña, 154; y la proyección
+  de combate, 72. No queda ninguna excepción al límite general de 1000.
+- Seis pruebas nuevas: instantáneas y guardado de combate sin DOM,
+  equivalencia entre presentación inyectada y navegador simulado con
+  la misma semilla, accesores vivos y permisos, duplicados, e
+  inicialización temporal correcta y ante errores.
+- `node pruebas.cjs`: 482 pruebas aprobadas (incluye la suite completa
+  de módulos); huellas históricas de estado, azar, contextos y guardados
+  conservadas, sin modificar los resultados esperados.
+- Comprobación de límites y diferencias de Git aprobada.
+- E2E intentado: Playwright no pudo arrancar porque Chromium no está
+  instalado en el entorno de verificación. Pendiente en Windows y CI.
+
+La composición del motor sigue siendo explícita; la nueva raíz no es
+una implementación del multijugador. Las decisiones sobre autoridad,
+sincronización y transporte quedan para su diseño posterior.

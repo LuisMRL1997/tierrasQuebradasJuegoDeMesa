@@ -69,8 +69,8 @@ export function createBaryonAir(context) {
   function enemyAirWeak(e){
     return (e.airWeak||0)+(e.baWeak||0)
   }
-  function beginAirTurn(p){
-    (0,context.beginFamiliarTurn)(p);
+  function beginAirTurn(next, p){
+    next(p);
     if(p){
       p.windPending=false;
       let f=(0,context.familiarOf)(p);

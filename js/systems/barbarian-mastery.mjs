@@ -90,8 +90,8 @@ export function createBarbarianMastery(context) {
   const reserveSpin = function(p){
     return !!p?.spin25||!!((0,context.alive)(p)&&(0,context.rank)(p,'adrenaline')&&(0,context.valid)(p,'adrenaline',p.x,p.y))||(0,context.oldPending25)(p)
   };
-  function endSpinTurn(){
-    if(!(0,context.current)()?.spin25)return (0,context.endMysticTurn)()
+  function endSpinTurn(next){
+    if(!(0,context.current)()?.spin25)return next()
   }
   const validateSpin = function(p,k,x,y){
     if(!p?.spin25)return (0,context.oldValid25)(p,k,x,y);

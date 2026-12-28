@@ -120,7 +120,7 @@ export function createBaryonDistortion(context) {
       for(const e of r===1?a.slice(0,1):a)distAdd(p,e);
     }
   }
-  function beginDistortionTurn(p){
+  function beginDistortionTurn(next, p){
     if(!(0,context.alive)(p))return;
     for(const f of context.state.fam.filter(f=>f.owner===p.id&&(0,context.alive)(f))){
       if(f.distBuff&&--f.distBuff.turns<=0){
@@ -136,7 +136,7 @@ export function createBaryonDistortion(context) {
         f.moved=false;
       }
     }
-    (0,context.beginNormalizationTurn)(p);
+    next(p);
     if((0,context.alive)(p))p.actions=Math.min(p.actions,(0,context.getStats)(p).actions)
   }
   function distAuto(p,f){
@@ -159,7 +159,7 @@ export function createBaryonDistortion(context) {
       (0,context.log)(f.name+' inflige '+v+' daño a '+t.name+'.');
     }
   }
-  function endDistortionTurn(){
+  function endDistortionTurn(next){
     if(context.state?.phase==='battle'&&!(0,context.current)()?.windPending){
       let p=(0,context.current)();
       if((0,context.alive)(p)){
@@ -167,7 +167,7 @@ export function createBaryonDistortion(context) {
         distProgress(p);
       }
     }
-    return (0,context.endWildTurn)()
+    return next()
   }
   function distRestoreFormer(t,e){
     t.hp=(0,context.alive)(e)?Math.min((0,context.getStats)(t).hp,e.hp):0;
@@ -329,7 +329,7 @@ export function createBaryonDistortion(context) {
     }
     return failed
   };
-  const distCheckLayer = delegate => function(){
+  function cleanupDistortion(){
     if(context.state?.phase==='battle'){
       for(const t of context.state.enemies)if(!(0,context.alive)(t))distDeath(t);
       for(const f of context.state.fam)if(f.distExtra&&!(0,context.alive)(distOwner(f.owner)))f.hp=0;
@@ -339,14 +339,14 @@ export function createBaryonDistortion(context) {
         if(t?.distHostile===e.id)distRestoreFormer(t,e);
       }
     }
-    let result=delegate();
+  }
+  function restoreDistortionAfterResult(result){
     if(result&&context.state?.phase!=='battle')for(const e of context.state.enemies.filter(e=>e.distFormer)){
       let t=distOwner(e.distFormer);
       if(t?.distHostile===e.id)distRestoreFormer(t,e);
     }
-    return result
-  };
-  const distNewLayer = delegate => function(){
+  }
+  function resetDistortionEncounter(){
     context.state.distSerial=0;
     for(const p of context.state.party){
       for(const k of ['distSources','distProgress','distPurge','distHostile','distBaseFV'])delete p[k];
@@ -355,8 +355,7 @@ export function createBaryonDistortion(context) {
       p.distBites=0;
       p.distPactUsed=0;
     }
-    return delegate()
-  };
+  }
   return {
     distRank,
     distOpposed,
@@ -393,7 +392,7 @@ export function createBaryonDistortion(context) {
     distAuto,
     endDistortionTurn,
     distRestoreFormer,
-    distCheckLayer,
-    distNewLayer
+    cleanupDistortion,restoreDistortionAfterResult,
+    resetDistortionEncounter
   };
 }

@@ -257,3 +257,5 @@ export function createCombatStatus(context, {
     expireNormalization
   }
 }
+
+export function markCount(p){return Number.isSafeInteger(p.distortionMarks)&&p.distortionMarks>=0?p.distortionMarks:0}

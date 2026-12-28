@@ -6,6 +6,7 @@ import { LEGACY_WEAPON_REQUIREMENTS_55 } from '../../js/data/weapons.mjs';
 import { LEGACY_ARMOR_REQUIREMENTS_55 } from '../../js/data/armor.mjs';
 import { LEGACY_OFFHAND_REQUIREMENTS_55 } from '../../js/data/offhands.mjs';
 import { COSTS_55 } from '../../js/data/equipment-progression.mjs';
+import { characterModel } from '../helpers/character-model.mjs';
 
 const hasTalent = (p, key) => (p.talents || []).includes(key);
 
@@ -58,6 +59,45 @@ test('la escala histórica conserva los costes que cambiaron en héroes y enemig
   const migrated = structuredClone(game);
   migrate55(game);
   assert.deepEqual(game, migrated);
+});
+
+test('la migración de equipo 2.3 conserva los costes históricos de sus tres ranuras', () => {
+  const oldCost55 = {
+    weapon: LEGACY_WEAPON_REQUIREMENTS_55,
+    armor: LEGACY_ARMOR_REQUIREMENTS_55,
+    offhand: LEGACY_OFFHAND_REQUIREMENTS_55
+  };
+  const { migrate55 } = createEquipmentMigrations({ oldCost55, COSTS_55 });
+  const game = {
+    log: [],
+    party: [
+      { id: 'p0', name: 'Vieja', weapon: 13, gear: { armor: 12 }, offhand: 'shield2' },
+      { id: 'p1', name: 'Nueva', weapon: 0, gear: { armor: 1 }, offhand: 'none' }
+    ],
+    enemies: [{ id: 'e0', name: 'Antiguo', weapon: 13, gear: { armor: 12 }, offhand: 'shield2' }]
+  };
+  migrate55(game);
+  assert.equal(game.scale55, true);
+  assert.deepEqual(game.party[0].legacy55, { weapon: 13, armor: 12, offhand: 'shield2' });
+  assert.equal(game.party[1].legacy55, undefined);
+  assert.deepEqual(game.enemies[0].legacy55, { weapon: 13, armor: 12, offhand: 'shield2' });
+  assert.equal(LEGACY_WEAPON_REQUIREMENTS_55[13], 2);
+  assert.equal(LEGACY_ARMOR_REQUIREMENTS_55[12], 2);
+  assert.equal(LEGACY_OFFHAND_REQUIREMENTS_55.shield2, 3);
+
+  const model = characterModel();
+  const legacy = game.party[0];
+  assert.equal(model.pieceCost55(legacy, 'weapon', 13), 2);
+  assert.equal(model.pieceCost55(legacy, 'armor', 12), 2);
+  assert.equal(model.pieceCost55(legacy, 'offhand', 'shield2'), 3);
+  assert.equal(model.pieceCost55(legacy, 'weapon', 0), model.WREQ[0]);
+  assert.equal(model.pieceCost55(legacy, 'offhand', 'shield1'), model.OFFHAND.shield1.req);
+  assert.equal(model.pieceCost55({ legacy55: { offhand: 'shield2' } }, 'offhand', 'shield1'), model.OFFHAND.shield1.req);
+  assert.equal(model.pieceCost55({}, 'weapon', 13), model.WREQ[13]);
+  const migrated = structuredClone(game);
+  migrate55(game);
+  assert.deepEqual(game, migrated, 'migrate55 debe ser idempotente');
+  assert.equal(model.offhandItem(legacy).name, 'Escudo antidisturbios Mk II');
 });
 
 test('los drones y el alcance antiguo migran sin eliminar torretas ni duplicar reembolsos', () => {

@@ -185,3 +185,15 @@ export function createCombatPeriodic(context, {
     tick40, burn44, bleed61, tick63
   }
 }
+
+export function resolveWoundTick(context, t,n,label){
+ if(!n||!context.alive(t))return;
+ let old=context.echoRealTarget,ctx=context.normContext,att=context.echoAttacker,wp=context.wildPeriodic;
+ try{context.echoRealTarget=t;
+    context.normContext=null;
+    context.echoAttacker=null;
+    context.wildPeriodic=true;
+    let v=context.damage(t,n);
+    context.log(t.name+' · '+label+': '+v+' de daño.')}
+ finally{context.echoRealTarget=old;context.normContext=ctx;context.echoAttacker=att;context.wildPeriodic=wp}
+}

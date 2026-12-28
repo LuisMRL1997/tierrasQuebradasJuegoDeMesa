@@ -424,3 +424,68 @@ export function createCombatDamage(
 
   return { damageEnemyProtection }
 }
+
+export function resolvePlayerHit(context, p,t,base,ignore=0,magic=true,ability=magic,recordHit=null) {
+  const {
+    contactBasic, contactSkill, spectralStrike, rawFlesh, sacrificeBonus, FIXED_WEAPON_SKILLS, skillPower,
+    getStats, claim38, basicSteps, cover44, skill58, echoMagic, hasTalent,
+    echoRank, rank, isShot33, prime45, weaponFamily, waterBonus, painfulBonus,
+    talRank, distance, log, battlePresence, takeCry, distDamageCut, boost44,
+    battleHit, meleeEffects, combatRank, criticalPain, fireCritical, addClaw, addGreatClaw
+  } = context;
+if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!ability&&p.copyEnemy?.range===1))base+=spectralStrike(p,t,p.casting);
+ if(p.cls==='aruspice'){
+ const close=p.casting==='hit'?contactBasic(p):contactSkill(p.casting);
+ base+=rawFlesh(p)+(close?sacrificeBonus(p):0);
+ if(close&&p.casting==='hit'&&t.bindingVines?.[p.id])base+=2
+}
+    if(ability&&FIXED_WEAPON_SKILLS.has(p.casting))base+=skillPower(p,p.casting);
+    else if(ability&&['gold','viridian','enHarpoon','pulse','enIntense','enCharged','laser','strike','charge','bomb','rage','echoWave'].includes(p.casting))base+=skillPower(p,p.casting);
+    let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);
+    if(step)step*=cover44(p,t);
+    p.attacks+=step;
+    let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.hp<=st.hp/2?2:0)));
+    p.boost=0;
+    if(!magic)p.physBoost=0;
+    let crit=sab38||!!p.forcePulse33||p.casting==='sniper'||p.attacks%st.critEvery<step;
+    if(!crit&&p.baIraCrit>0){crit=true;
+    p.baIraCrit--}
+    if(p.digCritReady&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting))){crit=true;
+    delete p.digCritReady}
+    if(p.disarmed26)crit=false;
+    if(isShot33(p.casting))p.pulseCrit33=crit;
+    if(crit&&(p.casting==='hit'?contactBasic(p):contactSkill(p.casting)))prime45(p);
+    if(crit)n+=st.crit;
+    const weaponBasic=!magic&&p.casting==='hit'&&!p.tiger&&!p.bear&&!p.wolf;
+    if(weaponBasic&&weaponFamily(p.weapon)===5&&crit)n+=2;
+    if(weaponBasic&&weaponFamily(p.weapon)===6)ignore=Math.max(ignore,1);
+    if(weaponBasic&&weaponFamily(p.weapon)===9&&!p.talTurn?.industrialBlade){(p.talTurn??={}).industrialBlade=true;
+    n++}
+    const wb=waterBonus(p,t,crit);
+    n+=wb.bonus;
+    ignore=Math.max(ignore,wb.ignore);
+    n+=painfulBonus(p,t);
+    if(!magic&&p.tiger&&p.casting==='hit'&&talRank(p,'wildAruspice')&&!p.talTurn.wild){p.talTurn.wild=true;
+    n+=talRank(p,'wildAruspice')}
+    let animal=!magic&&(p.tiger||p.bear)&&['hit','scratch'].includes(p.casting)&&distance(p,t)===1;
+    if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2){n+=p.level+2;
+    log(p.name+' · A la yugular: +'+(p.level+2)+' daño.');
+    }
+    let raw=Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p));
+ if(p.casting==='hit'&&contactBasic(p)&&p.super32){
+  raw=Math.floor(raw*p.super32/100)+boost44(p);delete p.super32;const inhibit=echoRank(p,'enInhibit');if(inhibit)t.inhibit44=inhibit;
+ }
+    if(p.extraBoost33)raw=Math.floor(raw*1.5);
+    if(recordHit)recordHit(raw);
+    let v=battleHit(p,t,raw,ignore);
+    meleeEffects(p,t,crit,v);
+    let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);
+    log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);
+    if(crit&&v>0){if(combatRank(p,'baAim')&&!p.talTurn?.aimUsed)p.baAim=true;
+    criticalPain(p,t);
+    fireCritical(p,t);
+    }
+    if(v>0&&animal){addClaw(p,t);
+    if(crit)addGreatClaw(p,t);
+    }
+    return v}

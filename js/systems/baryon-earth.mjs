@@ -34,13 +34,13 @@ export function createBaryonEarth(context) {
       (0,context.log)(t.name+' · Última resistencia: sobrevive con 1 PS.');
     }
   }
-  function beginEarthTurn(p){
+  function beginEarthTurn(next, p){
     if(!(0,context.alive)(p))return;
     p.earthGuard=0;
     p.earthDazedActive=0;
     let f=(0,context.earthBear)(p);
     if(f)f.earthGuard=0;
-    (0,context.beginWaterTurn)(p);
+    next(p);
     if(p.stun){
       if(earthRank(p,'earthUnbroken')>(p.earthControlUsed||0)){
         p.earthControlUsed=(p.earthControlUsed||0)+1;

@@ -96,9 +96,9 @@ export function createBaryonTempest(context) {
     }
     if(air)(0,context.tailwindProc)(p,area);
   }
-  function beginStormTurn(p){
+  function beginStormTurn(next, p){
     if(!(0,context.alive)(p))return;
-    (0,context.beginDistortionTurn)(p);
+    next(p);
     if((0,context.alive)(p)&&p.cls==='conjurador'){
       for(const f of (0,context.stormPets)(p)){
         (0,context.petReset)(p,f);
@@ -223,7 +223,7 @@ export function createBaryonTempest(context) {
     }
     return delegate(x,y)
   };
-  const stormNewLayer = delegate => function(){
+  function resetTempestEncounter(){
     for(const p of context.state.party){
       p.stormCombats=0;
       p.dragonUsed=0;
@@ -231,12 +231,10 @@ export function createBaryonTempest(context) {
       p.dragonGrace=false;
       p.familiarChosen=null;
     }
-    return delegate()
-  };
-  const stormCheckLayer = delegate => function(){
+  }
+  function cleanupTempest(){
     if(context.state?.phase==='battle')for(const f of context.state.fam)if(f.manual&&!f.herbal&&!(0,context.alive)(context.state.party.find(p=>p.id===f.owner)))f.hp=0;
-    return delegate()
-  };
+  }
   return {
     stormRank,
     stormTalentOptionsLayer,
@@ -255,7 +253,7 @@ export function createBaryonTempest(context) {
     stormAdvancedLayer,
     stormActLayer,
     beginStormTurn,
-    stormNewLayer,
-    stormCheckLayer
+    resetTempestEncounter,
+    cleanupTempest
   };
 }
