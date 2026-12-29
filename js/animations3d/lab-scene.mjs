@@ -203,7 +203,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
 
   function play(id, settings) {
     const entry = getAnimation(id);
-    const actor = mode !== "creature" && entry.anatomy === "humanoid" ? hero : beast;
+    const actor = mode !== "creature" && !settings.onCreature && entry.anatomy === "humanoid" ? hero : beast;
     actor.controller.play(id, { ...settings, vfx: event => cue(actor, event, settings) });
     onEvent?.({ type: "play", animationId: id });
     run(actor.controller);

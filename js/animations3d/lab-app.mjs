@@ -70,9 +70,11 @@ export async function startLab() {
     status.textContent = text;
   }
 
+  const isLastClip = () => lastRun?.id === animation.value && lastRun.onCreature === (category.value === "creature");
+
   function controls() {
     if (!scene) return;
-    const matches = lastRun?.type === "demo" || lastRun?.id === animation.value;
+    const matches = lastRun?.type === "demo" || isLastClip();
     const resumable = scene.hasPlayback();
     const label = matches && resumable ? playing ? "Pausar" : "Reanudar" : "Reproducir";
     if (play.textContent !== label) play.textContent = label;
@@ -85,8 +87,9 @@ export async function startLab() {
 
   function syncAnimations() {
     const anatomy = category.value === "creature" ? anatomyOf(creature.value) : "humanoid";
-    fill(animation, listAnimations({ ...(anatomy !== "humanoid" || mode.value !== "creature"
-      ? { category: category.value } : {}), anatomy })
+    // Los monstruos humanoides no tienen clips propios de criatura: usan toda la biblioteca humanoide.
+    const everything = anatomy === "humanoid" && category.value === "creature";
+    fill(animation, listAnimations({ ...(!everything && { category: category.value }), anatomy })
       .map(({ id, label }) => [id, `${label} · ${id}`]));
     controls();
   }
@@ -147,14 +150,14 @@ export async function startLab() {
     lastRun = null;
   }
 
-  function playClip(id, fromDemo = false) {
+  function playClip(id, fromDemo = false, onCreature = category.value === "creature") {
     if (fromDemo) {
       scene.reset();
       scene.layout(mode.value);
     }
-    lastRun = { id, type: "clip" };
+    lastRun = { id, type: "clip", onCreature };
     cueLog.replaceChildren();
-    scene.play(id, settings());
+    scene.play(id, { ...settings(), onCreature: lastRun.onCreature });
     playing = true;
     controls();
   }
@@ -234,7 +237,7 @@ export async function startLab() {
     });
   }
   play.addEventListener("click", () => {
-    if ((lastRun?.type === "demo" || lastRun?.id === animation.value) && scene.setPlaying(!playing)) {
+    if ((lastRun?.type === "demo" || isLastClip()) && scene.setPlaying(!playing)) {
       playing = !playing;
       controls();
     } else {
@@ -248,7 +251,7 @@ export async function startLab() {
   });
   replay.addEventListener("click", () => {
     if (lastRun?.type === "demo") playDemo(lastRun.id, lastRun.weapon);
-    else if (lastRun) playClip(lastRun.id);
+    else if (lastRun) playClip(lastRun.id, false, lastRun.onCreature);
   });
   get("run-demo").addEventListener("click", () => playDemo(demoSelect.value));
 }
