@@ -149,6 +149,24 @@ def run(page, url):
     assert not errors, errors
 
 
+def check_landscape_navigation(page, url):
+    open_creator(page, url)
+    page.locator(PERSONALIZED).tap()
+    expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
+    fit(page)
+    footer = page.locator(".creator-footer")
+    assert footer.evaluate("""el => {
+        const bounds = el.getBoundingClientRect();
+        const workspace = el.closest(".creator-workspace").getBoundingClientRect();
+        return bounds.top >= workspace.top && bounds.bottom <= Math.min(workspace.bottom, innerHeight);
+    }"""), "Pie del creador recortado en móvil apaisado"
+    next_step = page.locator("#nextStep")
+    expect(next_step).to_be_in_viewport(ratio=1)
+    screenshot(page, "creador-3d-667x375")
+    next_step.tap()
+    expect(page.get_by_role("heading", name="Paso 2: Atributos del personaje")).to_be_visible()
+
+
 def check_fallback(page, url, unavailable):
     if unavailable:
         page.add_init_script("""const getContext = HTMLCanvasElement.prototype.getContext;
@@ -174,6 +192,9 @@ if __name__ == "__main__":
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
+            landscape = browser.new_page(viewport={"width": 667, "height": 375}, has_touch=True)
+            check_landscape_navigation(landscape, url)
+            landscape.close()
             run(browser.new_page(viewport={"width": 1280, "height": 720}), url)
             for unavailable in [True, False]:
                 page = browser.new_page()
@@ -182,4 +203,4 @@ if __name__ == "__main__":
             browser.close()
     finally:
         server.shutdown()
-    print("Creador 3D: carga diferida, personalización, equipo, dos héroes, tres ventanas y respaldo clásico OK")
+    print("Creador 3D: carga diferida, personalización, equipo, dos héroes, cuatro ventanas y respaldo clásico OK")

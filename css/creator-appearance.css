@@ -116,7 +116,7 @@
   text-align: center;
 }
 
-@media (min-width: 700px) {
+@media (min-width: 700px), (orientation: landscape) and (max-height: 440px) {
   .creator-workspace.creator-workspace--preview {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(150px, 29%);
@@ -148,5 +148,11 @@
 
   .creator-preview__viewport {
     height: 82px;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 440px) {
+  .creator-workspace--preview .creator-preview-slot {
+    overflow-y: auto;
   }
 }
