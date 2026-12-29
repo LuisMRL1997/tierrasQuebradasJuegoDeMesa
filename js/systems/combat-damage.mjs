@@ -23,6 +23,7 @@ export function createCombatDamage(
     restore,
     lastFlower,
     enforceHerbalLinks,
+    radiationDeath=()=>{},
     wildArmorInit,
     wildDeath,
     normMax,
@@ -61,14 +62,20 @@ export function createCombatDamage(
 ) {
   function damageBase(t, n, ignore = 0) {
     if (t.burrow) return 0
+    const wasAlive=alive(t);
+    const beforeHP=t.hp;
+    const deferredRadianceDeath=t.cls==='aruspice'&&t.id.startsWith('p')&&t.talents?.some(k=>/^radLastWill[23]?$/.test(k));
+    const reportDeath=()=>{if(wasAlive&&!alive(t)&&!deferredRadianceDeath)radiationDeath(t,beforeHP,context.source40||context.echoAttacker)};
     if (context.starTarget58 === t) {
       t.dodged = false
       t.hp--
+      reportDeath()
       return 1
     }
     if (context.echoRealTarget === t) {
       let d = Math.min(t.hp, n)
       t.hp -= d
+      reportDeath()
       return d
     }
     t.dodged = false
@@ -156,8 +163,9 @@ export function createCombatDamage(
       const h = restore(t, seed.heal)
       log(t.name + ' · Semilla vital: +' + h + ' PS.')
     }
+    reportDeath()
     if (t.herbal && !alive(t)) lastFlower(t)
-    if (t.id.startsWith('p') && !alive(t)) enforceHerbalLinks()
+    if (t.id.startsWith('p') && !alive(t)&&!deferredRadianceDeath) enforceHerbalLinks()
     return v
   }
 

@@ -1,3 +1,4 @@
+import { radiationUsable } from './radiance-expansion.mjs';
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
 export function validateBase(context, p, k, x, y){
@@ -67,6 +68,7 @@ export function canUseBaseSkill(context, p,k) {
   const {
     isUlt, BA25, EN37, rank, activeHerbal, state, alive
   } = context;
+if(k.startsWith('rad')&&!radiationUsable(p,k,state,rank))return false;
 if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;
     if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;
     if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));

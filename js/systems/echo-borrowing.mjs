@@ -10,6 +10,8 @@ export function createEchoBorrowing(context) {
   function ecoRanks(p,a){
     let free=(0,context.wisdomFree)(p),limit=Math.min((0,context.rank)(p,'link'),Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
     for(let k of (0,context.skillPool)(a)){
+      // La expansión mantiene reservas, límites y campos ligados al Teurgo nativo.
+      if(k.startsWith('rad'))continue;
       let n=(0,context.rank)(a,k);
       if(n&&limit&&(0,context.maxSkill26)(k)>1)r[k]=Math.min(n,limit)
     }

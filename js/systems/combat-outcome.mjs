@@ -1,6 +1,6 @@
 // Resolución de encuentros: el orden de limpieza precede al resultado jugable.
 export function createCombatOutcome(context, {
-  MAPS, alive, log, spawn63, enforceHerbalLinks, advancePartyLevel,
+  MAPS, alive, log, spawn63, enforceHerbalLinks, advancePartyLevel, radiationDeaths=()=>{},
   syncPartyAura, reconcileEcho, clearEchoAfterResult, cleanupEther,
   cleanupTempest, cleanupDistortion, restoreDistortionAfterResult, cleanupWild,
   awardCombatReward, equippedRelicDefs, relicGoldBonusCount, emitRelicEvent,
@@ -34,6 +34,7 @@ export function createCombatOutcome(context, {
 
   function decideOutcome() {
     releaseOrphanedUnits();
+    radiationDeaths();
     enforceHerbalLinks();
     const state = context.state;
     if (!state.party.some(alive)) {

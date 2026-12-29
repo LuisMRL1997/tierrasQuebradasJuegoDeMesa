@@ -194,5 +194,11 @@ export const abilities = {
     0,
     3,
     "Definitiva druídica: combina y potencia tigre y oso durante dos turnos propios."
-  ]
+  ],
+  "radTransfusion": ["Transfusión de poder", "self", 0, 1, "Sacrifica 3 PS, gana sufrimiento propio y Poder de habilidad durante este turno. No gasta acción. Una vez por turno."],
+  "radPrayer": ["Rezo desesperado", "self", 0, 0, "Sacrifica 4 PS y reactiva la última habilidad aprendida con límite por turno utilizada este turno. Sin acción. Una vez por combate."],
+  "radConsecration": ["Consagración", "self", 0, 1, "Sacrifica 3 PS. Daña a enemigos y sana a otros aliados cercanos. Una vez por turno."],
+  "radGrass": ["Campo de hierba", "area", 3, 1, "Hace florecer el terreno durante dos rondas. Sana aliados al inicio de su turno. Una vez por combate; un campo activo por Teurgo."],
+  "radDrainingSeeds": ["Semillas drenadoras", "enemy", 1, 1, "Si el enemigo marcado muere, crea Campo de hierba en su casilla si lo conoces y no tienes otro activo. No hace daño."],
+  "radTempt": ["Tentar", "enemy", 3, 1, "Devuelve los pecados al objetivo: habilita otra Expiación o potencia la siguiente. Requiere Expiación. Una vez por turno."]
 };

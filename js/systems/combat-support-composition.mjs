@@ -10,7 +10,7 @@ export function createCombatSupportSystems(contexts, {
   alive, getStats, normMax, talRank, activeHerbal, log, echoRank, addRenew, addRejuv, distance,
   presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
   offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, releaseBrokenResonance,
-  restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
+  restore, lastFlower, enforceHerbalLinks, radiationDeath, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
   evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31,
   explode38, rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62,
   trait62, normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, evMastery, fireRank,
@@ -32,7 +32,7 @@ export function createCombatSupportSystems(contexts, {
   const combatDamageSystem = combatDamage.createCombatDamage(contexts.damage,{
    ARM,log,adapted,getStats,protect26,earthBearReduction,guard44,current,
    hasOffShield,offhandItem,evShieldAbsorb,shareDamage,reprisal,evPreserve,
-   earthLastStand,releaseBrokenResonance,alive,restore,lastFlower,enforceHerbalLinks,
+   earthLastStand,releaseBrokenResonance,alive,restore,lastFlower,enforceHerbalLinks,radiationDeath,
    wildArmorInit,wildDeath,normMax,normRank,distDeath,evOwner,evRank,distance,
    evMap,acR,acRecover,echoRank,earnIra,reactiveIra,combatRank,secondWind,syncPartyAura,
    immune31,explode38,rank,normEnemy,channel40,

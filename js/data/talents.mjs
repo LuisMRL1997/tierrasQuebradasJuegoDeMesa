@@ -591,7 +591,20 @@ export const TAL_ORDER = [
   "frost",
   "electric",
   "evWitherRes",
-  "evWitherRes2"
+  "evWitherRes2",
+  "deer2",
+  "radFlourish",
+  "radFuneral",
+  "radLastWill",
+  "radLastWill2",
+  "radLastWill3",
+  "radMartyr",
+  "radMartyr2",
+  "radFortitude",
+  "radFortitude2",
+  "radFortitude3",
+  "radFortitude4",
+  "radFortitude5"
 ];
 
 export const TALENT_GROUPS = {

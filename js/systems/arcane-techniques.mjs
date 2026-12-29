@@ -258,7 +258,7 @@ export function createArcaneTechniques(context) {
       hit(7);
       break;
       case'acTransfusion':
-      (0,context.restore)(p,n+2);
+      (0,context.restore)(p,n+2+(0,context.skill58)(p,k));
       (0,context.acFV)(p,1+Math.floor(n/2));
       (0,context.log)(p.name+' · Transfusión de taquiones.');
       break;

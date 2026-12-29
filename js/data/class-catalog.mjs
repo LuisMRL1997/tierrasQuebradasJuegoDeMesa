@@ -59,7 +59,13 @@ export const C = {
       "bird",
       "corona",
       "bloodcorrupt",
-      "wolf"
+      "wolf",
+      "radTransfusion",
+      "radPrayer",
+      "radConsecration",
+      "radGrass",
+      "radDrainingSeeds",
+      "radTempt"
     ]
   },
   "conjurador": {

@@ -49,8 +49,8 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(attributes.POINTS, 5);
   assert.equal(attributes.ADESC.length, 10);
   assert.equal(Object.keys(catalogs.C).length, 7);
-  assert.equal(Object.keys(catalogs.S).length, 288);
-  assert.equal(Object.keys(talents.TAL).length, 578);
+  assert.equal(Object.keys(catalogs.S).length, 294);
+  assert.equal(Object.keys(talents.TAL).length, 591);
   assert.equal(classCatalog.ULT.length, 18);
   assert.equal(catalogs.WEAP.length, 277);
   assert.equal(catalogs.ARM.length, 217);
@@ -78,8 +78,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.equal(new Set(classTalentKeys).size, classTalentKeys.length);
   assert.deepEqual(Object.keys(talents.TAL), talents.TAL_ORDER);
   assert.deepEqual(talents.TAL, Object.fromEntries(talents.TAL_ORDER.map(key => [key, composedTalents[key]])));
-  assert.equal(classTalentKeys.length, 577);
-  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [54, 182, 65, 60, 80, 76, 60]);
+  assert.equal(classTalentKeys.length, 590);
+  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [67, 182, 65, 60, 80, 76, 60]);
 
   const abilityClassCatalogs = [
     aruspiceAbilities.abilities,
@@ -117,8 +117,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
     assert.ok(!Object.hasOwn(encantadorAbilities.tech32, key));
   }
   for (const key of ['laser', 'teleport', 'chrono', 'stars', 'drain']) assert.ok(Object.hasOwn(abilityData.S, key));
-  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [28, 84, 38, 49, 33, 35, 8]);
-  assert.equal(Object.keys(abilityData.S).length, 288);
+  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [34, 84, 38, 49, 33, 35, 8]);
+  assert.equal(Object.keys(abilityData.S).length, 294);
   assert.equal(Object.keys(abilityData.RANGE_RULES).length, 234);
   assert.equal(abilityData.FIXED_WEAPON_SKILLS.size, 39);
 
@@ -127,13 +127,14 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   }
   // Las habilidades y los alcances ajenos a Barión mantienen su huella anterior.
   const outsideBaryon = k => !Object.hasOwn(conjuradorAbilities.abilities,k);
-  const keys = Object.keys(catalogs.S).filter(outsideBaryon);
+  const keys = Object.keys(catalogs.S).filter(k=>outsideBaryon(k)&&!k.startsWith('rad'));
   assert.equal(hash({keys,catalog:Object.fromEntries(keys.map(k=>[k,catalogs.S[k]]))}),
     '9217f7f5b8d22f6949c70c3e4f2dedd412a5b4969b5e6c0bb80bd741f9a4b9d1');
   assert.equal(hash({rangeRules:Object.fromEntries(Object.entries(abilityData.RANGE_RULES).filter(([k])=>outsideBaryon(k))),
     fixedWeaponSkills:[...abilityData.FIXED_WEAPON_SKILLS].filter(outsideBaryon)}),
     'ce8d3b56142d9e7176b836bbb3ce4e3be243d01906ce5862955cc8c47b520ace');
-  const abilitySnapshot = { keys: Object.keys(catalogs.S), catalog: catalogs.S };
+  const oldKeys=Object.keys(catalogs.S).filter(k=>!k.startsWith('rad'));
+  const abilitySnapshot = { keys: oldKeys, catalog:Object.fromEntries(oldKeys.map(k=>[k,catalogs.S[k]])) };
   assert.equal(hash(abilitySnapshot), 'faf3b4bdfcb540d1707fa52ff03fff73e51422a38e31b05283b60d93a6456c53');
   assert.deepEqual(catalogs.S, abilityData.S);
   const abilityConfigSnapshot = {

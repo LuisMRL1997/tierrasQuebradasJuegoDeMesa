@@ -1,6 +1,10 @@
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
+import {createRadianceExpansion, consumeTemptation} from './radiance-expansion.mjs';
 export function createRadianceTechniques(context) {
+  const expansion=createRadianceExpansion(context);
   function skillDescription(p,k,n=(0,context.rank)(p,k)||1){
+    const extra=expansion.describe(p,k,n);
+    if(extra)return extra;
     if(k==='bloodPrice')return context.S[k][4]+' +'+(1+n)+' de daño. Requiere al menos 4 PS.';
     if(p.cls!=='aruspice')return context.S[k][4];
     switch(k){
@@ -33,6 +37,7 @@ export function createRadianceTechniques(context) {
     }
   }
   function radiantAct(p,k,t,x,y){
+    if(expansion.act(p,k,t,x,y))return;
     let n=(0,context.rank)(p,k)||1,b=p.castBonus||0;
     p.used??={};
     p.pain??={};
@@ -68,14 +73,15 @@ export function createRadianceTechniques(context) {
         (0,context.log)(p.name+' recubre a '+t.name+' de espinas.');
         break;
       case'seed':
-        t.seed={heal:n+2,owner:p.id};
+        t.seed={heal:n+2+(0,context.skill58)(p,k),owner:p.id};
         (0,context.log)(p.name+' implanta Semilla vital en '+t.name+'.');
         break;
       case'flower':
         {
           t.hp=0;
+          const healing=n+4+(0,context.skill58)(p,k);
           for(const a of context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(a,t)<=2)){
-            let h=(0,context.restore)(a,n+4);
+            let h=(0,context.restore)(a,healing);
             (0,context.log)(p.name+' · Floración: +'+h+' PS a '+a.name+'.')
           }
           (0,context.log)('Herbal se marchita tras florecer.');
@@ -129,7 +135,7 @@ export function createRadianceTechniques(context) {
           const v=(0,context.hurt)(p,t,n+1+extra,0,true,true);
           if(v>0)(0,context.holyJudgment)(p,t);
           const red=v>0&&!(0,context.alive)(t)?(0,context.talRank)(p,'redemption'):0;
-          (0,context.healMost)(p,n+(light>=2?1:0),a=>{
+          (0,context.healMost)(p,n+(light>=2?1:0)+(0,context.skill58)(p,k),a=>{
             if(red){
               (0,context.addRenew)(p,a);
               if(red>=2)(0,context.addRejuv)(p,a)
@@ -142,21 +148,21 @@ export function createRadianceTechniques(context) {
           break
         }
       case'heal':
-        (0,context.directHeal)(p,t,n+2+((0,context.hasTalent)(p,'signature')?1:0),k);
+        (0,context.directHeal)(p,t,n+2+((0,context.hasTalent)(p,'signature')?1:0)+(0,context.skill58)(p,k),k);
         break;
       case'rejuvenate':
-        (0,context.directHeal)(p,t,n+1,k);
+        (0,context.directHeal)(p,t,n+1+(0,context.skill58)(p,k),k);
         (0,context.addRejuv)(p,t,1);
         break;
       case'expiation':
         p.used.expiation=true;
         t.expiated=true;
-        (0,context.hurt)(p,t,n+4,0,true,true);
+        (0,context.hurt)(p,t,n+4+consumeTemptation(t),0,true,true);
         break;
       case'penance':
         p.used.penance=true;
         if(t.id.startsWith('p')){
-          (0,context.directHeal)(p,t,n+3,k);
+          (0,context.directHeal)(p,t,n+3+(0,context.skill58)(p,k),k);
           (0,context.contrition)(p,t,true,n)
         }else{
           (0,context.hurt)(p,t,n+3,0,true,true);
@@ -209,13 +215,14 @@ export function createRadianceTechniques(context) {
       return
     }
     if(k==='corona'){
+      const healing=lv+4+(0,context.skill58)(p,k);
       const r=(0,context.getStats)(p).move+3;
       for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(p,e)<=r)){
         const d=(0,context.presenceHit)(p,e,(0,context.area58)(p)+lv+4+(0,context.rawFlesh)(p)+(0,context.weaponPower)(p)+(p.castBonus||0));
         (0,context.log)(p.name+' · Explosión coronaria: '+d+' daño sagrado a '+e.name+'.')
       }
       for(const a of context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=r)){
-        const h=(0,context.restore)(a,lv+4);
+        const h=(0,context.restore)(a,healing);
         (0,context.log)(p.name+' · Explosión coronaria: +'+h+' PS a '+a.name+'.')
       }
       return
@@ -246,9 +253,12 @@ export function createRadianceTechniques(context) {
     if(k==='wounds')return t.hp<t.max;
     if(k==='boost')return !t.empower;
     if(k==='fury')return !t.fury&&context.state.enemies.some(e=>e!==t&&(0,context.alive)(e));
+    if(k==='radDrainingSeeds')return !t?.radSeedOwners?.includes(p.id);
     return true
   };
   const describeRadiance = function(p,k,n=(0,context.rank)(p,k)||1){
+    const extra=expansion.describe(p,k,n);
+    if(extra)return extra;
     if(k==='corona')return `Definitiva · nivel 5 · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${(0,context.getStats)(p).move+3} casillas (movimiento +3).`;
     if(k==='bloodcorrupt')return `Definitiva · nivel 5 · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;
     if(k==='wolf')return 'Definitiva · nivel 5 · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.';
@@ -262,6 +272,7 @@ export function createRadianceTechniques(context) {
     return (0,context.desc07)(p,k,n)
   };
   return {
+    expansion,
     skillDescription,
     radiantAct,
     ultimateAct,

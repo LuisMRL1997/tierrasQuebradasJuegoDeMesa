@@ -66,8 +66,16 @@ export function createPlayerStats(context, rules) {
   const dexBonus = p => Math.floor(effectiveAttr(p, 9) / 2);
   const general58 = p => versatilityDamage(effectiveAttr(p, 6)) +
     relicGeneralBonus(equippedRelicDefs(p), p.hp, getStats(p).hp);
-  const area58 = p => general58(p) + areaDamage(effectiveAttr(p, 3));
-  const skill58 = (p, key) => isArea58(p, key) ? area58(p) : general58(p) + singleDamage(effectiveAttr(p, 3));
+  function sacrificeAbilityPower(p) {
+    const original = context.echo?.p === p ? {...p, ...context.echo.old} : p;
+    if (original.cls !== 'aruspice' || !Number.isFinite(p.hp) || p.hp <= 0) return 0;
+    const missing = Math.max(0, getStats(p).hp - p.hp);
+    return Math.floor(missing / (5 - talRank(original, 'radMartyr'))) + (original.radTransfusionPower||0);
+  }
+
+  const area58 = p => general58(p) + areaDamage(effectiveAttr(p, 3)) + sacrificeAbilityPower(p);
+  const skill58 = (p, key) => isArea58(p, key) ? area58(p) :
+    general58(p) + singleDamage(effectiveAttr(p, 3)) + (key === 'hit' ? 0 : sacrificeAbilityPower(p));
 
   function battlePresence(p) {
     const game = context.loading || context.state;
@@ -113,7 +121,6 @@ export function createPlayerStats(context, rules) {
     }
     const broken = armor.actions === 1 && p.armorBroken && context.state?.phase === 'battle';
     s.actions = Math.max(1, s.actions + (broken ? 0 : armor.actions || 0));
-    if (talRank(p, 'deer')) s.move += 2;
     if (p.wolf) {
       s.move += 4;
       s.reduction += 4 + talRank(p, 'wildAruspice');
@@ -197,7 +204,7 @@ export function createPlayerStats(context, rules) {
   }
 
   return { getStats, conjMastery, basicWeaponPower, weaponDamageBonus, armContribution,
-    dexBonus, general58, area58, skill58, battlePresence, symbiosis };
+    dexBonus, general58, area58, skill58, sacrificeAbilityPower, battlePresence, symbiosis };
 }
 
 export function isAreaSkill(areas58,p,k,{specs,acR}){return areas58.has(k)||(k==='stormCombined'&&specs(p).includes('air'))||(k==='acExtract'&&!!acR(p,'acMass'))}
