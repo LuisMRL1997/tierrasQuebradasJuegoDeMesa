@@ -101,8 +101,12 @@ def verify_monsters(page):
     expect(status).to_have_text("Criatura lista.", timeout=30000)
     page.locator("#saved").select_option("mi_esqueleto")
     expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#monster").select_option("bestia_caos")
+    expect(page.locator("#creature-name")).to_have_text("Bestia del Caos")
     page.locator("#preset").select_option("lobo_gris")
     expect(page.locator("#species")).to_have_value("canine_wolf")
+    expect(status).to_have_text("Criatura lista.")
+    assert "idle" in animation.locator("option").evaluate_all("items => items.map(item => item.value)")
 
 
 def verify_viewer(page, screenshots):

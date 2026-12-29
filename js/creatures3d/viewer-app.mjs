@@ -69,6 +69,7 @@ export async function startViewer() {
   let version = 0;
   let renderedFamily;
   let renderedHeadCount;
+  let renderedMonster;
 
   function inform(message, state = "ready") {
     status.textContent = message;
@@ -105,12 +106,13 @@ export async function startViewer() {
   }
 
   function restoreAnimations(family, headCount) {
-    if (!Object.hasOwn(current, "base") && family === renderedFamily && headCount === renderedHeadCount) {
+    const isMonster = Object.hasOwn(current, "base");
+    if (!isMonster && !renderedMonster && family === renderedFamily && headCount === renderedHeadCount) {
       scene.setClip(animation.value);
       return;
     }
     const previous = family === renderedFamily ? animation.value : "idle";
-    const available = Object.hasOwn(current, "base")
+    const available = isMonster
       ? creature.animations.map(clip => [clip.name, getAnimation(clip.name)?.label ?? clip.name])
       : Object.entries(rigCatalog[family].animations).filter(([name]) =>
         !name.startsWith("attack_head_") || Number(name.at(-1)) <= headCount);
@@ -121,6 +123,7 @@ export async function startViewer() {
     scene.setClip(animation.value);
     renderedFamily = family;
     renderedHeadCount = headCount;
+    renderedMonster = isMonster;
   }
 
   async function show(input, { presetId = "" } = {}) {
