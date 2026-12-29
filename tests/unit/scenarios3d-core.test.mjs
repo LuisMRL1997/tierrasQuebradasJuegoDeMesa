@@ -181,3 +181,11 @@ test('el terreno que sobresale del mapa no intercepta los clics ni se puede eleg
   assert.deepEqual(beyond, { x: 0, z: 5 });
   assert.equal(terrainIndexAt(map, beyond.x, beyond.z), -1);
 });
+
+test('una plataforma que contiene la cámara no intercepta el clic sobre el suelo visible', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 8, depth: 8 },
+    spawns: [{ id: 'a', x: -2, z: -2 }], terrain: [{ type: 'stone', x: 0.5, z: 2.5, width: 1, depth: 1, elevation: 5 }] });
+  const point = surfacePoint(map, { x: 0.5, y: 3, z: 2.5 }, { x: 0, y: -1, z: -1 });
+  assert.deepEqual(point, { x: 0.5, z: -0.5 });
+  assert.equal(terrainIndexAt(map, point.x, point.z), -1);
+});

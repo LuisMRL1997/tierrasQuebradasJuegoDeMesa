@@ -81,10 +81,10 @@ export function surfacePoint(map, origin, direction) {
     const [nearZ, farZ] = span('z', cell.z, cell.depth);
     const near = Math.max(top, nearX, nearZ);
     const far = Math.min(reach(-0.2), farX, farZ);
-    if (near > far || far <= 0) continue;
-    const entry = Math.max(near, 0);
+    // Una casilla que contiene el origen no se ve desde dentro, así que tampoco intercepta.
+    if (near > far || near <= 0) continue;
     // Un lateral se toca en el borde: el margen deja el punto dentro de su casilla.
-    if (!best || entry < best.entry) best = { entry, point: entry > top ? entry + 1e-6 : entry };
+    if (!best || near < best.near) best = { near, point: near > top ? near + 1e-6 : near };
   }
   return at(best ? best.point : reach(0));
 }
