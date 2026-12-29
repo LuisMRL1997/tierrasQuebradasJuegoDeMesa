@@ -1,3 +1,5 @@
+import { weapons } from "../characters3d/equipment-catalog.mjs";
+
 const humanoid = {
   hand_r: "socket_hand_r", hand_l: "socket_hand_l", back: "socket_back", chest: "socket_torso",
   head: "socket_head", foot_l: "socket_foot_l", foot_r: "socket_foot_r",
@@ -21,13 +23,25 @@ const weaponAnchors = {
   blowgun: ["socket_hand_r", [0, 0.04, 0.6]],
 };
 
-export function getAnchor(name, { anatomy = "humanoid", grip, weaponAnchors: overrides } = {}) {
+// Coordinates in the rigid GLB's local frame (the assembler mounts it directly to the socket).
+// Bow origin is the arrow guide; emitter/ muzzle positions follow their authored geometry.
+const modelOrigins = {
+  machete_industrial: [-0.04, 0, 0.538], baston_conductor: [0, 0, 0.81],
+  hacha_demolicion: [0.265, 0, 0.548], pistola: [0, 0.079, 0.235],
+  foco_canalizacion: [0, 0, 0.292], cuchillo_tactico: [-0.014, 0, 0.29],
+  porra_acero: [0, 0, 0.467], pica_industrial: [0, 0, 1.039],
+  arco_compuesto: [0.032, 0.09, 0.06], cuchilla_vibratoria: [-0.043, 0, 0.467],
+  carabina_resortes: [0, 0.077, 0.56], amplificador_campo: [0, 0, 0.52],
+};
+
+export function getAnchor(name, { anatomy = "humanoid", grip, weapon, weaponAnchors: overrides } = {}) {
   if (name === "target" || name === "tile") return { name, type: name, socket: null, offset: zero };
   if (typeof name !== "string" || !name) return null;
   if (name === "weapon_tip" || name === "weapon_muzzle") {
     if (anatomy !== "humanoid") return null;
     const fallback = name === "weapon_tip" ? weaponAnchors.one_hand : weaponAnchors.pistol;
-    const [socket, offset] = overrides?.[name] ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
+    const model = Object.hasOwn(modelOrigins, weapon) ? [weapons[weapon].socket, modelOrigins[weapon]] : null;
+    const [socket, offset] = overrides?.[name] ?? model ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
     return { name, type: "socket", socket, offset: [...offset] };
   }
   const sockets = anatomy === "humanoid" ? humanoid : {

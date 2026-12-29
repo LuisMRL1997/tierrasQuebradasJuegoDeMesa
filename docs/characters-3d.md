@@ -108,3 +108,5 @@ Es un prototipo procedural low poly estilizado, no arte final. Las prendas y arm
 ## Verificación
 
 `node pruebas.cjs` ejecuta las pruebas de esquema y de los activos generados. Con `servir.py` abierto, ejecuta `python tests/e2e/character_viewer.py` con el intérprete que tenga Playwright y Chromium instalados. Define `TQ_CHARACTER_SCREENSHOTS` para guardar seis capturas de referencia (tres de Fase 1 y tres de conjuntos de Fase 3) en un directorio externo al repositorio.
+
+Seleccionar «Sin armadura» vacía las diez ranuras, pero conserva los colores y el acabado elegidos; es posible volver a equipar una pieza sin perderlos.

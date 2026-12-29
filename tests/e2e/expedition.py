@@ -234,11 +234,11 @@ def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
     for mode in ["automático","manual","omitir"]:
-        return_to_archive(page)
+        page.reload()
+        enter_archive(page)
         name="Reproducción "+mode
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
-        page.evaluate("()=>{let seed=21;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}")
         page.get_by_role("button",name="Fin de turno",exact=True).click()
         if mode=="automático":
             page.clock.run_for(90000)
@@ -291,7 +291,7 @@ def run(page, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
-    page.add_init_script("let seed=431; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)")
+    page.add_init_script("crypto.getRandomValues = values => { values.fill(431); return values; };")
     page.goto(url)
     check_home(page)
     assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()

@@ -69,6 +69,33 @@ test("las intenciones comunes delegan en la anatomía y no inventan vuelo para l
   assert.equal(resolveIntent("humanoid", "desconocida"), null);
 });
 
+test("la hidra de una cabeza no ofrece ataques de cabezas ausentes", () => {
+  const headAttacks = headCount => listAnimations({ anatomy: "hydra", category: "creature", headCount })
+    .filter(({ baseClip }) => baseClip?.startsWith("attack_head_")).map(({ baseClip }) => baseClip);
+  assert.deepEqual(headAttacks(1), ["attack_head_1"]);
+  assert.deepEqual(headAttacks(2), ["attack_head_1", "attack_head_2"]);
+  assert.deepEqual(headAttacks(3), ["attack_head_1", "attack_head_2", "attack_head_3"]);
+  assert.deepEqual(listAnimations({ anatomy: "dragon", headCount: 1 }), listAnimations({ anatomy: "dragon" }));
+});
+
+test("los anclajes específicos se corresponden con la geometría de cada emisor", () => {
+  for (const [weapon, grip, expected] of [
+    ["carabina_resortes", "rifle", [0, 0.077, 0.56]],
+    ["foco_canalizacion", "focus", [0, 0, 0.292]],
+    ["amplificador_campo", "focus", [0, 0, 0.52]],
+    ["pistola", "pistol", [0, 0.079, 0.235]],
+  ]) {
+    const anchor = getAnchor("weapon_muzzle", { weapon, grip });
+    assert.equal(anchor.socket, "socket_hand_r");
+    assert.deepEqual(anchor.offset, expected);
+    assert.deepEqual(getAnchor("weapon_tip", { weapon, grip }).offset, expected);
+  }
+  assert.equal(getAnchor("weapon_tip", { weapon: "arco_compuesto" }).socket, "socket_hand_l");
+  assert.deepEqual(getAnchor("weapon_tip", {
+    weapon: "carabina_resortes", weaponAnchors: { weapon_tip: ["socket_hand_l", [0, 1, 0]] }
+  }).offset, [0, 1, 0]);
+});
+
 test("la intención humanoide selecciona agarres, gestos y estilos de suspensión", () => {
   for (const [grip, id] of [["one_hand", "melee_1h_slash_h"], ["two_hand", "melee_2h_slash_h"], ["unarmed", "melee_unarmed_jab"]]) {
     assert.equal(resolveIntent("humanoid", "attack_melee", { grip }), id);

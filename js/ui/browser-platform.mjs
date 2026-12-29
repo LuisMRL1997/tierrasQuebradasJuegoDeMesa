@@ -4,6 +4,8 @@ export function createBrowserPlatform(window) {
   return Object.freeze({
     document,
     window,
+    // The session owns its random stream; Three.js and UI IDs cannot advance it.
+    randomSeed: window.crypto.getRandomValues(new Uint32Array(1))[0],
     getStorage: () => window.localStorage,
     makeId: () => window.crypto.randomUUID(),
     confirm: message => window.confirm(message),

@@ -34,9 +34,11 @@ export function getAnimation(id) {
   return animations.get(id) ?? null;
 }
 
-export function listAnimations({ anatomy, category } = {}) {
+export function listAnimations({ anatomy, category, headCount } = {}) {
   return [...animations.values()].filter(entry =>
-    (!anatomy || entry.anatomy === anatomy) && (!category || entry.category === category));
+    (!anatomy || entry.anatomy === anatomy) && (!category || entry.category === category)
+    && (headCount === undefined || entry.anatomy !== "hydra"
+      || !entry.baseClip?.startsWith("attack_head_") || Number(entry.baseClip.split("_").at(-1)) <= headCount));
 }
 
 export function resolveIntent(anatomy, intent, options = {}) {

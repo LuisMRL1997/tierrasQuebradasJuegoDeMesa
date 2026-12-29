@@ -56,6 +56,7 @@ export async function startViewer() {
   const creature = await createCreatureAssembler();
   const scene = createViewerScene(viewport, creature);
   let current;
+  let syncedJson = editor.value;
   let draft;
   let selectedPreset = "";
   let version = 0;
@@ -101,7 +102,7 @@ export async function startViewer() {
     renderedHeadCount = headCount;
   }
 
-  async function show(input, { presetId = "" } = {}) {
+  async function show(input, { presetId = "", appliedJson } = {}) {
     const request = ++version;
     draft = input;
     inform("Preparando la criatura…", "loading");
@@ -116,8 +117,12 @@ export async function startViewer() {
       scene.fitModel(result.scale, result.family);
       byId("creature-name").textContent = current.name;
       byId("stats").textContent = `${result.bones} huesos · ${result.meshes} mallas`;
-      editor.value = JSON.stringify(current, null, 2);
-      inform("Criatura lista.");
+      const preserveDraft = editor.value !== syncedJson && editor.value !== appliedJson;
+      if (!preserveDraft) {
+        syncedJson = JSON.stringify(current, null, 2);
+        editor.value = syncedJson;
+      }
+      inform(preserveDraft ? "Criatura lista. Se conserva el borrador JSON sin aplicar." : "Criatura lista.");
     } catch (error) {
       if (request !== version) return;
       draft = current;
@@ -174,7 +179,7 @@ export async function startViewer() {
       inform(`El texto no es JSON válido.${current ? " Se conserva la vista anterior." : ""}`, "error");
       return;
     }
-    show(input);
+    show(input, { appliedJson: source });
   }
 
   byId("apply").addEventListener("click", () => applyJson(editor.value));
@@ -193,12 +198,11 @@ export async function startViewer() {
 
   byId("copy").addEventListener("click", async () => {
     if (!current) return;
-    const json = JSON.stringify(current, null, 2);
+    const json = editor.value;
     try {
       await navigator.clipboard.writeText(json);
       inform("Ficha JSON copiada.");
     } catch {
-      editor.value = json;
       editor.focus();
       editor.select();
       inform("No se pudo copiar automáticamente. El texto está seleccionado para copiarlo.", "error");

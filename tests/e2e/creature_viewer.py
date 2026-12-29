@@ -183,6 +183,18 @@ def verify_viewer(page, screenshots):
         expect(status).to_contain_text(message)
         expect(page.locator("#creature-name")).to_have_text("Tigre dorado")
 
+    draft = '{"id":"borrador","species":"canine_wolf","name":"Sin aplicar"}'
+    editor.fill(draft)
+    page.locator("#size").fill("1.2")
+    page.locator("#size").press("Tab")
+    expect(status).to_contain_text("borrador JSON sin aplicar")
+    expect(editor).to_have_value(draft)
+    page.evaluate("Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('Denied')) })")
+    page.locator("#copy").click()
+    expect(status).to_contain_text("No se pudo copiar")
+    expect(editor).to_have_value(draft)
+    page.evaluate("delete navigator.clipboard.writeText")
+
     imported = {"id": "vigilante", "name": "Vigilante", "species": "ursid_bear",
                 "size": 1.4, "build": "heavy", "pattern": "dorsal", "eyeColor": "#aaff44",
                 "horns": "ram_horns", "accessory": "runic_harness", "elemental": "ice_crystals"}

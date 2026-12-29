@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createBrowserPlatform} from '../../js/ui/browser-platform.mjs';
 import {createGame} from '../../js/game.mjs';
 import {openInternalGameSession} from '../../js/systems/game-session-api.mjs';
 
@@ -35,6 +36,15 @@ test('createGame usa la fuente aleatoria inyectada por la plataforma', () => {
   let calls = 0;
   generatedEnemies({random: () => {calls++; return 0.5}});
   assert.ok(calls > 0);
+});
+
+test('el navegador aísla el azar de los encuentros del azar gráfico global', () => {
+  const platform = () => createBrowserPlatform({
+    crypto: {getRandomValues: values => { values[0] = 431; return values; }}
+  });
+  const first = generatedEnemies(platform());
+  for (let i = 0; i < 1000; i++) Math.random();
+  assert.deepEqual(generatedEnemies(platform()), first);
 });
 
 test('createGame mantiene su API consultable sin una plataforma de navegador', () => {

@@ -86,3 +86,5 @@ Los perfiles, materiales y clips son originales del repositorio, sin mallas, tex
 - `node --test tests/unit/creatures3d-schema.test.mjs tests/integration/creatures3d-assets.test.mjs`
 - `node scripts/ci/check-line-limits.mjs`
 - Con `servir.py` abierto y Playwright con Chromium instalado: `python tests/e2e/creature_viewer.py`. Define `TQ_CREATURE_SCREENSHOTS` para guardar las quince capturas isométricas.
+
+El editor conserva el texto JSON aún no aplicado aunque cambie la apariencia. Copiar JSON copia el texto del editor; Exportar guarda la ficha aplicada. Si falla el portapapeles, se selecciona el texto existente sin reemplazarlo.

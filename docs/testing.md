@@ -116,3 +116,5 @@ Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 ## Al informar de una entrega
 
 Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.
+
+En el navegador, la semilla de la sesión se obtiene de crypto.getRandomValues. Las pruebas deterministas del navegador inyectan esa semilla antes de cargar la página; para comparar reproducciones se reinicia la sesión con la misma semilla.

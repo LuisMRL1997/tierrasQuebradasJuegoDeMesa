@@ -1,6 +1,6 @@
 import { createCharacterAssembler } from "./assembler.mjs";
 import { builds, components, skeletonFamilies } from "./catalog.mjs";
-import { armorSets, armorSlots, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
+import { armorSetPatch, armorSets, armorSlots, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
 import { characterPresets } from "./presets.mjs";
 import { createViewerScene } from "./viewer-scene.mjs";
 
@@ -142,8 +142,8 @@ export async function startViewer() {
   ];
   populate(armorSet, [["", "Conjunto personalizado"], ...armorSetEntries.map(({ id, label }) => [id, label])]);
   armorSet.addEventListener("change", () => {
-    const selected = armorSetEntries.find(({ id }) => id === armorSet.value);
-    if (selected) show({ ...draft, ...selected.patch });
+    const patch = armorSetPatch(armorSet.value);
+    if (patch) show({ ...draft, ...patch });
   });
   populate(preset, [["", "Ficha personalizada"], ...Object.entries(characterPresets).map(([id, config]) => [id, config.name])]);
   populate(animation, Object.entries(skeletonFamilies.humanoid.animations));

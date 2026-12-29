@@ -65,3 +65,5 @@ registerAnimation({
 ```
 
 Comprueba el catálogo y el reloj con `node --test tests/unit/animations3d-*.test.mjs`. Para recorrer el laboratorio y guardar capturas en `/tmp/phase5-*.png`, usa `python3 tests/e2e/animation_lab.py` con Playwright Chromium instalado.
+
+El laboratorio limita los ataques de cabeza de la hidra a las cabezas presentes. Los anclajes de armas aceptan el identificador de modelo para ubicar la punta, la boca o el emisor; las coordenadas siguen la geometría del equipo refinado, y las sobreescrituras explícitas conservan prioridad. El marcador se oculta al terminar la reproducción. El esqueleto se muestra en coordenadas mundiales, sin duplicar la transformación del actor.

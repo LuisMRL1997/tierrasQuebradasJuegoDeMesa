@@ -1,3 +1,4 @@
+import { OFFHAND } from '../data/offhands.mjs';
 import { ARM } from '../data/armor.mjs';
 import { resolveClassTheme } from '../data/class-themes.mjs';
 import { resolveMiniature } from '../data/miniatures.mjs';
@@ -53,7 +54,8 @@ const sideColors = { ally: '#79dbc3', enemy: '#ef988c', familiar: '#aec7ff' };
 function heroModel(unit, name, variant) {
   const preset = characterPresets[heroPresets[unit.cls]] ?? characterPresets.exploradora_alba;
   const weapon = weaponIds[WEAPON_FAMILY[unit.weapon]] ?? 'none';
-  const auxiliary = offhandIds[unit.offhand] ?? 'none';
+  const offhandFamily = Object.hasOwn(OFFHAND, unit.offhand) ? unit.offhand.replace(/\d+$/, '') : 'none';
+  const auxiliary = offhandIds[offhandFamily] ?? 'none';
   const armorName = ARM[unit.gear?.armor]?.name?.split(' Mk ')[0];
   const { id, label, ...armor } = armorSets[armorTiers[armorName] ?? 'none'];
   const accent = resolveClassTheme(unit).accent;
@@ -70,13 +72,13 @@ function heroModel(unit, name, variant) {
   };
 }
 
-export function mapUnit(unit, side, variant = 'refined') {
+export function mapUnit(unit, side, variant = 'refined', maxHealth) {
   checkModelVariant(variant);
   const miniature = resolveMiniature(unit, { isEnemy: side === 'enemy', isFamiliar: side === 'familiar' });
   const name = String(unit.name || miniature.name).trim().slice(0, 80) || miniature.name;
   const description = {
     id: unit.id, name, side, color: sideColors[side], x: unit.x, y: unit.y, hp: unit.hp,
-    max: unit.max || unit.hp || 1, ranged: (unit.range ?? 1) > 1
+    max: maxHealth ?? (unit.max || unit.hp || 1), ranged: (unit.range ?? 1) > 1
   };
   const speciesId = unit.sheep || unit.polymorph ? null
     : creatureSpecies[miniature.id] ?? (unit.radDeerMove ? 'ungulate_deer' : null);
@@ -94,13 +96,14 @@ export function mapUnit(unit, side, variant = 'refined') {
 }
 
 export function projectUnits(view, variant) {
-  const { state, actor, at, board } = view;
+  const { state, actor, at, board, getStats } = view;
   const units = [];
   for (const tile of board.children) {
     const unit = at(Number(tile.dataset.x), Number(tile.dataset.y));
     if (!unit || unit.hp <= 0) continue;
     const side = state.enemies.includes(unit) ? 'enemy' : state.fam.includes(unit) ? 'familiar' : 'ally';
-    const descriptor = mapUnit(unit, side, variant);
+    const maxHealth = side === 'ally' ? getStats?.(unit).hp : undefined;
+    const descriptor = mapUnit(unit, side, variant, maxHealth);
     units.push({ ...descriptor, active: unit.id === actor.id });
   }
   return units;

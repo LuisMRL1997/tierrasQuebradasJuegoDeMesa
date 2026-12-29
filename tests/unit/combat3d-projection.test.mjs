@@ -4,6 +4,7 @@ import { mapUnit, projectUnits } from '../../js/combat3d/unit-mapper.mjs';
 import { modelAsset } from '../../js/characters3d/model-variants.mjs';
 import { components } from '../../js/characters3d/catalog.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles, tileHighlight } from '../../js/combat3d/tile-highlights.mjs';
+import { BattleView } from '../../js/ui/battle.mjs';
 import { BattleRepresentation } from '../../js/ui/battle-representation.mjs';
 
 test('proyecta el equipo real y conserva ambas variantes de un héroe', () => {
@@ -21,6 +22,24 @@ test('proyecta el equipo real y conserva ambas variantes de un héroe', () => {
   assert.notEqual(modelAsset(asset, original.variant), modelAsset(asset, refined.variant));
   assert.equal(mapUnit({ ...unit, weapon: 2 }, 'ally').config.offhand, 'none');
   assert.throws(() => mapUnit(unit, 'ally', 'inexistente'), /Variante/);
+});
+
+test('proyecta PS máximos efectivos de aliados heridos y familias de auxiliares Mk', () => {
+  const hero = { id: 'p0', name: 'Ada', cls: 'arcanista', weapon: 3, offhand: 'shield20', hp: 3, x: 1, y: 1 };
+  const other = { ...hero, id: 'p1', offhand: 'focus1', hp: 5, x: 2, y: 1 };
+  const enemy = { id: 'e0', hp: 3, max: 8, x: 3, y: 1 };
+  const units = [hero, other, enemy];
+  const projected = projectUnits({
+    state: { party: [hero, other], enemies: [enemy], fam: [] }, actor: hero,
+    board: { children: units.map(({x, y}) => ({dataset: {x, y}})) },
+    at: (x, y) => units.find(unit => unit.x === x && unit.y === y),
+    getStats: unit => ({hp: unit === hero ? 12 : 15})
+  }, 'refined');
+  assert.deepEqual(projected.map(({hp, max}) => [hp, max]), [[3, 12], [5, 15], [3, 8]]);
+  assert.equal(projected[0].config.offhand, 'escudo_antidisturbios');
+  assert.equal(projected[1].config.offhand, 'foco_portatil');
+  assert.equal(mapUnit({...hero, offhand: 'shield999'}, 'ally').config.offhand, 'none');
+  assert.equal(mapUnit({...hero, weapon: 2}, 'ally').config.offhand, 'none');
 });
 
 test('proyecta familiares y formas compatibles, y distingue fichas provisionales', () => {
@@ -55,6 +74,38 @@ test('proyecta bordes, marcas y clicks desde las casillas clásicas sin recalcul
   button.isConnected = false;
   assert.equal(delegateTile(tiles, '4,7'), false);
   assert.equal(clicks, 1);
+});
+
+test('el último golpe conserva el resultado y rechaza acciones del tablero anterior', () => {
+  const board = {classList: {remove() {}}};
+  const victory = {};
+  const root = {
+    childNodes: [board],
+    querySelector: selector => selector === '.board' && root.childNodes.includes(board) ? board : null,
+    replaceChildren(...children) { this.childNodes = children; }
+  };
+  const recorder = {clear() {}, begin() {}, finish: () => [{side: 'Enemigo'}]};
+  const battle = new BattleView({root}, recorder);
+  battle.representation.scene = {};
+  battle.layout = () => assert.fail('El tablero anterior no debe redibujarse');
+  const state = {phase: 'battle'};
+  let complete;
+  let completions = 0;
+  battle.play = (_batch, _state, done, options) => {
+    assert.equal(options.terminal, true);
+    complete = done;
+  };
+  battle.run(state, {}, 'Golpe', () => {
+    state.phase = 'victory';
+    root.replaceChildren(victory);
+  }, () => completions++);
+  assert.deepEqual(root.childNodes, [board]);
+  assert.equal(battle.layout, null);
+  battle.run(state, {}, 'Fin de turno', () => assert.fail('Acción obsoleta'), () => assert.fail());
+  complete();
+  assert.deepEqual(root.childNodes, [victory]);
+  assert.equal(battle.terminalPlayback, false);
+  assert.equal(completions, 1);
 });
 
 test('el modo clásico no importa 3D y un error de inicialización restaura el selector', async () => {
