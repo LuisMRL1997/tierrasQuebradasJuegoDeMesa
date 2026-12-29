@@ -49,13 +49,15 @@ export function createCombatVfx({ scene, getUnit, quality, reduced, registry = c
       if (known?.stage === state.stage) {
         for (const [id, figure] of current) {
           const before = known.figures.get(id);
-          if (!before) play(registry.get('generic:summon'), null, [id]);
-          else if (before.kind !== figure.kind) play(registry.get('generic:transform'), null, [id]);
+          if (!before) play(registry.get('generic:summon'), null, [id], reduced);
+          else if (before.kind !== figure.kind) play(registry.get('generic:transform'), null, [id], reduced);
         }
         for (const [id, figure] of known.figures) {
           const alive = units.some(unit => unit.id === id && unit.hp > 0);
           if (!current.has(id) && !alive) {
-            stage.play(registry.get('generic:vanish'), { targets: [{ point: [figure.x, 0.45, figure.y] }] });
+            stage.play(registry.get('generic:vanish'), {
+              targets: [{ point: [figure.x, 0.45, figure.y] }], still: reduced
+            });
           }
         }
       }
