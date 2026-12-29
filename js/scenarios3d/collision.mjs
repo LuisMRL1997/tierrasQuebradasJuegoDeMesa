@@ -62,19 +62,25 @@ export function terrainIndexAt(map, x, z) {
     && Math.abs(z - rect.z) <= rect.depth / 2);
 }
 
-// Primer punto de la superficie que toca un rayo descendente, teniendo en cuenta las elevaciones.
+// Primer punto del suelo que toca un rayo descendente, sea la cara superior o el lateral de una plataforma.
 export function surfacePoint(map, origin, direction) {
   if (direction.y >= 0) return null;
-  const levels = [...new Set([0, ...map.terrain.map(rect => rect.elevation ?? 0)])].sort((a, b) => b - a);
-  const at = level => {
-    const distance = (level - origin.y) / direction.y;
-    return { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance };
-  };
-  const level = levels.find(value => {
-    const { x, z } = at(value);
-    return terrainAt(map, x, z).elevation === value;
-  });
-  return at(level ?? 0);
+  const reach = level => (level - origin.y) / direction.y;
+  const at = distance => ({ x: origin.x + direction.x * distance, z: origin.z + direction.z * distance });
+  const end = reach(Math.min(0, ...map.terrain.map(rect => rect.elevation ?? 0)));
+  // Entre dos bordes de terreno consecutivos la altura bajo el rayo no cambia.
+  const edges = map.terrain.flatMap(rect => [['x', rect.x, rect.width], ['z', rect.z, rect.depth]])
+    .flatMap(([axis, centre, length]) => [-1, 1].map(side => (centre + side * length / 2 - origin[axis]) / direction[axis]))
+    .filter(distance => distance > 0 && distance < end);
+  let start = 0;
+  for (const next of [...edges.sort((a, b) => a - b), end]) {
+    const middle = at((start + next) / 2);
+    const top = reach(terrainAt(map, middle.x, middle.z).elevation);
+    // Un lateral se toca en el borde: el margen deja el punto dentro de su plataforma.
+    if (top <= next) return at(top > start ? top : start + 1e-6);
+    start = next;
+  }
+  return at(end);
 }
 
 // Casillas de suelo a dibujar: cada unidad se parte por los bordes de terreno que la cruzan,

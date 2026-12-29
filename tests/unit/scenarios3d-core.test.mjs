@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createParticles } from '../../js/scenarios3d/ambience.mjs';
-import { createWalker, groundCells, surfacePoint, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
+import { createWalker, groundCells, surfacePoint, terrainIndexAt, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
 import { blankMap, createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 
@@ -150,4 +150,14 @@ test('el fondo de una pieza sólida cambia su geometría igual que su colisión'
     const [w, h, d] = entry.size;
     assert.ok(reach(entry.parts([w, h, d * 3])) > reach(entry.parts([w, h, d])) * 1.5, id);
   }
+});
+
+test('un clic en el lateral de una plataforma no atraviesa hasta el suelo de detrás', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 12, depth: 12 },
+    spawns: [{ id: 'a', x: 4, z: 4 }], terrain: [
+      { type: 'sand', x: 0, z: -2, width: 2, depth: 2 },
+      { type: 'stone', x: 0, z: 0, width: 2, depth: 2, elevation: 1 }] });
+  const point = surfacePoint(map, { x: 0, y: 5, z: 5.5 }, { x: 0, y: -1, z: -1 });
+  assert.ok(Math.abs(point.z - 1) < 1e-5 && point.z < 1);
+  assert.equal(terrainIndexAt(map, point.x, point.z), 1);
 });
