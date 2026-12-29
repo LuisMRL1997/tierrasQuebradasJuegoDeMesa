@@ -105,3 +105,9 @@ test('las zonas enemigas sin radio propio marcan las casillas vecinas', () => {
   const sizes = Object.fromEntries(boardFields({ enemies: [enemy] }).map(field => [field.key, field.tiles.length]));
   assert.deepEqual(sizes, { 'hazard:e:mine': 1, 'hazard:e:zone': 9, 'hazard:e:spring': 9 });
 });
+
+test('las zonas junto al borde no salen del tablero', () => {
+  const grass = { x: 0, y: 9, radius: 1, expiresRound: 5 };
+  const [field] = boardFields({ round: 1, party: [{ id: 'a', hp: 9, radGrass: grass }] });
+  assert.deepEqual(field.tiles, [[0, 8], [1, 8], [0, 9], [1, 9]]);
+});

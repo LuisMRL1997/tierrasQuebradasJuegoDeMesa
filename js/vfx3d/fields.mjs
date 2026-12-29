@@ -10,6 +10,8 @@ export const FIELD_STYLES = Object.freeze({
   hazard: { label: 'Peligro enemigo', component: 'circulo', palette: 'deformidad' }
 });
 
+const onBoard = ([x, y]) => x >= 0 && x < 10 && y >= 0 && y < 10;
+
 export function squareTiles({ x, y }, radius) {
   const tiles = [];
   for (let dy = -radius; dy <= radius; dy++) {
@@ -22,7 +24,7 @@ export function boardFields(state) {
   const fields = [];
   const add = (kind, center, radius, id) => {
     if (center && Number.isInteger(center.x) && Number.isInteger(center.y)) {
-      fields.push({ key: `${kind}:${id}`, kind, center: [center.x, center.y], tiles: squareTiles(center, radius) });
+      fields.push({ key: `${kind}:${id}`, kind, center: [center.x, center.y], tiles: squareTiles(center, radius).filter(onBoard) });
     }
   };
   const living = (state.party ?? []).filter(unit => unit.hp > 0);
