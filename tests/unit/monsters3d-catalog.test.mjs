@@ -93,13 +93,16 @@ test("exotraje, torreta de hombro y robot se acoplan sin reemplazar al héroe", 
   for (const id of equipped.addons) assert.ok(monsterParts[id]);
 });
 
-test("el almacén de presets valida lo leído y sustituye por id", () => {
+test("el almacén de presets valida lo leído y conserva las variantes con otro nombre", () => {
   const data = new Map();
   const storage = { getItem: key => data.get(key) ?? null, setItem: (key, value) => data.set(key, value) };
   const store = createPresetStore(storage);
   store.save({ id: "mia", base: "turret", size: 1.2 });
   store.save({ id: "mia", base: "turret", size: 1.4 });
   assert.deepEqual(store.list().map(item => [item.id, item.size]), [["mia", 1.4]]);
+  store.save({ id: "mia", name: "Otra", base: "turret", size: 1.6 });
+  store.save({ id: "mia", name: "Otra", base: "turret", size: 1.8 });
+  assert.deepEqual(store.list().map(item => [item.id, item.name, item.size]), [["mia", "mia", 1.4], ["mia_2", "Otra", 1.8]]);
   data.set(presetStorageKey, JSON.stringify([{ id: "mala", base: "nave" }, null, { id: "lobo", species: "canine_wolf" }]));
   assert.deepEqual(store.list().map(item => item.id), ["lobo"]);
   data.set(presetStorageKey, "{");

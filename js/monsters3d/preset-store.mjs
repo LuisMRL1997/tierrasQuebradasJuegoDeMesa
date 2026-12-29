@@ -26,9 +26,17 @@ export function createPresetStore(storage) {
 
   function save(input) {
     const config = normalizeModelConfig(input);
-    const others = list().filter(item => item.id !== config.id);
-    storage.setItem(presetStorageKey, JSON.stringify([...others, config]));
-    return config;
+    const stored = list();
+    const sameName = stored.find(item => item.name === config.name
+      && (item.id === config.id || item.id.startsWith(`${config.id}_`)));
+    let id = sameName?.id ?? config.id;
+    for (let copy = 2; !sameName && stored.some(item => item.id === id); copy++) {
+      const suffix = `_${copy}`;
+      id = `${config.id.slice(0, 64 - suffix.length).replace(/_$/, "")}${suffix}`;
+    }
+    const saved = normalizeModelConfig({ ...config, id });
+    storage.setItem(presetStorageKey, JSON.stringify([...stored.filter(item => item.id !== id), saved]));
+    return saved;
   }
 
   return { list, save };
