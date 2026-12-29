@@ -63,10 +63,11 @@ export class CreatorPreview {
     const session = this.session;
     if (!session) return;
     const appearance = sanitizeAppearance(hero.appearance3d, hero.cls);
+    const variant = appearance.modelVariant;
     const config = mergeAppearanceWithGear(appearance, hero, hero.name);
-    const signature = JSON.stringify([appearance.modelVariant, config]);
+    const signature = JSON.stringify([variant, config]);
     if (session.request?.hero === hero && session.request.signature === signature) return;
-    session.request = { hero, appearance, config, signature };
+    session.request = { hero, variant, config, signature };
     if (session.scene) this.paint(session);
   }
 
@@ -74,9 +75,8 @@ export class CreatorPreview {
     const request = session.request;
     if (!this.connected(session) || !request) return;
     try {
-      const ready = await session.scene.apply(request.config, request.appearance.modelVariant);
+      const ready = await session.scene.apply(request.config, request.variant);
       if (!ready || !this.connected(session) || request !== session.request) return;
-      request.hero.appearance3d ??= request.appearance;
       session.camera.disabled = false;
       session.status.hidden = true;
     } catch {
