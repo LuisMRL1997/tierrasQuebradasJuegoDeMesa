@@ -19,6 +19,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Creador de héroes 3D y respaldo clásico | `python tests/e2e/creator_3d.py` |
 | Combate experimental 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
 | Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
+| Escenarios 3D, editor y exploración (arranca `servir.py`) | `python tests/e2e/scenarios_3d.py`; [pruebas](scenarios-3d.md#pruebas) |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 

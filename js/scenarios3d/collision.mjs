@@ -1,0 +1,132 @@
+// Geometría pura de colisiones, elevaciones, interacciones y ocultación. No depende de Three.js.
+import { catalog, footprintOf } from './catalog/index.mjs';
+
+export const PLAYER_RADIUS = 0.22;
+const MAX_STEP = 0.35;
+
+export function resolveEntry(map, type) {
+  return Object.hasOwn(catalog, type) ? catalog[type] : map.models[type];
+}
+
+export function objectBox(map, object) {
+  const entry = resolveEntry(map, object.type);
+  const scale = object.scale ?? 1;
+  const size = (object.size ?? entry.size).map(value => value * scale);
+  return { entry, size, angle: (object.rotation ?? 0) * Math.PI / 180 };
+}
+
+// Cada colisionador es un rectángulo orientado: centro, semiejes y giro.
+export function colliders(map) {
+  const result = [];
+  for (const object of map.objects) {
+    const { entry, angle } = objectBox(map, object);
+    if (!(object.solid ?? entry.solid ?? true) || (object.y ?? 0) >= 1.1) continue;
+    const scale = object.scale ?? 1;
+    const base = (object.size ?? entry.size);
+    for (const [localX, localZ, width, depth] of footprintOf(entry, base)) {
+      result.push({
+        x: object.x + (Math.cos(angle) * localX + Math.sin(angle) * localZ) * scale,
+        z: object.z + (-Math.sin(angle) * localX + Math.cos(angle) * localZ) * scale,
+        halfW: width * scale / 2, halfD: depth * scale / 2, angle, id: object.id
+      });
+    }
+  }
+  for (const npc of map.npcs) result.push({ x: npc.x, z: npc.z, halfW: 0.14, halfD: 0.14, angle: 0, id: npc.id });
+  for (const rect of map.colliders) {
+    result.push({ x: rect.x, z: rect.z, halfW: rect.width / 2, halfD: rect.depth / 2, angle: 0, id: rect.id });
+  }
+  return result;
+}
+
+export function hits(box, x, z, radius) {
+  const dx = x - box.x;
+  const dz = z - box.z;
+  const cos = Math.cos(box.angle);
+  const sin = Math.sin(box.angle);
+  const localX = cos * dx - sin * dz;
+  const localZ = sin * dx + cos * dz;
+  const nearX = Math.max(-box.halfW, Math.min(box.halfW, localX));
+  const nearZ = Math.max(-box.halfD, Math.min(box.halfD, localZ));
+  return Math.hypot(localX - nearX, localZ - nearZ) < radius;
+}
+
+// El último terreno declarado en un punto es el que manda.
+export function terrainAt(map, x, z) {
+  for (let index = map.terrain.length - 1; index >= 0; index--) {
+    const rect = map.terrain[index];
+    if (Math.abs(x - rect.x) <= rect.width / 2 && Math.abs(z - rect.z) <= rect.depth / 2) {
+      return { type: rect.type, elevation: rect.elevation ?? 0 };
+    }
+  }
+  return { type: map.ground, elevation: 0 };
+}
+
+export function createWalker(map) {
+  const solids = colliders(map);
+  const halfW = map.size.width / 2;
+  const halfD = map.size.depth / 2;
+
+  function free(x, z, fromElevation, radius = PLAYER_RADIUS) {
+    if (Math.abs(x) > halfW - radius || Math.abs(z) > halfD - radius) return false;
+    const ground = terrainAt(map, x, z);
+    if (ground.type === 'water') return false;
+    if (fromElevation !== undefined && Math.abs(ground.elevation - fromElevation) > MAX_STEP) return false;
+    return !solids.some(box => hits(box, x, z, radius));
+  }
+
+  // Avanza en pasos cortos y prueba cada eje por separado para deslizarse junto a las paredes.
+  function move(position, dx, dz) {
+    let { x, z } = position;
+    const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
+    for (let step = 0; step < steps; step++) {
+      const elevation = terrainAt(map, x, z).elevation;
+      if (free(x + dx / steps, z, elevation)) x += dx / steps;
+      if (free(x, z + dz / steps, terrainAt(map, x, z).elevation)) z += dz / steps;
+    }
+    return { x, z, y: terrainAt(map, x, z).elevation };
+  }
+
+  return { free, move, solids };
+}
+
+export function nearestTrigger(map, { x, z }) {
+  const candidates = [
+    ...map.interactions.map(item => ({ kind: 'interaction', item })),
+    ...map.transitions.map(item => ({ kind: 'transition', item }))
+  ].map(entry => ({ ...entry, distance: Math.hypot(entry.item.x - x, entry.item.z - z) }))
+    .filter(entry => entry.distance <= entry.item.radius);
+  return candidates.sort((a, b) => a.distance - b.distance)[0] ?? null;
+}
+
+// ¿Cruza el segmento la caja alineada con los ejes? Sirve para atenuar lo que tapa al personaje.
+export function segmentHitsBox(from, to, min, max) {
+  let near = 0;
+  let far = 1;
+  for (let axis = 0; axis < 3; axis++) {
+    const delta = to[axis] - from[axis];
+    if (Math.abs(delta) < 1e-9) {
+      if (from[axis] < min[axis] || from[axis] > max[axis]) return false;
+      continue;
+    }
+    const first = (min[axis] - from[axis]) / delta;
+    const second = (max[axis] - from[axis]) / delta;
+    near = Math.max(near, Math.min(first, second));
+    far = Math.min(far, Math.max(first, second));
+    if (near > far) return false;
+  }
+  return true;
+}
+
+// Proyección de una zona de combate a casillas libres, preparada para la integración táctica posterior.
+export function tacticalGrid(map, zone) {
+  const walker = createWalker(map);
+  const cells = [];
+  for (let row = 0; row < Math.floor(zone.depth); row++) {
+    for (let column = 0; column < Math.floor(zone.width); column++) {
+      const x = zone.x - zone.width / 2 + column + 0.5;
+      const z = zone.z - zone.depth / 2 + row + 0.5;
+      cells.push({ column, row, x, z, walkable: walker.free(x, z, undefined, 0.3) });
+    }
+  }
+  return cells;
+}

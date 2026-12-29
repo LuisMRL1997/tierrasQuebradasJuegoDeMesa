@@ -1,0 +1,258 @@
+"""Run with Python + Playwright Chromium; launches servir.py itself."""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = "http://127.0.0.1:8000"
+MODEL = "assets/characters3d/monsters/parts/acid_sacs.glb"
+SHOTS = os.getenv("TQ_SCENARIO_SCREENSHOTS")
+
+
+def shot(page, name):
+    if SHOTS:
+        Path(SHOTS).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
+
+
+def watch(page, errors):
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
+
+
+def state(page):
+    return page.evaluate("() => window.scenarioExplorer.state()")
+
+
+def entered(page, name):
+    page.wait_for_function(
+        f"() => window.scenarioExplorer.state().map === '{name}' && !document.querySelector('#status').textContent",
+        timeout=60000)
+
+
+def place(page, x, z, trigger):
+    page.evaluate(f"() => window.scenarioExplorer.teleport({x}, {z})")
+    page.wait_for_function(f"() => window.scenarioExplorer.state().trigger === '{trigger}'")
+
+
+def hold(page, key, condition):
+    page.keyboard.down(key)
+    try:
+        page.wait_for_function(f"() => {{ const s = window.scenarioExplorer.state(); return {condition}; }}",
+                               timeout=30000)
+    finally:
+        page.keyboard.up(key)
+
+
+def explore(page):
+    page.goto(f"{BASE}/explore.html")
+    entered(page, "albrecht-office")
+    page.wait_for_function("() => window.scenarioExplorer.state().animation === 'idle'")
+    page.wait_for_timeout(1500)
+    shot(page, "office")
+
+    start = state(page)
+    hold(page, "KeyD", f"s.animation === 'walk' && s.x > {start['x'] + 0.4}")
+    page.keyboard.down("Shift")
+    hold(page, "ArrowRight", "s.animation === 'run'")
+    page.keyboard.up("Shift")
+    page.wait_for_function("() => window.scenarioExplorer.state().animation === 'idle'")
+    # La pared sur detiene al personaje antes del borde del mapa.
+    page.evaluate("() => window.scenarioExplorer.teleport(-3, 3)")
+    hold(page, "KeyS", "s.z > 3.5")
+    page.wait_for_timeout(1200)
+    assert state(page)["z"] <= 3.7, state(page)
+
+    place(page, 1.4, -0.9, "hablar-albrecht")
+    page.keyboard.press("KeyE")
+    expect(page.locator("#dialog")).to_contain_text("Ha desaparecido un niño")
+    page.wait_for_timeout(800)
+    shot(page, "npc-interaction")
+    page.keyboard.press("Escape")
+    expect(page.locator("#dialog")).to_be_hidden()
+
+    place(page, 0, 3.2, "puerta-calle")
+    shot(page, "transition-before")
+    page.locator("#action").click()
+    entered(page, "cazal-streets")
+    page.wait_for_timeout(2000)
+    shot(page, "streets")
+    place(page, 3.4, -5.2, "cofre-callejon")
+    page.wait_for_timeout(1500)
+    page.locator("#action").click()
+    expect(page.locator("#dialog")).to_contain_text("Cofre escondido")
+    shot(page, "object-interaction")
+    page.locator("#dialog button").click()
+    # Detrás de la fila sur el edificio se atenúa.
+    page.evaluate("() => window.scenarioExplorer.teleport(-3, 3.9)")
+    page.wait_for_function("() => window.scenarioExplorer.state().faded > 0")
+    page.wait_for_timeout(1500)
+    shot(page, "occlusion")
+    page.select_option("#effects", "off")
+    place(page, -1, -2.6, "puerta-oficina")
+    page.keyboard.press("KeyE")
+    entered(page, "albrecht-office")
+    # Ir y volver varias veces no acumula geometrías ni texturas.
+    resources = []
+    for _ in range(3):
+        place(page, 0, 3.2, "puerta-calle")
+        page.keyboard.press("KeyE")
+        entered(page, "cazal-streets")
+        place(page, -1, -2.6, "puerta-oficina")
+        page.keyboard.press("KeyE")
+        entered(page, "albrecht-office")
+        page.wait_for_timeout(1500)
+        resources.append(state(page)["resources"])
+    assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
+    assert resources[-1]["textures"] <= resources[0]["textures"], resources
+
+
+def editor(page):
+    page.goto(f"{BASE}/map-editor.html")
+    page.wait_for_function("() => window.scenarioEditor?.view.built")
+    doc = "window.scenarioEditor.doc"
+    count = lambda key: page.evaluate(f"() => {doc}.map.{key}.length")
+    canvas = page.locator("#viewport canvas")
+    box = canvas.bounding_box()
+    center = (box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    page.select_option("#camera", "top")
+    page.select_option("#resource", "crate")
+    page.select_option("#tool", "place")
+    page.mouse.click(*center)
+    assert count("objects") == 1
+    page.fill("#item-rotation", "45")
+    page.press("#item-rotation", "Tab")
+    page.fill("#item-scale", "1.5")
+    page.press("#item-scale", "Tab")
+    page.fill("#color", "#3366cc")
+    page.click("#duplicate")
+    assert count("objects") == 2
+    page.click("#remove")
+    assert count("objects") == 1
+    page.click("#undo")
+    assert count("objects") == 2
+    page.click("#redo")
+    assert count("objects") == 1
+    page.select_option("#tool", "select")
+    page.mouse.move(*center)
+    page.mouse.down()
+    page.mouse.move(center[0] + 120, center[1], steps=5)
+    page.mouse.up()
+    page.wait_for_function(f"() => {doc}.map.objects[0].x > 0.5")
+    page.select_option("#tool", "colliders")
+    page.mouse.move(center[0] - 120, center[1] - 60)
+    page.mouse.down()
+    page.mouse.move(center[0] - 60, center[1] - 30, steps=3)
+    page.mouse.up()
+    assert count("colliders") == 1
+    for tool, key in (("spawns", "spawns"), ("npcs", "npcs")):
+        before = count(key)
+        page.select_option("#tool", tool)
+        page.mouse.click(center[0] - 80, center[1] + 80)
+        assert count(key) == before + 1
+    page.check("#weather-rain")
+    page.fill("#map-title", "Patio de prueba")
+    page.press("#map-title", "Tab")
+    page.uncheck("#grid")
+    page.check("#grid")
+
+    with page.expect_download() as download:
+        page.click("#export")
+    exported = json.loads(Path(download.value.path()).read_text(encoding="utf-8"))
+    assert exported["name"] == "Patio de prueba" and exported["atmosphere"]["effects"] == ["rain"]
+    page.click("#new")
+    assert count("objects") == 0
+    page.fill("#json-map", json.dumps(exported))
+    page.click("#import")
+    assert page.evaluate(f"() => {doc}.map")["objects"] == exported["objects"]
+    page.fill("#json-map", '{"version": 1}')
+    page.click("#import")
+    expect(page.locator("#status")).to_contain_text("falta")
+    assert count("objects") == 1
+
+    external = dict(exported, id="modelo-externo", objects=[{"id": "m", "type": "pieza", "x": 2, "z": 2}],
+                    models={"pieza": {"url": MODEL, "size": [1, 1, 1]}})
+    page.fill("#json-map", json.dumps(external))
+    page.click("#import")
+    page.wait_for_function(
+        "() => window.scenarioEditor.view.built.objects[0]?.children.length > 0 "
+        "&& window.scenarioEditor.doc.map.id === 'modelo-externo'")
+    page.click("#undo")
+
+    page.click("#test")
+    page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
+    start = page.evaluate("() => window.scenarioEditor.playtest.state().x")
+    page.locator("#viewport").click()
+    page.keyboard.down("KeyD")
+    page.wait_for_function(f"() => window.scenarioEditor.playtest.state().x > {start} + 0.3", timeout=30000)
+    page.keyboard.up("KeyD")
+    page.click("#test")
+
+    page.select_option("#camera", "isometric")
+    page.select_option("#builtin", "cazal-streets")
+    page.wait_for_function(f"() => {doc}.map.id === 'cazal-streets' && window.scenarioEditor.view.built.objects.length > 10")
+    page.wait_for_timeout(2000)
+    shot(page, "editor")
+    page.select_option("#camera", "perspective")
+    page.wait_for_timeout(800)
+    shot(page, "editor-perspective")
+
+
+def mobile(browser, errors):
+    context = browser.new_context(viewport={"width": 390, "height": 780}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    watch(page, errors)
+    page.goto(f"{BASE}/explore.html")
+    entered(page, "albrecht-office")
+    start = state(page)["x"]
+    stick = page.locator("#stick").bounding_box()
+    page.mouse.move(stick["x"] + stick["width"] / 2, stick["y"] + stick["height"] / 2)
+    page.mouse.down()
+    page.mouse.move(stick["x"] + stick["width"] * 0.95, stick["y"] + stick["height"] / 2)
+    page.wait_for_function(f"() => window.scenarioExplorer.state().x > {start} + 0.3", timeout=30000)
+    page.mouse.up()
+    page.wait_for_timeout(1000)
+    shot(page, "mobile-explore")
+    for url in ("explore.html", "map-editor.html"):
+        page.goto(f"{BASE}/{url}")
+        page.wait_for_timeout(1500)
+        assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth"), url
+    shot(page, "mobile-editor")
+    context.close()
+
+
+def main():
+    server = subprocess.Popen([sys.executable, "servir.py"], cwd=ROOT, env={**os.environ, "BROWSER": "true"},
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            try:
+                urlopen(f"{BASE}/explore.html", timeout=1)
+                break
+            except OSError:
+                time.sleep(0.2)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
+                                                 args=["--enable-unsafe-swiftshader"])
+            errors = []
+            for flow in (explore, editor):
+                page = browser.new_page(viewport={"width": 1366, "height": 768})
+                watch(page, errors)
+                flow(page)
+                page.close()
+            mobile(browser, errors)
+            browser.close()
+            assert not errors, errors
+        print("Escenarios 3D: exploración, colisiones, interacciones, transición, editor, JSON y vista móvil OK")
+    finally:
+        server.terminate()
+
+
+if __name__ == "__main__":
+    main()
