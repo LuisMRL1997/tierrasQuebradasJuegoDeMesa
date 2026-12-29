@@ -138,6 +138,7 @@ textarea {
   resize: vertical;
 }
 .json-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
+.import-file input { display: block; width: 100%; margin-top: .25rem; }
 #apply { color: #211a13; background: var(--gold); }
 #apply:hover:not(:disabled) { color: #211a13; background: #f7d4a5; }
 #status { margin-top: .65rem; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }

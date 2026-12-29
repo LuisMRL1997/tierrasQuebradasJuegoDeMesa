@@ -16,6 +16,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Pruebas de módulos mediante el lanzador compatible | `node pruebas.cjs` |
 | Pruebas de módulos invocando Node directamente | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
 | Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
+| Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 
