@@ -25,10 +25,10 @@ export const architecture = {
     box([w, h, 0.2], [0, h / 2, -d / 2 + 0.1], 'plaster'),
     box([0.2, h, d], [-w / 2 + 0.1, h / 2, 0], 'plaster')
   ], { occludes: true, footprint: ([w, , d]) => [[0, -d / 2 + 0.1, w, 0.2], [-w / 2 + 0.1, 0, 0.2, d]] }),
-  column: resource('Columna', 'Arquitectura', [0.4, 1.9, 0.4], ([w, h]) => [
-    cylinder([w * 0.7, h, w * 0.7], [0, h / 2, 0], 'stone'),
-    box([w, 0.14, w], [0, 0.07, 0], 'darkStone'),
-    box([w, 0.14, w], [0, h - 0.07, 0], 'darkStone')
+  column: resource('Columna', 'Arquitectura', [0.4, 1.9, 0.4], ([w, h, d]) => [
+    cylinder([w * 0.7, h, d * 0.7], [0, h / 2, 0], 'stone'),
+    box([w, 0.14, d], [0, 0.07, 0], 'darkStone'),
+    box([w, 0.14, d], [0, h - 0.07, 0], 'darkStone')
   ], { occludes: true }),
   door: resource('Puerta con marco', 'Arquitectura', [1, 1.5, 0.22], ([w, h, d]) => [
     box([w * 0.76, h - 0.1, d * 0.5], [0, (h - 0.1) / 2, 0], 'darkWood'),
@@ -43,10 +43,10 @@ export const architecture = {
   ], { solid: false, occludes: true }),
   stairs: resource('Escalera', 'Arquitectura', [1, 1, 1.6], ([w, h, d]) => range(5).map(step =>
     box([w, h * (step + 1) / 5, d / 5], [0, h * (step + 1) / 10, d / 2 - d * (step + 0.5) / 5], 'stone'))),
-  railing: resource('Barandilla', 'Arquitectura', [2, 0.55, 0.1], ([w, h]) => [
-    box([w, 0.06, 0.08], [0, h, 0], 'iron'),
+  railing: resource('Barandilla', 'Arquitectura', [2, 0.55, 0.1], ([w, h, d]) => [
+    box([w, 0.06, d * 0.8], [0, h, 0], 'iron'),
     ...range(Math.max(2, Math.round(w * 3))).map((post, _, all) =>
-      box([0.04, h, 0.04], [post * (w - 0.04) / (all.length - 1) - w / 2 + 0.02, h / 2, 0], 'iron'))
+      box([0.04, h, d * 0.4], [post * (w - 0.04) / (all.length - 1) - w / 2 + 0.02, h / 2, 0], 'iron'))
   ]),
   ceiling: resource('Techo', 'Arquitectura', [3, 0.12, 3], ([w, h, d]) => [
     box([w, h, d], [0, 2.1, 0], 'darkWood')

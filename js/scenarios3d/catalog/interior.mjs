@@ -53,10 +53,10 @@ export const interior = {
     box([0.24, 0.04, 0.18], [0.01, 0.07, 0], 'leaves', { turn: 0.25 }),
     box([0.2, 0.01, 0.26], [0.14, 0.006, 0.04], 'paper', { turn: -0.4 })
   ], { solid: false }),
-  lamp: resource('Lámpara', 'Interiores', [0.3, 1.3, 0.3], ([w, h]) => [
-    cylinder([w, 0.05, w], [0, 0.025, 0], 'iron'),
+  lamp: resource('Lámpara', 'Interiores', [0.3, 1.3, 0.3], ([w, h, d]) => [
+    cylinder([w, 0.05, d], [0, 0.025, 0], 'iron'),
     cylinder([0.05, h, 0.05], [0, h / 2, 0], 'brass'),
-    cone([w, 0.24, w], [0, h, 0], 'glow')
+    cone([w, 0.24, d], [0, h, 0], 'glow')
   ], { light: { color: '#ffa04a', intensity: 2.4, distance: 4.5, height: 1.2 } }),
   candelabrum: resource('Candelabro', 'Interiores', [0.34, 0.42, 0.12], ([w, h]) => [
     cylinder([0.14, 0.03, 0.14], [0, 0.015, 0], 'brass'),

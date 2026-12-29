@@ -15,8 +15,8 @@ export const nature = {
     cone([w, h * 0.45, w], [0, h * 0.55, 0], 'leaves'),
     cone([w * 0.75, h * 0.4, w * 0.75], [0, h * 0.8, 0], 'leaves')
   ], { occludes: true, footprint: () => [[0, 0, 0.3, 0.3]] }),
-  bush: resource('Arbusto', category, [0.8, 0.5, 0.8], ([w, h]) => tuft(4, w * 0.25, (x, z) =>
-    rock([w * 0.55, h, w * 0.55], [x, h * 0.4, z], 'leaves'))),
+  bush: resource('Arbusto', category, [0.8, 0.5, 0.8], ([w, h, d]) => tuft(4, w * 0.25, (x, z) =>
+    rock([w * 0.55, h, d * 0.55], [x, h * 0.4, z * d / w], 'leaves'))),
   grass_tuft: resource('Hierba', category, [0.8, 0.2, 0.8], ([w, h]) => tuft(12, w / 2, (x, z) =>
     cone([0.07, h, 0.07], [x, h / 2, z], 'grass')), { solid: false }),
   boulder: resource('Roca', category, [0.9, 0.7, 0.8], ([w, h, d]) => [

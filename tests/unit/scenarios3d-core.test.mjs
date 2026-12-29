@@ -7,6 +7,7 @@ import { blankMap, createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 
 const withObjects = (...objects) => validateMap({ ...blankMap(), objects });
+import { catalog } from '../../js/scenarios3d/catalog/index.mjs';
 
 test('el esquema rechaza campos desconocidos, recursos inexistentes, duplicados y rutas externas', () => {
   const base = blankMap();
@@ -140,4 +141,13 @@ test('una franja de agua entre centros de casilla se dibuja con su ancho real', 
   const area = water.reduce((sum, cell) => sum + cell.width * cell.depth, 0);
   assert.ok(Math.abs(area - 0.4) < 1e-9);
   assert.equal(createWalker(map).free(0, 0), false);
+});
+
+test('el fondo de una pieza sólida cambia su geometría igual que su colisión', () => {
+  const reach = parts => Math.max(...parts.map(part => Math.abs(part.at[2]) + part.size[2] / 2));
+  for (const [id, entry] of Object.entries(catalog)) {
+    if (!entry.solid || ['tree', 'street_lantern'].includes(id)) continue;
+    const [w, h, d] = entry.size;
+    assert.ok(reach(entry.parts([w, h, d * 3])) > reach(entry.parts([w, h, d])) * 1.5, id);
+  }
 });
