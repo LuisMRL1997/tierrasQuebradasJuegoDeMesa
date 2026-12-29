@@ -264,6 +264,25 @@ def editor(page):
     assert len(set(textures)) == 1, f"Las texturas se acumulan: {textures}"
     page.click("#new")
 
+    edges = dict(exported, id="bordes", objects=[], colliders=[], spawns=[{"id": "inicio", "x": -3, "z": 0}], npcs=[],
+                 terrain=[{"type": kind, "x": x, "z": 0.5, "width": 1, "depth": 1}
+                          for kind, x in (("stone", 0.5), ("sand", 1.5))])
+    page.fill("#json-map", json.dumps(edges))
+    page.click("#import")
+    page.wait_for_function("() => window.scenarioEditor.view.built.objects.length === 0")
+    page.select_option("#camera", "top")
+    page.select_option("#tool", "erase")
+    near_edge = page.evaluate("""() => {
+        const { camera, renderer } = window.scenarioEditor.view;
+        camera.updateMatrixWorld();
+        const point = camera.position.clone().set(0.95, 0, 0.5).project(camera);
+        const box = renderer.domElement.getBoundingClientRect();
+        return [box.left + (point.x + 1) / 2 * box.width, box.top + (1 - point.y) / 2 * box.height];
+    }""")
+    page.mouse.click(*near_edge)
+    assert [rect["type"] for rect in page.evaluate(f"() => {doc}.map.terrain")] == ["sand"]
+    page.click("#new")
+
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
     start = page.evaluate("() => window.scenarioEditor.playtest.state().x")

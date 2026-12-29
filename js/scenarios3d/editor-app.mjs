@@ -146,7 +146,7 @@ function groundPoint(event) {
     -(event.clientY - box.top) / box.height * 2 + 1);
   raycaster.setFromCamera(pointer, view.camera);
   const point = surfacePoint(doc.map, raycaster.ray.origin, raycaster.ray.direction);
-  return point && { x: snap(point.x), z: snap(point.z) };
+  return point && { x: snap(point.x), z: snap(point.z), exact: point };
 }
 
 function pick() {
@@ -176,7 +176,7 @@ view.renderer.domElement.addEventListener('pointerdown', event => {
   if (!point) return;
   const tool = $('tool').value;
   if (tool === 'select' || tool === 'erase') {
-    const painted = terrainIndexAt(doc.map, point.x, point.z);
+    const painted = terrainIndexAt(doc.map, point.exact.x, point.exact.z);
     const ref = pick() ?? (painted < 0 ? null : { key: 'terrain', index: painted });
     if (tool === 'erase') {
       if (ref) commit(() => { doc.remove(ref); selection = null; });
