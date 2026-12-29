@@ -131,6 +131,7 @@ def verify_blocked_storage(browser, url):
     page = context.new_page()
     page.goto(url)
     expect(page.locator("#status")).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#json-panel summary").click()
     page.locator("#save-preset").click()
     expect(page.locator("#status")).to_contain_text("No se pudo guardar el preset.")
     context.close()
