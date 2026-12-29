@@ -30,6 +30,7 @@ const NEGATIVE_EVOCATION = [
   ['evMist', 'Entumecimiento espiritual'],
   ['evRes', 'Resonancia'],
   ['evPrison', 'Aprisionar'],
+  ['evBind', 'Ataduras'],
   ['evLance', 'Inmovilización de cristal'],
   ['evMortify', 'Mortificar'],
   ['evTear', 'Desgarro espiritual'],
@@ -38,6 +39,7 @@ const NEGATIVE_EVOCATION = [
 ]
 const POSITIVE_EVOCATION = [
   ['evShield', 'Escudo de Éter'],
+  ['evArmor', 'Refuerzo cristalino'],
   ['evPreserve', 'Preservación'],
   ['evAnchor', 'Anclaje espiritual'],
   ['evPath', 'Senda espectral']

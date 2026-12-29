@@ -36,7 +36,7 @@ const writable = [
   'echoMagic', 'normChoice', 'normContext', 'normTarget', 'wildChoice', 'wildEnemyPhase',
   'wildPeriodic', 'wildPoisonKiller', 'wildSupplyChoice', 'action24', 'aim44',
   'auraLoading', 'bouncePick', 'bounceTarget', 'ecoCtx', 'selected', 'source40',
-  'evAttackShieldOwner', 'echoAttacker', 'echoMatch', 'echoRealTarget',
+  'evAttackShieldOwner', 'evImpact', 'echoAttacker', 'echoMatch', 'echoRealTarget',
 ];
 
 export function createSessionCombatContext(session, ruleDefinitions, live, sources) {

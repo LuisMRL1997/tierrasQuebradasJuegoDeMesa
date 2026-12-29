@@ -1,5 +1,7 @@
 // Procesamiento de efectos periódicos. El contexto conserva las marcas
 // temporales del motor durante el daño recursivo y consulta la partida vigente.
+import { resonanceBurst } from "./ether-innate-resonance.mjs";
+
 export const FIRE_BURNS = ['immolation', 'incineration', 'phoenixBurn', 'ignition', 'arrivalBurn']
 
 const BURN_LABELS = {
@@ -29,7 +31,7 @@ export function putFireBurn(target, key, ownerId, damage, turns) {
 
 export function createCombatPeriodic(context, {
   alive, damage, log, woundTick, evTick, fireRank, fireSplash,
-  wildRank, evOwner, evRank, distance, battleReward
+  wildRank, evOwner, evRank, distance, battleReward, evMastery=()=>0
 }) {
   function radEnd(target) {
     if (target.bleedTurns > 0) target.bleedTurns--
@@ -49,7 +51,14 @@ export function createCombatPeriodic(context, {
         if (!alive(target)) break
         const value = burnData(burn)
         if (!value || value.turns <= 0) continue
-        const dealt = damage(target, value.damage)
+        const previous = context.evSuppressStructureCharge
+        context.evSuppressStructureCharge = true
+        let dealt
+        try {
+          dealt = damage(target, value.damage)
+        } finally {
+          context.evSuppressStructureCharge = previous
+        }
         if (value.turns > 1) {
           target[key][id] = { damage: value.damage, turns: value.turns - 1 }
         } else {
@@ -118,7 +127,7 @@ export function createCombatPeriodic(context, {
       delete target.evCrystal
       const owner = evOwner(crystal.owner)
       const count = crystal.count
-      evTick(target, count * count, 'Explosión cristalina ×' + count)
+      evTick(target, count * count + (owner ? evMastery(owner) : 0), 'Explosión cristalina ×' + count)
       const rank = evRank(owner, 'evFragment')
       if (rank) {
         for (const enemy of context.state.enemies.filter(e =>
@@ -128,6 +137,14 @@ export function createCombatPeriodic(context, {
       }
     }
     if (!alive(target)) return
+    for (const [key,label] of [["evPrison","Aprisionar"],["evBind","Ataduras"],["wither31","Marchitamiento resonante"]]) {
+      for (const [id,effect] of Object.entries(target[key] || {})) {
+        const charges=effect.resonance||0
+        delete effect.resonance
+        resonanceBurst({state:context.state,alive,distance,log,evTick},evMastery,target,evOwner(id),charges,label+" · Resonancia",0,1,target)
+        if (key === "evBind" && --effect.turns <= 0) delete target[key][id]
+      }
+    }
     for (const [id, prison] of Object.entries(target.evPrison || {})) {
       evTick(target, prison.damage, 'Aprisionar')
       if (--prison.turns <= 0) delete target.evPrison[id]

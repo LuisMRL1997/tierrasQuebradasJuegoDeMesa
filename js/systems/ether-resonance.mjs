@@ -16,7 +16,10 @@ export function createEtherResonance(context) {
     if(!(0,context.alive)(e))return;
     for(const [id,q] of Object.entries(e.wither31||{})){
       const p=(0,context.evOwner)(id);
-      if(p)(0,context.evMist)(p,e,q.loads)
+      if(p){
+        if((0,context.evRank)(p,'evWitherRes')===2)q.resonance=Math.min(Number.MAX_SAFE_INTEGER,(q.resonance||0)+1);
+        (0,context.evMist)(p,e,q.loads);
+      }
     }
     for(const [id,q] of Object.entries(e.evRes||{})){
       let p=(0,context.evOwner)(id);

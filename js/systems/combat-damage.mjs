@@ -1,4 +1,5 @@
 // Resolucion del dano y acceso al estado vigente del combate.
+import { chargeEnemyStructures } from "./ether-innate-resonance.mjs";
 export function createCombatDamage(
   context,
   {
@@ -17,7 +18,7 @@ export function createCombatDamage(
     reprisal,
     evPreserve,
     earthLastStand,
-    evShieldBurst,
+    releaseBrokenResonance=()=>{},
     alive,
     restore,
     lastFlower,
@@ -78,6 +79,10 @@ export function createCombatDamage(
       log(t.name + ' esquiva el golpe · quedan ' + t.saves + ' salvamentos.')
       return 0
     }
+    if (context.evImpact?.target === t && !context.evPeriodic && !context.wildPeriodic) context.evImpact.hit = true
+    if (!context.evPeriodic && !context.wildPeriodic && !context.evSuppressStructureCharge && context.state?.phase === "battle" && context.state.enemies?.includes(t)) {
+      chargeEnemyStructures(t, evOwner, evRank)
+    }
     if (t.suit37) {
       const suit = t.suit37,
         loss = Math.max(0, n - 3),
@@ -92,7 +97,7 @@ export function createCombatDamage(
       if (!n) return 0
     }
     let player = t.id.startsWith('p'),
-      a = Math.max(0, (t.armor || 0) + (t.protection53 || 0) - ignore),
+      a = Math.max(0, (t.armor || 0) + (t.armorDur > 0 ? t.evArmor?.prot || 0 : 0) + (t.protection53 || 0) - ignore),
       v = player
         ? Math.max(
             0,
@@ -105,11 +110,14 @@ export function createCombatDamage(
             t.evWall || t.evSkeleton ? 0 : 1,
             n - a - earthBearReduction(t) - (t.resist57 || 0)
           )
+    const oldRefuerzo=t.evArmor
     if (player && t.armorDur > 0 && !context.evPeriodic && !guard44(t)) {
-      t.armorDur--
+      if (t.evArmor?.dur > 0) t.evArmor.dur--
+      else t.armorDur--
       if (t.armorDur === 0) {
         t.armor = 0
         t.armorBroken = true
+        delete t.evArmor
         if (ARM[t.gear?.armor || 0].actions === 1 && current() === t)
           t.actions = Math.max(0, t.actions - 1)
         log(t.name + ' · armadura rota.')
@@ -141,7 +149,7 @@ export function createCombatDamage(
     t.hp = Math.max(0, t.hp - v)
     if (player) evPreserve(t)
     earthLastStand(t)
-    evShieldBurst(t, evBlock.broken)
+    if (context.evImpact?.target !== t) releaseBrokenResonance(t, evBlock.broken, oldRefuerzo && !t.evArmor ? oldRefuerzo : null)
     if (v > 0 && t.seed && t.id.startsWith('p') && alive(t)) {
       const seed = t.seed
       t.seed = null

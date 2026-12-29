@@ -289,3 +289,53 @@ online completa.
 
 No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.
+
+### Resonancia innata del Hechicero
+
+`js/systems/ether-innate-resonance.mjs` registra los impactos enemigos que
+llegan a la resolución de daño, después de comprobar el salvamento. Cada
+impacto confirmado aporta una carga (incluso si la protección absorbe todo
+el daño); no aportan cargas los golpes evitados ni el daño periódico.
+La habilidad innata no requiere talentos, Maestría ni un botón de consumo.
+
+El Hechicero y cada Escudo/refuerzo activo llevan contadores independientes.
+Se vacían al terminar el turno del portador; si una protección se rompe por
+el impacto, libera su contador en ese momento. Un segmento de Muro de cristal
+detona al romperse o al terminar el turno de su creador. Las detonaciones
+afectan exclusivamente a enemigos y utilizan el daño periódico de Éter para
+no generar impactos recursivos. Valores provisionales: daño igual a las
+cargas más el bono de Maestría del creador; radio 1 para 1–2 cargas, 2 para
+3–4 y 3 desde 5, sin límite de cargas de diseño. Escudo resonante conserva
+su bonificación de daño/radio al romperse, integrada en la detonación.
+
+Cada tres puntos efectivos de Maestría de Éter conceden +1 al daño de las
+detonaciones, +1 a la protección y +1 a la durabilidad de una armadura
+equipada con durabilidad. Se eliminan la reducción plana anterior y el
+reflejo inmediato. La Adaptación de Eco mantiene el bono de Maestría, pero
+no adopta la habilidad innata. Los cristales incrustados conservan su
+detonación al final del turno enemigo y añaden el bono de Maestría al daño.
+Las marcas ofensivas antiguas `evRes` no se rediseñan todavía.
+
+`evArmorSet` deja preparado el refuerzo cristalino: protección adicional
+sobre una armadura intacta y durabilidad adicional que se desgasta antes
+que la armadura original. No se acumula consigo mismo; todavía no está
+asociado a una habilidad aprendible. Los guardados anteriores sin cargos
+se interpretan como cero, y los contadores se reinician en cada encuentro.
+La armadura de partidas antiguas ya en combate recibe el nuevo bono al
+preparar el siguiente encuentro; no se repara una armadura rota al cargar.
+
+Regresiones comparadas antes y después: 2560 casos de daño, 1025 de efectos,
+1018 de persistencia y 651 estados de turnos sin Hechicero conservan sus
+huellas de referencia; 5331 tiradas de la equivalencia de turnos se conservan.
+Las tres trazas específicamente de Éter se actualizan por las detonaciones
+nuevas; Escudo puede cambiar el curso del encuentro y su consumo de azar.
+
+### Estructuras ofensivas de Éter
+
+`evPrison` y `evBind` conservan duración y Resonancia por lanzador.
+`combat-damage.mjs` registra impactos y `combat-periodic.mjs` consume las
+cargas al terminar el turno del portador, excluyéndolo de la explosión.
+La marca transitoria `evSuppressStructureCharge` se comparte mediante
+`session-state.mjs` entre daño y efectos periódicos, sin persistirse.
+Los guardados anteriores sin cargas siguen siendo válidos. Véase
+[Hechicero](classes/hechicero-art.md).

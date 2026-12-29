@@ -589,7 +589,9 @@ export const TAL_ORDER = [
   "enSteel",
   "enSteel2",
   "frost",
-  "electric"
+  "electric",
+  "evWitherRes",
+  "evWitherRes2"
 ];
 
 export const TALENT_GROUPS = {

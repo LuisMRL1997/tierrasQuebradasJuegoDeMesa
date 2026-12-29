@@ -101,8 +101,8 @@ test("combat-context-equivalence", () => {
  const additions=new Set(['FROST_SKILLS','ELECTRIC_SKILLS','FROST_AMMO','FROST_AMMO_SKILLS',
   'frostAmmoCount','frostAmmoOptions','frostSelected','frostAmmoConsume','frostChillApply','frostConeEnemies',
   'frostShotPreview','chainLightning','electricChainTargets','voltChargeCell','wildBladePoisonAdd',
-  'wildDartPoisonAdd','wildPoisonTypeCount','wildAllPoisonTotal']);
- assert.equal(shape.length,563);
+  'wildDartPoisonAdd','wildPoisonTypeCount','wildAllPoisonTotal','evImpact','evArmorSet','evMastery']);
+ assert.equal(shape.length,566);
  assert.deepEqual(new Set(shape.filter(([key])=>additions.has(key)).map(([key])=>key)),additions);
  const original=shape.filter(([key])=>!additions.has(key));
  const hash=crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex');
@@ -154,14 +154,14 @@ test("combat-queries-equivalence", () => {
     }
    }
   }
-  // Las cuatro clases no rediseñadas conservan sus consultas históricas.
+  // Referencia de consultas actualizada con Ataduras.
   const unchanged=entries.filter(x=>!['arcanista','barbaro','conjurador'].includes(x[0]));
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'98b25f245c52fdb846dd9a03021a5cf0da24090f30f02ef6392a10b0273c925f');
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'2f4bdd6afe602d7b7f5640b7e69251ca8319ae9a84946f048e91c4a1fe6582e0');
   const hash=crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:63,randomCalls:0,hash:'36037da019551f022dda0fb739962d2e348a5af324591c1c9dbd86aec0016960'
+   entries:63,randomCalls:0,hash:'9f21d1cdb3f9c722fee913d2cb433fc2955a86dd6d9c131365e4e4f35805a477'
   });
-  console.log('Fase 7.2: 63 escenarios de consultas de combate: cuatro clases sin cambios OK');
+  console.log('Fase 7.2: 63 escenarios de consultas de combate: referencia actualizada OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });
@@ -406,11 +406,12 @@ test("damage-equivalence", () => {
 
   assert.equal(
    result.stateHash,
-   'bf679820043778338dd2dda84d218e7a5f402dffabf272e2a934554eb9c0df8b'
+   '9771c2c40f0e45c1e2656c5c271e6bef9baab122b94c6c7f29c2fd7b0790e642'
   );
 
+  assert.equal(hash(snapshots.filter(s=>s.cls!=='evocador')),'f657cd15bc20e2d0c6924330f003bc4470ca2155ef708d62f36023e477e86746');
   console.log(
-   'Fase 3.3: dano y curacion, 2980 estados y 40 tiradas identicas a 3.2 OK'
+   'Fase 3.3: 2980 estados, 2560 ajenos a Éter y 40 tiradas conservadas OK'
   );
 
  } finally {
@@ -554,8 +555,9 @@ test("effects-equivalence", () => {
   assert.equal(result.randomHash,
    '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945');
   assert.equal(result.stateHash,
-   'c60afa9bdcfbc3b1307dc6ea5bac9b7ba4cca323d5cd8db22273d02b5cbcbc94');
-  console.log('Fase 3.4: 1193 estados de efectos identicos a 3.3 OK');
+   'bb62074a5e10d55e8051b03ae6598e7e46f20c209e4cc4ca1bb991cae9314b7e');
+  assert.equal(hash(snapshots.filter(s=>s.label[0]!=='evocador')),'c824b7c435ffda5e978fb62fcc6e4201ff0f317d525071efc12f4ca2d309e748');
+  console.log('Fase 3.4: 1193 efectos, 1025 casos con otros lanzadores, referencia actualizada OK');
  }finally{
   Math.random=originalRandom;
  }
@@ -722,17 +724,17 @@ test("skill-text-equivalence", () => {
    }
   }
   const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
-  const unchanged=cls=>!["arcanista","barbaro","conjurador"].includes(cls);
-  assert.equal(digest(entries.filter(x=>unchanged(x[0])&&x[0]!=="encantador")),"2260f8c665af3eaeb127cd3c1dd92ab8358d5c8c029d5f147bb2af371443a2a6");
-  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"ce6847bcc9097082f3e216cf40736343ebdc5c442c8cddc1657c2ae9753289fe");
+  const unchanged=cls=>!["arcanista","barbaro","conjurador","evocador"].includes(cls);
+  assert.equal(digest(entries.filter(x=>unchanged(x[0])&&x[0]!=="encantador")),"b618ff131c411d16cd4cde59d07986d3126ac556812117b8398877d50da6bbf0");
+  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"487c37df709f318a49e212caebaae50e2f6207bbc1a14ab3c9e53c43d61595d3");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
-   entries:885,randomCalls:0,
-   textHash:'96eb09568f94d2c7eccd367352de8b4a641324d48699d63b0d439d712703ac04',
-   stateHash:'8917fc3d35b053f3b6d023e95a5cb4bbd2958cacd755d2d34668b10aee70fa5c',
+   entries:894,randomCalls:0,
+   textHash:'01ee130cb2eba233a7b3e526aaf70dcc3c9330aa53f93caff19dc39582ffc042',
+   stateHash:'4295a1fe29839d36039949bd6e4cada383c91fc4ed53a2a97a6790048317350e',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });
-  console.log('Fase 6.8: 885 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');
+  console.log('Fase 6.8: 894 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });

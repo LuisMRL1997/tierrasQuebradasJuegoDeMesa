@@ -468,28 +468,28 @@ for(const [school,standard] of baryonSchools){
   });
 }
 
-// Referencia capturada antes de extraer Éter (fase 5.4).
+// Referencia de Éter tras el rediseño de Resonancia innata, contrastada con 5.5.
 const etherReference={
   "evshield": {
-    "entries": 62,
-    "randomCalls": 29,
-    "stateHash": "5e06f3d6d1ebb6cc348b03f4ee5abebe88424e59d47e83c385a6f31353d2db3d",
-    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
-    "saveHash": "536d3f9737a09f3ab42f03df76e1ca5fbf802493ea386be50372bdb4e9db07af"
+    "entries": 57,
+    "randomCalls": 31,
+    "stateHash": "6ba92f899e3f54aa88be598912f6b360d5ea8a8e79a5559e7dbc69dd54234e25",
+    "randomHash": "9a9b6414cfd2036f65ad4711997cefc9c97c9a07bbede70674fa1814a49fbcb7",
+    "saveHash": "2ae62ef052c3bcbe810a7b45376f7456cf95bf68c6b294c801d29e45ade0277b"
   },
   "evcrystal": {
     "entries": 37,
     "randomCalls": 30,
-    "stateHash": "c7be31f297fca37828bc689562b39a106598e3d69ab07d397488e8b52776f102",
+    "stateHash": "6f3ff0c166703e2394ce2b8934b6c988bd8ec13fdf749053b0602cbdc09f5240",
     "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
-    "saveHash": "dd876e332959304dffe1a8788857773769f2136670dbb69a6d1c6f6e0fa5c8f2"
+    "saveHash": "ea2dab5f1c7d20a98b5d300fe786bb11091c5a03a8e7c48ef1983686facfce29"
   },
   "evshock": {
     "entries": 15,
     "randomCalls": 18,
-    "stateHash": "b45091aeaf2cfff2cb7fddbffeb3495f9e7367e769b1b119a2066f04435b27cf",
+    "stateHash": "5d4c95579b55312e1b0446aa5e706865c897f22a4829c8cadbc069e583c65a78",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "288e0f95f70ab55697eb35126bc1a6f2a12740f61da59d3e1c0db3ae19bd31c8"
+    "saveHash": "4bb97191e2e72914f43637768e8d3a44bb28026a59df8306b6ad9b734cc14c52"
   }
 };
 for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'],['evshock','evOssuary']]){

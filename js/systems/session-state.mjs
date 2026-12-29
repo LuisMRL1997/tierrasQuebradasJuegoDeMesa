@@ -32,6 +32,8 @@ function initialSessionState() {
     normTarget: null,
     normContext: null,
     evPeriodic: false,
+    evSuppressStructureCharge: false,
+    evImpact: null,
     evAttackShieldOwner: null,
     evWallAxis: 'h',
     acAmmo: 'throwKnife',
@@ -61,13 +63,13 @@ const contextFields = {
     'state', 'selected', 'repairAllowed', 'repairAction', 'restAction', 'collectStones',
     'gatheredAmmo', 'wildChoice', 'wildSupplyChoice', 'wildEnemyPhase', 'wildPeriodic',
     'wildPoisonKiller', 'normChoice', 'normTarget', 'normContext', 'evPeriodic',
-    'evAttackShieldOwner', 'evWallAxis', 'acAmmo', 'acDirection', 'acAlly', 'acOmni',
+    'evAttackShieldOwner', 'evImpact', 'evWallAxis', 'acAmmo', 'acDirection', 'acAlly', 'acOmni',
     'acRawVision', 'ecoCtx', 'echoAttacker', 'echoMagic', 'echoRealTarget', 'echoMatch',
     'auraLoading', 'bouncePick', 'bounceTarget', 'action24', 'bonePick31', 'source40',
     'aim44', 'starTarget58', 'turretActive58'
   ],
   damage: [
-    'state', 'starTarget58', 'echoRealTarget', 'evPeriodic', 'wildPeriodic', 'normContext',
+    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'evSuppressStructureCharge',
     'echoAttacker', 'echoMagic', 'turretActive58', 'source40', 'action24'
   ],
   enemyAI: ['state'],
@@ -79,7 +81,7 @@ const contextFields = {
   player: {
     state: 'state', draft: 'draft', loading: 'auraLoading', echo: 'ecoCtx', rawVision: 'acRawVision'
   },
-  periodic: ['state', 'wildPoisonKiller', 'wildPeriodic']
+  periodic: ['state', 'wildPoisonKiller', 'wildPeriodic', 'evSuppressStructureCharge']
 };
 
 const writableContextFields = {
@@ -91,7 +93,7 @@ const writableContextFields = {
     'desktop', 'state', 'mode', 'selected', 'draft', 'creating', 'slot', 'expedition', 'campTab'
   ],
   player: [],
-  periodic: ['wildPoisonKiller', 'wildPeriodic']
+  periodic: ['wildPoisonKiller', 'wildPeriodic', 'evSuppressStructureCharge']
 };
 
 export function createSessionState(initial = {}, randomOptions = {}) {

@@ -631,6 +631,11 @@ export const RANGE_RULES = {
     "bonus": 2,
     "perRank": 1
   },
+  "evShockWave": {"fixed": 2},
+  "evEnergyDischarge": {"fixed": 2},
+  "evbind": {
+    "fixed": 2
+  },
   "evprison": {
     "move": 1,
     "bonus": 1,
@@ -946,4 +951,4 @@ export const RANGE_RULES = {
   ...ARC_RANGE_RULES
 };
 
-export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","venomslash","intoxicate","arachbomb","shockstrike","voltcharge","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear"]);
+export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","venomslash","intoxicate","arachbomb","shockstrike","voltcharge","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear","evShockWave","evEnergyDischarge"]);

@@ -100,14 +100,42 @@ test('cada cinco cargas de Entumecimiento generan cinco acciones de deuda',()=>{
   assert.deepEqual([p.evActionDebt,p.actions,p.evFrozenTurn],[0,1,false]);
 });
 
-test('Maestría se refleja solo en golpes adyacentes y también con Adaptación',()=>{
-  const {c,calls}=fixture(), s=ether.createEtherMastery(c), p=hero({cls:'mistico',adapted:'evocador'}), e=hero({id:'e0',x:1});
-  const layer=s.ev107EnemyDamageLayer(()=>3);
-  assert.equal(layer(e,p,3,false),3);
-  assert.deepEqual(calls,[['Maestría de Éter · reflejo',2]]);
-  p.dodged=true;layer(e,p,3,false);
-  p.dodged=false;e.x=2;layer(e,p,3,false);
-  assert.equal(calls.length,1);
+test('Resonancia innata carga por impacto confirmado, no por daño, y detona solo al cerrar el turno',()=>{
+  const {c,calls}=fixture(), s=ether.createEtherMastery(c), p=hero(), e=hero({id:'e0',x:1}), far=hero({id:'e1',x:4});
+  c.state.party=[p];c.state.enemies=[e,far];
+  const layer=s.ev107EnemyDamageLayer((e,t,n)=>{if(c.evImpact&&!t.dodged)c.evImpact.hit=true;return n===99?0:n;});
+  layer(e,p,3,false);layer(e,p,99,true);
+  p.dodged=true;layer(e,p,3,false);p.dodged=false;
+  layer(e,p,0,false);assert.equal(p.evInnate,2);
+  assert.deepEqual(calls,[]);
+  assert.equal(s.releaseTurn(p),true);
+  assert.deepEqual(calls,[['Resonancia innata',4]]);
+  assert.equal(p.evInnate,undefined);assert.equal(s.releaseTurn(p),false);
+  assert.equal(e.hp,16);assert.equal(far.hp,20);
+  assert.equal(c.evImpact,undefined);
+});
+
+test('Escudo, refuerzo y Resonancia propia son independientes; rotura detona una vez',()=>{
+  const {c,calls}=fixture(), p=hero(), t=hero({id:'p1',cls:'barbaro',armorDur:2}), e=hero({id:'e0',x:1,hp:100});
+  c.state.party=[p,t];c.state.enemies=[e];
+  const protection=ether.createEtherProtection(c), mastery=ether.createEtherMastery(c);
+  protection.evShieldSet(p,t,5,2);
+  assert.equal(protection.evArmorSet(p,t,1,1),true);
+  assert.equal(protection.evArmorSet(p,t,1,1),false);
+  const layer=mastery.ev107EnemyDamageLayer((e,target,n)=>{
+    c.evImpact.hit=true;
+    protection.evShieldAbsorb(target,n);
+    return 0;
+  });
+  layer(e,t,1,false);
+  assert.equal(t.evShield.resonance,1);assert.equal(t.evArmor.resonance,1);
+  layer(e,t,1,true);
+  assert.equal(t.evShield,undefined);
+  assert.deepEqual(calls,[['Resonancia del escudo',4]]);
+  assert.equal(mastery.releaseTurn(p),false);
+  assert.equal(mastery.releaseTurn(t),true);
+  assert.deepEqual(calls,[['Resonancia del escudo',4],['Resonancia del refuerzo',4]]);
+  assert.equal(t.evArmor.resonance,undefined);
 });
 
 test('cadáveres consumidos y sacrificados quedan excluidos de nigromancia',()=>{

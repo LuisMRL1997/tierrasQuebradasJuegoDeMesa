@@ -326,9 +326,22 @@ export function createArcaneTechniques(context) {
           const st=(0,context.getStats)(t);
           t.hp=Math.min(st.hp,Math.max(1,prev.hp));
           t.fv=Math.min(st.fv,Math.max(0,prev.fv));
-          if(prev.x>=0&&prev.x<10&&prev.y>=0&&prev.y<10&&((prev.x===t.x&&prev.y===t.y)||(0,context.free)(prev.x,prev.y))){
-            t.x=prev.x;
-            t.y=prev.y;
+          if(prev.x>=0&&prev.x<10&&prev.y>=0&&prev.y<10){
+            if((prev.x===t.x&&prev.y===t.y)||(0,context.free)(prev.x,prev.y)){
+              t.x=prev.x;
+              t.y=prev.y;
+            }else{
+              const adjacent=(0,context.acAdjacent)(prev)
+                .filter(c=>c.x>=0&&c.x<10&&c.y>=0&&c.y<10)
+                .sort((a,b)=>
+                  (0,context.distance)(t,a)-(0,context.distance)(t,b)
+                  ||a.x-b.x||a.y-b.y
+                );
+              if(adjacent.length){
+                t.x=adjacent[0].x;
+                t.y=adjacent[0].y;
+              }
+            }
           }
           (0,context.log)(p.name+' · Retroceso temporal sobre '+t.name+'.');
         }

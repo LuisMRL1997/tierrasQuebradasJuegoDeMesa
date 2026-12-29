@@ -27,8 +27,7 @@ export function baseStats(attributes, { level, cls, weapon, agile, masteryHP, ru
     saves: Math.floor(dexterity / 10) + Number(!!reflex),
     critEvery: Math.max(4, 7 - Math.floor(luck / 10)),
     crit: 1 + luck + extraCrit,
-    reduction: cls === 'evocador' ? Math.floor(mastery / 3) :
-      specialized.has(cls) ? 0 : Math.floor(mastery / 5),
+    reduction: specialized.has(cls) ? 0 : Math.floor(mastery / 5),
     relicSlots: slots,
     armor: 0
   };
@@ -108,6 +107,10 @@ export function createPlayerStats(context, rules) {
     s.fv += hasRelic(p, 'spirit') ? 2 : 0;
     s.armor = armor.armor + (armor.armor ? upgrade : 0) + (armor.dur && hasRelic(p, 'ward') ? 1 : 0);
     s.dur = armor.dur ? armor.dur + upgrade + s.durBonus : 0;
+    if (armor.dur && (p.cls==='evocador'||adapted(p)==='evocador')) {
+      const bonus=Math.floor(effectiveAttr(p,8)/3);
+      s.armor+=bonus; s.dur+=bonus;
+    }
     const broken = armor.actions === 1 && p.armorBroken && context.state?.phase === 'battle';
     s.actions = Math.max(1, s.actions + (broken ? 0 : armor.actions || 0));
     if (talRank(p, 'deer')) s.move += 2;
@@ -142,7 +145,6 @@ export function createPlayerStats(context, rules) {
     if (specialized.has(cls)) {
       s.dmg -= Math.floor(mastery / 3);
       s.reduction -= Math.floor(mastery / 5);
-      if (cls === 'evocador') s.reduction += Math.floor(mastery / 3);
     }
     s.reduction += p.copyEnemy?.armor || 0;
   }
