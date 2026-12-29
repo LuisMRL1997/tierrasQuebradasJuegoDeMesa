@@ -115,3 +115,11 @@ test('el fotograma fijo caduca con tiempo real aunque la animación esté deteni
   assert.equal(factory.live(), 0);
   assert.equal(runtime.stats().particles, 0);
 });
+
+test('un golpe sin preparación ni proyectil impacta cuando cambian los PS', () => {
+  const blade = effects.get('weapon:blade');
+  const [hit] = planEffect(blade, { source: 'a', targets: [{ unit: 'b' }] });
+  assert.equal(hit.start, IMPACT_AT);
+  const [sourceless] = planEffect(blade, { targets: [{ unit: 'b' }], onHit: true });
+  assert.equal(sourceless.start, IMPACT_AT);
+});

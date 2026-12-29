@@ -49,9 +49,9 @@ export function createVfxStage({ scene, getUnit, quality, reduced }) {
   }
 
   return {
-    play(effect, { source, targets = [], still = false }) {
+    play(effect, { source, targets = [], still = false, onHit }) {
       const instances = planEffect(effect, {
-        source, targets: targets.map(target => (typeof target === 'string' ? { unit: target } : target))
+        source, onHit, targets: targets.map(target => (typeof target === 'string' ? { unit: target } : target))
       });
       const impacts = instances.filter(instance => instance.start > 0);
       runtime.play(still && impacts.length ? impacts : instances, { still });

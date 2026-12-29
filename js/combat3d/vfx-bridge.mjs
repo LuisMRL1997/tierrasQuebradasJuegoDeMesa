@@ -15,9 +15,9 @@ export function createCombatVfx({ scene, getUnit, quality, reduced, registry = c
   const casterEffect = (effect, sourceId) =>
     withEcho(effect, casters.get(sourceId), registry.ownerOf(effect.id));
 
-  function play(effect, sourceId, targets, still) {
+  function play(effect, sourceId, targets, still, onHit) {
     stage.play(casterEffect(effect, sourceId), {
-      source: getUnit(sourceId) ? sourceId : null, targets: targets.filter(id => getUnit(id)), still
+      source: getUnit(sourceId) ? sourceId : null, targets: targets.filter(id => getUnit(id)), still, onHit
     });
   }
 
@@ -27,8 +27,8 @@ export function createCombatVfx({ scene, getUnit, quality, reduced, registry = c
       stage.cancel();
       const plan = planEvent(event, descriptors([event.sourceId, event.targetId]), registry, seen);
       if (!plan) return;
-      play(plan.effect, plan.sourceId, [plan.targetId ?? plan.sourceId], still);
-      if (plan.death) play(plan.death, null, [plan.targetId], still);
+      play(plan.effect, plan.sourceId, [plan.targetId ?? plan.sourceId], still, true);
+      if (plan.death) play(plan.death, null, [plan.targetId], still, true);
     },
     // Técnicas sin cambio de PS ni de casilla: metadatos de presentación del control usado.
     cast({ sourceId, skillId, aim }, { still = false } = {}) {

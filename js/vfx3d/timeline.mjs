@@ -26,10 +26,11 @@ export function instanceFor(step, effect, { start, duration, from, to }) {
   };
 }
 
-export function planEffect(effect, { source, targets = [] }) {
+// onHit: el impacto acompaña a un cambio de PS, aunque no haya preparación ni proyectil.
+export function planEffect(effect, { source, targets = [], onHit = Boolean(source) }) {
   const instances = [];
   const receivers = targets.length ? targets : [null];
-  const impactStart = effect.travel || effect.cast?.length ? IMPACT_AT : 0.08;
+  const impactStart = onHit || effect.travel || effect.cast?.length ? IMPACT_AT : 0.08;
   if (source) {
     for (const step of effect.cast ?? []) {
       const at = { unit: source, anchor: step.anchor ?? 'hand_r' };
