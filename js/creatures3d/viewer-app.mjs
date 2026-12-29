@@ -59,7 +59,11 @@ export async function startViewer() {
   const showSkeleton = byId("skeleton");
   const viewport = byId("viewport");
   const creature = await createBestiaryAssembler();
-  const store = createPresetStore(window.localStorage);
+  // El acceso se difiere: con el almacenamiento bloqueado, leer window.localStorage ya lanza.
+  const store = createPresetStore({
+    getItem: key => window.localStorage.getItem(key),
+    setItem: (key, value) => window.localStorage.setItem(key, value),
+  });
   const monster = byId("monster");
   const saved = byId("saved");
   const scene = createViewerScene(viewport, creature);

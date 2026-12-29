@@ -124,6 +124,18 @@ def verify_monsters(page):
     assert "idle" in animation.locator("option").evaluate_all("items => items.map(item => item.value)")
 
 
+def verify_blocked_storage(browser, url):
+    context = browser.new_context()
+    context.add_init_script("""Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("Bloqueado", "SecurityError"); } });""")
+    page = context.new_page()
+    page.goto(url)
+    expect(page.locator("#status")).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#save-preset").click()
+    expect(page.locator("#status")).to_contain_text("No se pudo guardar el preset.")
+    context.close()
+
+
 def verify_viewer(page, screenshots):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -277,4 +289,5 @@ if __name__ == "__main__":
             permissions=["clipboard-read", "clipboard-write"],
         )
         verify_viewer(context.new_page(), screenshots)
+        verify_blocked_storage(browser, URL)
         browser.close()
