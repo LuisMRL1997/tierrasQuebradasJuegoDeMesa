@@ -220,6 +220,16 @@ def editor(page):
     page.click("#test")
     page.click("#undo")
 
+    page.select_option("#tool", "spawns")
+    page.mouse.click(center[0] + 40, center[1] - 100)
+    for draft in ('{"id": ', '{"id": "x", "x": 999, "z": 0}'):
+        page.locator("#inspector details").evaluate("node => node.open = true")
+        page.fill("#json-item", draft)
+        page.click("#apply-item")
+        expect(page.locator("#status")).not_to_be_empty()
+        expect(page.locator("#json-item")).to_have_value(draft)
+    page.click("#undo")
+
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
     start = page.evaluate("() => window.scenarioEditor.playtest.state().x")

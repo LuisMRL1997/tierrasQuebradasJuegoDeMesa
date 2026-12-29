@@ -304,9 +304,14 @@ $('material').addEventListener('change', () => {
 $('color').addEventListener('change', () => commit(() => doc.update(selection, {
   colors: { ...doc.get(selection).colors, [$('material').value]: $('color').value }
 })));
-$('apply-item').addEventListener('click', () => commit(() => doc.change(map => {
-  map[selection.key][selection.index] = JSON.parse($('json-item').value);
-})));
+// Si no es válido no se repinta el inspector: el borrador queda para corregirlo.
+$('apply-item').addEventListener('click', () => {
+  const applied = attempt(() => doc.change(map => {
+    map[selection.key][selection.index] = JSON.parse($('json-item').value);
+    return true;
+  }));
+  if (applied) refresh();
+});
 
 function removeSelected() {
   if (selection) commit(() => { doc.remove(selection); selection = null; });
