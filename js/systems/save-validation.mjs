@@ -158,6 +158,28 @@ export function createSaveValidation(context, deps) {
 
   function validateEvocationControl(x) {
     if (!validateEvocationState(x)) return false;
+    const charge = n => n === undefined || Number.isSafeInteger(n) && n >= 0;
+    const protection = s => s === undefined || !!s && typeof s === 'object' && charge(s.resonance);
+    const refuerzo = s => s === undefined || protection(s) &&
+      [s.prot,s.dur,s.max].every(n=>Number.isSafeInteger(n)&&n>=0) &&
+      s.prot>0 && s.max>0 && s.dur<=s.max && typeof s.owner==='string';
+    const units = [...x.party, ...(Array.isArray(x.fam)?x.fam:[])];
+    if (!units.every(t => !!t && charge(t.evInnate) && charge(t.evWallResonance) &&
+      protection(t.evShield) && refuerzo(t.evArmor))) return false;
+    const structures = (map, prison) =>
+      map === undefined || (
+        !!map && typeof map === 'object' && !Array.isArray(map) &&
+        Object.values(map).every(effect =>
+          !!effect && typeof effect === 'object' &&
+          Number.isSafeInteger(effect.turns) && effect.turns > 0 &&
+          charge(effect.resonance) &&
+          (!prison || Number.isSafeInteger(effect.damage) && effect.damage >= 0)
+        )
+      );
+    if (![...units, ...(x.enemies || [])].every(t =>
+      structures(t.evPrison, true) &&
+      structures(t.evBind, false) &&
+      Object.values(t.wither31 || {}).every(effect => effect && charge(effect.resonance)))) return false;
     return (x.party || []).every(p =>
       ['evNumbLoads', 'evActionDebt'].every(k => p[k] === undefined ||
         (Number.isSafeInteger(p[k]) && p[k] >= 0 && (k !== 'evNumbLoads' || p[k] < 5))) &&

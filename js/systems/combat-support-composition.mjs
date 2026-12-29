@@ -9,11 +9,11 @@ import * as enemyAI from './enemy-ai.mjs';
 export function createCombatSupportSystems(contexts, {
   alive, getStats, normMax, talRank, activeHerbal, log, echoRank, addRenew, addRejuv, distance,
   presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
-  offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
+  offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, releaseBrokenResonance,
   restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
   evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31,
   explode38, rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62,
-  trait62, normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank,
+  trait62, normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, evMastery, fireRank,
   fireSplash, wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd,
   conjurerBurnEnd, wildEndEffects, distProgress, evEndEffects, tick63, wear62, mine62, distCount,
   distOwner, distRank, distClamp, S, isUlt, close62, once62, THROW_ITEMS, THROW_SKILLS, free,
@@ -32,7 +32,7 @@ export function createCombatSupportSystems(contexts, {
   const combatDamageSystem = combatDamage.createCombatDamage(contexts.damage,{
    ARM,log,adapted,getStats,protect26,earthBearReduction,guard44,current,
    hasOffShield,offhandItem,evShieldAbsorb,shareDamage,reprisal,evPreserve,
-   earthLastStand,evShieldBurst,alive,restore,lastFlower,enforceHerbalLinks,
+   earthLastStand,releaseBrokenResonance,alive,restore,lastFlower,enforceHerbalLinks,
    wildArmorInit,wildDeath,normMax,normRank,distDeath,evOwner,evRank,distance,
    evMap,acR,acRecover,echoRank,earnIra,reactiveIra,combatRank,secondWind,syncPartyAura,
    immune31,explode38,rank,normEnemy,channel40,
@@ -41,7 +41,7 @@ export function createCombatSupportSystems(contexts, {
   });
 
   const combatPeriodicSystem = combatPeriodic.createCombatPeriodic(contexts.periodic,{alive,damage,log,woundTick,evTick,fireRank,fireSplash,
-   wildRank,evOwner,evRank,distance,battleReward});
+   wildRank,evOwner,evRank,distance,battleReward,evMastery});
 
   const combatStatusSystem = combatStatus.createCombatStatus(contexts.enemyAI,{
    alive,damage,restore,log,talRank,earthRank,evRank,trait62,

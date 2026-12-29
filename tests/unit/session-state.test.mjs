@@ -49,7 +49,7 @@ test('cada contexto expone solo los campos de su responsabilidad', () => {
   ]);
   assert.ok(Object.hasOwn(contexts.combat, 'echoRealTarget'));
   assert.deepEqual(Object.keys(contexts.damage), [
-    'state', 'starTarget58', 'echoRealTarget', 'evPeriodic', 'wildPeriodic', 'normContext',
+    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'evSuppressStructureCharge',
     'echoAttacker', 'echoMagic', 'turretActive58', 'source40', 'action24'
   ]);
   assert.deepEqual(Object.keys(contexts.enemyAI), ['state']);
@@ -58,11 +58,36 @@ test('cada contexto expone solo los campos de su responsabilidad', () => {
     'state', 'desktop', 'mode', 'selected', 'draft', 'creating', 'slot', 'expedition', 'campTab', 'lastMode'
   ]);
   assert.deepEqual(Object.keys(contexts.player), ['state', 'draft', 'loading', 'echo', 'rawVision']);
-  assert.deepEqual(Object.keys(contexts.periodic), ['state', 'wildPoisonKiller', 'wildPeriodic']);
+  assert.deepEqual(Object.keys(contexts.periodic), ['state', 'wildPoisonKiller', 'wildPeriodic', 'evSuppressStructureCharge']);
   assert.equal(Object.getOwnPropertyDescriptor(contexts.damage, 'state').set, undefined);
   assert.equal(Object.getOwnPropertyDescriptor(contexts.enemyAI, 'state').set, undefined);
   assert.equal(typeof Object.getOwnPropertyDescriptor(contexts.persistence, 'state').set, 'function');
   assert.equal(Object.getOwnPropertyDescriptor(contexts.persistence, 'slot').set, undefined);
   assert.equal(Object.getOwnPropertyDescriptor(contexts.presentation, 'lastMode').set, undefined);
   assert.equal(typeof Object.getOwnPropertyDescriptor(contexts.periodic, 'wildPeriodic').set, 'function');
+});
+
+
+test('la supresion de Resonancia se comparte sin comunicar sesiones', () => {
+  const first = createSessionContexts(createSessionState());
+  const second = createSessionContexts(createSessionState());
+
+  assert.equal(first.damage.evSuppressStructureCharge, false);
+  assert.equal(second.damage.evSuppressStructureCharge, false);
+
+  first.periodic.evSuppressStructureCharge = true;
+
+  assert.equal(first.damage.evSuppressStructureCharge, true);
+  assert.equal(second.damage.evSuppressStructureCharge, false);
+
+  first.periodic.evSuppressStructureCharge = false;
+
+  assert.equal(first.damage.evSuppressStructureCharge, false);
+
+  for (const context of ['enemyAI', 'persistence', 'presentation', 'player']) {
+    assert.equal(
+      Object.hasOwn(first[context], 'evSuppressStructureCharge'),
+      false
+    );
+  }
 });

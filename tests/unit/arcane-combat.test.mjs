@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as arcane from '../../js/systems/arcane-combat.mjs';
+import { acDrainForcePower } from '../../js/systems/arcane-rules.mjs';
 
 const hero = (props={}) => ({
   id:'p0', name:'Arcanista', cls:'arcanista', level:5, hp:20, fv:4,
@@ -411,4 +412,300 @@ test('Omnipresencia registra golpes por objetivo y consulta el daño vigente',()
   assert.equal(c.distance(p,t),1);
   assert.equal(p.acTravel,2);
   assert.deepEqual(calls,[['e0',8,{melee:true,rankBonus:false}]]);
+});
+
+function harness(props={}, enemyProps={}) {
+  const {c,control,turns}=fixture();
+  const p=hero({x:1,y:1,acCastRange:5,...props});
+  const t=hero({id:'e0',hp:100,x:2,y:1,acEmbedded:{p0:{knife:1}},acPrevState:{x:2,y:1,hp:10,fv:2},...enemyProps});
+  c.state.party=[p];
+  c.state.enemies=[t];
+  c.state.fam=[];
+  c.state.acZones=[];
+  c.free=(x,y)=>x>=0&&y>=0&&x<10&&y<10&&!c.state.fam.some(f=>f.x===x&&f.y===y)&&!c.state.enemies.some(e=>e.x===x&&e.y===y)&&!c.state.party.some(a=>a.x===x&&a.y===y);
+  c.getStats=(owner)=>({move:3,hp:owner?.hp??20,fv:8,critEvery:4,crit:2});
+  let critical=false;
+  Object.assign(c,{
+    AC_ULT:[],
+    AC_ONCE:[],
+    AC_TURN:[],
+    acDirection:[1,0],
+    evSpawn:(owner,x,y,props)=>c.state.fam.push({owner:owner.id,x,y,...props}),
+    acAmmo:'throwKnife',
+    AC_AMMO:['throwKnife'],
+    ammoDamage:()=>2,
+    wildConsume:()=>{},
+    damage:(target,n)=>{target.hp-=n;return n;},
+    skill58:()=>0,
+    destiny27:()=>0,
+    battlePresence:()=>0,
+    takeCry:()=>0,
+    distDamageCut:()=>0,
+    cover44:()=>0,
+    restore:()=>{},
+    acFV:()=>{},
+    presenceHit:()=>{},
+    earthControl:()=>{},
+    acRecover:()=>{},
+    acNum:()=>1,
+    at:(x,y)=>[...c.state.party,...c.state.enemies,...c.state.fam].find(u=>u.x===x&&u.y===y),
+    acHit:(attacker)=>{if(critical)attacker.acExecCrit=true;return 2;}
+  });
+  const techniques=arcane.createArcaneTechniques(c);
+  const exec=(key,target=t,options={})=>{
+    c.ARC={[key]:['Prueba','enemy',3,1,'']};
+    techniques.advancedActionLayer(()=>{throw Error('delegado inesperado');})(p,key,target,target.x,target.y,options);
+  };
+  return {c,p,t,control,turns,exec,setCritical:value=>{critical=value;}};
+}
+
+test('el gasto de técnicas descuenta taquiones propios y respeta acciones y alcance',()=>{
+  const {c,rules}=fixture();
+  const calls=[];
+  Object.assign(c,{
+    ARC:{acWish:['Deseo'],acGather:['Recolectar'],acSheep:['Polimorfia'],acTeleport:['Teletransporte']},
+    AC_ULT:['acWish'],
+    AC_ONCE:['acSheep'],
+    AC_TURN:['acTeleport'],
+    skillDef:()=>['Técnica','enemy',4],
+  });
+  const p=hero({actions:5,acTachions:4,learned:{acWish:1,acGather:1,acSheep:1,acTeleport:1}});
+  const spend=rules.spendLayer((owner,key)=>calls.push([owner.id,key]));
+  spend(p,'acWish');
+  assert.deepEqual([p.actions,p.acTachions,p.acCastRange],[2,4,4]);
+  spend(p,'acGather');
+  assert.equal(p.actions,3);
+  p.acTachions=2;
+  spend(p,'acSheep');
+  assert.equal(p.acTachions,1);
+  p.acTachions=2;
+  p.ecoBorrowing=true;
+  spend(p,'acSheep');
+  assert.equal(p.acTachions,2,'el Místico en préstamo no consume taquiones del Arcanista');
+  p.ecoBorrowing=false;
+  c.ecoCtx={p};
+  spend(p,'acSheep');
+  assert.equal(p.acTachions,2,'la técnica prestada no consume ni taquiones del lanzador');
+  assert.equal(calls.length,5);
+});
+
+test('la clasificación de técnicas genera una carga solo en generadores y una vez por ejecución',()=>{
+  const generators=['acDis','acSing','acDrain','acPush','acPull','acCollision','acGravity','acSwap','acCollapse','acHug','acTouch','acHyper','acDrainForce','acDrainWill'];
+  const consumers=['acSheep','acClone','acHole','acPhotonGeyser','acTransfusion','acStrangle','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
+  const neutrals=['acVoid','acGather','acVolley','acExtract','acEmbed','acTeleport','acSlow','acHaste','acZone','acVamp','acChrono','acWish','acOmni','acUbi','acSleep'];
+  for(const key of generators){
+    const {p,exec}=harness();
+    p.learned[key]=1;
+    p.acTachions=0;
+    p.acOverload=0;
+    exec(key);
+    assert.deepEqual([p.acTachions,p.acOverload],[0,1],key+' debe generar una carga');
+  }
+  for(const key of consumers){
+    const {p,t,exec,setCritical}=harness({talents:['acConvergence'],acTachions:2,acOverload:0});
+    p.learned[key]=1;
+    setCritical(true);
+    exec(key,key==='acTimeRewind'?t:t);
+    assert.deepEqual([p.acTachions,p.acOverload],[2,0],key+' no debe generar taquiones ni cargas');
+  }
+  for(const key of neutrals){
+    const {p,exec,setCritical}=harness({talents:['acConvergence'],acTachions:0,acOverload:0});
+    p.learned[key]=1;
+    setCritical(true);
+    exec(key);
+    assert.deepEqual([p.acTachions,p.acOverload],[0,0],key+' es neutral y no genera taquiones');
+  }
+  const {p,exec,setCritical}=harness({learned:{acAbyssDevour:1},talents:['acConvergence','acAbyssHunger','acAbyssHunger2'],acTachions:0,acOverload:0});
+  setCritical(true);
+  exec('acAbyssDevour');
+  assert.deepEqual([p.acTachions,p.acOverload,p.acHungerUsed],[1,0,undefined],'Devoración da un taquión directo sin activar bonos');
+});
+
+test('la Singularidad en área genera una sola carga y Convergencia convierte el crítico en taquión directo',()=>{
+  const {c,p,t,exec,setCritical}=harness({learned:{acSing:1,acStrangle:1},talents:['acConvergence'],acTachions:0,acOverload:0});
+  const t2=hero({id:'e1',hp:100,x:3,y:1});
+  c.state.enemies.push(t2);
+  let hits=0;
+  c.acHit=(attacker)=>{hits++;return 2;};
+  exec('acSing',t);
+  assert.equal(hits,2,'Singularidad golpea a ambos enemigos');
+  assert.deepEqual([p.acTachions,p.acOverload],[0,1],'el área solo genera una carga');
+  setCritical(true);
+  c.acHit=(attacker)=>{attacker.acExecCrit=true;return 2;};
+  p.acTachions=0;
+  p.acOverload=2;
+  exec('acSing',t);
+  assert.deepEqual([p.acTachions,p.acOverload],[1,2],'Convergencia da un taquión directo y conserva la sobrecarga');
+  p.acTachions=3;
+  p.acOverload=2;
+  exec('acStrangle',t);
+  assert.deepEqual([p.acTachions,p.acOverload],[3,2],'una consumidora crítica no convierte cargas');
+});
+
+test('Drenar vida cura según Voracious y Consume devuelve FV al rematar',()=>{
+  const {c,p,t,exec}=harness({learned:{acDrain:1},talents:['acVoracious2'],hp:5,fv:2,acTachions:3,acOverload:0});
+  const restored=[];
+  c.restore=(owner,amount)=>restored.push(amount);
+  c.acHit=(attacker)=>{attacker.acExecCrit=true;attacker.acLastCrit=true;return 10;};
+  exec('acDrain',t);
+  assert.deepEqual(restored,[8],'Voracious II duplica el límite de curación en crítico');
+  const kill=harness({learned:{acDrain:1},talents:['acConsume'],hp:5,fv:2,acTachions:0,acOverload:0});
+  kill.c.acFV=(owner,amount)=>{owner.fv+=amount;};
+  kill.c.acHit=(attacker)=>{kill.t.hp=0;return 10;};
+  kill.exec('acDrain',kill.t);
+  assert.equal(kill.p.fv,3);
+  assert.equal(kill.t.hp,0);
+});
+
+test('Drenar fuerza aplica su fórmula, mantiene un debuff por lanzador y Drenar voluntad genera carga sin FV',()=>{
+  const base=hero({learned:{acDrainForce:2}});
+  assert.equal(acDrainForcePower(base,2,()=>4),5);
+  assert.equal(acDrainForcePower(base,1,()=>7),5);
+  const {c,p,t,exec}=harness({learned:{acDrainForce:2},acTachions:0,acOverload:0});
+  const t2=hero({id:'e1',hp:100,x:3,y:1});
+  c.state.enemies.push(t2);
+  exec('acDrainForce',t);
+  assert.deepEqual(p.acForceBuff,{bonus:6,turns:2});
+  assert.deepEqual(t.acForceDebuff,{penalty:6,turns:1,owner:'p0'});
+  exec('acDrainForce',t2);
+  assert.equal(t.acForceDebuff,undefined,'el debuff anterior del mismo lanzador se retira');
+  assert.deepEqual(t2.acForceDebuff,{penalty:6,turns:1,owner:'p0'});
+  assert.deepEqual(p.acForceBuff,{bonus:6,turns:2},'refrescar no acumula el bono');
+  assert.deepEqual([p.acTachions,p.acOverload],[0,2]);
+  const empty=harness({learned:{acDrainWill:1},acTachions:0,acOverload:0,fv:2}, {fv:0});
+  empty.c.acFV=(owner,amount)=>{owner.fv+=amount;};
+  empty.exec('acDrainWill',empty.t);
+  assert.equal(empty.t.fv,0);
+  assert.equal(empty.p.fv,2,'sin FV enemigo no se transfiere nada');
+  assert.deepEqual([empty.p.acTachions,empty.p.acOverload],[0,1],'Drenar voluntad sí genera carga');
+  const drain=harness({learned:{acDrainWill:1},acTachions:0,acOverload:0,fv:2}, {fv:2});
+  drain.c.acFV=(owner,amount)=>{owner.fv+=amount;};
+  drain.exec('acDrainWill',drain.t);
+  assert.deepEqual([drain.t.fv,drain.p.fv,drain.p.acOverload],[1,3,1]);
+});
+
+test('Gravedad, Distorsión, Polimorfia y Reflejo respetan marcas, rangos y límites de talento',()=>{
+  const gravity=harness({learned:{acGravity:1},talents:['acPressure']});
+  gravity.p.level=5;
+  gravity.exec('acGravity',gravity.t);
+  assert.deepEqual(gravity.t.acGravity,{damage:1,still:5,x:2,y:1});
+  gravity.t.x=4;
+  gravity.control.prepare51(gravity.t);
+  assert.deepEqual([gravity.t.acGravity.x,gravity.t.acGravity.y],[4,1]);
+  const gravity2=harness({learned:{acGravity:1},talents:['acPressure2']});
+  gravity2.p.level=5;
+  gravity2.exec('acGravity',gravity2.t);
+  assert.equal(gravity2.t.acGravity.still,10);
+  const zones=harness({learned:{acZone:1}});
+  zones.exec('acZone',zones.t);
+  assert.deepEqual(zones.c.state.acZones.at(-1),{x:2,y:1,owner:'p0',radius:1,rangeCut:0,expires:3});
+  zones.p.talents=['acExtreme'];
+  zones.exec('acZone',zones.t);
+  assert.deepEqual([zones.c.state.acZones.at(-1).radius,zones.c.state.acZones.at(-1).rangeCut],[2,0]);
+  zones.p.talents=['acExtreme2'];
+  zones.exec('acZone',zones.t);
+  assert.deepEqual([zones.c.state.acZones.at(-1).radius,zones.c.state.acZones.at(-1).rangeCut],[2,1]);
+  const sheep=harness({learned:{acSheep:1}});
+  sheep.exec('acSheep',sheep.t);
+  assert.equal(sheep.t.acSheep,2);
+  sheep.control.prepare51(sheep.t);
+  assert.deepEqual([sheep.t.acSheep,sheep.t.stun],[1,1]);
+  sheep.control.prepare51(sheep.t);
+  assert.deepEqual([sheep.t.acSheep,sheep.t.stun],[undefined,1]);
+  const clone=harness({learned:{acClone:1},talents:['acMirage2'],acTachions:2});
+  clone.exec('acClone',clone.t);
+  assert.equal(clone.control.acCopies(clone.p).length,2);
+  assert.equal(clone.c.state.fam.every(f=>f.expires===2&&!f.acUbi),true);
+  const beforeCells=clone.c.state.fam.map(f=>f.x+','+f.y);
+  assert.equal(new Set(beforeCells).size,2);
+  clone.exec('acClone',clone.t);
+  assert.equal(clone.control.acCopies(clone.p).length,2,'sin espacio para más copias retira la más antigua');
+  assert.equal(clone.c.state.fam.filter(f=>f.hp===0).length,1);
+  assert.equal(clone.p.acTachions,2,'la ejecución directa no gasta taquiones');
+  const basicClone=harness({learned:{acClone:1},acTachions:1});
+  basicClone.exec('acClone',basicClone.t);
+  assert.equal(basicClone.control.acCopies(basicClone.p).length,1);
+  basicClone.exec('acClone',basicClone.t);
+  assert.equal(basicClone.control.acCopies(basicClone.p).length,1);
+  const ubi=harness({learned:{acUbi:1}});
+  ubi.exec('acUbi',ubi.t);
+  const ubiCopies=ubi.c.state.fam.filter(f=>f.acUbi&&f.owner===ubi.p.id);
+  assert.equal(ubiCopies.length,5);
+  assert.equal(ubiCopies.every(f=>f.expires===3),true);
+  assert.equal(new Set(ubiCopies.map(f=>f.x+','+f.y)).size,5);
+});
+
+test('Aceleración, Recoger y Teletransporte aplican acciones, botín, viaje y emboscada',()=>{
+  const haste=harness({learned:{acHaste:1},talents:['acDilation2'],actions:2});
+  haste.exec('acHaste',haste.p);
+  assert.deepEqual([haste.p.actions,haste.p.acHasteMove,haste.p.acOverload],[4,2,undefined]);
+  const allyHaste=harness({learned:{acHaste:1},talents:['acDilation2']});
+  const ally=hero({id:'p1',cls:'barbaro',actions:1,acUsed:{viejo:1},acHungerUsed:true});
+  allyHaste.c.state.party.push(ally);
+  allyHaste.exec('acHaste',ally);
+  assert.deepEqual(ally.acHaste,{actions:2,move:2});
+  allyHaste.turns.beginArcaneTurn(()=>{},ally);
+  assert.deepEqual([ally.actions,ally.acHasteMove,ally.acHaste,ally.acUsed,ally.acHungerUsed],[3,2,undefined,{},true],'el inicio de turno de un no Arcanista conserva su Hambre');
+  const gather=harness({learned:{acGather:1}});
+  gather.exec('acGather',gather.t);
+  assert.equal(gather.p.inventory.stone,5);
+  gather.p.talents=['acCarve'];
+  gather.exec('acGather',gather.t);
+  assert.deepEqual([gather.p.inventory.stone,gather.p.inventory.knife,gather.p.acOverload],[5,5,undefined]);
+  const tp=harness({learned:{acTeleport:1},talents:['acAmbush'],x:1,y:1});
+  tp.exec('acTeleport',{x:3,y:2});
+  assert.deepEqual([tp.p.x,tp.p.y,tp.p.acTravel,tp.p.acAmbush,tp.p.talTurn.acAmbush],[3,2,2,true,true]);
+  tp.exec('acTeleport',{x:4,y:2});
+  assert.deepEqual([tp.p.x,tp.p.y,tp.p.acTravel],[4,2,3]);
+});
+
+test('el inicio de turno arcanista conserva estado previo, caduca Fuerza y el reinicio limpia todo lo ac*',()=>{
+  const {c,p,control,turns}=harness({learned:{acTimeRewind:1},talents:['acPressure'],x:3,y:4,hp:12,fv:5,acUsed:{acDis:1},acHungerUsed:true,acForceBuff:{bonus:5,turns:2},acTravel:2,acAmbush:true});
+  const ally=hero({id:'p1',cls:'barbaro',x:5,y:5,hp:9,fv:3,acHungerUsed:true});
+  c.state.party.push(ally);
+  turns.beginArcaneTurn(()=>{},p);
+  assert.deepEqual(p.acPrevState,{x:3,y:4,hp:12,fv:5});
+  assert.deepEqual([p.acUsed,p.acHungerUsed,p.acForceBuff.turns,p.acTravel,p.acAmbush],[{},undefined,1,0,false]);
+  turns.beginArcaneTurn(()=>{},ally);
+  assert.deepEqual(ally.acPrevState,{x:5,y:5,hp:9,fv:3},'los aliados registran su estado si un Arcanista conoce Retroceso');
+  assert.equal(ally.acHungerUsed,true,'Hambre solo se limpia al propio Arcanista');
+  turns.beginArcaneTurn(()=>{},p);
+  assert.equal(p.acForceBuff,undefined,'Fuerza caduca al concluir su segundo turno');
+  p.acTachions=3;
+  p.acOverload=2;
+  p.acCustom=1;
+  c.state.acZones=[{x:1,y:1}];
+  c.acOmni={owner:'p0',left:1,hits:{}};
+  turns.resetArcaneEncounter();
+  assert.deepEqual(c.state.acZones,[]);
+  assert.equal(c.acOmni,null);
+  assert.deepEqual(Object.keys(p).filter(k=>k.startsWith('ac')),[]);
+  assert.equal(Object.keys(ally).some(k=>k.startsWith('ac')),false);
+  assert.equal(typeof control.acShift,'function');
+});
+
+test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimiento con sus talentos',()=>{
+  const push=harness({learned:{acPush:1}});
+  let hitBase=null;
+  push.c.acHit=(attacker,target,base)=>{hitBase=base;return 2;};
+  push.exec('acPush',push.t);
+  assert.equal(hitBase,2);
+  assert.deepEqual([push.t.x,push.t.y],[4,1]);
+  const pull=harness({learned:{acPull:1},talents:['acViolent']});
+  const hits=[];
+  pull.c.presenceHit=(attacker,target,n)=>hits.push([target.id,n]);
+  pull.t.x=4;
+  pull.exec('acPull',pull.t);
+  assert.equal(pull.t.x,2,'Atracción se detiene antes de la casilla del Arcanista');
+  assert.deepEqual(hits,[['e0',2]]);
+  const collision=harness({learned:{acCollision:1},talents:['acForce2']});
+  let collisionHit=null;
+  const pres=[];
+  collision.c.free=(x,y)=>!(x===3&&y===1);
+  collision.c.acHit=(attacker,target,base)=>{collisionHit=base;return 2;};
+  collision.c.presenceHit=(attacker,target,n)=>pres.push([target.id,n]);
+  collision.exec('acCollision',collision.t);
+  assert.equal(collisionHit,5);
+  assert.deepEqual([collision.t.x,collision.t.stun,collision.p.talTurn.acForce],[2,1,true]);
+  assert.deepEqual(pres,[['e0',3]]);
 });

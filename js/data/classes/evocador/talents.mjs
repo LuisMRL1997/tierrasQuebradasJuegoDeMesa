@@ -65,11 +65,11 @@ export const talents = {
   ],
   "evBurst": [
     "Escudo resonante I",
-    "Al romperse por un ataque, Escudo explota: daño igual al nivel a enemigos en radio 1."
+    "Al romperse por un ataque, la detonación innata del Escudo añade daño igual al nivel."
   ],
   "evBurst2": [
     "Escudo resonante II",
-    "Radio 2 y daño nivel +2."
+    "Al romperse por un ataque, radio mínimo 2 y daño adicional igual al nivel +2."
   ],
   "evRepair": [
     "Restauración cristalina I",
@@ -137,7 +137,7 @@ export const talents = {
   ],
   "evChains2": [
     "Cadenas eternas II",
-    "Permite mantener dos prisiones."
+    "Aprisionar acumula dos cargas de Resonancia por impacto recibido."
   ],
   "evArmy": [
     "Ejército de ultratumba I",
@@ -250,7 +250,9 @@ export const talents = {
   "evDetach2": [
     "Desprendimiento II",
     "Cada represalia aplica una carga."
-  ]
+  ],
+  "evWitherRes": ["Marchitamiento resonante I", "Los impactos sobre enemigos marchitados generan Resonancia, que detona al final de su turno sin dañarlos."],
+  "evWitherRes2": ["Marchitamiento resonante II", "Cada acción ofensiva del enemigo marchitado genera una carga adicional."]
 };
 
 export const groups = {
@@ -287,6 +289,7 @@ export const groups = {
     "evFreeGuard",
     "evExpand",
     "evFracture",
-    "evDetach"
+    "evDetach",
+    "evWitherRes"
   ]
 };

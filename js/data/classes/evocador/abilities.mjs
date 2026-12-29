@@ -165,7 +165,14 @@ export const abilities = {
     "enemy",
     1,
     2,
-    "Inmoviliza y causa daño durante dos turnos."
+    "Inmoviliza y causa daño durante dos turnos. Acumula Resonancia por impacto."
+  ],
+  "evbind": [
+    "Ataduras",
+    "enemy",
+    2,
+    1,
+    "Reduce 2 casillas de movimiento durante dos turnos. Acumula Resonancia por impacto."
   ],
   "evraise": [
     "Levantar muerto",
@@ -243,7 +250,9 @@ export const abilities = {
     2,
     3,
     "Definitiva: controla un turno de un enemigo."
-  ]
+  ],
+  "evShockWave": ["Onda de choque", "enemy", 2, 1, "Daño mágico y una carga adicional por estructura."],
+  "evEnergyDischarge": ["Descarga de energía", "enemy", 2, 1, "Daño mágico y libera la Resonancia corporal alrededor del objetivo."]
 };
 
 export const EV_SKILLS = Object.fromEntries(

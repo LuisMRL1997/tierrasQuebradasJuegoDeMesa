@@ -1,4 +1,5 @@
 // Éter: habilidades, validación y ciclo de combate.
+import { resonanceBurst } from "./ether-innate-resonance.mjs";
 export function createEtherTechniques(context) {
   function evRank(p,k){
     return p?.cls==='evocador'?((0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
@@ -69,7 +70,6 @@ export function createEtherTechniques(context) {
     if(context.EV_TURN.includes(k)&&p.used?.[k])return false;
     if((0,context.isBone31)(k)&&!context.state.fam.some(t=>(0,context.skeleton31)(t)&&(0,context.distance)(p,t)<=(0,context.abilityRange)(p,k)))return false;
     if(k==='evraise'&&(0,context.evSkeletons)(p).length>=1+evRank(p,'evArmy'))return false;
-    if(k==='evprison'&&context.state.enemies.filter(e=>(0,context.alive)(e)&&e.evPrison?.[p.id]).length>=1+Number(evRank(p,'evChains')===2))return false;
     return true;
   };
   const evValidLayer = delegate => function(p,k,x,y){
@@ -92,7 +92,8 @@ export function createEtherTechniques(context) {
   };
   const evDescLayer = delegate => function(p,k,n=evN(p,k)){
     if(!Object.hasOwn(context.EV_SKILLS,k))return delegate(p,k,n);
-    let d={...(0,context.descriptions31)(p,n),evshield:`${n} protección, ${n+2} durabilidad; se desgasta por golpe. No se acumula.`,evwall:`3 segmentos de ${2*n+1+(evRank(p,'evWallTal')?2:0)} PS; un muro activo.`,evpreserve:'Evita una muerte, dejando 1 PS (o más con Fortaleza espiritual).',evanchor:'Libera de inmovilización e impide nuevos anclajes hasta tu turno.',evcrystal:`${n} daño inicial + arma y Astucia; 1 cristal. Al final del turno explotan por N² (máx. 3, 4 con talento).`,evlance:`${2*n+4} daño inicial + arma y Astucia; 2 cristales e inmovilización un turno.`,evpath:context.EV_SKILLS.evpath[4]+' Una vez por turno.',evchill:`${n+1} daño + arma y Astucia; −1 movimiento y −${n} daño del próximo ataque.`,evmist:`${n+1} daño + arma y Astucia; 1 carga de Entumecimiento (${5-evRank(p,'evDeepMist')} para aturdir).`,evprison:`Inmoviliza 2 turnos; ${n+1+(evRank(p,'evChains')?p.level:0)} daño al final de cada turno.`,evraise:`Esqueleto: ${n+1+(evRank(p,'evBones')?p.level:0)} PS, ${n} daño, 2 movimiento; 1 FV disponible para mantener.`,evmortify:`Durante 2 turnos, primera acción ofensiva: ${n+1+(evRank(p,'evTorment')?p.level:0)} daño.`,evshock:`${n+2} daño + arma y Astucia; Resonancia: ${n+1+(evRank(p,'evProtect')===2?p.level:0)} daño de represalia.`,evimpact:`${2*n} daño + arma y Astucia; activa una Resonancia propia.`,evguard:`${n+1} daño + arma y Astucia; escudo 1/${n+1} o restaura ${n+1} durabilidad.`,evwave:`${n+1} daño + arma y Astucia a enemigos en radio ${1+Number(evRank(p,'evExpand')>0)}; Resonancia.`,evrupture:`${n+2} daño + arma y Astucia; ${1+Number(evRank(p,'evFracture')>0)} carga(s) de Entumecimiento.`,evtear:`${2*n+3} daño inicial + arma y Astucia; ${n+1} daño por ataque durante 2 turnos.`,evrain:`Enemigos en radio movimiento +3: ${p.level} daño base + arma y Astucia, 3 cristales.`,evrevive:`Reanima un aliado con hasta ${p.level+3} PS, 0 FV.`,evpossess:'Controla un turno enemigo; elige su objetivo y tipo de ataque. No funciona en jefes.'}[k];
+    if(k==='evShockWave'||k==='evEnergyDischarge')return `${n+2} daño base + arma y Astucia. `+(k==='evShockWave'?'Añade una carga adicional a cada estructura del objetivo al impactar.':'Libera toda la Resonancia corporal alrededor del objetivo, sin incluirlo.');
+    let d={...(0,context.descriptions31)(p,n),evshield:`${n} protección, ${n+2} durabilidad; se desgasta por golpe; acumula Resonancia que detona al romperse o al terminar el turno del portador. No se acumula.`,evwall:`3 segmentos de ${2*n+1+(evRank(p,'evWallTal')?2:0)} PS; un muro activo. Cada segmento acumula Resonancia por impacto y detona al romperse o al terminar el turno de su creador.`,evpreserve:'Evita una muerte, dejando 1 PS (o más con Fortaleza espiritual).',evanchor:'Libera de inmovilización e impide nuevos anclajes hasta tu turno.',evcrystal:`${n} daño inicial + arma y Astucia; 1 cristal. Al final del turno explotan por N² + Maestría de Éter (máx. 3 cristales, 4 con talento).`,evlance:`${2*n+4} daño inicial + arma y Astucia; 2 cristales e inmovilización un turno.`,evpath:context.EV_SKILLS.evpath[4]+' Una vez por turno.',evchill:`${n+1} daño + arma y Astucia; −1 movimiento y −${n} daño del próximo ataque.`,evmist:`${n+1} daño + arma y Astucia; 1 carga de Entumecimiento (${5-evRank(p,'evDeepMist')} para aturdir).`,evprison:`Inmoviliza 2 turnos; ${n+1+(evRank(p,'evChains')?p.level:0)} daño al final de cada turno. Acumula Resonancia por impacto y la libera alrededor del portador.`,evbind:`Reduce 2 casillas de movimiento (mínimo 1) durante 2 turnos. Acumula Resonancia por impacto y la libera alrededor del portador.`,evraise:`Esqueleto: ${n+1+(evRank(p,'evBones')?p.level:0)} PS, ${n} daño, 2 movimiento; 1 FV disponible para mantener.`,evmortify:`Durante 2 turnos, primera acción ofensiva: ${n+1+(evRank(p,'evTorment')?p.level:0)} daño.`,evshock:`${n+2} daño + arma y Astucia; Resonancia: ${n+1+(evRank(p,'evProtect')===2?p.level:0)} daño de represalia.`,evimpact:`${2*n} daño + arma y Astucia; activa una Resonancia propia.`,evguard:`${n+1} daño + arma y Astucia; escudo 1/${n+1} o restaura ${n+1} durabilidad.`,evwave:`${n+1} daño + arma y Astucia a enemigos en radio ${1+Number(evRank(p,'evExpand')>0)}; Resonancia.`,evrupture:`${n+2} daño + arma y Astucia; ${1+Number(evRank(p,'evFracture')>0)} carga(s) de Entumecimiento.`,evtear:`${2*n+3} daño inicial + arma y Astucia; ${n+1} daño por ataque durante 2 turnos.`,evrain:`Enemigos en radio movimiento +3: ${p.level} daño base + arma y Astucia, 3 cristales.`,evrevive:`Reanima un aliado con hasta ${p.level+3} PS, 0 FV.`,evpossess:'Controla un turno enemigo; elige su objetivo y tipo de ataque. No funciona en jefes.'}[k];
     return d+(context.EV_ONCE.includes(k)?' · Una vez por combate.':context.EV_TURN.includes(k)?' · Una vez por turno.':'')+(evCanFree(p,k)?' · Próximo uso sin FV.':'');
   };
   const evDefLayer = delegate => function(p,k){
@@ -144,6 +145,7 @@ export function createEtherTechniques(context) {
         t.root=0;
         delete t.evLance;
         delete t.evPrison;
+        delete t.evBind;
         break;
       case'evpath':
         (0,context.grantPath)(p,t);
@@ -168,7 +170,13 @@ export function createEtherTechniques(context) {
         if(hit(2))(0,context.evMist)(p,t,1);
         break;
       case'evprison':
-        (0,context.evMap)(t,'evPrison')[p.id]={turns:2,damage:n+1+(evRank(p,'evChains')?p.level:0)};
+        (0,context.evMap)(t,'evPrison')[p.id]={turns:2,damage:n+1+(evRank(p,'evChains')?p.level:0),resonance:0};
+        break;
+      case'evbind':
+        {
+          const map=(0,context.evMap)(t,'evBind');
+          map[p.id]={turns:2,resonance:map[p.id]?.resonance||0};
+        }
         break;
       case'evraise':
         {
@@ -182,6 +190,22 @@ export function createEtherTechniques(context) {
       case'evmortify':
         (0,context.evMap)(t,'evMortify')[p.id]={turns:2,damage:n+1+(evRank(p,'evTorment')?p.level:0),hits:0};
         break;
+      case'evShockWave':
+      case'evEnergyDischarge': {
+        let raw=0;
+        (0,context.hurt)(p,t,3,0,true,true,value=>{raw=value});
+        if(raw<=0||t.dodged)break;
+        if(k==='evShockWave'){
+          for(const key of ['evPrison','evBind'])for(const effect of Object.values(t[key]||{})){
+            effect.resonance=Math.min(Number.MAX_SAFE_INTEGER,(effect.resonance||0)+1);
+          }
+        }else{
+          const charges=p.evInnate||0;
+          delete p.evInnate;
+          resonanceBurst(context,context.evMastery,t,p,charges,'Descarga de energía',0,1,t);
+        }
+        break;
+      }
       case'evshock':
         if(hit(3))(0,context.evRes)(p,t,n,crit?evRank(p,'evCritRes'):0);
         if(!p.talTurn.evDefShock&&evRank(p,'evDefShock')){

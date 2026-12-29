@@ -23,13 +23,12 @@ export function createEtherProtection(context) {
     }
     return {v:n,broken};
   }
-  function evShieldBurst(t,s){
-    if(!s||context.evAttackShieldOwner!==s.owner)return;
-    let p=(0,context.evOwner)(s.owner),r=(0,context.evRank)(p,'evBurst');
-    if(!r)return;
-    for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(t,e)<=r)){
-      evTick(e,p.level+(r===2?2:0),'Escudo resonante');
-    }
+  // Puerto para la futura habilidad de refuerzo: añade protección y desgaste
+  // adicional sin modificar la armadura equipada ni acumular dos refuerzos.
+  function evArmorSet(p,t,prot,dur){
+    if(!(0,context.alive)(t)||!(t.armorDur>0)||t.evArmor||!Number.isSafeInteger(prot)||prot<1||!Number.isSafeInteger(dur)||dur<1)return false;
+    t.evArmor={owner:p.id,prot,dur,max:dur};
+    return true;
   }
   function evPreserve(t){
     if(t.fallen31||(0,context.alive)(t)||!t.evPreserve)return;
@@ -62,7 +61,7 @@ export function createEtherProtection(context) {
   return {
     evShieldSet,
     evShieldAbsorb,
-    evShieldBurst,
+    evArmorSet,
     evPreserve,
     evTick,
     evNormShieldLayer

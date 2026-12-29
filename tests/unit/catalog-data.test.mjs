@@ -49,8 +49,8 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(attributes.POINTS, 5);
   assert.equal(attributes.ADESC.length, 10);
   assert.equal(Object.keys(catalogs.C).length, 7);
-  assert.equal(Object.keys(catalogs.S).length, 285);
-  assert.equal(Object.keys(talents.TAL).length, 576);
+  assert.equal(Object.keys(catalogs.S).length, 288);
+  assert.equal(Object.keys(talents.TAL).length, 578);
   assert.equal(classCatalog.ULT.length, 18);
   assert.equal(catalogs.WEAP.length, 277);
   assert.equal(catalogs.ARM.length, 217);
@@ -78,8 +78,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.equal(new Set(classTalentKeys).size, classTalentKeys.length);
   assert.deepEqual(Object.keys(talents.TAL), talents.TAL_ORDER);
   assert.deepEqual(talents.TAL, Object.fromEntries(talents.TAL_ORDER.map(key => [key, composedTalents[key]])));
-  assert.equal(classTalentKeys.length, 575);
-  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [54, 182, 63, 60, 80, 76, 60]);
+  assert.equal(classTalentKeys.length, 577);
+  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [54, 182, 65, 60, 80, 76, 60]);
 
   const abilityClassCatalogs = [
     aruspiceAbilities.abilities,
@@ -117,10 +117,10 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
     assert.ok(!Object.hasOwn(encantadorAbilities.tech32, key));
   }
   for (const key of ['laser', 'teleport', 'chrono', 'stars', 'drain']) assert.ok(Object.hasOwn(abilityData.S, key));
-  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [28, 84, 35, 49, 33, 35, 8]);
-  assert.equal(Object.keys(abilityData.S).length, 285);
-  assert.equal(Object.keys(abilityData.RANGE_RULES).length, 231);
-  assert.equal(abilityData.FIXED_WEAPON_SKILLS.size, 37);
+  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [28, 84, 38, 49, 33, 35, 8]);
+  assert.equal(Object.keys(abilityData.S).length, 288);
+  assert.equal(Object.keys(abilityData.RANGE_RULES).length, 234);
+  assert.equal(abilityData.FIXED_WEAPON_SKILLS.size, 39);
 
   for (const key of ['baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge']) {
     assert.ok(catalogs.C.barbaro.skills.includes(key));
@@ -129,18 +129,18 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   const outsideBaryon = k => !Object.hasOwn(conjuradorAbilities.abilities,k);
   const keys = Object.keys(catalogs.S).filter(outsideBaryon);
   assert.equal(hash({keys,catalog:Object.fromEntries(keys.map(k=>[k,catalogs.S[k]]))}),
-    '0edb82c7a3e2357a346a2f66cfda5f56c062a9c78d020b947cc5bbcc818da3a5');
+    '9217f7f5b8d22f6949c70c3e4f2dedd412a5b4969b5e6c0bb80bd741f9a4b9d1');
   assert.equal(hash({rangeRules:Object.fromEntries(Object.entries(abilityData.RANGE_RULES).filter(([k])=>outsideBaryon(k))),
     fixedWeaponSkills:[...abilityData.FIXED_WEAPON_SKILLS].filter(outsideBaryon)}),
-    '327b8f9e8a9479912bd66681e2b9f426e7dc681a7580d8dd8eeedee6519f5bca');
+    'ce8d3b56142d9e7176b836bbb3ce4e3be243d01906ce5862955cc8c47b520ace');
   const abilitySnapshot = { keys: Object.keys(catalogs.S), catalog: catalogs.S };
-  assert.equal(hash(abilitySnapshot), '15ec40250ea6b79289f5b68331cdad73160ea01ed7359eb51b7780a740215fdb');
+  assert.equal(hash(abilitySnapshot), 'faf3b4bdfcb540d1707fa52ff03fff73e51422a38e31b05283b60d93a6456c53');
   assert.deepEqual(catalogs.S, abilityData.S);
   const abilityConfigSnapshot = {
     rangeRules: abilityData.RANGE_RULES,
     fixedWeaponSkills: [...abilityData.FIXED_WEAPON_SKILLS]
   };
-  assert.equal(hash(abilityConfigSnapshot), '49027c0f9cfe0a9d0c6eebde2b724e2fbc49ad2e22a66d19d863deb46506c4a4');
+  assert.equal(hash(abilityConfigSnapshot), 'e903b461b96376238faa631c68eb4217a6f6d87494dfc3a9dfeddde3d6409b05');
   assert.equal(new Set(abilityClassCatalogs.flatMap(catalog => Object.keys(catalog))).size,
     abilityClassCatalogs.reduce((sum, catalog) => sum + Object.keys(catalog).length, 0));
   for (const catalog of abilityClassCatalogs) {

@@ -68,7 +68,7 @@ test('la ficha conserva barras, estado activo, escape y estados acumulados sin m
   assert.match(html,/class="unit active /);
   assert.match(html,/&lt;Luis&gt;/);
   assert.match(html,/Salud 5\/10/);
-  const indicators = ['efectos','Maestría: −2 daño','Entumecimiento 3/5','Congelado','Espectral','Veneno · 2 PS × 3'];
+  const indicators = ['efectos','Maestría: +2 Resonancia','Entumecimiento 3/5','Congelado','Espectral','Veneno · 2 PS × 3'];
   for (let i=1;i<indicators.length;i++) {
     assert.ok(html.indexOf(indicators[i]) > html.indexOf(indicators[i-1]), indicators[i]);
   }

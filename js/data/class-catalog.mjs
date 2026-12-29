@@ -132,6 +132,7 @@ export const C = {
       "evchill",
       "evmist",
       "evprison",
+      "evbind",
       "evraise",
       "evmortify",
       "evshock",
@@ -142,7 +143,9 @@ export const C = {
       "evtear",
       "evrain",
       "evrevive",
-      "evpossess"
+      "evpossess",
+      "evShockWave",
+      "evEnergyDischarge"
     ]
   },
   "arcanista": {

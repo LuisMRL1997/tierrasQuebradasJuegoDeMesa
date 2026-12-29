@@ -36,7 +36,7 @@ export function createEtherRites(context) {
   function purge31(p){
     for(const q of (0,context.normEffectOptions)(p,true))q.clear();
     for(const k of ['root','stun','slow','corrupt','earthDazedActive','airDaze','evNumbLoads','evActionDebt','acFadeLoad','acFadeLoads','bleedTurns'])p[k]=0;
-    for(const k of ['evLance','evPrison','evFrozenTurn','evChill','bindingVines','normRootMagic','baWeak','baKicked','evMist','evTear','evMortify','evCrystal','evRes','acGravity','acSlow','acSheep','baRends','spFearMove','spFearHit'])delete p[k]
+    for(const k of ['evLance','evPrison','evBind','evFrozenTurn','evChill','bindingVines','normRootMagic','baWeak','baKicked','evMist','evTear','evMortify','evCrystal','evRes','acGravity','acSlow','acSheep','baRends','spFearMove','spFearHit'])delete p[k]
   }
   function cast31(p,k,t,x,y,n){
     switch(k){

@@ -112,6 +112,7 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get EV_TWIN_AMMO(){return EV_TWIN_AMMO},
  get EV_ULT(){return EV_ULT},
  get evCrystals(){return evCrystals},
+ get evMastery(){return evMastery},
  get evMist(){return evMist},
  get normEnemyCast(){return normEnemyCast},
  get normEnemyDamage(){return normEnemyDamage},
@@ -344,7 +345,7 @@ const {
  evMap, evPossessedTurn
 }=necromancyEther;
 const {
- evShieldAbsorb, evShieldBurst, evPreserve, evTick
+ evShieldAbsorb, evPreserve, evTick
 }=protectionEther;
 const {
  evRes, evOffense
@@ -484,7 +485,7 @@ function endTurn(...args){
 
 function endBaseTurn(){
  return combatTurns.endBaseTurn(sessionState.state,{
-  current,endHero62,clearPhysical,
+  current,endHero62,clearPhysical,releaseResonance:masteryEther.releaseTurn,
   alive,fire35,check,save,render,
   herbalEnd,renewEnd,advance51,
   beginTurn,enemyRound,
@@ -664,7 +665,7 @@ autoFamiliar=familiarsBaryon.autoFamiliarLayer;
 
 maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 
-const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evprison','evraise'];
+const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear','evprison',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evbind','evraise'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 
 function evCrystals(p,t,count){return combatStatusSystem.evCrystals(p,t,count)}
@@ -676,7 +677,7 @@ function evAnchor(t){return combatStatus.evAnchor(t)}
 autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
 stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
-const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
+const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evArmor','evInnate','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evBind','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 
 normEnemyDamage=masteryEther.ev107EnemyDamageLayer(normEnemyDamage);
 personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
@@ -866,11 +867,11 @@ const {combatHealingSystem,combatDamageSystem,combatPeriodicSystem,combatStatusS
  combatDispelSystem,enemyAISystem}=createCombatSupportSystems(sessionContexts,{
  alive, getStats, normMax, talRank, activeHerbal, log, echoRank, addRenew, addRejuv, distance,
  presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
- offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
+ offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, releaseBrokenResonance:masteryEther.releaseBroken,
  restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
  evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31, explode38,
  rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62, trait62,
- normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank, fireSplash,
+ normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, evMastery, fireRank, fireSplash,
  wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd, conjurerBurnEnd,
  wildEndEffects, distProgress, evEndEffects, tick63, wear62, mine62, distCount, distOwner, distRank,
  distClamp, S, isUlt, close62, once62, THROW_ITEMS, THROW_SKILLS, free, reachable, enemyRange,
