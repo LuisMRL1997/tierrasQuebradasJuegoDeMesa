@@ -28,6 +28,21 @@ def verify_assembly(page):
           !meshes.some(mesh => mesh.material.name === 'cloth' && mesh.material.color.getHexString() === '54aa78')) {
         throw Error('El cambio de vestuario no conserva el rig o no aplica la escala, el tinte o la cobertura.');
       }
+      const bearded = { id: 'barba', body: 'humanoid_male', beard: 'full', hair: 'short', hairColor: '#123ABC' };
+      const colors = part => {
+        const result = [];
+        view.model.getObjectByName(part).traverse(node => {
+          if (node.material?.name === 'hair') result.push(node.material.color.getHexString());
+        });
+        return result;
+      };
+      await view.apply(bearded);
+      if (!colors('full').includes('123abc')) throw Error('Una ficha antigua no hereda el color de barba.');
+      await view.apply({ ...bearded, beardColor: '#456DEF' });
+      if (!colors('full').includes('456def') || !colors('short').includes('123abc')) {
+        throw Error('El color de barba no es independiente del cabello.');
+      }
+      view.dispose();
     }""")
 
 

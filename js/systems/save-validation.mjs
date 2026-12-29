@@ -1,4 +1,5 @@
 import {validRewindState} from './arcane-rules.mjs';
+import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
@@ -91,6 +92,7 @@ export function createSaveValidation(context, deps) {
       (p.chaosLoads === undefined || integer(p.chaosLoads)) &&
       (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
       integer(p.portrait, 1, 8) &&
+      isValidAppearance(p.appearance3d) &&
       integer(p.upgrade) &&
       ['hp', 'fv', 'actions', 'attacks', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
       (p.tach === undefined || integer(p.tach)) &&
@@ -242,6 +244,11 @@ export function createSaveValidation(context, deps) {
   function validImport(x){
    if(!x||!Array.isArray(x.party))return false;
    const candidate=JSON.parse(JSON.stringify(x));
+   for (const hero of candidate.party) {
+     if (hero && !isValidAppearance(hero.appearance3d)) {
+       hero.appearance3d = sanitizeAppearance(hero.appearance3d, hero.cls);
+     }
+   }
    if(candidate.progressionVersion===1){
     if(!relicSystem.validateRelicInventory(candidate))return false;
     const records=new Map(candidate.relicInventory.map(r=>[r.id,r]));

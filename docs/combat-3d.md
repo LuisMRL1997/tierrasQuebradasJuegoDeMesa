@@ -1,13 +1,13 @@
 # Fase 6 · Combate 3D experimental
 
-En el **Tablero** de un combate individual, cambia **Clásico** a **3D experimental**. El tablero clásico sigue siendo la opción inicial. El segundo selector compara **Refinado** y **Original** para las piezas humanoides que tienen respaldo en la [fase 5.1](phase-5-1-art-refinement.md). Ninguna selección se guarda en la campaña. Si falla la importación de Three.js, WebGL2 o la carga de un activo, se conserva el clásico y se puede volver a intentar.
+En el **Tablero** de un combate individual, cambia **Clásico** a **3D experimental**. El tablero clásico sigue siendo la opción inicial. El segundo selector usa la variante guardada **Por héroe** o fuerza **Refinado** u **Original** para las piezas humanoides que tienen respaldo en la [fase 5.1](phase-5-1-art-refinement.md). Las preferencias del tablero no se guardan en la campaña. Si falla la importación de Three.js, WebGL2 o la carga de un activo, se conserva el clásico y se puede volver a intentar.
 
 ## Presentación y controles
 
 - `BattleRepresentation` carga Three.js de forma diferida. El modo clásico no descarga la biblioteca ni monta una escena WebGL.
 - `board-scene.mjs` encuadra las casillas existentes con una cámara ortográfica. El relieve toma los muros de la partida y los colores de la arena del capítulo. El verde marca movimientos, el dorado objetivos y el ámbar zonas o peligros; las previsualizaciones del clásico se conservan al señalar con el cursor.
 - Seleccionar una casilla o figura invoca el botón de la misma coordenada en el tablero clásico. La confirmación, las cartas, el turno, las reglas y el guardado son los mismos. Al enfocar las casillas con el teclado se muestra el tablero clásico; no hace falta manejar un cursor 3D.
-- `unit-mapper.mjs` combina una apariencia por clase con la familia real de arma, armadura y equipo auxiliar del catálogo modular. Reutiliza las criaturas compatibles para familiares, enemigos y formas. Las unidades sin modelo —por ejemplo, el Vigía o la oveja polimorfada— conservan su casilla, nombre, PS y aro de bando con la etiqueta **Provisional**. El aro claro identifica al actor activo.
+- `unit-mapper.mjs` combina la [apariencia guardada](characters-3d.md#apariencia-de-campaña) (o la apariencia de clase) con la familia real de arma, armadura y equipo auxiliar del catálogo modular. Reutiliza las criaturas compatibles para familiares, enemigos y formas. Las unidades sin modelo —por ejemplo, el Vigía o la oveja polimorfada— conservan su casilla, nombre, PS y aro de bando con la etiqueta **Provisional**. El aro claro identifica al actor activo.
 - `asset-cache.mjs` comparte los GLB, geometrías y texturas en la escena. Los esqueletos y materiales teñidos siguen siendo independientes por unidad. Al cerrar la representación se liberan los recursos gráficos.
 
 ## Animaciones

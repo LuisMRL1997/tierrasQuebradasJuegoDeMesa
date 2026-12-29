@@ -7,8 +7,8 @@ import { createViewerScene } from "./viewer-scene.mjs";
 const appearanceFields = [
   ["body", "Cuerpo"], ["build", "Complexión"],
   ["skinColor", "Piel"], ["eyeColor", "Ojos"],
-  ["hair", "Peinado"], ["hairColor", "Cabello y barba"],
-  ["beard", "Barba"],
+  ["hair", "Peinado"], ["hairColor", "Color de cabello"],
+  ["beard", "Barba"], ["beardColor", "Color de barba"],
   ["shirt", "Prenda superior"], ["shirtColor", "Color de prenda superior"],
   ["pants", "Pantalones"], ["pantsColor", "Color de pantalones"],
   ["boots", "Calzado"], ["bootsColor", "Color de calzado"],

@@ -29,7 +29,7 @@ export const components = Object.freeze({
   hair: group("hair", { hair: "hairColor" }, [
     ["short", "Cabello corto"], ["long", "Cabello largo"], ["ponytail", "Coleta"],
   ]),
-  beard: group("beard", { hair: "hairColor" }, [
+  beard: group("beard", { hair: "beardColor" }, [
     ["full", "Barba completa"], ["goatee", "Perilla"],
   ]),
   shirt: group("shirts", { cloth: "shirtColor" }, [

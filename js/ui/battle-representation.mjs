@@ -7,7 +7,7 @@ export class BattleRepresentation {
 
   reset() {
     this.close();
-    this.variant = 'refined';
+    this.variant = undefined;
     this.view = null;
     this.error = '';
   }
@@ -51,21 +51,21 @@ export class BattleRepresentation {
       controls.innerHTML = `<select aria-label="Representación experimental del combate">
         <option value="classic">Clásico</option><option value="3d">3D</option>
       </select><select aria-label="Variante de modelos" hidden>
-        <option value="refined">Refinado</option><option value="original">Original</option>
+        <option value="">Por héroe</option><option value="refined">Refinado</option><option value="original">Original</option>
       </select><span class="combat3d-status" role="status"></span>`;
       center.append(controls);
     }
     controls.hidden = false;
     const [mode, variant] = controls.querySelectorAll('select');
     mode.value = this.request ? '3d' : 'classic';
-    variant.value = this.variant;
+    variant.value = this.variant ?? '';
     variant.hidden = !this.scene;
     board.classList.toggle('board--3d-proxy', Boolean(this.scene));
     center.dataset.representation = this.scene ? '3d' : 'classic';
     controls.querySelector('[role="status"]').textContent = this.error || (this.request && !this.scene ? 'Cargando 3D…' : '');
     mode.onchange = () => this.select(mode.value);
     variant.onchange = () => {
-      this.variant = variant.value;
+      this.variant = variant.value || undefined;
       this.sync();
     };
   }

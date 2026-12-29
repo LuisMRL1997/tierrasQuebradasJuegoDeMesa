@@ -1,5 +1,7 @@
 // Asistente interactivo de creación de expedición en 6 pasos.
 // Mantiene solo estado de interfaz; las reglas viven en el motor.
+import { bindAppearanceOptions, renderAppearanceOptions } from './creator-appearance.mjs';
+import { CreatorPreview } from './creator-preview.mjs';
 import {
   STEP_LABELS,
   buildBaselineHero,
@@ -36,8 +38,14 @@ export class Creator {
   talentFilter = 'all';
   sidebarOpen = false;
   scrollMemory = { step: 0, hero: 0, bodyTop: 0, sideTop: 0 };
+  personalized = new WeakSet();
+  appearanceErrors = new WeakMap();
+  preview = new CreatorPreview();
 
   reset() {
+    this.preview.close();
+    this.personalized = new WeakSet();
+    this.appearanceErrors = new WeakMap();
     this.step = 0;
     this.hero = 0;
     this.skillPage = 0;
@@ -76,6 +84,9 @@ export class Creator {
 
     const heroIndex = this.hero = Math.min(this.hero, party.length - 1);
     const hero = party[heroIndex];
+    const personalized = this.personalized.has(hero);
+    const appearanceError = this.appearanceErrors.get(hero);
+    const showPreview = personalized && (this.step === 0 || this.step === 4);
     const clsDef = classes[hero.cls];
     const order = stepOrderForClass(hero.cls);
     const position = Math.max(0, order.indexOf(this.step));
@@ -115,7 +126,8 @@ export class Creator {
     if (this.step === 0) {
       stepTitle = `Paso ${position + 1}: Identidad del personaje`;
       stepHint = 'Define el nombre, clase y apariencia de tu expedicionario.';
-      stepBodyHtml = renderIdentityStep({ hero, classes, portraits, escape: e });
+      const appearanceOptions = renderAppearanceOptions({ hero, personalized, error: appearanceError, escape: e });
+      stepBodyHtml = renderIdentityStep({ hero, classes, portraits, appearanceOptions, escape: e });
     } else if (this.step === 1) {
       stepTitle = `Paso ${position + 1}: Atributos del personaje`;
       stepHint = `Distribuye tus 5 puntos disponibles para definir las capacidades de ${hero.name || 'Aprendiz'}.`;
@@ -149,9 +161,10 @@ export class Creator {
         escape: e
       });
     } else if (this.step === 4) {
-      stepTitle = `Paso ${position + 1}: Equipamiento del personaje`;
+      stepTitle = `Paso ${position + 1}: Equipamiento jugable`;
       stepHint = `Selecciona el equipo para ${hero.name || 'Aprendiz'}. El coste de Fuerza se comparte entre las tres ranuras.`;
-      stepBodyHtml = renderGearStep({ gearData, stats: currentStats, escape: e });
+      stepBodyHtml = `${appearanceError ? `<p class="creator-appearance__error" role="status">${e(appearanceError)}</p>` : ''}
+        ${renderGearStep({ gearData, stats: currentStats, escape: e })}`;
     } else {
       stepTitle = problems.length
         ? `Revisión de ${hero.name || 'Aprendiz'} · Faltan decisiones`
@@ -212,7 +225,8 @@ export class Creator {
           sidebarOpen: this.sidebarOpen,
           escape: e
         })}
-        <section class="creator-workspace" aria-label="${e(STEP_LABELS[this.step])}">
+        <section class="creator-workspace${showPreview ? ' creator-workspace--preview' : ''}" aria-label="${e(STEP_LABELS[this.step])}">
+          ${showPreview ? '<div class="creator-preview-slot" data-creator-preview></div>' : ''}
           <div class="creator-step-body">
             ${renderRoster({ party, heroIndex, classes, portraits, missingByHero, escape: e })}
             ${stepBodyHtml}
@@ -234,6 +248,15 @@ export class Creator {
 
     this.bindEvents({ api, root, party, hero, heroIndex, nav, prevStep, nextStep });
     api.bind();
+    if (showPreview) {
+      this.preview.show(root, hero, () => {
+        this.personalized.delete(hero);
+        this.appearanceErrors.set(hero, 'No se pudo mostrar el personaje en 3D. Se conserva el retrato clásico.');
+        api.refresh();
+      });
+    } else {
+      this.preview.close();
+    }
 
     const newBody = root.querySelector('.creator-step-body');
     const newSide = root.querySelector('.sidebar-scroll');
@@ -317,6 +340,18 @@ export class Creator {
         rosterName.textContent = `${heroIndex + 1}. ${hero.name || 'Aprendiz'}`;
       }
     });
+
+    root.querySelectorAll('[data-appearance-mode]').forEach(btn => {
+      const mode = btn.dataset.appearanceMode;
+      btn.onclick = () => {
+        this.appearanceErrors.delete(hero);
+        if (mode === '3d') this.personalized.add(hero);
+        else this.personalized.delete(hero);
+        api.refresh();
+        root.querySelector(`[data-appearance-mode="${mode}"]`)?.focus({ preventScroll: true });
+      };
+    });
+    bindAppearanceOptions(root, hero, () => this.preview.update(hero));
 
     on('#genName', 'onclick', () => {
       hero.name = generateHeroName(hero.cls);

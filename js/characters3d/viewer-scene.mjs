@@ -44,13 +44,13 @@ function stage(scene) {
   pedestal(0.64, 0.67, 0.025, -0.018, 0x34404a, 0.18);
 }
 
-export function createViewerScene(viewport, character) {
+export function createViewerScene(viewport, character, { context, onError } = {}) {
+  const renderer = new WebGLRenderer({ canvas: viewport.querySelector("canvas"), context, antialias: true });
   const scene = new Scene();
   scene.background = new Color(0x151c22);
   stage(scene);
   scene.add(character.model, character.helper);
 
-  const renderer = new WebGLRenderer({ canvas: viewport.querySelector("canvas"), antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFSoftShadowMap;
@@ -110,12 +110,35 @@ export function createViewerScene(viewport, character) {
 
   setCamera("isometric");
   setClip("idle");
-  new ResizeObserver(resize).observe(viewport);
+  const observer = new ResizeObserver(resize);
+  observer.observe(viewport);
   renderer.setAnimationLoop(() => {
-    mixer.update(Math.min(clock.getDelta(), 0.05));
-    controls.update();
-    renderer.render(scene, camera);
+    try {
+      mixer.update(Math.min(clock.getDelta(), 0.05));
+      controls.update();
+      renderer.render(scene, camera);
+    } catch (error) {
+      if (!onError) throw error;
+      onError();
+    }
   });
 
-  return { setCamera, setClip, setPlaying, isPlaying: () => playing };
+  function dispose() {
+    renderer.setAnimationLoop(null);
+    observer.disconnect();
+    controls.dispose();
+    mixer.stopAllAction();
+    mixer.uncacheRoot(character.model);
+    scene.remove(character.model, character.helper);
+    scene.traverse(node => {
+      node.geometry?.dispose();
+      node.material?.dispose();
+      node.shadow?.dispose();
+    });
+    scene.clear();
+    renderer.dispose();
+    renderer.forceContextLoss();
+  }
+
+  return { setCamera, setClip, setPlaying, isPlaying: () => playing, dispose };
 }

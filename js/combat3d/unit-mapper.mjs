@@ -1,36 +1,11 @@
-import { ARM } from '../data/armor.mjs';
-import { resolveClassTheme } from '../data/class-themes.mjs';
 import { resolveMiniature } from '../data/miniatures.mjs';
-import { WEAPON_FAMILY, WEAP } from '../data/weapons.mjs';
-import { armorSets, isOffhandCompatible, offhands, weapons } from '../characters3d/equipment-catalog.mjs';
+import { WEAP } from '../data/weapons.mjs';
+import { mergeAppearanceWithGear, sanitizeAppearance } from '../characters3d/appearance-contract.mjs';
+import { weapons } from '../characters3d/equipment-catalog.mjs';
 import { checkModelVariant } from '../characters3d/model-variants.mjs';
-import { characterPresets } from '../characters3d/presets.mjs';
 import { species } from '../creatures3d/catalog.mjs';
 import { creaturePresets } from '../creatures3d/presets.mjs';
 
-const weaponIds = Object.fromEntries(Object.values(weapons).map(w => [w.catalogIndex, w.id]));
-const offhandIds = Object.fromEntries(Object.values(offhands).map(item => [item.catalogKey, item.id]));
-const armorTiers = {
-  'Chaleco estándar': 'ligero',
-  'Traje de placas industriales': 'pesado',
-  'Abrigo ultraligero': 'ligero',
-  'Chaleco reforzado': 'ligero',
-  'Gabardina de canalización': 'ligero',
-  'Traje de operador': 'intermedio',
-  'Chaleco de asalto': 'intermedio',
-  'Abrigo de exploración': 'ligero',
-  'Traje de aislamiento': 'intermedio',
-  'Chaqueta de puntería': 'ligero'
-};
-const heroPresets = {
-  aruspice: 'exploradora_alba',
-  conjurador: 'guardia_norte',
-  evocador: 'exploradora_alba',
-  arcanista: 'guardia_norte',
-  barbaro: 'herrero_cazal',
-  encantador: 'exploradora_alba',
-  mistico: 'guardia_norte'
-};
 const creatureSpecies = {
   forma_lobo: 'canine_wolf',
   forma_tigre: 'feline_tiger',
@@ -51,27 +26,21 @@ const grips = {
 const sideColors = { ally: '#79dbc3', enemy: '#ef988c', familiar: '#aec7ff' };
 
 function heroModel(unit, name, variant) {
-  const preset = characterPresets[heroPresets[unit.cls]] ?? characterPresets.exploradora_alba;
-  const weapon = weaponIds[WEAPON_FAMILY[unit.weapon]] ?? 'none';
-  const auxiliary = offhandIds[unit.offhand] ?? 'none';
-  const armorName = ARM[unit.gear?.armor]?.name?.split(' Mk ')[0];
-  const { id, label, ...armor } = armorSets[armorTiers[armorName] ?? 'none'];
-  const accent = resolveClassTheme(unit).accent;
+  const appearance = sanitizeAppearance(unit.appearance3d, unit.cls);
+  const config = mergeAppearanceWithGear(appearance, unit, name);
+  const { weapon } = config;
   return {
     kind: 'hero',
     anatomy: 'humanoid',
     grip: grips[weapon] ?? weapons[weapon]?.grip ?? 'unarmed',
     ranged: WEAP[unit.weapon]?.[2] > 1 && weapon !== 'pica_industrial',
-    variant,
-    config: {
-      ...preset, ...armor, name, shirtColor: accent, capeColor: accent, armorAccentColor: accent,
-      weapon, offhand: isOffhandCompatible(weapon, auxiliary) ? auxiliary : 'none'
-    }
+    variant: variant ?? appearance.modelVariant,
+    config,
   };
 }
 
-export function mapUnit(unit, side, variant = 'refined') {
-  checkModelVariant(variant);
+export function mapUnit(unit, side, variant) {
+  if (variant !== undefined) checkModelVariant(variant);
   const miniature = resolveMiniature(unit, { isEnemy: side === 'enemy', isFamiliar: side === 'familiar' });
   const name = String(unit.name || miniature.name).trim().slice(0, 80) || miniature.name;
   const description = {

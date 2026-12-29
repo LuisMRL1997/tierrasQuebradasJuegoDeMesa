@@ -29,14 +29,14 @@ La Forja es un visor independiente: no importa el motor, el combate, las clases,
 
 ## Contrato JSON y catálogo
 
-`id` y `body` son obligatorios. `id` tiene hasta 64 caracteres: letras ASCII minúsculas y números, con guiones bajos entre segmentos. `name` es opcional (de 1 a 80 caracteres, tras quitar espacios al principio y al final); si falta, se usa el identificador. Los campos desconocidos se rechazan. Los colores tienen formato `#RRGGBB` y se normalizan a mayúsculas; `hairColor` también tiñe la barba. Si se omiten colores se usan los valores de [schema.mjs](../js/characters3d/schema.mjs).
+`id` y `body` son obligatorios. `id` tiene hasta 64 caracteres: letras ASCII minúsculas y números, con guiones bajos entre segmentos. `name` es opcional (de 1 a 80 caracteres, tras quitar espacios al principio y al final); si falta, se usa el identificador. Los campos desconocidos se rechazan. Los colores tienen formato `#RRGGBB` y se normalizan a mayúsculas. Si se omite `beardColor`, se usa `hairColor`; los demás colores omitidos toman los valores de [schema.mjs](../js/characters3d/schema.mjs).
 
 | Campo | Identificadores disponibles (además de `none` para piezas opcionales) | Color |
 | --- | --- | --- |
 | `body` | `humanoid_male`, `humanoid_female` | `skinColor`, `eyeColor` |
 | `build` | `slim`, `standard` (predeterminado), `broad` | — |
 | `hair` | `short`, `long`, `ponytail` | `hairColor` |
-| `beard` | `full`, `goatee` | `hairColor` |
+| `beard` | `full`, `goatee` | `beardColor` |
 | `shirt` | `sleeveless`, `short_sleeve`, `long_sleeve`, `tunic` | `shirtColor` |
 | `pants` | `shorts`, `long` | `pantsColor` |
 | `boots` | `shoes`, `boots_low`, `boots_high`, `leather` (variante de bota baja del ejemplo) | `bootsColor` |
@@ -79,6 +79,18 @@ Una ficha nueva basta para representar un NPC o enemigo de forma visual; no hay 
   "armorFinish": "weathered"
 }
 ```
+
+## Apariencia de campaña
+
+En **Identidad**, el modo **Clásico** conserva los retratos de siempre y no carga recursos 3D. **Personalizado 3D** activa los controles cosméticos y la vista previa interactiva: arrastra para girar, usa la rueda o pellizca para acercar, y el selector de cámara para cambiar de encuadre. **Apariencia aleatoria** solo cambia el aspecto del héroe activo.
+
+En **Equipo**, la vista previa refleja el equipamiento jugable que seleccionas. Puedes volver a **Clásico** sin perder la apariencia personalizada ni el retrato clásico. Si 3D no está disponible, el creador vuelve a mostrar el retrato y permite continuar.
+
+Cada héroe puede guardar `appearance3d` junto a su retrato clásico (`portrait`, del 1 al 8). El contrato comparte las piezas y colores de la tabla anterior. Una ficha completa contiene `version: 1`, `modelVariant` (`refined` u `original`) y todos los campos cosméticos de la tabla, incluidos sus colores. No incluye nombre, retrato, equipo, estadísticas ni recursos del renderizador.
+
+[appearance-contract.mjs](../js/characters3d/appearance-contract.mjs) valida la ficha, recupera datos parciales con los valores de clase y descarta campos ajenos. Una versión desconocida se sustituye por la apariencia de clase. Si una campaña anterior no tiene ficha, no se añade nada al guardado: su héroe se ve con la apariencia de clase al pasar a 3D. La generación aleatoria elige piezas y colores cosméticos sin usar la secuencia de azar del combate.
+
+`mergeAppearanceWithGear` compone una ficha de la Forja para renderizar: arma, equipo auxiliar y diez ranuras de armadura se derivan del equipo jugable actual del héroe. La ficha resultante no se persiste.
 
 ## Arquitectura y reutilización
 

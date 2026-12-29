@@ -217,6 +217,7 @@ La auditoría de regresiones de esta ampliación está en
 - `js/systems/save-session.mjs` coordina guardado, carga local, apertura, importación y serialización con `serializeCampaign`. Antes de guardar mantiene el orden histórico de sincronización del aura, restauración de Eco, Resolución de Resonancia y comprobación de vínculos.
 - `save-initialization.mjs`, `save-class-migrations.mjs` y `save-equipment-migrations.mjs` inicializan campañas y migran habilidades, talentos, equipo y estadísticas históricas.
 - `save-validation.mjs` valida importaciones sobre una copia JSON y aplica las migraciones antes de comprobar estructura, personajes, equipo, inventario, iniciativa y progresión.
+- La [apariencia 3D del héroe](characters-3d.md#apariencia-de-campaña) se guarda aparte de su equipo y retrato. La validación de importaciones recupera apariencias dañadas en la copia; la inicialización aplica la misma recuperación a la partida que se va a utilizar.
 
 Flujo de guardado, apertura e importación:
 
