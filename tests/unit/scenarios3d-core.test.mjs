@@ -189,3 +189,14 @@ test('una plataforma que contiene la cámara no intercepta el clic sobre el suel
   assert.deepEqual(point, { x: 0.5, z: -0.5 });
   assert.equal(terrainIndexAt(map, point.x, point.z), -1);
 });
+
+test('una zona baja pintada encima oculta la plataforma que tapa al hacer clic', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 12, depth: 12 },
+    spawns: [{ id: 'a', x: 4, z: 4 }], terrain: [
+      { type: 'stone', x: 0, z: 0, width: 4, depth: 4, elevation: 2 },
+      { type: 'sand', x: 0, z: 1, width: 4, depth: 2 }] });
+  const floor = surfacePoint(map, { x: 0, y: 5, z: 4.5 }, { x: 0, y: -1.5, z: -1 });
+  assert.ok(Math.abs(floor.z - 7 / 6) < 1e-9);
+  const wall = surfacePoint(map, { x: 0, y: 5, z: 4 }, { x: 0, y: -1, z: -1 });
+  assert.ok(wall.z < 0 && wall.z > -1e-5);
+});

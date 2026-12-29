@@ -64,29 +64,77 @@ export function terrainIndexAt(map, x, z) {
     && Math.abs(z - rect.z) <= rect.depth / 2);
 }
 
+// Tramo [desde, hasta] del rayo que sobrevuela un rectángulo; vacío si desde >= hasta.
+function footprintSpan(origin, direction, rect, from, to) {
+  for (const [axis, length] of [['x', rect.width], ['z', rect.depth]]) {
+    const offset = rect[axis] - origin[axis];
+    if (direction[axis]) {
+      const first = (offset - length / 2) / direction[axis];
+      const second = (offset + length / 2) / direction[axis];
+      from = Math.max(from, Math.min(first, second));
+      to = Math.min(to, Math.max(first, second));
+    } else if (Math.abs(offset) > length / 2) to = from;
+  }
+  return [from, to];
+}
+
+// La casilla que contiene el origen no se ve desde dentro: devuelve dónde sale el rayo de ella.
+function exitOfEnclosingCell(map, origin, direction) {
+  const half = { x: map.size.width / 2, z: map.size.depth / 2 };
+  if (Math.abs(origin.x) > half.x || Math.abs(origin.z) > half.z) return 0;
+  if (origin.y > terrainAt(map, origin.x, origin.z).elevation) return 0;
+  const tile = axis => {
+    const low = Math.floor(origin[axis] + half[axis]) - half[axis];
+    return [low, Math.min(low + 1, half[axis])];
+  };
+  const bounds = { x: tile('x'), z: tile('z') };
+  const overlaps = (rect, axis, length) => rect[axis] - length / 2 < bounds[axis][1]
+    && rect[axis] + length / 2 > bounds[axis][0];
+  const lines = { x: [...bounds.x], z: [...bounds.z] };
+  for (const rect of map.terrain) {
+    if (!overlaps(rect, 'x', rect.width) || !overlaps(rect, 'z', rect.depth)) continue;
+    lines.x.push(rect.x - rect.width / 2, rect.x + rect.width / 2);
+    lines.z.push(rect.z - rect.depth / 2, rect.z + rect.depth / 2);
+  }
+  return Math.min(...['x', 'z'].flatMap(axis => lines[axis]
+    .map(line => (line - origin[axis]) / direction[axis]).filter(distance => distance > 0)));
+}
+
 // Primer punto del suelo dibujado que toca un rayo descendente, sea una cara superior o un lateral.
+// Solo recorre las zonas pintadas: se llama en cada movimiento del puntero.
 export function surfacePoint(map, origin, direction) {
   if (direction.y >= 0) return null;
   const reach = level => (level - origin.y) / direction.y;
   const at = distance => ({ x: origin.x + direction.x * distance, z: origin.z + direction.z * distance });
-  // Tramo del rayo comprendido entre los dos bordes de una casilla en un eje.
-  const span = (axis, centre, length) => {
-    if (!direction[axis]) return Math.abs(origin[axis] - centre) <= length / 2 ? [-Infinity, Infinity] : [Infinity, -Infinity];
-    return [-1, 1].map(side => (centre + side * length / 2 - origin[axis]) / direction[axis]).sort((a, b) => a - b);
-  };
-  let best = null;
-  for (const cell of groundCells(map)) {
-    const top = reach(cell.elevation);
-    const [nearX, farX] = span('x', cell.x, cell.width);
-    const [nearZ, farZ] = span('z', cell.z, cell.depth);
-    const near = Math.max(top, nearX, nearZ);
-    const far = Math.min(reach(-0.2), farX, farZ);
-    // Una casilla que contiene el origen no se ve desde dentro, así que tampoco intercepta.
-    if (near > far || near <= 0) continue;
-    // Un lateral se toca en el borde: el margen deja el punto dentro de su casilla.
-    if (!best || near < best.near) best = { near, point: near > top ? near + 1e-6 : near };
+  const board = { x: 0, z: 0, width: map.size.width, depth: map.size.depth };
+  const [from, to] = footprintSpan(origin, direction, board,
+    exitOfEnclosingCell(map, origin, direction), reach(-0.2));
+  const covered = [];
+  let best = Infinity;
+  let side = false;
+  // De la última zona a la primera y al final el suelo base: cada una solo asoma donde no la tapan.
+  for (let index = map.terrain.length - 1; index >= -1; index--) {
+    const rect = map.terrain[index] ?? board;
+    const [start, end] = footprintSpan(origin, direction, rect, from, to);
+    if (start >= end) continue;
+    let visible = [[start, end]];
+    for (const [low, high] of covered) {
+      visible = visible.flatMap(([a, b]) => [[a, Math.min(b, low)], [Math.max(a, high), b]])
+        .filter(([a, b]) => b - a > 1e-9);
+    }
+    covered.push([start, end]);
+    const top = reach(rect.elevation ?? 0);
+    for (const [a, b] of visible) {
+      const entry = Math.max(a, top);
+      if (entry <= b && entry < best) {
+        best = entry;
+        side = a > top;
+      }
+    }
   }
-  return at(best ? best.point : reach(0));
+  // Un lateral se toca en el borde: el margen deja el punto dentro de su zona.
+  if (best === Infinity) return at(reach(0));
+  return at(side ? best + 1e-6 : best);
 }
 
 // Casillas de suelo a dibujar: cada unidad se parte por los bordes de terreno que la cruzan,
