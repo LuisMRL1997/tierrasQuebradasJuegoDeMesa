@@ -170,3 +170,14 @@ test('una aparición bloqueada no se reubica sobre una plataforma vecina', () =>
   assert.ok(start.x < 0.2);
   assert.ok(createWalker(map).free(start.x, start.z, 0));
 });
+
+test('el terreno que sobresale del mapa no intercepta los clics ni se puede elegir', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 8, depth: 8 },
+    spawns: [{ id: 'a', x: 0, z: 0 }], terrain: [{ type: 'stone', x: 0, z: 6, width: 8, depth: 8, elevation: 2 }] });
+  // El rayo llega desde delante del mapa y debe pasar por donde estaría la parte recortada.
+  const inside = surfacePoint(map, { x: 0, y: 5, z: 8 }, { x: 0, y: -1, z: -1 });
+  assert.ok(Math.abs(inside.z - 4) < 1e-5 && inside.z < 4);
+  const beyond = surfacePoint(map, { x: 0, y: 8, z: 5 }, { x: 0, y: -1, z: 0 });
+  assert.deepEqual(beyond, { x: 0, z: 5 });
+  assert.equal(terrainIndexAt(map, beyond.x, beyond.z), -1);
+});
