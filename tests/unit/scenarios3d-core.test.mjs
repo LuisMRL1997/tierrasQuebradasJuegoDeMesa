@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createParticles } from '../../js/scenarios3d/ambience.mjs';
-import { createWalker, surfacePoint, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
+import { createWalker, groundCells, surfacePoint, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
 import { blankMap, createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 
@@ -131,4 +131,13 @@ test('el rayo del editor se detiene en la superficie elevada que toca', () => {
   assert.deepEqual(surfacePoint(map, { x: 0, y: 5, z: 4 }, down), { x: 0, z: 0 });
   assert.deepEqual(surfacePoint(map, { x: 4, y: 5, z: 4 }, down), { x: 4, z: -1 });
   assert.equal(surfacePoint(map, { x: 0, y: 5, z: 0 }, { x: 1, y: 0, z: 0 }), null);
+});
+
+test('una franja de agua entre centros de casilla se dibuja con su ancho real', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 4, depth: 2 },
+    spawns: [{ id: 'a', x: -1, z: 0 }], terrain: [{ type: 'water', x: 0, z: 0, width: 0.2, depth: 2 }] });
+  const water = groundCells(map).filter(cell => cell.type === 'water');
+  const area = water.reduce((sum, cell) => sum + cell.width * cell.depth, 0);
+  assert.ok(Math.abs(area - 0.4) < 1e-9);
+  assert.equal(createWalker(map).free(0, 0), false);
 });

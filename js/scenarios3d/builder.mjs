@@ -1,7 +1,7 @@
 // Convierte un mapa validado en objetos Three.js. Comparte geometrías y materiales y los libera juntos.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { objectBox, terrainAt } from './collision.mjs';
+import { groundCells, objectBox, terrainAt } from './collision.mjs';
 import { materials } from './materials.mjs';
 
 const TERRAIN_MATERIALS = {
@@ -46,27 +46,19 @@ export async function buildMap(map, { loader = new GLTFLoader() } = {}) {
   }
 
   function ground() {
-    const { width, depth } = map.size;
     const tiles = new Map();
-    // Una casilla por unidad, instanciada por tipo de terreno.
-    for (let row = 0; row < Math.ceil(depth); row++) {
-      for (let column = 0; column < Math.ceil(width); column++) {
-        const tileW = Math.min(1, width - column);
-        const tileD = Math.min(1, depth - row);
-        const x = column + tileW / 2 - width / 2;
-        const z = row + tileD / 2 - depth / 2;
-        const { type, elevation } = terrainAt(map, x, z);
-        if (!tiles.has(type)) tiles.set(type, []);
-        tiles.get(type).push({ x, z, elevation, tileW, tileD });
-      }
+    // Casillas instanciadas por tipo de terreno.
+    for (const cell of groundCells(map)) {
+      if (!tiles.has(cell.type)) tiles.set(cell.type, []);
+      tiles.get(cell.type).push(cell);
     }
     const matrix = new THREE.Matrix4();
     for (const [type, list] of tiles) {
       const mesh = new THREE.InstancedMesh(geometry('box'), material(TERRAIN_MATERIALS[type]), list.length);
-      list.forEach(({ x, z, elevation, tileW, tileD }, index) => {
+      list.forEach(({ x, z, elevation, width, depth }, index) => {
         const height = elevation + (type === 'water' ? 0.12 : 0.2);
         matrix.compose(new THREE.Vector3(x, elevation - height / 2 - (type === 'water' ? 0.08 : 0), z),
-          new THREE.Quaternion(), new THREE.Vector3(tileW * 0.985, height, tileD * 0.985));
+          new THREE.Quaternion(), new THREE.Vector3(width * 0.985, height, depth * 0.985));
         mesh.setMatrixAt(index, matrix);
       });
       mesh.receiveShadow = true;

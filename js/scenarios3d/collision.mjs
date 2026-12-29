@@ -77,6 +77,35 @@ export function surfacePoint(map, origin, direction) {
   return at(level ?? 0);
 }
 
+// Casillas de suelo a dibujar: cada unidad se parte por los bordes de terreno que la cruzan,
+// para que lo visible coincida con lo que bloquea el paso.
+export function groundCells(map) {
+  const { width, depth } = map.size;
+  const cells = [];
+  const cuts = (low, high, edges) => [...new Set([low, high, ...edges.filter(edge => edge > low && edge < high)])]
+    .sort((a, b) => a - b);
+  for (let row = 0; row < Math.ceil(depth); row++) {
+    const top = row - depth / 2;
+    const bottom = Math.min(row + 1, depth) - depth / 2;
+    for (let column = 0; column < Math.ceil(width); column++) {
+      const left = column - width / 2;
+      const right = Math.min(column + 1, width) - width / 2;
+      const near = map.terrain.filter(rect => Math.abs(rect.x - (left + right) / 2) < (rect.width + right - left) / 2
+        && Math.abs(rect.z - (top + bottom) / 2) < (rect.depth + bottom - top) / 2);
+      const xs = cuts(left, right, near.flatMap(rect => [rect.x - rect.width / 2, rect.x + rect.width / 2]));
+      const zs = cuts(top, bottom, near.flatMap(rect => [rect.z - rect.depth / 2, rect.z + rect.depth / 2]));
+      for (let i = 1; i < xs.length; i++) {
+        for (let j = 1; j < zs.length; j++) {
+          const x = (xs[i - 1] + xs[i]) / 2;
+          const z = (zs[j - 1] + zs[j]) / 2;
+          cells.push({ x, z, width: xs[i] - xs[i - 1], depth: zs[j] - zs[j - 1], ...terrainAt(map, x, z) });
+        }
+      }
+    }
+  }
+  return cells;
+}
+
 export function createWalker(map) {
   const solids = colliders(map);
   const halfW = map.size.width / 2;
