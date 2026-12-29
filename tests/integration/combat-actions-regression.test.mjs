@@ -253,11 +253,12 @@ for(const cls in session.C){
  let a=session.getStats(p),u=(j,k)=>i===j?F(n/k):0;
  assert.equal(a.hp-b.hp,2*u(4,1)+u(6,3)+(cls==='conjurador'?u(8,3):0),cls+' '+i+' '+n);
  assert.equal(a.fv-b.fv,u(5,1)+u(3,5));assert.equal(a.regen,u(5,3));assert.equal(a.hpRegen,u(4,5));
- assert.equal(a.dur-b.dur,u(1,5));assert.equal(a.armor,b.armor);assert.equal(p.armorDur,1);
+ assert.equal(a.dur-b.dur,u(1,5)+(cls==='evocador'?u(8,3):0));assert.equal(a.armor-b.armor,cls==='evocador'?u(8,3):0);assert.equal(p.armorDur,1);
  assert.equal(a.move-b.move,u(1,3)+u(6,4));assert.equal(a.actions-b.actions,u(1,7));assert.equal(a.saves,u(9,10));
  assert.equal(a.crit-b.crit,u(7,1));assert.equal(a.critEvery,Math.max(4,7-u(7,10)));
  if(i!==8){const forceDamage=i===0?session.scaleArm(session.basicWeaponPower(p)+F(n/3),session.contactBasic(p))-session.scaleArm(session.basicWeaponPower(p),session.contactBasic(p)):0,forceAmmo=i===0?session.scaleArm(session.WEAP[p.weapon][1]+F(n/3),false)-session.scaleArm(session.WEAP[p.weapon][1],false):0;assert.equal(a.dmg-b.dmg,u(6,3)+u(9,2)+forceDamage,`${cls} ${w} ${i} ${n} daño básico`);assert.equal(session.ammoDamage(p,'throwStone')-stone,u(6,3)+u(9,2)+forceAmmo,`${cls} ${w} ${i} ${n} arrojadiza`)}
- assert.equal(session.skill58(p,'pulse'),u(3,2)+u(6,3));assert.equal(session.skill58(p,'shout'),u(3,3)+u(6,3))
+ const sacrifice=cls==='aruspice'?Math.floor(Math.max(0,a.hp-p.hp)/5):0;
+ assert.equal(session.skill58(p,'pulse'),u(3,2)+u(6,3)+sacrifice);assert.equal(session.skill58(p,'shout'),u(3,3)+u(6,3)+sacrifice)
  }
  }
 }
@@ -600,7 +601,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
   // Transfusión de taquiones sustituye al antiguo botón.
   p.acTachions=1;p.hp=5;p.fv=2;
   session.selected='acTransfusion';assert.ok(session.valid(p,'acTransfusion',p.x,p.y));session.act(p.x,p.y);
-  assert.equal(p.acTachions,0);assert.equal(p.hp,8);assert.equal(p.fv,3);
+  assert.equal(p.acTachions,0);assert.equal(p.hp,8+session.skill58(p,'acTransfusion'));assert.equal(p.fv,3);
   // Atracción gravitatoria desplaza y daña.
   p.acTachions=1;e.x=4;e.y=1;const beforePull=e.hp;
   session.selected='acGravityPull';assert.ok(session.valid(p,'acGravityPull',e.x,e.y));session.act(e.x,e.y);
@@ -675,6 +676,193 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
   assert.equal(session.validImport(badTach),false,'al alcanzar el límite no conserva cargas parciales');
   badTach.party[0].acOverload=0;badTach.party[0].acPrevState={x:10,y:0,hp:3,fv:2};
   assert.equal(session.validImport(badTach),false,'estado temporal fuera del tablero');
+ }
+ // 8. El Místico imita generadoras pero no consumidoras; no recibe taquiones ni altera al Arcanista.
+ {
+  const {p:arc,e}=setup({learned:{acDis:1,acDrain:1,acPhotonGeyser:1,acSheep:1},acTachions:2,acOverload:1});
+  const mis={...arc,id:'p1',name:'Misti',cls:'mistico',attrs:[0,0,6,0,0,0,0,0,0,0],hp:20,fv:20,actions:10,
+   attacks:0,x:1,y:2,learned:{link:3},talents:[],copyAlly:'p0',acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
+  session.state.party.push(mis);session.state.order.push('p1');session.state.active=1;
+  assert.ok(session.availableSkills(mis).includes('acDis'));
+  assert.equal(session.canUseSkill(mis,'acPhotonGeyser'),false);
+  assert.equal(session.canUseSkill(mis,'acSheep'),false);
+  assert.ok(session.canUseSkill(mis,'acDis'));
+  const beforeDis=e.hp;
+  session.selected='acDis';assert.ok(session.valid(mis,'acDis',e.x,e.y));session.act(e.x,e.y);
+  assert.ok(e.hp<beforeDis);
+  assert.deepEqual([mis.acTachions,mis.acOverload,arc.acTachions,arc.acOverload],[0,0,2,1]);
+  assert.equal(mis.ecoBorrowing,undefined);assert.equal(session.ecoCtx,null);
+  const beforeDrain=e.hp;
+  session.selected='acDrain';assert.ok(session.valid(mis,'acDrain',e.x,e.y));session.act(e.x,e.y);
+  assert.ok(e.hp<beforeDrain);
+  assert.deepEqual([mis.acTachions,mis.acOverload,arc.acTachions,arc.acOverload],[0,0,2,1]);
+  assert.equal(mis.ecoBorrowing,undefined);assert.equal(session.ecoCtx,null);
+ }
+ // 9. Drenar fuerza penaliza impactos enemigos y el debuff caduca al concluir el siguiente turno, incluso aturdido.
+ {
+  const {p,e}=setup({learned:{acDrainForce:2},acTachions:0,acOverload:0},{dmg:2});
+  p.hp=50;
+  session.selected='acDrainForce';assert.ok(session.valid(p,'acDrainForce',e.x,e.y));session.act(e.x,e.y);
+  assert.deepEqual(p.acForceBuff,{bonus:5,turns:2});
+  assert.deepEqual(e.acForceDebuff,{penalty:5,turns:1,owner:'p0'});
+  const beforeImpact=p.hp;
+  session.impact61(e,p,'knives61',7);
+  assert.equal(beforeImpact-p.hp,2,'el debuff reduce 5 el impacto enemigo');
+  delete e.acForceDebuff;
+  const beforeClean=p.hp;
+  session.impact61(e,p,'knives61',7);
+  assert.equal(beforeClean-p.hp,7);
+ }
+ {
+  const {p,e}=setup({learned:{acDrainForce:2},acTachions:0,acOverload:0},{stun:1,dmg:2});
+  p.hp=50;
+  session.selected='acDrainForce';assert.ok(session.valid(p,'acDrainForce',e.x,e.y));session.act(e.x,e.y);
+  assert.ok(e.acForceDebuff);
+  session.enemies51([e]);
+  assert.equal(e.stun,0,'el aturdimiento se consume');
+  assert.equal(e.acForceDebuff,undefined,'el debuff expira aunque el turno se pierda por aturdimiento');
+  assert.equal(p.hp,50);
+ }
+ {
+  const {p,e}=setup({learned:{acDrainForce:2},acTachions:0,acOverload:0},{dmg:0});
+  session.selected='acDrainForce';assert.ok(session.valid(p,'acDrainForce',e.x,e.y));session.act(e.x,e.y);
+  assert.ok(e.acForceDebuff);
+  session.enemies51([e]);
+  assert.equal(e.acForceDebuff,undefined,'el debuff expira al concluir el turno enemigo');
+  assert.equal(session.valid(p,'acDrainForce',e.x,e.y),false,'Drenar fuerza es una vez por turno');
+ }
+ // 10. Dormir elimina dos acciones reales del presupuesto enemigo y no se repite en el turno.
+ {
+  function sleepFight(cast){
+   const {p,e}=setup({learned:{acSleep:1},acTachions:0,acOverload:0},{maxActions:3,dmg:2});
+   p.hp=100;
+   if(cast){session.selected='acSleep';assert.ok(session.valid(p,'acSleep',e.x,e.y));session.act(e.x,e.y);}
+   session.enemies51([e]);
+   return {p,e};
+  }
+  const slept=sleepFight(true),unslept=sleepFight(false);
+  assert.equal(slept.e.acSleepActions,undefined);
+  assert.ok(100-slept.p.hp>0,'con una acción restante el enemigo todavía ataca');
+  assert.ok(unslept.p.hp<slept.p.hp,'el enemigo dormido inflige menos daño');
+  const {p,e}=setup({learned:{acSleep:1},acTachions:0,acOverload:0},{maxActions:2,dmg:2});
+  p.hp=100;
+  session.selected='acSleep';session.act(e.x,e.y);
+  assert.deepEqual([p.acTachions,p.acOverload],[0,0]);
+  const snap=JSON.stringify(session.state);
+  assert.equal(session.valid(p,'acSleep',e.x,e.y),false);
+  assert.equal(JSON.stringify(session.state),snap);
+  session.enemies51([e]);
+  assert.equal(e.acSleepActions,undefined);
+  assert.equal(p.hp,100,'con dos acciones el enemigo queda sin ataques');
+ }
+ // 11. Gravedad aplica daño de movimiento o quieto al final del turno enemigo y consume la marca.
+ {
+  const {p,e}=setup({learned:{acGravity:1},talents:['acPressure']},{dmg:0,maxActions:3});
+  p.level=5;
+  session.selected='acGravity';assert.ok(session.valid(p,'acGravity',e.x,e.y));session.act(e.x,e.y);
+  assert.deepEqual(e.acGravity,{damage:1,still:5,x:2,y:1});
+  const before=e.hp;
+  session.enemies51([e]);
+  assert.equal(before-e.hp,5,'un enemigo inmóvil recibe 5 de daño por Gravedad');
+  assert.equal(e.acGravity,undefined);
+ }
+ {
+  const {p,e}=setup({learned:{acGravity:1},talents:['acPressure']},{dmg:0,maxActions:3});
+  p.level=5;
+  session.selected='acGravity';assert.ok(session.valid(p,'acGravity',e.x,e.y));session.act(e.x,e.y);
+  e.x=4;e.y=1;
+  const before=e.hp;
+  session.enemies51([e]);
+  assert.equal(before-e.hp,2,'un enemigo que avanza dos casillas recibe 2 de daño');
+  assert.equal(e.x,2);
+  assert.equal(e.acGravity,undefined);
+ }
+ // 12. Aceleración concede acciones y movimiento al propio turno o al inicio del turno aliado.
+ {
+  const {p}=setup({learned:{acHaste:1},talents:['acDilation2'],actions:3,acTachions:0,acOverload:0});
+  session.selected='acHaste';assert.ok(session.valid(p,'acHaste',p.x,p.y));session.act(p.x,p.y);
+  assert.equal(p.actions,4);assert.equal(p.acHasteMove,2);assert.deepEqual([p.acTachions,p.acOverload],[0,0]);
+  assert.equal(session.valid(p,'acHaste',p.x,p.y),false);
+ }
+ {
+  const {p}=setup({learned:{acHaste:1},talents:['acDilation2'],acTachions:0,acOverload:0});
+  const ally={...p,id:'p1',name:'Ali',cls:'barbaro',x:1,y:2,actions:1,learned:{},talents:[],acUsed:{},acTachions:0,acOverload:0};
+  session.state.party.push(ally);session.state.order.push('p1');
+  session.selected='acHaste';assert.ok(session.valid(p,'acHaste',ally.x,ally.y));session.act(ally.x,ally.y);
+  assert.deepEqual(ally.acHaste,{actions:2,move:2});
+  const before=ally.actions;
+  session.beginTurn(ally);
+  assert.equal(ally.actions,before+2);assert.equal(ally.acHasteMove,2);assert.equal(ally.acHaste,undefined);
+ }
+ // 13. Devoración abisal respeta el tope de cinco taquiones y el uso por turno.
+ {
+  const {p,e}=setup({learned:{acAbyssDevour:1},acTachions:4,acOverload:2,hp:5});
+  session.selected='acAbyssDevour';assert.ok(session.valid(p,'acAbyssDevour',e.x,e.y));session.act(e.x,e.y);
+  assert.deepEqual([p.acTachions,p.acOverload,p.acUsed.acAbyssDevour],[5,0,1]);
+  assert.ok(p.hp>5&&p.hp<=9);
+  const snap=JSON.stringify(session.state);
+  assert.equal(session.valid(p,'acAbyssDevour',e.x,e.y),false);
+  assert.equal(JSON.stringify(session.state),snap);
+  p.acUsed={};
+  session.selected='acAbyssDevour';assert.ok(session.valid(p,'acAbyssDevour',e.x,e.y));session.act(e.x,e.y);
+  assert.deepEqual([p.acTachions,p.acOverload],[5,0],'en el tope no genera sobrecarga ni sexto taquión');
+ }
+ // 14. Polimorfia se rompe con daño y aturde un turno; Reflejo atrae ataques enemigos.
+ {
+  const {p,e}=setup({acTachions:2,learned:{acSheep:1}});
+  session.selected='acSheep';assert.ok(session.valid(p,'acSheep',e.x,e.y));session.act(e.x,e.y);
+  assert.equal(e.acSheep,2);assert.equal(p.acTachions,1);
+  const hp=e.hp;session.damage(e,1);
+  assert.equal(e.hp,hp-1);assert.equal(e.acSheep,undefined,'recibir daño rompe Polimorfia');
+ }
+ {
+  const {p,e}=setup({learned:{acSheep:1},acTachions:1});
+  session.selected='acSheep';assert.ok(session.valid(p,'acSheep',e.x,e.y));session.act(e.x,e.y);
+  e.wildPoison={p0:{count:1,power:1}};
+  session.wildEndEffects(e);
+  assert.equal(e.hp,99);assert.equal(e.acSheep,undefined,'el daño periódico también rompe Polimorfia');
+ }
+ {
+  const {p,e}=setup({learned:{acSheep:1},acTachions:2},{dmg:4,maxActions:3});
+  p.hp=50;
+  session.selected='acSheep';assert.ok(session.valid(p,'acSheep',e.x,e.y));session.act(e.x,e.y);
+  session.endTurn();
+  assert.equal(e.acSheep,1);assert.equal(e.stun,0);assert.equal(p.hp,50,'Polimorfia aturde el primer turno enemigo');
+  session.endTurn();
+  assert.equal(e.acSheep,undefined);assert.equal(e.stun,0);assert.equal(p.hp,50,'el segundo turno también pierde ataque');
+ }
+ {
+  const {p,e}=setup({learned:{acClone:1},talents:['acMirage2'],acTachions:2},{dmg:4,maxActions:1});
+  p.hp=50;
+  session.selected='acClone';assert.ok(session.valid(p,'acClone',2,2));session.act(2,2);
+  assert.equal(p.acTachions,1);
+  const copies=session.state.fam.filter(f=>f.acClone&&f.owner===p.id&&session.alive(f));
+  assert.equal(copies.length,2);
+  session.enemies51([e]);
+  assert.equal(p.hp,50,'el enemigo prioriza atacar un reflejo');
+  assert.ok(session.state.fam.some(f=>f.acClone&&f.hp===0),'un reflejo absorbe el golpe');
+ }
+ // 15. Dos Arcanistas mantienen recursos separados y el guardado conserva el estado arcano.
+ {
+  const {p,e}=setup({learned:{acDis:1},acTachions:0,acOverload:0});
+  const p2={...p,id:'p1',name:'Segundo',x:1,y:2,learned:{acDis:1},acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
+  session.state.party.push(p2);session.state.order.push('p1');session.state.active=1;
+  session.selected='acDis';assert.ok(session.valid(p2,'acDis',e.x,e.y));session.act(e.x,e.y);
+  assert.deepEqual([p2.acTachions,p2.acOverload,p.acTachions,p.acOverload],[0,1,0,0]);
+ }
+ {
+  session.draft=[{name:'Ena',cls:'arcanista',attrs:[0,0,0,0,5,0,0,0,0,0],level:1,portrait:1,
+   weapon:0,gear:{armor:1},offhand:'none',learned:{acDis:1},talents:['acChance']}];
+  session.start();
+  session.newEncounter();
+  const p=session.state.party[0];
+  p.acTachions=3;p.acOverload=2;p.acUsed={acDis:1};p.acCombat={acDrainWill:1};p.acPrevState={x:1,y:1,hp:10,fv:4};
+  const copy=JSON.parse(JSON.stringify(session.state));
+  assert.equal(session.validImport(copy),true);
+  const restored=session.initState(JSON.parse(JSON.stringify(copy)));
+  const q=restored.party[0];
+  assert.deepEqual([q.acTachions,q.acOverload,q.acUsed,q.acCombat,q.acPrevState],
+   [3,2,{acDis:1},{acDrainWill:1},{x:1,y:1,hp:10,fv:4}]);
  }
  } finally { Math.random = previousRandom; }
 });

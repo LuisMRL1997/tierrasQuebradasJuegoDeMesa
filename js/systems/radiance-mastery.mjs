@@ -1,4 +1,5 @@
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
+import {consumeTemptation} from './radiance-expansion.mjs';
 export function createRadianceMastery(context) {
   function masteryHeal(p){
     return (p.cls==='aruspice'||(0,context.adapted)(p)==='aruspice')?2*Math.floor((0,context.effectiveAttr)(p,8)/3):0
@@ -17,7 +18,9 @@ export function createRadianceMastery(context) {
     return h
   }
   function talRank(p,k){
-    return p.cls==='aruspice'?((0,context.hasTalent)(p,k+'3')?3:(0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
+    if(p.cls!=='aruspice')return 0;
+    for(let n=5;n>=2;n--)if((0,context.hasTalent)(p,k+n))return n;
+    return Number(!!(0,context.hasTalent)(p,k));
   }
   function painCount(t){
     return context.state.party.reduce((n,p)=>n+(p.pain?.[t.id]||0),0)
@@ -48,7 +51,7 @@ export function createRadianceMastery(context) {
     p.castBonus=0;
     p.casting='expiation';
     try{
-      (0,context.hurt)(p,t,(0,context.rank)(p,'expiation')+4,0,true,true);
+      (0,context.hurt)(p,t,(0,context.rank)(p,'expiation')+4+consumeTemptation(t),0,true,true);
       (0,context.log)(p.name+' · Purificación: Expiación gratuita.');
       if(r>=2&&(0,context.rank)(p,'calm')&&!p.used.calm&&(0,context.alive)(t)){
         (0,context.radiantAct)(p,'calm',t,t.x,t.y);

@@ -138,7 +138,10 @@ export function markEther({document,state,p,selected,at,alive,evCorpse,evImmobil
     }
     if (!alive(t)) continue;
     const info = [
-      t.evShield?`Escudo ${t.evShield.prot}/${t.evShield.dur}`:'',
+      t.evInnate?`Resonancia ×${t.evInnate}`:'',
+      t.evShield?`Escudo ${t.evShield.prot}/${t.evShield.dur}${t.evShield.resonance?' · Resonancia ×'+t.evShield.resonance:''}`:'',
+      t.evArmor?`Refuerzo +${t.evArmor.prot}/+${t.evArmor.dur}${t.evArmor.resonance?' · Resonancia ×'+t.evArmor.resonance:''}`:'',
+      t.evWall&&t.evWallResonance?`Resonancia ×${t.evWallResonance}`:'',
       t.evCrystal?'Cristales ×'+t.evCrystal.count:'',
       t.evMist?'Niebla ×'+t.evMist:'',
       Object.keys(t.evRes||{}).length?'Resonancia ×'+Object.values(t.evRes).reduce((a,b)=>a+b.count,0):'',

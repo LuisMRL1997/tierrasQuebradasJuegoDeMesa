@@ -12,7 +12,7 @@ test('fórmulas base sin equipos ni efectos',()=>{
   const base=baseStats(values,options);
   assert.deepEqual(base,{
    hp:23,dmg:8,fv:9,hpRegen:1,durBonus:1,general:4,single:5,area:3,
-   regen:2,actions:3,move:7,saves:2,critEvery:6,crit:13,reduction:3,relicSlots:3,armor:0
+   regen:2,actions:3,move:7,saves:2,critEvery:6,crit:13,reduction:0,relicSlots:3,armor:0
   });
   const echo=baseStats(values,{...options,cls:'mistico',agile:false});
   assert.equal(echo.dmg,11);
@@ -60,8 +60,8 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  const {talentOptions,canTalent}=c;
  const levels=[1,4,5,7,10,13,16,20];
  const expected={
-  aruspice:[54,30],conjurador:[[163,84],[164,85],[164,85],[165,85],[179,93],[179,93],[179,93],[179,93]],
-  evocador:[63,32],arcanista:[60,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
+  aruspice:[67,35],conjurador:[[163,84],[164,85],[164,85],[165,85],[179,93],[179,93],[179,93],[179,93]],
+  evocador:[65,33],arcanista:[60,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
  };
  for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
   const level=levels[i];
@@ -78,7 +78,7 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  console.log('Talentos: opciones y disponibilidad por clase y nivel OK');
 });
 
-test('567 fichas, atributos y daños: especializaciones de Barión y resto sin cambios',()=>{
+test('567 fichas, atributos y daños: especializaciones de Barión, Maestría de Éter y resto sin cambios',()=>{
  const c=characterModel();
  const {C,ATTR,partyAuraKeys,effectiveAttr,getStats,strengthTotal,wisdom,armContribution,skill58,auraContext,ecoRestore}=c;
  const hash=createHash('sha256'), otherClasses=createHash('sha256');
@@ -100,7 +100,7 @@ test('567 fichas, atributos y daños: especializaciones de Barión y resto sin c
   const row=JSON.stringify([p.cls,p.level,attributes,stats,strengthTotal(p),wisdom(p),
    armContribution(p,true),armContribution(p,false,true),skill58(p,'shout'),skill58(p,'hit')])+'\n';
   hash.update(row);
-  if(p.cls!=='conjurador')otherClasses.update(row);
+  if(!['aruspice','conjurador','evocador'].includes(p.cls))otherClasses.update(row);
   count++;
  }
  for(const cls of Object.keys(C))for(const level of [1,3,5,7,10,13,20,32]){
@@ -148,10 +148,10 @@ test('567 fichas, atributos y daños: especializaciones de Barión y resto sin c
   try{record(p)}finally{ecoRestore()}
  }
  assert.equal(count,567);
- // Las seis clases restantes conservan exactamente los resultados históricos.
- assert.equal(otherClasses.digest('hex'),'17d940dd1030dfa332fba401b5fa6b432866c3160db40e43d6624acd82013263');
- assert.equal(hash.digest('hex'),'f87ed632cc0182a44ee01ed8554c6e2ec1bfa01b8700ab6b4cd5188c955421bc');
- console.log('567 fichas: especializaciones de Barión y otras seis clases sin cambios OK');
+ // Las cuatro clases ajenas a los rediseños conservan sus resultados históricos.
+ assert.equal(otherClasses.digest('hex'),'eeef1027ee114142c1659b3f545e7ffaf87f455824b4715f34f81e2318473d22');
+ assert.equal(hash.digest('hex'),'c86c51cedc37422ff93163621df7718749a9edb9672f489afe63b6cf4e122468');
+ console.log('567 fichas: especializaciones de Barión, Maestría de Éter y otras cuatro clases sin cambios OK');
 });
 
 test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()=>{
@@ -168,11 +168,11 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
      gear:{armor:1,relics:[]},offhand:'none',talents:[...talents],learned:{},hp:20,fv:12,actions:3,saves:0,
      armor:0,armorDur:0,used:{},talTurn:{},pain:{},x:1,y:1};
     c.state={party:[p],enemies:[],fam:[],walls:[],phase:'camp',traits:[],stock:{armor:[0,1]}};
-    const keys=skillPool(p);
+    const keys=skillPool(p).filter(k=>!k.startsWith('rad'));
     for(const k of keys)if(S[k])p.learned[k]=Math.min(3,maxSkill26(k));
     entries.push([cls,level,talents,keys,hasLearned(p),wisdomUsed(p),wisdomFree(p),validSpecs(p),
      keys.filter(k=>S[k]).map(k=>[k,rank(p,k),skillCost(p,k),canRank(p,k),rankedFVCost(p,k)]),
-     talentOptions(p).map(k=>[k,canTalent(p,k)]),initialTalent(p)]);
+     talentOptions(p).filter(k=>!['deer2','radFlourish','radFuneral','radLastWill','radLastWill2','radLastWill3'].includes(k)).map(k=>[k,canTalent(p,k)]),initialTalent(p)]);
     const trimmed=structuredClone(p);
     trimWisdom(trimmed);
     entries.push(['trim',trimmed.learned,wisdomFree(trimmed)]);
@@ -187,15 +187,19 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
      pieceCost55(legacy,'offhand','none'),strengthUsed(legacy)]);
    }
   }
-  // Conserva la referencia histórica fuera de los rediseños y la familia Pistola.
-  const unchanged=entries.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
+  // Referencia actualizada con Ataduras; excluye los otros rediseños y la familia Pistola.
+  // Solo cambian las opciones de Martirio y Entereza; la referencia anterior se conserva sin ellas.
+  const newTalents=new Set(['radMartyr','radMartyr2','radFortitude','radFortitude2','radFortitude3','radFortitude4','radFortitude5']);
+  const historic=entries.map(e=>e[0]==='aruspice'?e.map((v,i)=>i===9?v.filter(([k])=>!newTalents.has(k)):v):e);
+  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'70f301ae37263e98312cca3feb4e071caeba604ea54aa75bf472fb7b87ba2347');
+  const unchanged=historic.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
    .map(e=>e[0]==='equipment'?[e[0],e[1].filter(w=>WEAPON_FAMILY[w[0]]!==3),...e.slice(2)]:e);
-  assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'37ec5a46f9239c747e71dfea0d9a26f52d69c4da7e3c1d28a262ace98f609467');
+  assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'96df29ca34ab07e2c36d6f74921f511725ed08304ca13940df515fedad67300f');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'8e9c2e86166e5ba1fccc9ec5f0df63ff42c318a1efb859fff49f53122d9e540d'
+   entries:150,randomCalls:0,hash:'200ef6878c8f1e43a79317d2e455c93a7624d35bb5efd45eabef9884ab522ad2'
   });
-  console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: reglas históricas ajenas al rediseño y a la Pistola OK');
+  console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}
 });
 

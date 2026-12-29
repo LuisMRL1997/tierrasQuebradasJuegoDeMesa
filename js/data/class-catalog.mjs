@@ -59,7 +59,13 @@ export const C = {
       "bird",
       "corona",
       "bloodcorrupt",
-      "wolf"
+      "wolf",
+      "radTransfusion",
+      "radPrayer",
+      "radConsecration",
+      "radGrass",
+      "radDrainingSeeds",
+      "radTempt"
     ]
   },
   "conjurador": {
@@ -132,6 +138,7 @@ export const C = {
       "evchill",
       "evmist",
       "evprison",
+      "evbind",
       "evraise",
       "evmortify",
       "evshock",
@@ -142,7 +149,9 @@ export const C = {
       "evtear",
       "evrain",
       "evrevive",
-      "evpossess"
+      "evpossess",
+      "evShockWave",
+      "evEnergyDischarge"
     ]
   },
   "arcanista": {

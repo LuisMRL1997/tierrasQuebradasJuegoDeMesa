@@ -40,7 +40,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   const {
     partyAuraKeys, getStats, alive, masteryHeal, burnText, chaosCount, chaosChance, rank,
     talRank, evMastery, evNumb, evDebt, acVisionRange, acRawMove, acStarCount, acFade, rawFlesh,
-    sacrificeBonus, symbiosis, swap29, echoRank, adapted, freePath, battlePresence, partyAura,
+    sacrificeBonus, sacrificeAbilityPower, symbiosis, swap29, echoRank, adapted, freePath, battlePresence, partyAura,
     iraRank, radius26, protect26, acR, rate35, scale41, cap45, boost44, hook38, combatRank,
     focusLimit, comboReady, markCount, conjMaintenanceUnits, activeHerbal, distance, herbalLimit,
     enemyMove, attack57, enemyRange, enemyBudget33, offhandItem, strengthUsed, owner63, aura57,
@@ -72,7 +72,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   function showUnit(p,active){
    return renderUnitCard(p,active,{state:sessionState.state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,
     herbalMaintenanceBadge,conjMaintenanceBadge,masteryHeal,effectBadges,burnText,chaosCount,chaosChance,rank,talRank,
-    evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,symbiosis,swap29,echoRank,adapted,
+    evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,sacrificeAbilityPower,symbiosis,swap29,echoRank,adapted,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
   }
   function renderBase(){

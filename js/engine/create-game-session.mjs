@@ -112,6 +112,7 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get EV_TWIN_AMMO(){return EV_TWIN_AMMO},
  get EV_ULT(){return EV_ULT},
  get evCrystals(){return evCrystals},
+ get evMastery(){return evMastery},
  get evMist(){return evMist},
  get normEnemyCast(){return normEnemyCast},
  get normEnemyDamage(){return normEnemyDamage},
@@ -344,7 +345,7 @@ const {
  evMap, evPossessedTurn
 }=necromancyEther;
 const {
- evShieldAbsorb, evShieldBurst, evPreserve, evTick
+ evShieldAbsorb, evPreserve, evTick
 }=protectionEther;
 const {
  evRes, evOffense
@@ -400,7 +401,8 @@ const {
 const {relicCombat,skillTextPipeline,queryPipeline,actionPipeline}=createCombatPipelines(
  combatClassContext,classSystems,
  {damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,random:sessionState.random,
-  onImpact:(...args)=>sessionState.desktop?.combat.impact(...args)},
+  onImpact:(...args)=>sessionState.desktop?.combat.impact(...args),
+  onRadianceDeath:(p,hp)=>{radianceTechniques.expansion.onDeath(p,hp);enforceHerbalLinks()}},
  {canUseSkill,valid,spend,advancedAct,act}
 );
 const {damage,emitRelicEvent,canUseBeggarCore}=relicCombat;
@@ -469,7 +471,7 @@ function beginTurn(p,...args){
 }
 
 function beginBaseTurn(p){
- return combatTurns.beginBaseTurn(sessionState.state,p,{
+ const result=combatTurns.beginBaseTurn(sessionState.state,p,{
   begin38,collect36,repair35,
   grantPhysical,echoRank,evStrikeRank,
   earnIra,syncPartyAura,alive,
@@ -477,6 +479,9 @@ function beginBaseTurn(p){
   maintainConjurations,photosynthesisStart,
   maintainHerbal,masteryStart
  })
+ if(alive(p)&&talRank(p,'deer'))p.radDeerMove=true;
+ radianceTechniques.expansion.beginTurn(p);
+ return result
 }
 function endTurn(...args){
  return turnCycle.endTurn(...args)
@@ -484,7 +489,7 @@ function endTurn(...args){
 
 function endBaseTurn(){
  return combatTurns.endBaseTurn(sessionState.state,{
-  current,endHero62,clearPhysical,
+  current,endHero62,clearPhysical,releaseResonance:masteryEther.releaseTurn,
   alive,fire35,check,save,render,
   herbalEnd,renewEnd,advance51,
   beginTurn,enemyRound,
@@ -496,7 +501,7 @@ function enemies51(enemies){
  return enemyAISystem.runEnemyTurns(enemies)
 }
 
-function finish51(){return combatTurns.finish51(sessionState.state,{alive,getStats})}
+function finish51(){radianceTechniques.expansion.finishRound();return combatTurns.finish51(sessionState.state,{alive,getStats})}
 function enemyRound(){
  return turnCycle.enemyRound()
 }
@@ -664,7 +669,7 @@ autoFamiliar=familiarsBaryon.autoFamiliarLayer;
 
 maintainConjurations=familiarsBaryon.stormMaintainLayer(maintainConjurations);
 
-const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evprison','evraise'];
+const EV_ULT=['evrain','evrevive','evpossess'], EV_ONCE=['evAegis','evWither','evGrowth','evSleep','evDivine','evFinal','evpreserve','evlance','evtear','evprison',...EV_ULT], EV_TURN=['evwall','evanchor','evpath','evmortify','evimpact','evguard','evwave','evrupture','evbind','evraise'];
 const EV_DIRECT=['evcrystal','evlance','evchill','evmist','evshock','evimpact','evguard','evrupture','evtear'];
 
 function evCrystals(p,t,count){return combatStatusSystem.evCrystals(p,t,count)}
@@ -676,7 +681,7 @@ function evAnchor(t){return combatStatus.evAnchor(t)}
 autoFamiliar=necromancyEther.evAutoLayer(autoFamiliar);
 stormMain=necromancyEther.evMainLayer(stormMain);
 normShield=protectionEther.evNormShieldLayer(normShield);
-const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
+const EV_FIELDS=['bone31','haven31','sleep31','divine31','final31','fallen31','ossUsed31','evShield','evArmor','evInnate','evPreserve','evAnchor','evPath','evCrystal','evMist','evRes','evPrison','evBind','evLance','evMortify','evTear','evChill','evPossess','evCorpseUsed','evCombatUsed'];
 
 normEnemyDamage=masteryEther.ev107EnemyDamageLayer(normEnemyDamage);
 personalUsable=masteryEther.ev107PersonalLayer(personalUsable);
@@ -803,7 +808,7 @@ hurt=relicCombat.hurtLayer(hurt);
 acHit=relicCombat.arcHitLayer(acHit);
 sessionState.restAction=relicCombat.restLayer(sessionState.restAction);
 const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(combatClassContext,{
- MAPS,alive,log,spawn63,enforceHerbalLinks,advancePartyLevel:playerProgression.advancePartyLevel,
+ MAPS,alive,log,spawn63,enforceHerbalLinks,radiationDeaths:radianceTechniques.expansion.scanDeaths,advancePartyLevel:playerProgression.advancePartyLevel,
  syncPartyAura,reconcileEcho:echoTurns.reconcileEcho,clearEchoAfterResult:echoTurns.clearEchoAfterResult,
  cleanupEther:techniquesEther.cleanupEther,cleanupTempest:tempestBaryon.cleanupTempest,
  cleanupDistortion:distortionBaryon.cleanupDistortion,restoreDistortionAfterResult:distortionBaryon.restoreDistortionAfterResult,
@@ -820,7 +825,7 @@ const { effectiveAttr, equipmentBonus, strengthTotal, wisdom, synergy, auraValue
  cjAdaptBonus, evRank, evStrikeRank, wisdomFree
 });
 const { getStats, conjMastery, basicWeaponPower, weaponDamageBonus, armContribution,
- dexBonus, general58, area58, skill58, battlePresence, symbiosis } = playerStats.createPlayerStats(playerContext, {
+ dexBonus, general58, area58, skill58, sacrificeAbilityPower, battlePresence, symbiosis } = playerStats.createPlayerStats(playerContext, {
  ATTR, WEAP, ARM, effectiveAttr, hasTalent, adapted, combatRank, weapon32, relicCap,
  offhandItem, equipLv, echoRank, hasRelic, talRank, rank, earthGuard, distCount,
  distMoveCut, acR, acFade, alive, distance, contactBasic, power45, zone31,
@@ -866,11 +871,11 @@ const {combatHealingSystem,combatDamageSystem,combatPeriodicSystem,combatStatusS
  combatDispelSystem,enemyAISystem}=createCombatSupportSystems(sessionContexts,{
  alive, getStats, normMax, talRank, activeHerbal, log, echoRank, addRenew, addRejuv, distance,
  presenceHit, ARM, adapted, protect26, earthBearReduction, guard44, current, hasOffShield,
- offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, evShieldBurst,
- restore, lastFlower, enforceHerbalLinks, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
+ offhandItem, evShieldAbsorb, shareDamage, reprisal, evPreserve, earthLastStand, releaseBrokenResonance:masteryEther.releaseBroken,
+ restore, lastFlower, enforceHerbalLinks,radiationDeath:radianceTechniques.expansion.onDeath, wildArmorInit, wildDeath, normRank, distDeath, evOwner,
  evRank, evMap, acR, acRecover, earnIra, reactiveIra, combatRank, secondWind, syncPartyAura, immune31, explode38,
  rank, normEnemy, channel40, normalThrow, near62, venom63, owner63, guard63, foes62, trait62,
- normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, fireRank, fireSplash,
+ normEnemyDamage, attack57, enemyMove, recover61, damage, woundTick, evTick, evMastery, fireRank, fireSplash,
  wildRank, battleReward, earthRank, airEnemyTick, burn44, tick40, rendTick, radEnd, conjurerBurnEnd,
  wildEndEffects, distProgress, evEndEffects, tick63, wear62, mine62, distCount, distOwner, distRank,
  distClamp, S, isUlt, close62, once62, THROW_ITEMS, THROW_SKILLS, free, reachable, enemyRange,
@@ -907,7 +912,7 @@ const presentation=createPresentation({
  domain:{
     partyAuraKeys, getStats, alive, masteryHeal, burnText, chaosCount, chaosChance, rank,
     talRank, evMastery, evNumb, evDebt, acVisionRange, acRawMove, acStarCount, acFade, rawFlesh,
-    sacrificeBonus, symbiosis, swap29, echoRank, adapted, freePath, battlePresence, partyAura,
+    sacrificeBonus, sacrificeAbilityPower, symbiosis, swap29, echoRank, adapted, freePath, battlePresence, partyAura,
     iraRank, radius26, protect26, acR, rate35, scale41, cap45, boost44, hook38, combatRank,
     focusLimit, comboReady, markCount, conjMaintenanceUnits, activeHerbal, distance, herbalLimit,
     enemyMove, attack57, enemyRange, enemyBudget33, offhandItem, strengthUsed, owner63, aura57,

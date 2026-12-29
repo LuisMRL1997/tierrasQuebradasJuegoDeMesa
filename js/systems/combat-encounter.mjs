@@ -97,6 +97,7 @@ function resetBaseEncounter(state, resetEarth) {
   state.headSerial=0;
   state.party.forEach(p=>{
     p.bloodPower=0;
+    for(const k of ['radDeerMove','radTransfusionPower','radGrass','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'])delete p[k];
     p.conjuredUsed={};
     p.armorBroken=false;
     p.shieldRound=-1;

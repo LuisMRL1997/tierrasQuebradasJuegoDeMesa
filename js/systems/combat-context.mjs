@@ -59,7 +59,7 @@ const classDependencies = {
     'evOwner', 'evRank',
   ],
   protectionEther: [
-    'evShieldSet', 'evTick', 'evPreserve',
+    'evShieldSet', 'evArmorSet', 'evTick', 'evPreserve',
   ],
   spectralEther: [
     'freePath', 'grantPath', 'fearCut', 'spectralStrike',

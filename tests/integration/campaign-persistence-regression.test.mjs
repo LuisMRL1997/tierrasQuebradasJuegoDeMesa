@@ -230,10 +230,11 @@ test("equivalenciaPersistencia35", () => {
      snapshots:1522,
      randomCalls:692,
      randomHash:'af158aa6077e07714a623a22548c29580f83f092f03a31c43ad6c23fbb3557b0',
-     stateHash:'8bcaabe7c52739f1d3d5c7f5b828b058c6ac7c93e89cc7e089e9fdc5994c90a8'
+     stateHash:'c13a5dc638a2622a2fad86b6f1cc91060de2de5944152e4d96f09aa0827a444c'
     });
+    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'97b935613ab70f230a74bbbdcdae8a7240307efb10ac25a0ec6bdf0ba467463e');
     console.log('EQUIVALENCIA35',JSON.stringify(result));
-    console.log('Fase 3.5: persistencia, 1522 estados y 692 tiradas identicas a 3.4 OK');
+    console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 692 tiradas conservadas OK');
    }finally{
     Math.random=originalRandom;
     session.localStorage.getItem=originalGet;

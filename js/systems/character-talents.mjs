@@ -10,7 +10,8 @@ export function createCharacterTalents(context,systems) {
     if(p.cls==='barbaro')return context.TALENT_GROUPS.barbaro.options;
     if(p.cls!=='aruspice')return [];
     const RT=context.RT;
-    return Object.keys(RT).flatMap(k=>RT[k][3]?[k,k+'2',k+'3']:RT[k][2]?[k,k+'2']:[k]);
+    return Object.keys(RT).flatMap(k=>RT[k].slice(1).flatMap((description,i)=>
+      description?[i===0?k:k+(i+1)]:[]));
   }
 
   function baseCanTalent(p,k) {
@@ -18,6 +19,7 @@ export function createCharacterTalents(context,systems) {
     if(k.startsWith('enFeedback')&&!hasTalent(p,'enRapid'))return false;
     if(k==='ecoSwap'&&!(0,context.ready29)(p))return false;
     if(k==='baScavenge4'&&!hasTalent(p,'baScavenge3'))return false;
+    if(/^radFortitude[45]$/.test(k)&&!hasTalent(p,'radFortitude'+(Number(k.at(-1))-1)))return false;
     return talentOptions(p).includes(k)&&!hasTalent(p,k)&&
       (!k.endsWith('2')||hasTalent(p,k.slice(0,-1)))&&
       (!k.endsWith('3')||hasTalent(p,k.slice(0,-1)+'2'));
@@ -25,7 +27,7 @@ export function createCharacterTalents(context,systems) {
 
   function baseInitialTalent(p) {
     return p.talents?.[0]!=='enFeedback'&&p.talents?.[0]!=='ecoSwap'&&p.talents?.length===1&&
-      talentOptions(p).includes(p.talents[0])&&!/[234]$/.test(p.talents[0]);
+      talentOptions(p).includes(p.talents[0])&&!/[2345]$/.test(p.talents[0]);
   }
 
   const affinityOptions=delegate=>function(p) {

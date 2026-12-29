@@ -84,11 +84,11 @@ export const talents = {
     "También te concede una carga de Rejuvenecimiento."
   ],
   "field": [
-    "Campo de hierba",
+    "Jardín vital",
     "Al final de tu turno, Herbal sana adicionalmente 1 PS a todos los aliados a 1 casilla de ella."
   ],
   "field2": [
-    "Campo de hierba II",
+    "Jardín vital II",
     "Sana 2 PS a todos los aliados a 2 casillas de ella."
   ],
   "wildAruspice": [
@@ -116,8 +116,12 @@ export const talents = {
     "Los críticos cuerpo a cuerpo acertados en forma animal aplican Zarpazo. Cada carga inflige el doble de tu nivel al finalizar el turno enemigo y se consume."
   ],
   "deer": [
-    "Forma de ciervo",
-    "Talento pasivo: +2 casillas de movimiento permanente. También aumenta los alcances que dependen del movimiento."
+    "Forma de ciervo I",
+    "Al inicio de tu turno obtienes una acción adicional exclusiva de movimiento."
+  ],
+  "deer2": [
+    "Forma de ciervo II",
+    "La acción de Forma de ciervo permite recorrer 2 casillas adicionales, sin alterar el movimiento ni otros alcances."
   ],
   "photosynthesis": [
     "Fotosíntesis",
@@ -214,7 +218,40 @@ export const talents = {
   "devotion3": [
     "Devoción III",
     "+6 Espíritu en total; Descansar recupera +2 FV."
-  ]
+  ],
+  "radMartyr": [
+    "Martirio",
+    "Poder del sacrificio: +1 de Poder de habilidad por cada 4 PS faltantes."
+  ],
+  "radMartyr2": [
+    "Martirio II",
+    "Poder del sacrificio: +1 de Poder de habilidad por cada 3 PS faltantes."
+  ],
+  "radFortitude": [
+    "Entereza",
+    "+2 Aguante."
+  ],
+  "radFortitude2": [
+    "Entereza II",
+    "+4 Aguante en total."
+  ],
+  "radFortitude3": [
+    "Entereza III",
+    "+6 Aguante en total."
+  ],
+  "radFortitude4": [
+    "Entereza IV",
+    "+8 Aguante en total."
+  ],
+  "radFortitude5": [
+    "Entereza V",
+    "+10 Aguante en total."
+  ],
+  "radFlourish": ["Florecimiento sagrado", "La primera Consagración manual de cada combate genera Campo de hierba en su casilla, si lo conoces y no hay otro activo."],
+  "radFuneral": ["Rito fúnebre", "La primera vez por combate que derrotas a un enemigo, lanzas Consagración aprendida en su casilla, sin gastar recursos."],
+  "radLastWill": ["Última voluntad", "Al caer por primera vez en combate, lanzas Consagración en tu casilla si la conoces."],
+  "radLastWill2": ["Última voluntad II", "Además, crea Campo de hierba si lo conoces y no tienes otro activo."],
+  "radLastWill3": ["Última voluntad III", "Además, planta una Herbal si la conoces y no tienes otra activa."]
 };
 
 export const groups = {
@@ -248,6 +285,11 @@ export const groups = {
     "subtlety",
     "jugular",
     "innerlight",
-    "devotion"
+    "devotion",
+    "radMartyr",
+    "radFortitude",
+    "radFlourish",
+    "radFuneral",
+    "radLastWill"
   ]
 };

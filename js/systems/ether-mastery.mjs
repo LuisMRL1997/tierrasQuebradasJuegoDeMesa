@@ -1,4 +1,5 @@
-// Éter: Maestría y Entumecimiento.
+// Éter: Maestría, Resonancia innata y Entumecimiento.
+import { createInnateResonance } from './ether-innate-resonance.mjs';
 export function createEtherMastery(context) {
   function evMastery(p){
     return (p?.cls==='evocador'||(0,context.adapted)(p)==='evocador')?Math.floor(((0,context.effectiveAttr)(p,8)||0)/3):0;
@@ -38,12 +39,7 @@ export function createEtherMastery(context) {
   function evStrikeRank(p){
     return p?.cls==='evocador'&&(0,context.hasTalent)(p,'evStrike3')?3:(0,context.evRank)(p,'evStrike')
   }
-  const ev107EnemyDamageLayer = delegate => function(e,t,n,magic){
-    const reflect=(0,context.alive)(t)&&(0,context.alive)(e)&&n>0&&(0,context.distance)(e,t)===1&&(e.range||1)===1?evMastery(t):0;
-    let v=delegate(e,t,n,magic);
-    if(reflect&&!t.dodged&&(0,context.alive)(e))(0,context.evTick)(e,reflect,'Maestría de Éter · reflejo');
-    return v;
-  };
+  const {enemyDamageLayer, releaseTurn, releaseBroken}=createInnateResonance(context,evMastery);
   const ev107PersonalLayer = delegate => function(p){
     return !p?.evFrozenTurn&&delegate(p);
   };
@@ -67,7 +63,9 @@ export function createEtherMastery(context) {
     evLoseActions,
     evOverexert,
     beginEvocationControlTurn,
-    ev107EnemyDamageLayer,
+    ev107EnemyDamageLayer:enemyDamageLayer,
+    releaseTurn,
+    releaseBroken,
     ev107PersonalLayer,
     ev107CanLayer,
     ev107ValidLayer,

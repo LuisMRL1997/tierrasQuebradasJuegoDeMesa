@@ -85,7 +85,7 @@ test('las siete clases conservan sus descripciones de maestria', () => {
     ['encantador', /Sobremarcha/],
     ['aruspice', /cura 2 PS/],
     ['conjurador', /familiar/],
-    ['evocador', /refleja/],
+    ['evocador', /detonaciones de Resonancia/],
     ['arcanista', /proyectil/],
     ['mistico', /recuperas 1 FV/]
   ];
@@ -106,7 +106,7 @@ test('la vista previa conserva las estadisticas y extensiones de clase', () => {
   const cases = [
     ['aruspice', /4 PS\/turno/],
     ['conjurador', /2 PS propios/],
-    ['evocador', /3 reflejo/],
+    ['evocador', /3 daño de Resonancia/],
     ['arcanista', /2 estrellas/]
   ];
 

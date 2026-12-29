@@ -42,6 +42,7 @@
   box-shadow: inset 0 1px 0 rgb(255 240 205 / 8%), inset 0 -2px 5px rgb(0 0 0 / 35%);
 }
 
+#app .battle-stage .board[data-arena] .tile.rad-grass {outline:2px solid #81b876;outline-offset:-3px}
 #app .battle-stage .board[data-arena] .tile.move {
   background: rgb(217 170 91 / 24%);
   box-shadow: inset 0 0 0 2px var(--gold-bright), inset 0 0 14px rgb(244 213 147 / 42%);

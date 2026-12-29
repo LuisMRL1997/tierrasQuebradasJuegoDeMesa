@@ -3,6 +3,19 @@ import {validRewindState} from './arcane-rules.mjs';
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
 
+const radFlags=['radDeerMove','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'];
+function validRadianceHero(p){
+  const hasState=radFlags.some(k=>p[k]!==undefined)||p.radGrass!==undefined||p.radTransfusionPower!==undefined;
+  if(hasState&&p.cls!=='aruspice')return false;
+  if(radFlags.some(k=>p[k]!==undefined&&typeof p[k]!=='boolean'))return false;
+  if(p.radDeerMove&&!p.talents?.some?.(k=>k==='deer'||k==='deer2'))return false;
+  if(p.radTransfusionPower!==undefined&&!integer(p.radTransfusionPower,0,6))return false;
+  const f=p.radGrass;
+  return f===undefined||!!f&&integer(f.x,0,9)&&integer(f.y,0,9)&&integer(f.radius,1,3)&&
+    integer(f.heal)&&integer(f.expiresRound,1)&&!!f.healed&&typeof f.healed==='object'&&
+    !Array.isArray(f.healed)&&Object.entries(f.healed).every(([id,n])=>/^p[0-3]$/.test(id)&&integer(n,1));
+}
+
 export function validTimeline51(x){
  if(x.timeline51==null)return true;
  if(!Array.isArray(x.timeline51)||!Array.isArray(x.order)||!Array.isArray(x.enemies))return false;
@@ -73,6 +86,7 @@ export function createSaveValidation(context, deps) {
         : Math.floor((effectiveAttr(p, 1) + (hasTalent(p, 'agile') ? 2 : 0)) /
           (x.balance === 1 ? 10 : 7)) + Number(!!combatRank(p, 'baReflex'))) &&
       validLearned(p) &&
+      validRadianceHero(p) &&
       (p.burnPain === undefined || integer(p.burnPain)) &&
       (p.chaosLoads === undefined || integer(p.chaosLoads)) &&
       (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
@@ -113,6 +127,11 @@ export function createSaveValidation(context, deps) {
         integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
         (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
         (!u.armorDur || integer(u.armorDur)))) return false;
+    if(x.enemies.some(e=>(e.radTemptation!==undefined&&!integer(e.radTemptation,1,5))||
+      (e.radSeedOwners!==undefined&&(!Array.isArray(e.radSeedOwners)||new Set(e.radSeedOwners).size!==e.radSeedOwners.length||
+        e.radSeedOwners.some(id=>!x.party.some(p=>p.id===id&&p.cls==='aruspice'))))))return false;
+    if(x.fam.some(f=>f.radPosthumous!==undefined&&
+      (f.radPosthumous!==true||!f.herbal||!integer(f.radExpiresRound,1)||!x.party.some(p=>p.id===f.owner&&p.cls==='aruspice'))))return false;
     return x.walls.every(w => integer(w.x, 0, 9) && integer(w.y, 0, 9) && integer(w.ttl, 1));
   }
 
@@ -158,6 +177,28 @@ export function createSaveValidation(context, deps) {
 
   function validateEvocationControl(x) {
     if (!validateEvocationState(x)) return false;
+    const charge = n => n === undefined || Number.isSafeInteger(n) && n >= 0;
+    const protection = s => s === undefined || !!s && typeof s === 'object' && charge(s.resonance);
+    const refuerzo = s => s === undefined || protection(s) &&
+      [s.prot,s.dur,s.max].every(n=>Number.isSafeInteger(n)&&n>=0) &&
+      s.prot>0 && s.max>0 && s.dur<=s.max && typeof s.owner==='string';
+    const units = [...x.party, ...(Array.isArray(x.fam)?x.fam:[])];
+    if (!units.every(t => !!t && charge(t.evInnate) && charge(t.evWallResonance) &&
+      protection(t.evShield) && refuerzo(t.evArmor))) return false;
+    const structures = (map, prison) =>
+      map === undefined || (
+        !!map && typeof map === 'object' && !Array.isArray(map) &&
+        Object.values(map).every(effect =>
+          !!effect && typeof effect === 'object' &&
+          Number.isSafeInteger(effect.turns) && effect.turns > 0 &&
+          charge(effect.resonance) &&
+          (!prison || Number.isSafeInteger(effect.damage) && effect.damage >= 0)
+        )
+      );
+    if (![...units, ...(x.enemies || [])].every(t =>
+      structures(t.evPrison, true) &&
+      structures(t.evBind, false) &&
+      Object.values(t.wither31 || {}).every(effect => effect && charge(effect.resonance)))) return false;
     return (x.party || []).every(p =>
       ['evNumbLoads', 'evActionDebt'].every(k => p[k] === undefined ||
         (Number.isSafeInteger(p[k]) && p[k] >= 0 && (k !== 'evNumbLoads' || p[k] < 5))) &&

@@ -21,7 +21,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
-| [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
+| [docs/classes/teurgo-design.md](docs/classes/teurgo-design.md) | Poder del sacrificio, Forma de ciervo, Consagración, Campo de hierba y reglas del Teurgo. |
 | [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
@@ -119,9 +119,11 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Agotamiento de Aura, Ira, técnicas, talentos y guardia del bárbaro | `js/systems/aura-rules.mjs`, `barbarian-*.mjs` vía `aura-combat.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Capacidad de Ira del Bárbaro y sus reglas provisionales | `js/data/classes/barbaro/rules.mjs`, `js/systems/barbarian-techniques.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Dispositivos, pulsos, robots, equipo, encantamientos y Sobremarcha del encantador | `js/systems/enchanter-*.mjs` vía `aura-combat.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |
+| Poder del sacrificio, Entereza y sanación basada en Poder de habilidad | `js/systems/player-stats.mjs`, `player-attributes.mjs`, `radiance-techniques.mjs` | `tests/integration/teurgo-power.test.mjs` |
+| Consagración, Campo de hierba, Última voluntad y reservas del Teurgo | `js/systems/radiance-expansion.mjs`, `combat-action-cost.mjs` | `tests/integration/teurgo-expansion.test.mjs` |
 | Radiancia: habilidades, sacrificio, maestría, sufrimiento, Herbal y control | `js/systems/radiance-*.mjs` vía `radiance-combat.mjs` | `tests/unit/radiance-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Barión: escuelas, riesgo, familiares y Tempestad | `js/systems/baryon-*.mjs` vía `baryon-combat.mjs` | `tests/unit/baryon-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs`, `tests/integration/baryon-expansion.test.mjs` |
-| Éter: técnicas, escudos, Resonancia, nigromancia, Senda y Entumecimiento | `js/systems/ether-*.mjs` vía `ether-combat.mjs` | `tests/unit/ether-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
+| Éter: técnicas, escudos, Resonancia innata, nigromancia, Senda y Entumecimiento | `js/systems/ether-*.mjs` vía `ether-combat.mjs` | `tests/unit/ether-combat.test.mjs`, `tests/integration/ether-innate-resonance.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Arcano: técnicas, proyectiles, críticos, control, turnos, Desvanecimiento y sobrecarga taquiónica | `js/systems/arcane-*.mjs` vía `arcane-combat.mjs` | `tests/unit/arcane-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-actions-regression.test.mjs`; arte en [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) |
 | Eco: préstamo, Vínculo, Imitar, maestría, reacciones y turnos | `js/systems/echo-*.mjs` vía `echo-combat.mjs` | `tests/unit/echo-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Composición de los sistemas de clase de cada sesión | `js/systems/combat-class-composition.mjs` | `tests/unit/session-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |

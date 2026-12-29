@@ -52,7 +52,7 @@ function cardFixture(cls) {
     evMastery:()=>2, evNumb:()=>3, evDebt:()=>1,
     acVisionRange:()=>2,acRawMove:()=>3,acStarCount:()=>3,acFade:()=>2,
     ...Object.fromEntries(['masteryHeal','burnText','chaosCount','chaosChance','rank','talRank','rawFlesh',
-      'sacrificeBonus','symbiosis','swap29','echoRank','adapted','freePath','battlePresence','partyAura',
+      'sacrificeBonus','sacrificeAbilityPower','symbiosis','swap29','echoRank','adapted','freePath','battlePresence','partyAura',
       'iraRank','radius26','protect26','acR','rate35','scale41','cap45','boost44','hook38','combatRank',
       'focusLimit','comboReady'].map(key=>[key,zero]))
   };
@@ -68,7 +68,7 @@ test('la ficha conserva barras, estado activo, escape y estados acumulados sin m
   assert.match(html,/class="unit active /);
   assert.match(html,/&lt;Luis&gt;/);
   assert.match(html,/Salud 5\/10/);
-  const indicators = ['efectos','Maestría: −2 daño','Entumecimiento 3/5','Congelado','Espectral','Veneno · 2 PS × 3'];
+  const indicators = ['efectos','Maestría: +2 Resonancia','Entumecimiento 3/5','Congelado','Espectral','Veneno · 2 PS × 3'];
   for (let i=1;i<indicators.length;i++) {
     assert.ok(html.indexOf(indicators[i]) > html.indexOf(indicators[i-1]), indicators[i]);
   }
@@ -88,6 +88,14 @@ test('la ficha conserva alcance arcano, clase muerta y estados particulares', ()
     const f = cardFixture(cls);
     assert.match(renderUnitCard(f.p,false,f.api),/Salud 5\/10/);
   }
+});
+
+test('la ficha del Teurgo muestra el Poder del sacrificio consultado al motor',()=>{
+  const {p,api}=cardFixture('aruspice');
+  api.sacrificeAbilityPower=()=>3;
+  assert.match(renderUnitCard(p,false,api),/Poder del sacrificio \+3/);
+  const other=cardFixture('barbaro');
+  assert.doesNotMatch(renderUnitCard(other.p,false,other.api),/Poder del sacrificio/);
 });
 
 test('iniciativa omite muertos y conserva orden, marcador actual y nombres escapados', () => {

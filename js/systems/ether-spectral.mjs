@@ -55,7 +55,11 @@ export function createEtherSpectral(context) {
     return !!t&&context.state.enemies.includes(t)&&!['famMove','famHit','headHit','headLash'].includes(k)
   }
   const evMoveEnemyLayer = delegate => function(e){
-    return Math.max(e.spFearMove?0:1,delegate(e)-(e.evChill?.move||0))
+    const movement=delegate(e);
+    const chill=e.evChill?.move||0;
+    if(!Object.keys(e.evBind||{}).length)
+      return Math.max(e.spFearMove?0:1,movement-chill);
+    return Math.max(e.spFearMove||movement<=0?0:1,movement-chill-2)
   };
   const evReachLayer = delegate => function(p,max){
     if(p?.evPath&&p.id.startsWith('p')){

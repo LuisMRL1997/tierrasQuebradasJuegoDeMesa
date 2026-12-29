@@ -48,11 +48,12 @@ export function createCharacterLearning(context) {
     ).some(k=>rank(p,k)>0);
   }
 
-  const maxSkill26=k=>isUlt(k)||k==='invokedragon'?1:5;
+  const maxSkill26=k=>isUlt(k)||['invokedragon','radPrayer','radDrainingSeeds'].includes(k)?1:5;
   function canRank(p,k) {
     return (k!=='enTime'||rank(p,'pulse')>0)&&skillPool(p).includes(k)&&rank(p,k)<maxSkill26(k)&&
       (!isUlt(k)||p.level>=((context.BA25.includes(k)||context.EN37.includes(k))?10:5)&&
-      !context.ULT.some(u=>rank(p,u)))&&(k!=='scratch'||rank(p,'tiger')>0);
+      !context.ULT.some(u=>rank(p,u)))&&(k!=='scratch'||rank(p,'tiger')>0)&&
+      (k!=='radDrainingSeeds'||rank(p,'radGrass')>0)&&(k!=='radTempt'||rank(p,'expiation')>0);
   }
 
   function trimWisdom(p) {
@@ -80,7 +81,7 @@ export function createCharacterLearning(context) {
     if(context.BA25.includes(k)||k==='heavyShot')return 3;
     if(['baFrenzyCombat','baFrenzyWar','baFrenzyChallenge'].includes(k))return context.S[k][3];
     if(context.barbarianSkills.includes(k))return 1;
-    if(k==='bloodPrice'||k==='acPhotonGeyser')return 1;
+    if(['bloodPrice','acPhotonGeyser','radTransfusion'].includes(k))return 1;
     const key=['waterArmLash','headLash'].includes(k)?'waterlash':k;
     const base=context.S[key]?.[3]||0;
     const r=n??(rank(p,key)||1);

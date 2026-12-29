@@ -24,9 +24,9 @@ export function createAttributeViews(api) {
 
   function allocationUI(p,i){return `<div class="campsection alloc"><div class="flex between"><h3>Atributos iniciales</h3><span class="badge ${remaining(p)?'notice':''}">${remaining(p)} / 5 disponibles</span></div><div class="point-track">${Array.from({length:5},(_,j)=>`<i class="${j<5-remaining(p)?'filled':''}"></i>`).join('')}</div>${ATTR.map((a,j)=>`<div class="alloc-row"><div><strong>${a}</strong><small>${j===8?masteryDesc(p):ADESC[j]}</small></div><button data-alloc="${i},${j},-1" aria-label="Reducir ${a}" ${p.attrs[j]?'':'disabled'}>−</button><b>${attrLabel(p,j)}</b><button data-alloc="${i},${j},1" aria-label="Aumentar ${a}" ${remaining(p)?'':'disabled'}>+</button></div>`).join('')}<button class="smallbtn" data-reset="${i}">Reiniciar puntos</button><h3 style="margin-top:12px">Estadísticas resultantes</h3>${previewStats(p)}</div>`}
 
-  function spectralMasteryDescription(p){return p.cls==='evocador'?'Cada 3: reduce 1 daño recibido y refleja 1 daño por golpe cuerpo a cuerpo recibido (aunque lo bloquees); no refleja golpes esquivados ni ataques a distancia.':baseMasteryDescription(p);}
+  function spectralMasteryDescription(p){return p.cls==='evocador'?'Cada 3: +1 daño de detonaciones de Resonancia, +1 protección y +1 durabilidad de la armadura equipada.':baseMasteryDescription(p);}
 
-  function spectralPreviewStats(p){let html=basePreviewStats(p);return p.cls==='evocador'?html.slice(0,-6)+'<span>Maestría: −'+evMastery(p)+' daño recibido · +'+evMastery(p)+' reflejo cuerpo a cuerpo</span></div>':html;}
+  function spectralPreviewStats(p){let html=basePreviewStats(p);return p.cls==='evocador'?html.slice(0,-6)+'<span>Maestría: +'+evMastery(p)+' daño de Resonancia · +'+evMastery(p)+' protección y durabilidad</span></div>':html;}
 
   function arcaneMasteryDescription(p){return p.cls==='arcanista'?'Cada 3 de Maestría: un proyectil de 1 daño fijo al inicio de tu turno (movimiento +2), sin acción ni FV. Elige a quién alcanza cada uno.':spectralMasteryDescription(p)}
 
