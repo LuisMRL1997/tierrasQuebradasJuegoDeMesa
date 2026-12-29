@@ -36,6 +36,27 @@ test('proyecta familiares y formas compatibles, y distingue fichas provisionales
   }, 'refined'), []);
 });
 
+test('aplica la apariencia guardada sin sustituir la miniatura de una transformación', () => {
+  const appearance3d = Object.freeze({ version: 1, body: 'humanoid_female',
+    beard: 'goatee', hairColor: '#112233', beardColor: '#445566',
+    shirtColor: '#abc123', weapon: 'pistola', modelVariant: 'original' });
+  const unit = Object.freeze({ id: 'p0', name: 'Ada', cls: 'evocador', portrait: 8, appearance3d });
+  const mapped = mapUnit(unit, 'ally');
+  assert.equal(mapped.variant, 'original');
+  assert.equal(mapped.config.body, 'humanoid_female');
+  assert.equal(mapped.config.shirtColor, '#ABC123');
+  assert.equal(mapped.config.beardColor, '#445566');
+  assert.equal(mapped.config.weapon, 'none');
+  const equipped = mapUnit({ ...unit, weapon: 3, offhand: 'shield', gear: { armor: 2 } }, 'ally');
+  assert.equal(equipped.config.weapon, 'pistola');
+  assert.equal(equipped.config.armorChest, 'chest_pesado');
+  assert.equal(equipped.config.shirtColor, mapped.config.shirtColor);
+  assert.equal(mapUnit(unit, 'ally', 'refined').variant, 'refined');
+  assert.equal(mapUnit({ ...unit, wolf: true }, 'ally').kind, 'creature');
+  assert.equal(mapUnit({ ...unit, appearance3d: { version: 99 } }, 'ally').variant, 'refined');
+  assert.equal(unit.portrait, 8);
+});
+
 test('proyecta bordes, marcas y clicks desde las casillas clásicas sin recalcular reglas', () => {
   let clicks = 0;
   const button = { dataset: { x: '4', y: '7' }, classList: new Set(['target']), style: {},

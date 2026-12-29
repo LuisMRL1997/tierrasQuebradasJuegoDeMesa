@@ -1,4 +1,5 @@
 // Inicialización histórica de campañas. Las llamadas anidadas conservan el orden anterior a la extracción.
+import {sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 export function createSaveInitialization(deps) {
   const {
@@ -467,6 +468,7 @@ export function createSaveInitialization(deps) {
     for(const p of x.party||[]){
       bookSystem.initializePartyBookAttrs(p,ATTR.length);
       relicSystem.initializePartyRelicState(p);
+      if (p.appearance3d !== undefined) p.appearance3d = sanitizeAppearance(p.appearance3d, p.cls);
     }
     relicSystem.migrateLegacyRelics(x);
     relicSystem.reconcileRelicInventory(x);
