@@ -10,7 +10,7 @@ export function createRadianceHerbal(context) {
   function enforceHerbalLinks(game=context.state){
     if(game?.phase!=='battle')return;
     for(const f of game.fam||[]){
-      if(!f.herbal||!(0,context.alive)(f))continue;
+      if(!f.herbal||f.radPosthumous||!(0,context.alive)(f))continue;
       const p=game.party.find(a=>a.id===f.owner);
       if(!(0,context.alive)(p)||(0,context.distance)(p,f)>(0,context.herbalLimit)(p)){
         f.hp=0;
@@ -64,7 +64,7 @@ export function createRadianceHerbal(context) {
       let n=(0,context.talRank)(p,'field');
       if(n)for(let t of context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(a,f)<=n)){
         let h=(0,context.restore)(t,n);
-        if(h)(0,context.log)(p.name+' · Campo de hierba: +'+h+' PS a '+t.name)
+        if(h)(0,context.log)(p.name+' · Jardín vital: +'+h+' PS a '+t.name)
       }
     }
   }

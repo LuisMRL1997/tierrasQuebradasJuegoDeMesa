@@ -59,13 +59,14 @@ test('las arrojadizas eligen el cuchillo conjurado cuando no queda munición nor
 });
 
 test('escalado y restricciones de movimiento no alteran las fichas del catálogo', () => {
-  const context={areas58:new Set(['quake']),isArea58:()=>true,effectiveAttr:()=>6,general58:()=>2,
+  const context={areas58:new Set(['quake']),isArea58:()=>true,effectiveAttr:()=>6,general58:()=>2,skill58:()=>4,
     state:{enemies:[]},zone62:()=>true};
   const layers=createSkillDefinitionLayers(context);
   const entry=Object.freeze(['Terremoto','area',4,3,'Daño + Astucia']);
   const decorated=layers.scalingDefinition(()=>entry);
   const result=decorated({},'quake');
   assert.equal(result[4],'Daño + bono de Astucia · Área · Astucia +2 · Versatilidad +2');
+  assert.equal(decorated({cls:'aruspice'},'quake')[4],result[4]+' · Poder de habilidad +4');
   assert.notEqual(result,entry);
   assert.equal(layers.scalingDefinition(()=>result)({},'quake'),result);
   assert.equal(entry[4],'Daño + Astucia');

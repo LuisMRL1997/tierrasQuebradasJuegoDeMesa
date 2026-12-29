@@ -106,6 +106,7 @@ export function createPlayerAttributes(context, rules) {
     if (i === 3 && state?.phase === 'battle') value += p.baOrch || 0;
     if (i === 7 && acR(p, 'acLuck')) value += p.level || 1;
     if (i === 5) value += 2 * talRank(p, 'devotion');
+    if (i === 4) value += 2 * talRank(p, 'radFortitude');
     value += cjAdaptBonus(p, i);
     if (i === 1) value += evRank(p, 'evLead') + evStrikeRank(p);
     if (i === 8) value = linkedMastery(p, value);

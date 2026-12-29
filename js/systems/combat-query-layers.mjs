@@ -20,6 +20,7 @@ export function createCommonQueryLayers(context){
   function abilityRange(p,k,n=context.rank(p,k)||1){
     const {getStats,WEAP,RANGE_RULES,S,talRank}=context;
     const mov=getStats(p).move;
+    if(k==='move'&&p.cls==='aruspice'&&p.radDeerMove)return mov+2*Number(talRank(p,'deer')>=2);
     if(k==='hit')return p.tiger||p.bear||WEAP[p.weapon][2]===1?1:mov+1;
     const key=k==='echo'?(p.echo&&RANGE_RULES[p.echo]?p.echo:'laser'):k;
     const rule=RANGE_RULES[key]||{fixed:S[key]?.[2]||0};
@@ -95,6 +96,7 @@ export function createCommonQueryLayers(context){
     const {alive,physicalFor,canUseSkill,freeEchoRest,evBonus,reachable,skillDef,valid,THROW_SKILLS,state}=context;
     if(alive(p)){
       if(physicalFor(p,'collectStones')&&canUseSkill(p,'collectStones'))return true;
+      if(['radPrayer','radTransfusion'].some(k=>evBonus(p,k)&&valid(p,k,p.x,p.y)))return true;
       if(freeEchoRest(p)&&canUseSkill(p,'rest'))return true;
       if(evBonus(p,'move')&&reachable(p,skillDef(p,'move')[2]).some(a=>valid(p,'move',a.x,a.y)))return true;
       if(['hit','throwConj',...Object.keys(THROW_SKILLS)].some(k=>

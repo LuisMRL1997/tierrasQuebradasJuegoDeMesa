@@ -143,9 +143,9 @@ Cada talento cuenta una vez. Los niveles se suman por separado. Se incluyen las 
 | Encantador | 34 | 76 | 34 |
 | Hechicero | 32 | 63 | 30 |
 | Arcanista | 31 | 56 | 29 |
-| Teurgo | 30 | 54 | 26 |
+| Teurgo | 35 | 67 | 32 |
 | Místico | 29 | 60 | 2 |
-| **Total** | 293 | 567 | 196 |
+| **Total** | 298 | 580 | 202 |
 
 ## Zahorí
 
@@ -438,9 +438,11 @@ Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · C
 
 ## Teurgo
 
+Expansión de sacrificio, Forma de ciervo, Consagración y Campo de hierba: [diseño del Teurgo](docs/classes/teurgo-design.md).
+
 ### Habilidades
 
-Agonía · Arañazo doliente · Calma · Corromper sangre · Curación · Desgarro · Enredadera · Espinas · Espiral sagrada · Expiación · Explosión coronaria · Explosión de heridas · Floración · Forma de cuervo · Forma de oso · Forma de tigre · Furia · Herbal · Latigazo de dolor · Licantropía · Parras estranguladoras · Penitencia · Potenciación · Rejuvenecimiento · Sacrificio · Semilla vital
+Agonía · Arañazo doliente · Calma · Corromper sangre · Curación · Desgarro · Enredadera · Espinas · Espiral sagrada · Expiación · Explosión coronaria · Explosión de heridas · Floración · Forma de cuervo · Forma de oso · Forma de tigre · Furia · Herbal · Latigazo de dolor · Licantropía · Parras estranguladoras · Penitencia · Potenciación · Rejuvenecimiento · Sacrificio · Semilla vital · Transfusión de poder · Rezo desesperado · Consagración · Campo de hierba · Semillas drenadoras · Tentar
 
 ### Talentos
 
@@ -449,7 +451,7 @@ Agonía · Arañazo doliente · Calma · Corromper sangre · Curación · Desgar
 | A la yugular | 1 |
 | Adaptación | 2 |
 | Arañazo | 3 |
-| Campo de hierba | 2 |
+| Jardín vital | 2 |
 | Carne viva | 1 |
 | Consuelo | 2 |
 | Contrición | 2 |
@@ -458,7 +460,12 @@ Agonía · Arañazo doliente · Calma · Corromper sangre · Curación · Desgar
 | Empatía | 2 |
 | Especialización en Salvaje | 2 |
 | Explosión sagrada | 2 |
-| Forma de ciervo | 1 |
+| Forma de ciervo | 2 |
+| Florecimiento sagrado | 1 |
+| Rito fúnebre | 1 |
+| Martirio | 2 |
+| Entereza | 5 |
+| Última voluntad | 3 |
 | Fotosíntesis | 1 |
 | Golpe doloroso | 2 |
 | Gran zarpa | 1 |

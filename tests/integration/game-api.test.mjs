@@ -250,7 +250,7 @@ test('equivalencia 5.2: combate de bárbaro y encantador', () => {
 });
 
 // Huella tomada ejecutando esta misma secuencia sobre el motor de la fase 5.2.
-test('equivalencia 5.3: combate de Radiancia', () => {
+test('equivalencia 5.3: combate de Radiancia con Poder del sacrificio', () => {
   const f=fixture();
   const originalRandom=Math.random;
   let seed=537311;
@@ -324,10 +324,11 @@ test('equivalencia 5.3: combate de Radiancia', () => {
     const result={entries:trace.length,randomCalls:rolls.length,
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
     assert.deepEqual(result,{
-      entries:87,randomCalls:27,
-      stateHash:'d280d80466e7160ffb8545f6132131ea3421929379935001f5e22c5f4c7c56fe',
-      randomHash:'cea81bf7379859011e002cedfa9c2247fda6bad9e6eb4f3a28e32f12cfdeea4c',
-      saveHash:'e46578c7f6afda6f8fe5fd9b612db1e0b8c846c6540f8089eb597fcdb870ee44'
+      // La nueva sanación y el poder por PS faltantes cambian la trayectoria del combate.
+      entries:89,randomCalls:29,
+      stateHash:'2cc25c5b112b82266cecdfd0e0f4a3af2476c71fdae740b305d69b0276aef6c4',
+      randomHash:'fe8a779ea1f9503d98194cb2b3021c72b5e51ca6b76cb75838ff282cad272c13',
+      saveHash:'3f635f3490912194470869daf16d6a2ba76fa184db7138cdbc27c13b39ac42f0'
     });
   } finally {Math.random=originalRandom}
 });

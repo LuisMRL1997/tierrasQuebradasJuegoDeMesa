@@ -19,7 +19,7 @@ export function createSkillDefinitionLayers(context) {
       return [
         p.wolf&&k==='hit'?'Zarpazo de licántropo':p.bear&&k==='hit'?'Zarpazo de oso':s[0],
         s[1],abilityRange(p,k),s[3],
-        p.cls==='aruspice'&&C.aruspice.skills.includes(k)?skillDescription(p,k):s[4]
+        k==='move'&&p.radDeerMove?'Forma de ciervo: acción adicional de movimiento, hasta '+abilityRange(p,k)+' casillas.':p.cls==='aruspice'&&C.aruspice.skills.includes(k)?skillDescription(p,k):s[4]
       ];
     };
   }
@@ -62,7 +62,7 @@ export function createSkillDefinitionLayers(context) {
   function rankCost(delegate) {
     return function(p,k) {
       const d=delegate(p,k);
-      if(k==='bloodPrice'||!d||!d[3])return d;
+      if(['bloodPrice','radTransfusion'].includes(k)||!d||!d[3])return d;
       // Fluidez, Magia rápida y Corriente persistente conservan el coste cero.
       const cost=['waterArmLash','headLash'].includes(k)?(0,context.rankedFVCost)(p,k):
         d[3]+Number((0,context.rank)(p,k)>=3)+Number((0,context.rank)(p,k)>=5);
@@ -126,14 +126,17 @@ export function createSkillDefinitionLayers(context) {
     return (p,k,n)=>['surf','dig','emerge'].includes(k)?context.S[k][4]:delegate(p,k,n);
   }
 
-  const scalingSkills=new Set('gold viridian laser strike bomb rage echo echoWave blood deform drain lash wounds vine bindVines tearFlesh scratch spiral expiation penance immolate waterlash stonehit fireball combustion arrival geyser hydraulic eartharmor crush stomp venomslash intoxicate poisonblade corrosive neurotoxin frostshot glacialbolt shockstrike voltcharge sparkbolt protoray purge inhibition curse chaosblast corruption arachbomb evcrystal evlance evchill evmist evshock evimpact evguard evrupture evtear acDis acVoid acDrain acVolley acExtract acEmbed acPush acGravity acSwap acCollapse acHug acTouch acOmni acPhotonGeyser acStrangle acDrainForce acDrainWill acAbyssDevour acDrainSoul acSingularCut acGravityPull imitate echoCast charge pummel headhunter baShock baClamor separate knockdown lowKick focusShot heavyShot baExecute sniper disarm pulse enIntense enCharged enHarpoon enContact'.split(' '));
+  const scalingSkills=new Set('heal rejuvenate seed acTransfusion gold viridian laser strike bomb rage echo echoWave blood deform drain lash wounds vine bindVines tearFlesh scratch spiral expiation penance immolate waterlash stonehit fireball combustion arrival geyser hydraulic eartharmor crush stomp venomslash intoxicate poisonblade corrosive neurotoxin frostshot glacialbolt shockstrike voltcharge sparkbolt protoray purge inhibition curse chaosblast corruption arachbomb evcrystal evlance evchill evmist evshock evimpact evguard evrupture evtear acDis acVoid acDrain acVolley acExtract acEmbed acPush acGravity acSwap acCollapse acHug acTouch acOmni acPhotonGeyser acStrangle acDrainForce acDrainWill acAbyssDevour acDrainSoul acSingularCut acGravityPull imitate echoCast charge pummel headhunter baShock baClamor separate knockdown lowKick focusShot heavyShot baExecute sniper disarm pulse enIntense enCharged enHarpoon enContact'.split(' '));
+
+  const healingSkills=new Set(['heal','rejuvenate','spiral','penance','seed','flower','lily','corona','acTransfusion']);
 
   // La ficha de aprendizaje y los botones de combate comparten clasificación.
   function describeScaling(p,k,text) {
     if(!text||(!scalingSkills.has(k)&&!context.areas58.has(k)))return text;
     const area=(0,context.isArea58)(p,k);
     return text.replace(/\+ (?:arma y )?Astucia\b/g,m=>m.replace('Astucia','bono de Astucia'))+' · '+(area?'Área':'Individual')+
-      ' · Astucia +'+Math.floor((0,context.effectiveAttr)(p,3)/(area?3:2))+' · Versatilidad +'+(0,context.general58)(p);
+      ' · Astucia +'+Math.floor((0,context.effectiveAttr)(p,3)/(area?3:2))+' · Versatilidad +'+(0,context.general58)(p)+
+      (p?.cls==='aruspice'||healingSkills.has(k)?' · Poder de habilidad +'+(0,context.skill58)(p,k):'');
   }
 
   function scalingDescription(delegate) {

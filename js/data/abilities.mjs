@@ -50,7 +50,7 @@ export const S = {
   "hit": commonAbilities.hit,
   "move": commonAbilities.move,
   ...earlyAbilities,
-  ...aruspiceAbilities,
+  ...Object.fromEntries(Object.entries(aruspiceAbilities).filter(([k])=>!k.startsWith('rad'))),
   ...primaryAbilities,
   ...commonActions,
   ...specializationAbilities,
@@ -60,7 +60,8 @@ export const S = {
   ...travelAbilities,
   ...barbaroAbilities,
   ...encantadorAbilities,
-  "relicDrain": commonAbilities.relicDrain
+  "relicDrain": commonAbilities.relicDrain,
+  ...Object.fromEntries(Object.entries(aruspiceAbilities).filter(([k])=>k.startsWith('rad')))
 };
 
 export const RANGE_RULES = {

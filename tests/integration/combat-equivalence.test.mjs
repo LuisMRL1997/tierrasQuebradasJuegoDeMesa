@@ -134,7 +134,7 @@ test("combat-queries-equivalence", () => {
     session.state={party:[p,q],enemies:[e],fam:[],walls:[{x:2,y:1},{x:4,y:2}],phase:'battle',
      order:['p0','p1','e0'],active:0,stage:0,round:1,traits:[],log:[],airZones:[],geysers:[],
      relicInventory:[],progressionVersion:1,items:{gel:2},stock:{armor:[0,1]}};
-    for(const k of session.skillPool(p))if(session.S[k])p.learned[k]=Math.min(3,session.maxSkill26(k));
+    for(const k of session.skillPool(p))if(session.S[k]&&!k.startsWith('rad'))p.learned[k]=Math.min(3,session.maxSkill26(k));
     for(const scenario of ['normal','root','subtle','path','burrow','slow','exhausted']){
      delete p.subtle;delete p.evPath;delete p.burrow;delete e.root;delete e.surfSlow;delete e.airDaze;
      p.fv=12;p.actions=3;
@@ -147,7 +147,7 @@ test("combat-queries-equivalence", () => {
      const before=structuredClone(session.state);
      const skills=session.availableSkills(p);
      entries.push([cls,talents,scenario,skills,
-      [...new Set(['hit','move',...session.skillPool(p),...skills])].map(k=>[k,...[1,2,3].map(n=>session.abilityRange(p,k,n))]),
+      [...new Set(['hit','move',...session.skillPool(p).filter(k=>!k.startsWith('rad')),...skills])].map(k=>[k,...[1,2,3].map(n=>session.abilityRange(p,k,n))]),
       session.pendingReserved(p),session.reachable(p,2),session.reachable(e,session.enemyMove(e)),session.enemyRange(e),session.enemyMove(e),
       session.chooseEnemyTarget(e,[p,q])?.id,session.chooseEnemyTarget(e,[q,p])?.id,
       before,structuredClone(session.state)]);
@@ -707,7 +707,7 @@ test("skill-text-equivalence", () => {
      used:{},talTurn:{},pain:{},saves:0,x:1,y:1};
     session.state={party:[p],order:['p0'],active:0,phase:'battle',enemies:[],fam:[],walls:[],
      log:[],stage:0,round:1,airZones:[],geysers:[],acZones:[],items:{gel:2}};
-    const keys=[...new Set([...session.skillPool(p),'move','hit','rest','collectStones','throwKnife','throwConj','gel'])];
+    const keys=[...new Set([...session.skillPool(p).filter(k=>!k.startsWith('rad')),'move','hit','rest','collectStones','throwKnife','throwConj','gel'])];
     for(const k of keys)if(session.S[k])p.learned[k]=n;
     for(const k of keys.filter(k=>session.S[k])){
      entries.push([cls,n,k,session.skillDef(p,k),session.skillDescription(p,k),session.skillDescription(p,k,n)]);
@@ -725,12 +725,15 @@ test("skill-text-equivalence", () => {
   }
   const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const unchanged=cls=>!["arcanista","barbaro","conjurador","evocador"].includes(cls);
-  assert.equal(digest(entries.filter(x=>unchanged(x[0])&&x[0]!=="encantador")),"b618ff131c411d16cd4cde59d07986d3126ac556812117b8398877d50da6bbf0");
+  // El resto de textos conserva exactamente la referencia anterior al Poder del sacrificio.
+  const radiancePowerTexts=new Set('spiral heal lash wounds scratch vine bindVines tearFlesh rejuvenate expiation penance seed flower corona bloodcorrupt'.split(' '));
+  const unaffectedText=x=>!(x[0]==='aruspice'&&radiancePowerTexts.has(x[2]))&&!(x[0]==='arcanista'&&x[2]==='acTransfusion');
+  assert.equal(digest(entries.filter(unaffectedText)),"df7a38b0bdf879b771330742e04c557bb4c5173730309a4e122ab9fb0ccd6a8e");
   assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"487c37df709f318a49e212caebaae50e2f6207bbc1a14ab3c9e53c43d61595d3");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
    entries:894,randomCalls:0,
-   textHash:'01ee130cb2eba233a7b3e526aaf70dcc3c9330aa53f93caff19dc39582ffc042',
+   textHash:'f1f92591bacee1be1df683fd1f001b380198d02d018b792fa0f65a8f1b5b6a8c',
    stateHash:'4295a1fe29839d36039949bd6e4cada383c91fc4ed53a2a97a6790048317350e',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });

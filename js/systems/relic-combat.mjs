@@ -8,7 +8,7 @@ import {spendRelicAction} from './combat-action-cost.mjs';
 // Coordina la atribución y emisión de eventos; las reglas de cada reliquia
 // siguen en relic-effects.mjs. El contexto pertenece a una sola sesión.
 export function createRelicCombat(context, {
-  damageEnemyProtection, hasRelic, equippedRelicDefs, onImpact = () => {}, random = () => Math.random()
+  damageEnemyProtection, hasRelic, equippedRelicDefs, onImpact = () => {}, onRadianceDeath=()=>{}, random = () => Math.random()
 }) {
   const relicEvents = effects.createRelicEventHandlers({
     rawDamage: rawRelicDamage,
@@ -54,7 +54,10 @@ export function createRelicCombat(context, {
     const attacker = relicAttacker;
     const dealt = damageEnemyProtection(t,n,ignore);
     onImpact(context.state,t,before,attacker||relicAttackContext?.p);
-    if (relicResolving) return dealt;
+    const finalizeRadianceDeath=()=>{
+      if(before>0&&t.hp<=0&&t.cls==='aruspice'&&t.id.startsWith('p')&&t.talents?.some(k=>/^radLastWill[23]?$/.test(k)))onRadianceDeath(t,before);
+    };
+    if (relicResolving){finalizeRadianceDeath();return dealt}
 
     const lost = Math.max(0,before-(t.hp||0));
     if (t?.id?.startsWith('e') && relicAttackContext?.p) {
@@ -73,6 +76,7 @@ export function createRelicCombat(context, {
     if (lost>0) {
       if ((t.hp||0)<=0) emitRelicEvent('lethal',{p:t,before,max,amount:lost});
       emitRelicEvent('damage_received',{p:t,attacker,before,after:t.hp,max,amount:lost});
+      finalizeRadianceDeath();
     }
     return dealt;
   }

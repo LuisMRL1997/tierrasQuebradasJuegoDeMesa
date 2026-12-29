@@ -257,7 +257,8 @@ for(const cls in session.C){
  assert.equal(a.move-b.move,u(1,3)+u(6,4));assert.equal(a.actions-b.actions,u(1,7));assert.equal(a.saves,u(9,10));
  assert.equal(a.crit-b.crit,u(7,1));assert.equal(a.critEvery,Math.max(4,7-u(7,10)));
  if(i!==8){const forceDamage=i===0?session.scaleArm(session.basicWeaponPower(p)+F(n/3),session.contactBasic(p))-session.scaleArm(session.basicWeaponPower(p),session.contactBasic(p)):0,forceAmmo=i===0?session.scaleArm(session.WEAP[p.weapon][1]+F(n/3),false)-session.scaleArm(session.WEAP[p.weapon][1],false):0;assert.equal(a.dmg-b.dmg,u(6,3)+u(9,2)+forceDamage,`${cls} ${w} ${i} ${n} daño básico`);assert.equal(session.ammoDamage(p,'throwStone')-stone,u(6,3)+u(9,2)+forceAmmo,`${cls} ${w} ${i} ${n} arrojadiza`)}
- assert.equal(session.skill58(p,'pulse'),u(3,2)+u(6,3));assert.equal(session.skill58(p,'shout'),u(3,3)+u(6,3))
+ const sacrifice=cls==='aruspice'?Math.floor(Math.max(0,a.hp-p.hp)/5):0;
+ assert.equal(session.skill58(p,'pulse'),u(3,2)+u(6,3)+sacrifice);assert.equal(session.skill58(p,'shout'),u(3,3)+u(6,3)+sacrifice)
  }
  }
 }
@@ -600,7 +601,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
   // Transfusión de taquiones sustituye al antiguo botón.
   p.acTachions=1;p.hp=5;p.fv=2;
   session.selected='acTransfusion';assert.ok(session.valid(p,'acTransfusion',p.x,p.y));session.act(p.x,p.y);
-  assert.equal(p.acTachions,0);assert.equal(p.hp,8);assert.equal(p.fv,3);
+  assert.equal(p.acTachions,0);assert.equal(p.hp,8+session.skill58(p,'acTransfusion'));assert.equal(p.fv,3);
   // Atracción gravitatoria desplaza y daña.
   p.acTachions=1;e.x=4;e.y=1;const beforePull=e.hp;
   session.selected='acGravityPull';assert.ok(session.valid(p,'acGravityPull',e.x,e.y));session.act(e.x,e.y);

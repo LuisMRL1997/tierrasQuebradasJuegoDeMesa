@@ -30,7 +30,7 @@ export function spendBase(context, p, k){
     p.adapted.push(k);
     cost=0;
     log(p.name+' · Adaptación: transformación gratuita.');
-  }else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45===2)){
+  }else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel','radPrayer','radTransfusion'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45===2)){
     cost=0;
     p.castBonus=p.empower;
     p.empower=0;
@@ -105,7 +105,7 @@ export function spendRelicAction(context, delegate, p, k, ...args){
     p.relicBattle.beggarCore=true;
     return
   }
-  if(k==='move'&&context.effectSystem.consumeHourglassMove(p)){
+  if(k==='move'&&!p.radDeerMove&&context.effectSystem.consumeHourglassMove(p)){
     p.casting=k;
     return
   }
@@ -141,6 +141,8 @@ export function extraActionBonus(context, p,k) {
   const {
     free44, free37, physicalFor, ossFree31, freeShout, freeEchoRest, evRank
   } = context;
+if(p?.cls==='aruspice'&&!p.evFrozenTurn&&['radPrayer','radTransfusion'].includes(k))return 1;
+if(p?.cls==='aruspice'&&!p.evFrozenTurn&&k==='move'&&p.radDeerMove)return 1;
 if(k==='enImprove'&&p?.hot45)return 1;
     if(free44(p,k))return 1;
     if(k==='enMissile')return 1;
@@ -166,6 +168,8 @@ export function payExtraAction(context, p,k) {
   const {
     free44, free37, spendPhysical, ossFree31, freeShout, evBonus
   } = context;
+if(p.cls==='aruspice'&&['radPrayer','radTransfusion'].includes(k))return;
+if(p.cls==='aruspice'&&k==='move'&&p.radDeerMove){delete p.radDeerMove;p.radDeerSpent=true;return}
 if(k==='enImprove'&&p.hot45)return;
     if(free44(p,k)){p.art44=(p.art44||0)+1;
     return}
