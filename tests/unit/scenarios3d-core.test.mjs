@@ -161,3 +161,12 @@ test('un clic en el lateral de una plataforma no atraviesa hasta el suelo de det
   assert.ok(Math.abs(point.z - 1) < 1e-5 && point.z < 1);
   assert.equal(terrainIndexAt(map, point.x, point.z), 1);
 });
+
+test('una aparición bloqueada no se reubica sobre una plataforma vecina', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 8, depth: 8 },
+    spawns: [{ id: 'a', x: 0, z: 0 }], objects: [{ id: 'caja', type: 'crate', x: 0, z: 0 }],
+    terrain: [{ type: 'stone', x: 2.2, z: 0, width: 4, depth: 8, elevation: 1 }] });
+  const start = createWalker(map).nearestFree(0, 0, 0);
+  assert.ok(start.x < 0.2);
+  assert.ok(createWalker(map).free(start.x, start.z, 0));
+});

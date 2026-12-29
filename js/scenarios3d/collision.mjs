@@ -138,13 +138,13 @@ export function createWalker(map) {
   }
 
   // El punto libre más cercano, buscando en anillos; null si no hay ninguno.
-  function nearestFree(x, z) {
-    if (free(x, z)) return { x, z };
+  function nearestFree(x, z, fromElevation) {
+    if (free(x, z, fromElevation)) return { x, z };
     for (let ring = 0.25; ring <= Math.max(map.size.width, map.size.depth); ring += 0.25) {
       for (let turn = 0; turn < 24; turn++) {
         const angle = turn * Math.PI / 12;
         const point = { x: x + Math.cos(angle) * ring, z: z + Math.sin(angle) * ring };
-        if (free(point.x, point.z)) return point;
+        if (free(point.x, point.z, fromElevation)) return point;
       }
     }
     return null;

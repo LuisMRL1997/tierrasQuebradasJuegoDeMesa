@@ -73,7 +73,9 @@ export function createExploration({ view, ui, loadMap }) {
       view.scene.add(root);
     });
     const spawn = map.spawns.find(item => item.id === spawnId) ?? map.spawns[0];
-    const start = walker.nearestFree(spawn.x, spawn.z) ?? spawn;
+    // Se prefiere la altura de la aparición para no dejar al héroe aislado sobre una plataforma.
+    const start = walker.nearestFree(spawn.x, spawn.z, terrainAt(map, spawn.x, spawn.z).elevation)
+      ?? walker.nearestFree(spawn.x, spawn.z) ?? spawn;
     hero.root.position.set(start.x, terrainAt(map, start.x, start.z).elevation, start.z);
     hero.root.rotation.y = (spawn.rotation ?? 0) * Math.PI / 180;
     view.scene.add(hero.root);
