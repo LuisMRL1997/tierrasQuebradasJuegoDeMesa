@@ -1,4 +1,10 @@
+import { armorSets } from "./equipment-catalog.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
+
+function equippedPreset(tier, overrides) {
+  const { id, label, ...equipment } = armorSets[tier];
+  return Object.freeze(normalizeCharacterConfig({ ...equipment, ...overrides }));
+}
 
 export const characterPresets = Object.freeze({
   herrero_cazal: Object.freeze(normalizeCharacterConfig({
@@ -51,4 +57,42 @@ export const characterPresets = Object.freeze({
     cape: "cape_cloak",
     capeColor: "#813C4A",
   })),
+  explorador_ligero: equippedPreset("ligero", {
+    id: "explorador_ligero",
+    name: "Explorador ligero",
+    body: "humanoid_male",
+    build: "slim",
+    hair: "short",
+    shirt: "long_sleeve",
+    shirtColor: "#3F493D",
+    pants: "long",
+    pantsColor: "#343A33",
+    weapon: "pistola",
+    offhand: "cuchillo_auxiliar",
+  }),
+  operador_asalto: equippedPreset("intermedio", {
+    id: "operador_asalto",
+    name: "Operador de asalto",
+    body: "humanoid_female",
+    skinColor: "#A76F53",
+    shirt: "long_sleeve",
+    shirtColor: "#25323C",
+    pants: "long",
+    pantsColor: "#202C37",
+    weapon: "machete_industrial",
+    offhand: "escudo_antidisturbios",
+  }),
+  coloso_placas: equippedPreset("pesado", {
+    id: "coloso_placas",
+    name: "Coloso de placas",
+    body: "humanoid_male",
+    build: "broad",
+    beard: "goatee",
+    shirt: "long_sleeve",
+    shirtColor: "#292C32",
+    pants: "long",
+    pantsColor: "#292C32",
+    weapon: "hacha_demolicion",
+    offhand: "none",
+  }),
 });

@@ -71,6 +71,8 @@ export const equipmentSockets = Object.freeze({
   socket_hand_l: "Mano izquierda",
   socket_hand_r: "Mano derecha",
   socket_waist: "Cintura",
+  socket_hip_l: "Cadera izquierda",
+  socket_hip_r: "Cadera derecha",
   socket_leg_l: "Pierna izquierda",
   socket_leg_r: "Pierna derecha",
   socket_foot_l: "Pie izquierdo",

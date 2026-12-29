@@ -26,13 +26,13 @@
   <header class="masthead">
     <div class="brand"><span aria-hidden="true">❖</span> Tierras Quebradas</div>
     <nav aria-label="Laboratorio gráfico"><a class="edition" href="./creature-viewer.html">Criaturas 3D</a></nav>
-    <span class="edition">Laboratorio gráfico / Fase 1</span>
+    <span class="edition">Laboratorio gráfico / Fase 3</span>
   </header>
   <main>
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">Visor independiente</p>
       <h1 id="page-title">Forja de personajes 3D</h1>
-      <p>Ensambla un humanoide, cambia su atuendo y prueba el mismo esqueleto en movimiento.</p>
+      <p>Ensambla un humanoide, elige su armadura y sus armas, y prueba el mismo esqueleto en movimiento.</p>
     </section>
     <div class="studio">
       <section class="preview panel" aria-labelledby="character-name">
@@ -65,6 +65,17 @@
         <p class="eyebrow">Taller de apariencia</p>
         <h2 id="wardrobe-title">Vestuario</h2>
         <label class="preset">Personaje de ejemplo <select id="preset" disabled></select></label>
+        <fieldset id="equipment" disabled>
+          <legend>Equipamiento</legend>
+          <label class="armor-preset">Conjunto de armadura <select id="armor-set"></select></label>
+          <div id="weapon-fields" class="fields equipment-fields"></div>
+          <div id="offhand-fields" class="fields equipment-fields"></div>
+          <p id="offhand-note" class="hint" hidden>El arma a dos manos oculta la pieza auxiliar mientras esté equipada.</p>
+          <details class="armor-details">
+            <summary>Piezas de armadura y acabados</summary>
+            <div id="armor-fields" class="fields equipment-fields"></div>
+          </details>
+        </fieldset>
         <fieldset id="appearance" disabled>
           <legend>Piezas y colores</legend>
           <div id="fields" class="fields"></div>
@@ -76,6 +87,9 @@
           <div class="json-actions">
             <button type="button" id="apply" disabled>Aplicar JSON</button>
             <button type="button" id="copy" disabled>Copiar JSON</button>
+            <button type="button" id="export-json" disabled>Exportar JSON</button>
+            <button type="button" id="import-json-button" disabled>Importar JSON</button>
+            <input type="file" id="import-json" accept="application/json,.json" hidden disabled>
           </div>
         </details>
         <p id="status" role="status" aria-live="polite">Cargando el visor y el esqueleto…</p>
