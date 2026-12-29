@@ -98,3 +98,10 @@ test('las armas cuerpo a cuerpo del catálogo y los estados del motor tienen rep
   assert.deepEqual(ids({ acSheep: 2 }), ['transform']);
   assert.deepEqual(ids({ wildPoison: { p0: 2 } }), ['poison']);
 });
+
+test('las zonas enemigas sin radio propio marcan las casillas vecinas', () => {
+  const enemy = { id: 'e', hp: 5, ai62: { zone: { x: 4, y: 4 }, spring: { x: 7, y: 7 },
+    mine: { x: 1, y: 1, radius: 0 } } };
+  const sizes = Object.fromEntries(boardFields({ enemies: [enemy] }).map(field => [field.key, field.tiles.length]));
+  assert.deepEqual(sizes, { 'hazard:e:mine': 1, 'hazard:e:zone': 9, 'hazard:e:spring': 9 });
+});

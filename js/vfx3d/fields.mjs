@@ -48,7 +48,8 @@ export function boardFields(state) {
       const hazard = hazards[key];
       if (!hazard) continue;
       const followed = living.find(unit => unit.id === hazard.follow);
-      add('hazard', followed ?? hazard, hazard.radius ?? 0, `${enemy.id}:${key}`);
+      // Las zonas y géiseres enemigos no guardan radio: el motor alcanza a las casillas vecinas.
+      add('hazard', followed ?? hazard, hazard.radius ?? 1, `${enemy.id}:${key}`);
     }
   }
   return fields;
