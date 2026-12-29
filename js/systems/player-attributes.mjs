@@ -41,7 +41,7 @@ export function createPlayerAttributes(context, rules) {
   // El presupuesto de equipo excluye las bonificaciones temporales y las de la propia arma.
   function strengthTotal(p) {
     return Math.max(0, (p.attrs?.[0] || 0) + bookAttributeBonus(p, 0) + traitAttribute(p, 0) +
-      partyAura(p, 0, !!context.loading) + relicAttributeBonus(equippedRelicDefs(p), 0));
+      partyAura(p, 0, !!context.loading) + cjAdaptBonus(p, 0) + relicAttributeBonus(equippedRelicDefs(p), 0));
   }
 
   function synergy(p, i) {
@@ -106,7 +106,7 @@ export function createPlayerAttributes(context, rules) {
     if (i === 3 && state?.phase === 'battle') value += p.baOrch || 0;
     if (i === 7 && acR(p, 'acLuck')) value += p.level || 1;
     if (i === 5) value += 2 * talRank(p, 'devotion');
-    if (i === 6) value += cjAdaptBonus(p);
+    value += cjAdaptBonus(p, i);
     if (i === 1) value += evRank(p, 'evLead') + evStrikeRank(p);
     if (i === 8) value = linkedMastery(p, value);
 

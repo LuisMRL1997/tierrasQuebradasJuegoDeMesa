@@ -328,12 +328,33 @@ export const abilities = {
     1,
     "3 armadura temporal sobre ti o tu oso. Una vez por turno."
   ],
+  "venomslash": [
+    "Tajo venenoso",
+    "enemy",
+    1,
+    1,
+    "Ataque cuerpo a cuerpo (100 % arma) que aplica Veneno. Sin munición; escalado con nivel. Flavor: El zahorí impregna su arma con sustancias venenosas conjuradas mediante el Barión y las introduce en el enemigo al golpearlo."
+  ],
   "poisonblade": [
     "Arma envenenada",
     "enemy",
     2,
     1,
-    "Arrojadiza con filo, +1 daño y Veneno."
+    "A distancia. Consume munición con filo (nunca piedras). Aplica Ponzoña. Una vez por turno. Flavor: El zahorí recubre un proyectil afilado con una sustancia tóxica antes de lanzarlo contra su enemigo."
+  ],
+  "blowdart": [
+    "Cerbatana",
+    "enemy",
+    4,
+    1,
+    "A distancia, 0 acciones, sin daño directo ni munición. Aplica Toxina de dardo. Una vez por turno. Flavor: El zahorí conjura una pequeña cerbatana y dispara un dardo impregnado de toxinas."
+  ],
+  "intoxicate": [
+    "Intoxicación",
+    "enemy",
+    1,
+    1,
+    "Cuerpo a cuerpo (100 % arma). Daño adicional por cada tipo distinto de veneno activo sin consumirlos. Una vez por turno. Flavor: El zahorí golpea al enemigo y potencia las sustancias tóxicas presentes en su organismo mediante el Barión."
   ],
   "arachbomb": [
     "Aracnobomba",
@@ -461,6 +482,90 @@ export const abilities = {
     1,
     "Combina tus tres técnicas estándar con una acción del dragón y FV del Zahorí."
   ],
+  "frostshot": [
+    "Tiro helado",
+    "enemy",
+    2,
+    1,
+    "A distancia. Consume 1 munición arrojadiza (piedras, cuchillos u otras). Aplica Enfriamiento (−1 movimiento su próximo turno, no acumula). Repetible. Flavor: El zahorí recubre el proyectil de hielo conjurado mediante el Barión antes de lanzarlo."
+  ],
+  "icebow": [
+    "Conjurar arco de hielo",
+    "self",
+    0,
+    1,
+    "Personal, dura todo el encuentro. +1 daño de armas arrojadizas y +1 alcance con munición arrojadiza (no se acumula consigo mismo ni con la Pistola). Flavor: El zahorí conjura un arco de hielo capaz de impulsar sus proyectiles con mayor fuerza y precisión."
+  ],
+  "icecone": [
+    "Cono de hielo",
+    "area",
+    3,
+    1,
+    "Cono de 3 casillas. Daño reducido de área y aplica Enfriamiento a todos los enemigos alcanzados. Sin munición. Una vez por turno. Flavor: El zahorí libera una ráfaga de aire extremadamente frío acompañado de cristales de hielo."
+  ],
+  "iceprison": [
+    "Prisión de hielo",
+    "enemy",
+    2,
+    1,
+    "A distancia. Impide desplazarse durante el siguiente turno enemigo (no aturde). Una vez por turno. Flavor: El zahorí congela el terreno bajo los pies del enemigo, atrapándolo en una formación de hielo."
+  ],
+  "glacialbolt": [
+    "Proyectil glacial",
+    "enemy",
+    2,
+    2,
+    "A distancia. Consume 1 munición arrojadiza; solo contra enemigos enfriados. Daño elevado, doble progreso de crítico y elimina Enfriamiento. Una vez por turno. Flavor: El zahorí crea un proyectil cubierto por una densa formación de hielo que se fragmenta violentamente al impactar contra un enemigo previamente enfriado."
+  ],
+  "familiar_frost": [
+    "Invocar Lobo de hielo",
+    "empty",
+    2,
+    2,
+    "Familiar de Frío (cuerpo a cuerpo). Mordedura helada: aplica Enfriamiento (−1 movimiento durante su siguiente turno)."
+  ],
+  "shockstrike": [
+    "Choque eléctrico",
+    "enemy",
+    1,
+    1,
+    "Cuerpo a cuerpo (100 % arma). Encadena relámpagos a distancia ≤2 (50 % del daño previo a protecciones) hasta 1/2/3 objetivos secundarios según nivel I/II/III. Sin repetir objetivos ni dañar aliados. Flavor: El zahorí electrifica su arma mediante el Barión y libera una descarga que salta entre los enemigos cercanos."
+  ],
+  "electricpulse": [
+    "Pulso eléctrico",
+    "self",
+    0,
+    1,
+    "Área personal (radio 1). Daña a todos los enemigos adyacentes sin afectar aliados. Una vez por turno. Flavor: El zahorí libera una onda de electricidad que se expande alrededor de su cuerpo."
+  ],
+  "voltcharge": [
+    "Embestida voltaica",
+    "enemy",
+    2,
+    1,
+    "Se acerca por casillas válidas a un enemigo y golpea cuerpo a cuerpo (100 % arma). Respeta obstáculos e inmovilización. Una vez por turno. Flavor: El zahorí se impulsa mediante una descarga eléctrica y alcanza al enemigo con un golpe electrificado."
+  ],
+  "sparkbolt": [
+    "Descarga eléctrica",
+    "enemy",
+    3,
+    1,
+    "A distancia contra un único enemigo. No encadena; menor daño que Fuego. Flavor: El zahorí genera un relámpago concentrado que descarga directamente contra el enemigo."
+  ],
+  "overcharge": [
+    "Sobrecarga",
+    "self",
+    0,
+    1,
+    "Personal. Potencia el siguiente Choque eléctrico (+1 objetivo secundario en la cadena). No se acumula consigo mismo. Una vez por turno. Flavor: El zahorí concentra una cantidad adicional de electricidad en su arma antes de liberar su siguiente descarga."
+  ],
+  "familiar_electric": [
+    "Invocar Lince de tormenta",
+    "empty",
+    2,
+    2,
+    "Familiar de Electricidad (cuerpo a cuerpo). Descarga encadenada: sus ataques golpean a otro enemigo cercano por daño reducido."
+  ],
   "surf": [
     "Surf",
     "empty",
@@ -486,5 +591,5 @@ export const abilities = {
 
 const select = keys => Object.fromEntries(keys.map(key => [key, abilities[key]]));
 export const primaryAbilities = select(["bomb","beetle","normal","tempest","deform","immolate","waterlash","vortex","stonehit","purge","curse","conjbread","conjwater","conjpotion","conjwill","conjknives","summon","famMove","famHit","throwConj","familiar_fire","familiar_water","familiar_air","familiar_earth","familiar_normality","familiar_distortion","fireball","incinerate","combustion","arrival","windcut","airzone","airblast","windcopy","geyser","tidal","hydraulic","hydrahead","waterArmHit","waterArmLash","headHit","headLash","eartharmor","quake","crush","stomp","fortify"]);
-export const specializationAbilities = select(["poisonblade","arachbomb","corrosive","neurotoxin","parasite","familiar_wild","protoray","banish","nullmagic","interference","inhibition","chaosblast","summondemon","corruption","demonsacrifice","unstablemutation","progressivecorruption","invokedragon","dragonbreath"]);
+export const specializationAbilities = select(["venomslash","poisonblade","blowdart","intoxicate","arachbomb","corrosive","neurotoxin","parasite","familiar_wild","frostshot","icebow","icecone","iceprison","glacialbolt","familiar_frost","shockstrike","electricpulse","voltcharge","sparkbolt","overcharge","familiar_electric","protoray","banish","nullmagic","interference","inhibition","chaosblast","summondemon","corruption","demonsacrifice","unstablemutation","progressivecorruption","invokedragon","dragonbreath"]);
 export const travelAbilities = select(["surf","dig","emerge"]);

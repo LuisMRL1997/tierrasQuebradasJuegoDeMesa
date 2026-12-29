@@ -344,9 +344,9 @@ const baryonReference={
   "air": {
     "entries": 28,
     "randomCalls": 26,
-    "stateHash": "9c18b91bd8e40e50c186e4f3622fc0abed4e9dd27dd812b36d3b0bd847dfcf1b",
+    "stateHash": "b5cdd30f3759d738e0f76dade239458b4ea60c4834138cfff0dcee585265e505",
     "randomHash": "2f4ce3cbd1410c2ee55537414a56e1b9be1ac436daf9f1f3f9e2117b66ee44b5",
-    "saveHash": "454218e504545a0cf5cff2bc1c0c8445342ccc83fec19ce2e3c3ac0353641c04"
+    "saveHash": "79a76a09260f59741f1ad25a3b1265d6a4432ec047acaeb80ffb7729d3bf1605"
   },
   "water": {
     "entries": 50,
@@ -358,35 +358,35 @@ const baryonReference={
   "earth": {
     "entries": 53,
     "randomCalls": 22,
-    "stateHash": "d9d2309e4124961d2d43731dc58370200aac3cfdafb646996c767cf9ef28c3fc",
+    "stateHash": "edd8e8347dc2ac1fbd8e5e7e2a86ab12526f4ae1b88d1283966b532ff6774ab1",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "8f81e75a7474eac9ed51be9fb348aee982cbf05534c14aa13f20ee409ca2f281"
+    "saveHash": "37b2409ca92dffb51cc46f3563c5c6feef84f4de1273255082c9a331ac8c266b"
   },
   "wild": {
-    "entries": 93,
-    "randomCalls": 31,
-    "stateHash": "e6ae3e8cb75d4743177c9887a0415d5e14326a9a63ca6532f6676ef6bd06d783",
-    "randomHash": "a16e9c82fba6c7223c92f248c353f2713a59e2ffc66266d50a154dfceb380cad",
-    "saveHash": "ba800ef84288d0a21de246ea27e5952a8d038614f98e0349ff3fbc4462f58525"
+    "entries": 44,
+    "randomCalls": 21,
+    "stateHash": "e7fafbd61b3e417a040177faecfb05705c02ed5f19651796a00d9f638d132904",
+    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
+    "saveHash": "3a0c02186aab3220e63c7dedc52fb3a0638f38ec5cbc1916b0955de853cfb1d2"
   },
   "normality": {
     "entries": 51,
-    "randomCalls": 24,
-    "stateHash": "2b0c7f2a1cd6b78a487bbb0cffd29b9791d3cc96a2b25a3eb102b8a2b874a123",
-    "randomHash": "c558f3c58b74bb599a6d5ad61b3585ab0f3cf1edb1715f6e092f6b687874a198",
-    "saveHash": "6bf1b62d08be0c0ed31c937935346bef6e195cdc97f8df4b7b5f9605de1e4c37"
+    "randomCalls": 22,
+    "stateHash": "a5206ebfdb48f15016156eaf62bc43278248d8b544a69014f95b001e95a55705",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "7c3523106482a2a21e1841cdba1e5301a2217636eabd6694a7b3ebdca0a16687"
   },
   "distortion": {
     "entries": 42,
-    "randomCalls": 22,
-    "stateHash": "d0b27d5954d4bd3461f17d8e4d3e0a90a922af97f0fd2a533ab180434ccf7caf",
-    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "b40815ceebace59f818763d7f5935ba8301f30e4e6e29f7b7ad4b60b0862f57e"
+    "randomCalls": 21,
+    "stateHash": "4fdd37c4cc34d9ceb0b431e67846a4d029d3cab3719d5131dbf30f12875ebd14",
+    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
+    "saveHash": "54b6ca17fd7b75fa988b790f5b42b4de2f75b4c3d03c7187e870ccd5a3daba47"
   }
 };
 const baryonSchools=[
   ['fire','fireball'], ['air','vortex'], ['water','waterlash'],
-  ['earth','stonehit'], ['wild','poisonblade'], ['normality','protoray'],
+  ['earth','stonehit'], ['wild','venomslash'], ['normality','protoray'],
   ['distortion','curse']
 ];
 for(const [school,standard] of baryonSchools){
@@ -462,7 +462,7 @@ for(const [school,standard] of baryonSchools){
       const result={entries:trace.length,randomCalls:rolls.length,
         stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
       assert.ok(acted.includes('famHit'));
-      if(school!=='wild')assert.ok(acted.includes(standard));
+      assert.ok(acted.includes(standard),JSON.stringify(acted));
       assert.deepEqual(result,baryonReference[school]);
     }finally{Math.random=originalRandom}
   });

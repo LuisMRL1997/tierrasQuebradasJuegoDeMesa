@@ -46,7 +46,7 @@ test("compatibilidadEquipamiento23", () => {
     ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55],ITEMS,THROW_ITEMS,THROW_SKILLS,AMMO_BAGS
    };
    const catalogHash=createHash('sha256').update(JSON.stringify(catalogSnapshot,(key,value)=>value===undefined?{$undefined:true}:value)).digest('hex');
-   assert.equal(catalogHash,'ecc1fdc7856038409cf6b4337631679d390285f0a3c3cfe42cf49ee43bef2928',
+   assert.equal(catalogHash,'96428ffa1ee93778f0314947590cd0577f9fb662b7de303482bed52953cba826',
     'importar, iniciar partidas, combatir y cargar guardados no debe duplicar ni mutar los catálogos de equipo');
    console.log('Regresiones 2.3: costes históricos, guardados antiguos y armadura deteriorada OK');
  } finally { Math.random = previousRandom; }

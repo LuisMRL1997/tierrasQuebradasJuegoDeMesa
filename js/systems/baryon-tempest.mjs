@@ -12,10 +12,10 @@ export function createBaryonTempest(context) {
     return p?.cls==='conjurador'&&(0,context.specs)(p).length>=2&&(0,context.freeElement)(p,k)&&(p.talTurn?.stormCombos||0)<1+stormRank(p,'stormFlow')
   }
   function stormAmmoNeeded(p,k){
-    return (stormCombo(p,k)||k==='dragonbreath')&&(0,context.hasTalent)(p,'wild')&&(0,context.wildAmmoOptions)(p).length>0
+    return (stormCombo(p,k)||k==='dragonbreath')&&(0,context.hasTalent)(p,'frost')&&(0,context.frostAmmoOptions)(p).length>0
   }
   function stormAmmo(p){
-    return (0,context.wildSelected)(p)
+    return (0,context.frostSelected)(p)
   }
   function stormBreathCost(p){
     let a=(0,context.specs)(p).map(e=>(0,context.rankedFVCost)(p,context.CJ_SPEC[e].skill));
@@ -25,15 +25,18 @@ export function createBaryonTempest(context) {
     if(k==='dragonbreath')return f?.range||1;
     k=stormBaseKey(k);
     if(k==='vortex')return (0,context.getStats)(p).move+(0,context.rank)(p,'vortex')+1;
-    if(k==='poisonblade'){
+    if(k==='frostshot'){
       let a=stormAmmo(p);
+      return a?(0,context.ammoRange)(p,a):Math.max(0,...(0,context.frostAmmoOptions)(p).map(a=>(0,context.ammoRange)(p,a)))
+    }
+    if(k==='poisonblade'){
+      let a=(0,context.wildSelected)(p);
       return a?(0,context.ammoRange)(p,a):Math.max(0,...(0,context.wildAmmoOptions)(p).map(a=>(0,context.ammoRange)(p,a)))
     }
     return (0,context.abilityRange)(p,k)
   }
   function stormComponents(p,k,t,source=p,breath=false,resonance=0){
-    let els=(0,context.specs)(p),a=els.includes('wild')?stormAmmo(p):null;
-    if(!a)els=els.filter(e=>e!=='wild');
+    let els=(0,context.specs)(p),a=els.includes('frost')?stormAmmo(p):null;
     let r=e=>(0,context.rank)(p,context.CJ_SPEC[e].skill)||1,base=0,st=(0,context.getStats)(p),old=p.casting,crit=(p.attacks+1)%st.critEvery===0,air=els.includes('air'),area=air?context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(source,e)<=st.move+r('air')+1):[],airBonus=(0,context.airRank)(p,'turbulence')&&area.length>=((0,context.airRank)(p,'turbulence')===2?2:3)?1:0,airBase=air?r('air')+1+airBonus:0;
     if(els.includes('fire')){
       let z=(0,context.fireRank)(p,'pyroclast');
@@ -45,8 +48,18 @@ export function createBaryonTempest(context) {
       p.earthRetReady=false;
     }
     if(els.includes('wild')){
-      base+=(0,context.wildBladeBase)(p,'poisonblade',a,t)+r('wild')-1-(0,context.weaponPower)(p);
-      (0,context.wildConsume)(p,a);
+      base+=r('wild')+1;
+    }
+    if(els.includes('frost')){
+      if(a){
+        base+=(0,context.ammoDamage)(p,a,false)+r('frost')-1-(0,context.weaponPower)(p);
+        (0,context.frostAmmoConsume)(p,a);
+      }else{
+        base+=r('frost');
+      }
+    }
+    if(els.includes('electric')){
+      base+=r('electric')+1;
     }
     if(els.includes('normality'))base+=r('normality')+1+((0,context.normShield)(t)?r('normality')+2+((0,context.normRank)(p,'normNeutral')?2:0):0)+((0,context.normSummon)(t)&&(0,context.normRank)(p,'normDemat')?p.level:0);
     if(els.includes('distortion')){
@@ -57,19 +70,23 @@ export function createBaryonTempest(context) {
     (0,context.log)(p.name+' · '+(breath?'Aliento de tempestad':'Confluencia elemental')+': '+els.map(e=>context.CJ_SPEC[e].name).join(' + ')+'.');
     if(!breath&&(0,context.contactSkill)(stormBaseKey(k)))base+=(0,context.spectralStrike)(p,t,k)+(0,context.skillPower)(p,stormBaseKey(k))-(0,context.weaponPower)(p);
     base+=resonance;
-    let v=0;
+    let v=0,rawPrimary=0;
     if(base>0){
       let wb=els.includes('water')||els.includes('earth')?(0,context.waterBonus)({...p,casting:els.includes('water')?'waterlash':'stonehit'},t,crit):{bonus:0,ignore:0};
       p.casting='stormCombined';
       try{
-        v=(0,context.hurt)(p,t,base+wb.bonus,wb.ignore)
+        v=(0,context.hurt)(p,t,base+wb.bonus,wb.ignore,true,true,raw=>{rawPrimary=raw})
       }finally{
         p.casting=old;
       }
     }
+    if(!t.dodged&&v>0&&els.includes('electric')){
+      (0,context.chainLightning)(p,t,rawPrimary,(0,context.electricChainTargets)(r('electric')),'Confluencia eléctrica');
+    }
     if((0,context.alive)(t)&&!t.dodged){
       if(els.includes('earth'))t.earthTaunt=p.id;
       if(els.includes('wild')&&v>0)(0,context.wildPoisonAdd)(p,t,crit?1+(0,context.wildRank)(p,'wildIntox'):1);
+      if(els.includes('frost')&&v>0)(0,context.frostChillApply)(t,1);
       if(els.includes('normality')){
         (0,context.normSet)(t,'normHeal',p,(0,context.normHealCut)(p));
         (0,context.normDrain)(p,t)
@@ -144,7 +161,7 @@ export function createBaryonTempest(context) {
     if(!d)return d;
     if(stormCombo(p,k)){
       let tune=(p.stormCombats||0)<stormRank(p,'stormTune')?1:0;
-      return [d[0]+' · Confluencia','enemy',stormComboRange(p,k),Math.max(0,d[3]-tune),d[4]+' · Combina '+(0,context.specs)(p).map(e=>context.CJ_SPEC[e].name).join(' + ')+((0,context.hasTalent)(p,'wild')&&!(0,context.wildAmmoOptions)(p).length?' · Sin filo: Salvaje no se activa.':'')]
+      return [d[0]+' · Confluencia','enemy',stormComboRange(p,k),Math.max(0,d[3]-tune),d[4]+' · Combina '+(0,context.specs)(p).map(e=>context.CJ_SPEC[e].name).join(' + ')+((0,context.hasTalent)(p,'frost')&&!(0,context.frostAmmoOptions)(p).length?' · Sin munición arrojadiza: Frío no usa proyectil.':'')]
     }
     ;
     return d

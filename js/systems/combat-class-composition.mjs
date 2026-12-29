@@ -31,6 +31,8 @@ export function createClassSystems(context, random = () => Math.random()) {
     normalityBaryon: baryonCombat.createBaryonNormality(context),
     distortionBaryon: baryonCombat.createBaryonDistortion(context),
     tempestBaryon: baryonCombat.createBaryonTempest(context),
+    frostBaryon: baryonCombat.createBaryonFrost(context),
+    electricBaryon: baryonCombat.createBaryonElectric(context),
     techniquesEther: etherCombat.createEtherTechniques(context),
     necromancyEther: etherCombat.createEtherNecromancy(context),
     protectionEther: etherCombat.createEtherProtection(context),

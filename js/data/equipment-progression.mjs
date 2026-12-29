@@ -34,7 +34,7 @@ export const WEAPON_BALANCE_093 = {
   0: [2, "Sin efectos adicionales."],
   1: [2, "A distancia: movimiento +1. +1 daño exclusivo de habilidades."],
   2: [4, "Sin efectos adicionales."],
-  3: [1, "A distancia: movimiento +1. Exclusiva de Encantadores. +1 daño exclusivo de habilidades."],
+  3: [1, "Armas arrojadizas: +1 daño y +1 alcance (no acumulable con Arco de hielo). +1 daño exclusivo de habilidades."],
   4: [1, "A distancia: movimiento +1. +1 daño exclusivo de habilidades."],
   5: [1, "+2 daño en críticos básicos."],
   6: [1, "Ataque básico ignora 1 de protección."],

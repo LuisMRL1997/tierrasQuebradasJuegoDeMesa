@@ -43,6 +43,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 
 | Si el cambio trata de… | Empezar en | Prueba que lo cubre |
 | --- | --- | --- |
+| Atributos de especialización y Adaptabilidad del Zahorí | `js/systems/baryon-affinity.mjs`, `js/systems/player-attributes.mjs` | `tests/integration/baryon-affinity.test.mjs` |
 | Coordinar guardado, carga, apertura e importación de campañas | `js/systems/save-session.mjs` | `tests/integration/save-session.test.mjs` |
 | Guardar, leer o listar campañas | `js/storage/saves.mjs` | `tests/integration/saves.test.mjs` |
 | Inicializar campañas y aplicar migraciones en orden | `js/systems/save-initialization.mjs` | `tests/integration/campaign-persistence-regression.test.mjs` |
@@ -119,7 +120,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Capacidad de Ira del Bárbaro y sus reglas provisionales | `js/data/classes/barbaro/rules.mjs`, `js/systems/barbarian-techniques.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Dispositivos, pulsos, robots, equipo, encantamientos y Sobremarcha del encantador | `js/systems/enchanter-*.mjs` vía `aura-combat.mjs` | `tests/unit/aura-combat.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |
 | Radiancia: habilidades, sacrificio, maestría, sufrimiento, Herbal y control | `js/systems/radiance-*.mjs` vía `radiance-combat.mjs` | `tests/unit/radiance-combat.test.mjs`, `tests/integration/game-api.test.mjs` |
-| Barión: escuelas, riesgo, familiares y Tempestad | `js/systems/baryon-*.mjs` vía `baryon-combat.mjs` | `tests/unit/baryon-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
+| Barión: escuelas, riesgo, familiares y Tempestad | `js/systems/baryon-*.mjs` vía `baryon-combat.mjs` | `tests/unit/baryon-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs`, `tests/integration/baryon-expansion.test.mjs` |
 | Éter: técnicas, escudos, Resonancia, nigromancia, Senda y Entumecimiento | `js/systems/ether-*.mjs` vía `ether-combat.mjs` | `tests/unit/ether-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Arcano: técnicas, proyectiles, críticos, control, turnos, Desvanecimiento y sobrecarga taquiónica | `js/systems/arcane-*.mjs` vía `arcane-combat.mjs` | `tests/unit/arcane-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-actions-regression.test.mjs`; arte en [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) |
 | Eco: préstamo, Vínculo, Imitar, maestría, reacciones y turnos | `js/systems/echo-*.mjs` vía `echo-combat.mjs` | `tests/unit/echo-combat.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |

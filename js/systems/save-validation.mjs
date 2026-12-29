@@ -19,7 +19,7 @@ export function createSaveValidation(context, deps) {
     C, MAPS, ATTR, weaponClassOK, strengthUsed, strengthTotal, effectiveAttr, combatRank,
     hasTalent, ARM, relicCap, REL, WEAP, equipCap, S, ITEMS, CJ_ITEMS, valid52, OFFHAND,
     AMMO_BAGS, TAL, skillPool, maxSkill26, rank, ULT, BA25, EN37, wisdomFree, hasLearned,
-    validSpecs, distMigrate, migrateFireStandard0103, stormMigrate, evMigrate, acMigrate,
+    validSpecs, distMigrate, migrateFireStandard0103, migrateWildStandard0110, stormMigrate, evMigrate, acMigrate,
     ecoMigrate, migrateDex, auraContext, migrate40, migrate55, relicSystem, bookSystem,
     traitSystem,
   } = deps;
@@ -145,7 +145,7 @@ export function createSaveValidation(context, deps) {
   }
 
   function validateFireState(x){
-    return validateDistortionState(migrateFireStandard0103(x))
+    return validateDistortionState(migrateWildStandard0110(migrateFireStandard0103(x)))
   }
 
   function validateStormState(x){

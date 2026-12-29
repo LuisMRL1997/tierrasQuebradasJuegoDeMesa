@@ -1,4 +1,5 @@
 import { abilities as aruspiceAbilities } from './classes/aruspice/abilities.mjs';
+import { SPECIALIZATION_RANGE_RULES } from './classes/conjurador/ranges.mjs';
 import { abilities as conjuradorAbilities, primaryAbilities, specializationAbilities, travelAbilities } from './classes/conjurador/abilities.mjs';
 import { abilities as evocadorAbilities } from './classes/evocador/abilities.mjs';
 import { abilities as arcanistaAbilities, ARC_RANGE_RULES } from './classes/arcanista/abilities.mjs';
@@ -477,10 +478,7 @@ export const RANGE_RULES = {
     "bonus": 1,
     "perRank": 1
   },
-  "poisonblade": {
-    "move": 1,
-    "bonus": 1
-  },
+  ...SPECIALIZATION_RANGE_RULES,
   "corrosive": {
     "move": 1,
     "bonus": 1
@@ -948,4 +946,4 @@ export const RANGE_RULES = {
   ...ARC_RANGE_RULES
 };
 
-export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","arachbomb","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear"]);
+export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","venomslash","intoxicate","arachbomb","shockstrike","voltcharge","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear"]);

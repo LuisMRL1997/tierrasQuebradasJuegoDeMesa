@@ -91,7 +91,7 @@ test('composición captura delegados una vez y los aísla por sesión',()=>{
   const methods=Object.fromEntries(['stormAvailLayer','availableSkillsLayer','starBookLayer',
     'waterRangeLayer','earthRangeLayer','rangeLayer','abilityRangeLayer','evReachLayer','reachableLayer',
     'stormTargetLayer','chooseEnemyLayer','enemyTargetLayer','evPendingLayer','pendingLayer',
-    'distEnemyMoveLayer','evMoveEnemyLayer','enemyMoveLayer','enemyRangeLayer'].map(k=>[k,d=>d]));
+    'distEnemyMoveLayer','evMoveEnemyLayer','enemyMoveLayer','enemyRangeLayer','frostMoveLayer'].map(k=>[k,d=>d]));
   const create=f=>{
     let pipeline;
     const owner={...methods,
@@ -102,7 +102,7 @@ test('composición captura delegados una vez y los aísla por sesión',()=>{
       reachableWithHarpoon:(p,n)=>pipeline.previous.reach38(p,n)};
     const names=['waterBaryon','earthBaryon','masteryArcane','familiarsBaryon','echoBorrowing','echoMastery',
       'controlArcane','echoImitation','spectralEther','techniquesEther','rulesArcane','starsArcane',
-      'barbarianCombatTalents','barbarianMastery','ritesEther','enchanterDevices','enchanterGear','distortionBaryon'];
+      'barbarianCombatTalents','barbarianMastery','ritesEther','enchanterDevices','enchanterGear','distortionBaryon','frostBaryon'];
     pipeline=createCombatQueryPipeline(f.c,Object.fromEntries(names.map(k=>[k,owner])),owner);
     return pipeline;
   };

@@ -21,7 +21,7 @@ function validator(overrides = {}) {
   let aura = active;
   const migrations = {};
   for (const name of ['migrate55', 'migrate40', 'migrateDex', 'ecoMigrate',
-    'acMigrate', 'evMigrate', 'stormMigrate', 'migrateFireStandard0103', 'distMigrate']) {
+    'acMigrate', 'evMigrate', 'stormMigrate', 'migrateFireStandard0103', 'migrateWildStandard0110', 'distMigrate']) {
     migrations[name] = candidate => {
       assert.notEqual(candidate, active);
       assert.equal(context.state, candidate);
@@ -68,7 +68,7 @@ test('la importación aplica las migraciones a una copia y respeta su orden hist
   assert.equal(v.getAura(), v.active);
   assert.deepEqual(v.order, [
     'migrate55', 'migrate40', 'migrateDex', 'ecoMigrate', 'acMigrate', 'evMigrate',
-    'stormMigrate', 'migrateFireStandard0103', 'distMigrate'
+    'stormMigrate', 'migrateFireStandard0103', 'migrateWildStandard0110', 'distMigrate'
   ]);
 });
 

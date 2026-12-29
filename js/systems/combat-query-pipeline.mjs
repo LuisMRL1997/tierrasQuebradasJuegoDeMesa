@@ -6,7 +6,7 @@ export function createCombatQueryPipeline(context, systems, relicCombat) {
     waterBaryon, earthBaryon, masteryArcane, familiarsBaryon, echoBorrowing,
     echoMastery, controlArcane, echoImitation, spectralEther, techniquesEther,
     rulesArcane, starsArcane, barbarianCombatTalents, barbarianMastery,
-    ritesEther, enchanterDevices, enchanterGear, distortionBaryon
+    ritesEther, enchanterDevices, enchanterGear, distortionBaryon, frostBaryon
   } = systems;
   const common = createCommonQueryLayers(context);
   const previous = {};
@@ -57,7 +57,8 @@ export function createCombatQueryPipeline(context, systems, relicCombat) {
       distortionBaryon.distEnemyMoveLayer,
       spectralEther.evMoveEnemyLayer,
       controlArcane.enemyMoveLayer,
-      common.travelMove
+      common.travelMove,
+      frostBaryon.frostMoveLayer
     ]),
     enemyRange: compose(common.enemyRange, [controlArcane.enemyRangeLayer]),
     rangePreview: common.rangePreview,

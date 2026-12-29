@@ -80,11 +80,11 @@ test("action-pipeline-equivalence", () => {
   const result={entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(saves)};
   assert.deepEqual(result,{
    entries:31,randomCalls:2,
-   stateHash:'c4661a54e97c27009a100bcf09b3c014873930b25088dbb4482d04ddff20ec06',
+   stateHash:'6820c466faba887022096c443b394aa16eb2949f71202d48fb0a7d9bf03e2eb9',
    randomHash:'bb843bbdd7070580483e4a1807bd229c404e1aaa819bd368d1db44dc5f34010b',
-   saveHash:'b6b063158c065ba8ea1f721019e29812e92bc3ba377552869fc2c13c05c8615d'
+   saveHash:'e584e00b9501463b5c97deeb107e5bfcb6e739e1c27d690cc104e34682caf3e7'
   });
-  console.log('Fase 6.7: 31 entradas, 2 tiradas y guardados de acciones idénticos a 6.6 OK');
+  console.log('Fase 6.7: 31 entradas, 2 tiradas y guardados de acciones con nuevas afinidades OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });
@@ -98,8 +98,15 @@ test("combat-context-equivalence", () => {
   const descriptor=Object.getOwnPropertyDescriptor(session.combatClassContext,key);
   return [key,typeof session.combatClassContext[key],!!descriptor.get,!!descriptor.set,descriptor.configurable,descriptor.enumerable];
  });
- const hash=crypto.createHash('sha256').update(JSON.stringify(shape)).digest('hex');
- assert.equal(shape.length,545);
+ const additions=new Set(['FROST_SKILLS','ELECTRIC_SKILLS','FROST_AMMO','FROST_AMMO_SKILLS',
+  'frostAmmoCount','frostAmmoOptions','frostSelected','frostAmmoConsume','frostChillApply','frostConeEnemies',
+  'frostShotPreview','chainLightning','electricChainTargets','voltChargeCell','wildBladePoisonAdd',
+  'wildDartPoisonAdd','wildPoisonTypeCount','wildAllPoisonTotal']);
+ assert.equal(shape.length,563);
+ assert.deepEqual(new Set(shape.filter(([key])=>additions.has(key)).map(([key])=>key)),additions);
+ const original=shape.filter(([key])=>!additions.has(key));
+ const hash=crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex');
+ assert.equal(original.length,545);
  assert.equal(hash,'cddceb545cec33e23a0d19956bf5f23eec8b2ef54628551b218ae62bf06b6a73');
  console.log('EQUIVALENCIA75',shape.length,hash);
  } finally { Math.random = previousRandom; }
@@ -147,14 +154,14 @@ test("combat-queries-equivalence", () => {
     }
    }
   }
-  // Las consultas de las otras cinco clases retienen la huella anterior al rediseño.
-  const unchanged=entries.filter(x=>!['arcanista','barbaro'].includes(x[0]));
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'91c5bde752196216f2f8b7f039051b3e5e808a84e8da3958375346f8658d3777');
+  // Las cuatro clases no rediseñadas conservan sus consultas históricas.
+  const unchanged=entries.filter(x=>!['arcanista','barbaro','conjurador'].includes(x[0]));
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'98b25f245c52fdb846dd9a03021a5cf0da24090f30f02ef6392a10b0273c925f');
   const hash=crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:63,randomCalls:0,hash:'f68eef838ee15ac55b42c9fb30e3eabef80b5882f0bc81404fc9dad0712873d8'
+   entries:63,randomCalls:0,hash:'36037da019551f022dda0fb739962d2e348a5af324591c1c9dbd86aec0016960'
   });
-  console.log('Fase 7.2: 63 escenarios de consultas de combate: cinco clases idénticas a 7.1 OK');
+  console.log('Fase 7.2: 63 escenarios de consultas de combate: cuatro clases sin cambios OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });
@@ -715,17 +722,17 @@ test("skill-text-equivalence", () => {
    }
   }
   const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
-  const unchanged=cls=>!["arcanista","barbaro"].includes(cls);
-  assert.equal(digest(entries.filter(x=>unchanged(x[0]))),"eea457d062b475c070568eb0f9f645d20f26688889dee304f200336e2a13c3ee");
-  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"3a359c9b029189de78ba604cdc8c572e8dc92ad75eecd8514658942dcc1bd0af");
+  const unchanged=cls=>!["arcanista","barbaro","conjurador"].includes(cls);
+  assert.equal(digest(entries.filter(x=>unchanged(x[0])&&x[0]!=="encantador")),"2260f8c665af3eaeb127cd3c1dd92ab8358d5c8c029d5f147bb2af371443a2a6");
+  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"ce6847bcc9097082f3e216cf40736343ebdc5c442c8cddc1657c2ae9753289fe");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
-   entries:876,randomCalls:0,
-   textHash:'985db714f7cb066777544a080a73ea594d3ddaa6844cee5b71e9b3c2dff53ce3',
-   stateHash:'6e503c3ae46b1443be349cd0f4f16fc9a253a9496fd580535ce202b94d3a7ce6',
+   entries:885,randomCalls:0,
+   textHash:'96eb09568f94d2c7eccd367352de8b4a641324d48699d63b0d439d712703ac04',
+   stateHash:'8917fc3d35b053f3b6d023e95a5cb4bbd2958cacd755d2d34668b10aee70fa5c',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });
-  console.log('Fase 6.8: 876 consultas de habilidades: cinco clases y ausencia de tiradas idénticas a 6.7 OK');
+  console.log('Fase 6.8: 885 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });

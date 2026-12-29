@@ -52,23 +52,30 @@ export function markGeysers({document,state}) {
 }
 
 export function markWild({document,state,alive,wildPoisonTotal,wildNeuroTotal}) {
+  const sumMap = (t, k) => Object.values(t?.[k] || {}).reduce((s, v) => s + (v?.count || 0), 0);
   for (const t of state.enemies.filter(alive)) {
     const tile = findTile(document,t);
+    const blade = sumMap(t, 'wildBladePoison');
+    const dart = sumMap(t, 'wildDartPoison');
     const effects = [
       wildPoisonTotal(t)?'Veneno ×'+wildPoisonTotal(t):'',
+      blade?'Ponzoña ×'+blade:'',
+      dart?'Dardo ×'+dart:'',
       wildNeuroTotal(t)?'Neurotoxina ×'+wildNeuroTotal(t):'',
       t.wildParasite?'Parásito':'',
       t.armorDur?'Armadura '+t.armor+' / durabilidad '+t.armorDur:''
     ].filter(Boolean);
     if (tile && effects.length) {
       tile.title += ' · '+effects.join(' · ');
-      if (wildPoisonTotal(t)||wildNeuroTotal(t)||t.wildParasite) {
+      if (wildPoisonTotal(t)||blade||dart||wildNeuroTotal(t)||t.wildParasite) {
         const token = tile.querySelector('.token');
         const chip = document.createElement('em');
         chip.className = 'effect-chip';
         chip.style.cssText = 'background:#456d24;bottom:2px;top:auto';
         chip.textContent = [
           wildPoisonTotal(t)?'V'+wildPoisonTotal(t):'',
+          blade?'Po'+blade:'',
+          dart?'D'+dart:'',
           wildNeuroTotal(t)?'N'+wildNeuroTotal(t):'',
           t.wildParasite?'P':''
         ].filter(Boolean).join(' ');
@@ -193,7 +200,25 @@ export function markChallenge({document,state,alive,challenged}) {
   }
 }
 
+export function markFrost({document,state,alive}) {
+  for (const t of state.enemies.filter(alive)) {
+    const info = [
+      t.frostChill > 0 ? 'Enfriamiento (−1 mov.)' : '',
+      t.root > 0 ? 'Inmovilizado' : ''
+    ].filter(Boolean);
+    if (!info.length) continue;
+    const tile = findTile(document, t);
+    if (!tile) continue;
+    tile.title += ' · ' + info.join(' · ');
+    const chip = document.createElement('em');
+    chip.className = 'effect-chip';
+    chip.style.cssText = 'background:#3b82a6;top:2px;bottom:auto';
+    chip.textContent = t.frostChill > 0 ? '❄' : '🧊';
+    tile.querySelector('.token')?.append(chip);
+  }
+}
+
 export const combatMarkers = {
-  markBurns, markAir, markGeysers, markWild, markNormality,
+  markBurns, markAir, markGeysers, markWild, markFrost, markNormality,
   markDistortion, markEther, markArcane, markChallenge
 };

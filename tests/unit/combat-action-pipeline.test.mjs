@@ -94,6 +94,7 @@ test('las capas de clase y reliquias delegan la acción avanzada base en orden',
     'relic.advancedLayer','techniquesArcane.advancedActionLayer',
     'techniquesEther.evAdvancedLayer','tempestBaryon.stormAdvancedLayer',
     'distortionBaryon.distAdvancedLayer','normalityBaryon.normAdvancedLayer',
+    'electricBaryon.electricAdvancedLayer','frostBaryon.frostAdvancedLayer',
     'wildBaryon.wildAdvancedLayer','earthBaryon.earthAdvancedLayer',
     'waterBaryon.waterAdvancedLayer','airBaryon.airAdvancedLayer','fireBaryon.fireActLayer',
     'rulesBaryon.prevAdvancedCJLayer'
