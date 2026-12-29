@@ -18,6 +18,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
+| [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B) y pasos pendientes de persistencia. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
@@ -55,6 +56,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
+| Checkpoints privados y recuperación reproducible del motor | `server/game-checkpoint.mjs` | `tests/integration/game-checkpoint.test.mjs` |
+| Checkpoints privados de salas, asientos, invitaciones y recibos | `server/room-checkpoint.mjs`, `js/multiplayer/room-checkpoint-state.mjs` | `tests/integration/room-checkpoint.test.mjs` |
 | Servidor de red, identidad invitada, eventos y límites | `server/multiplayer-server.mjs`, `guest-registry.mjs`, `room-events.mjs`, `request-limits.mjs` | `tests/integration/multiplayer-server.test.mjs`, `tests/unit/server-guards.test.mjs` |
 | Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
 | Cuentas, perfiles, resultados del test, preferencias y nombres comunitarios (Supabase 10.7A) | `js/accounts/*.mjs`, `supabase/migrations/*.sql`, `.env.example` | `tests/unit/supabase-config.test.mjs`, `tests/unit/profile-validation.test.mjs`, `tests/unit/supabase-migrations.test.mjs`, `tests/integration/profile-service.test.mjs` |

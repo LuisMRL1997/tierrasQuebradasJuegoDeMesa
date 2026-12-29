@@ -323,6 +323,7 @@ snapshot canónico completo si se introduce información privada.
    idempotentes, checkpoints/versiones, reconnect por `afterSeq`, failover
    controlado y migración/compatibilidad. Añadir fallos simulados entre
    mutación, commit y broadcast.
+   **10.5A/B implementadas:** [recuperación privada de motor y salas](multiplayer-persistence.md), con semilla, versión, secuencia, membresías, invitaciones y recibos verificables. Quedan la persistencia SQL transaccional, la identidad recuperable y la reconexión.
 6. **Endurecer y observar.** TLS/WSS, validación de origen y auth, límites de
    payload/ritmo, logs con `roomId/seq/commandId` sin secretos, métricas de
    latencia/rechazo y procedimientos de respaldo. Probar concurrencia y abuso.

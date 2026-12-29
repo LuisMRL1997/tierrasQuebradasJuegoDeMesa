@@ -53,6 +53,12 @@ estado en dos clientes y reconexión al proceso vivo. No accede a Internet ni
 requiere Chromium. Se incluye automáticamente en las dos suites de módulos.
 Arranque y contrato: [docs/multiplayer-server-api.md](multiplayer-server-api.md).
 
+## Recuperación de partidas (10.5A/B)
+
+`node --test tests/integration/game-checkpoint.test.mjs` comprueba la reconstrucción en otra instancia y otro proceso Node, la continuación determinista, integridad, límites y la proyección privada en una sala de tres jugadores. No utiliza Supabase.
+
+`node --test tests/integration/room-checkpoint.test.mjs` verifica la recuperación de salas y recibos JSON, lobby y combate con tres miembros, permisos, caducidad, cierres, fallos parciales, límites, incompatibilidad, corrupción y reconstrucción en otro proceso. No sustituye las futuras pruebas de credenciales, transacciones y reinicio del servidor HTTP.
+
 ## Determinismo y equivalencia
 
 - Inyectar `platform.random` (función) o `platform.randomSeed` (semilla numérica o textual) hace reproducible una sesión; sin ninguna de las dos, se delega dinámicamente en `Math.random`.

@@ -2,6 +2,8 @@
 
 Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
+La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
+
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
