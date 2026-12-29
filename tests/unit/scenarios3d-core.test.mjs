@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createParticles } from '../../js/scenarios3d/ambience.mjs';
-import { createWalker, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
+import { createWalker, surfacePoint, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
 import { blankMap, createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 
@@ -122,4 +122,13 @@ test('una aparición bloqueada se resuelve en el punto libre más cercano', () =
   assert.ok(walker.free(start.x, start.z));
   assert.ok(Math.hypot(start.x, start.z) <= 0.75);
   assert.deepEqual(walker.nearestFree(2, 2), { x: 2, z: 2 });
+});
+
+test('el rayo del editor se detiene en la superficie elevada que toca', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 12, depth: 12 },
+    spawns: [{ id: 'a', x: 0, z: 0 }], terrain: [{ type: 'stone', x: 0, z: 0, width: 2, depth: 2, elevation: 1 }] });
+  const down = { x: 0, y: -1, z: -1 };
+  assert.deepEqual(surfacePoint(map, { x: 0, y: 5, z: 4 }, down), { x: 0, z: 0 });
+  assert.deepEqual(surfacePoint(map, { x: 4, y: 5, z: 4 }, down), { x: 4, z: -1 });
+  assert.equal(surfacePoint(map, { x: 0, y: 5, z: 0 }, { x: 1, y: 0, z: 0 }), null);
 });

@@ -62,6 +62,21 @@ export function terrainIndexAt(map, x, z) {
     && Math.abs(z - rect.z) <= rect.depth / 2);
 }
 
+// Primer punto de la superficie que toca un rayo descendente, teniendo en cuenta las elevaciones.
+export function surfacePoint(map, origin, direction) {
+  if (direction.y >= 0) return null;
+  const levels = [...new Set([0, ...map.terrain.map(rect => rect.elevation ?? 0)])].sort((a, b) => b - a);
+  const at = level => {
+    const distance = (level - origin.y) / direction.y;
+    return { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance };
+  };
+  const level = levels.find(value => {
+    const { x, z } = at(value);
+    return terrainAt(map, x, z).elevation === value;
+  });
+  return at(level ?? 0);
+}
+
 export function createWalker(map) {
   const solids = colliders(map);
   const halfW = map.size.width / 2;

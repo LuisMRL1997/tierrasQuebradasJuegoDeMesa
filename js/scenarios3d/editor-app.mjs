@@ -1,7 +1,7 @@
 // Editor de mapas: toda modificación pasa por el documento, que valida y permite deshacer.
 import * as THREE from 'three';
 import { catalog, categories } from './catalog/index.mjs';
-import { terrainAt, terrainIndexAt } from './collision.mjs';
+import { surfacePoint, terrainAt, terrainIndexAt } from './collision.mjs';
 import { blankMap, createMapDocument } from './document.mjs';
 import { createExploration } from './exploration.mjs';
 import { BUILTIN_MAPS, loadMap } from './maps.mjs';
@@ -145,7 +145,7 @@ function groundPoint(event) {
   const pointer = new THREE.Vector2((event.clientX - box.left) / box.width * 2 - 1,
     -(event.clientY - box.top) / box.height * 2 + 1);
   raycaster.setFromCamera(pointer, view.camera);
-  const point = raycaster.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), new THREE.Vector3());
+  const point = surfacePoint(doc.map, raycaster.ray.origin, raycaster.ray.direction);
   return point && { x: snap(point.x), z: snap(point.z) };
 }
 
