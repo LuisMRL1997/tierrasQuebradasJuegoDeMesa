@@ -29,6 +29,8 @@ export function createLabStage(viewport) {
   scene.add(figures, markers);
   const actors = createUnits(figures, labels, createAssetCache());
   const vfx = createVfxStage({ scene, getUnit: id => actors.units.get(id), quality: 'high', reduced: false });
+  const markerGeometry = new THREE.SphereGeometry(0.04);
+  const markerMaterial = new THREE.MeshBasicMaterial({ color: '#ff4fd8', depthTest: false });
   let cls = 'barbaro';
   let paused = false;
   let previous = 0;
@@ -45,8 +47,7 @@ export function createLabStage(viewport) {
     for (const name of ANCHOR_NAMES) {
       const found = resolveAnchor(name, { anatomy: unit.data.anatomy, grip: unit.data.grip, root: unit.model });
       if (!found) continue;
-      const marker = new THREE.Mesh(new THREE.SphereGeometry(0.04),
-        new THREE.MeshBasicMaterial({ color: '#ff4fd8', depthTest: false }));
+      const marker = new THREE.Mesh(markerGeometry, markerMaterial);
       found.node.updateWorldMatrix(true, false);
       marker.position.copy(found.node.localToWorld(new THREE.Vector3(...found.offset)));
       marker.userData.anchor = name;
@@ -86,6 +87,7 @@ export function createLabStage(viewport) {
     viewport.dataset.vfx = `${stats.quality}:${stats.active}:${stats.persistent}`;
     viewport.dataset.particles = stats.particles;
     renderer.render(scene, camera);
+    viewport.dataset.geometries = renderer.info.memory.geometries;
     requestAnimationFrame(paint);
   }
   new ResizeObserver(resize).observe(viewport);

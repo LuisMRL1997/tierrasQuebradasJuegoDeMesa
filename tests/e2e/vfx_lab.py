@@ -44,6 +44,16 @@ def run(page):
         assert page.locator("#viewport").get_attribute("data-target") == receiver, skill
     wait_for(page, "+active === 0")
 
+    page.wait_for_timeout(500)
+    geometries = []
+    for _ in range(3):
+        page.check("#anchors")
+        page.wait_for_timeout(500)
+        geometries.append(int(page.locator("#viewport").get_attribute("data-geometries")))
+        page.uncheck("#anchors")
+        page.wait_for_timeout(200)
+    assert len(set(geometries)) == 1, f"Los anclajes acumulan recursos: {geometries}"
+
     page.locator("#play").click()
     page.locator("#pause").click()
     held = counts(page)[1]
