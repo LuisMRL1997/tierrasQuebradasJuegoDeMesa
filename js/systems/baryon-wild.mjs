@@ -15,18 +15,48 @@ export function createBaryonWild(context, random = () => Math.random()) {
   function wildSelected(p){
     return context.WILD_AMMO.includes(context.wildChoice)&&wildAmmoCount(p,context.wildChoice)>0?context.wildChoice:null
   }
-  function wildPoisonTotal(t){
-    return Object.values(t.wildPoison||{}).reduce((sum,v)=>sum+v.count,0)
+  const WILD_POISON_MAPS = ['wildPoison', 'wildBladePoison', 'wildDartPoison'];
+  function poisonMapTotal(t, key) {
+    return Object.values(t?.[key] || {}).reduce((sum, v) => sum + (v?.count || 0), 0);
   }
-  function wildNeuroTotal(t){
-    return Object.values(t.wildNeuro||{}).reduce((sum,v)=>sum+v,0)
+  function wildPoisonTotal(t) {
+    return poisonMapTotal(t, 'wildPoison');
   }
-  function wildPoisonAdd(p,t,count=1){
-    if(!(0,context.alive)(t)||!p||!(0,context.hasTalent)(p,'wild'))return;
-    let cap=3+Number(wildRank(p,'wildToxic')===2),all=t.wildPoison??={},v=all[p.id]??={count:0,ticks:0};
-    v.count=Math.min(cap,v.count+count);
-    v.power=(0,context.rank)(p,'poisonblade')+Number(wildRank(p,'wildToxic')>0);
-    (0,context.log)(t.name+' · Veneno ×'+v.count+' ('+p.name+').')
+  function wildBladePoisonTotal(t) {
+    return poisonMapTotal(t, 'wildBladePoison');
+  }
+  function wildDartPoisonTotal(t) {
+    return poisonMapTotal(t, 'wildDartPoison');
+  }
+  function wildAllPoisonTotal(t) {
+    return WILD_POISON_MAPS.reduce((sum, key) => sum + poisonMapTotal(t, key), 0);
+  }
+  function wildNeuroTotal(t) {
+    return Object.values(t?.wildNeuro || {}).reduce((sum, v) => sum + v, 0);
+  }
+  function wildPoisonTypeCount(t) {
+    let types = 0;
+    for (const key of WILD_POISON_MAPS) if (poisonMapTotal(t, key) > 0) types++;
+    if (wildNeuroTotal(t) > 0) types++;
+    return types;
+  }
+  function addPoisonEntry(p, t, mapKey, label, skillKey, count = 1) {
+    if (!(0, context.alive)(t) || !p || !(0, context.hasTalent)(p, 'wild')) return;
+    let cap = 3 + Number(wildRank(p, 'wildToxic') === 2);
+    let all = t[mapKey] ??= {};
+    let v = all[p.id] ??= { count: 0, ticks: 0 };
+    v.count = Math.min(cap, v.count + count);
+    v.power = Math.max(1, (0, context.rank)(p, skillKey) || 1) + Number(wildRank(p, 'wildToxic') > 0);
+    (0, context.log)(t.name + ' · ' + label + ' ×' + v.count + ' (' + p.name + ').');
+  }
+  function wildPoisonAdd(p, t, count = 1) {
+    addPoisonEntry(p, t, 'wildPoison', 'Veneno', 'venomslash', count);
+  }
+  function wildBladePoisonAdd(p, t, count = 1) {
+    addPoisonEntry(p, t, 'wildBladePoison', 'Ponzoña', 'poisonblade', count);
+  }
+  function wildDartPoisonAdd(p, t, count = 1) {
+    addPoisonEntry(p, t, 'wildDartPoison', 'Toxina de dardo', 'blowdart', count);
   }
   function wildSwarm(p,t){
     let r=wildRank(p,'wildSwarm');
@@ -34,10 +64,10 @@ export function createBaryonWild(context, random = () => Math.random()) {
   }
   function wildWound(p,t){
     let r=wildRank(p,'wildWound');
-    return r&&wildPoisonTotal(t)?(r===2?p.level+1:1):0
+    return r&&wildAllPoisonTotal(t)?(r===2?p.level+1:1):0
   }
   function wildBladeBase(p,k,a,t=null){
-    return (0,context.ammoDamage)(p,a,false)+(k==='poisonblade'?1:k==='corrosive'?2:0)+(t?wildWound(p,t):0)+(k==='neurotoxin'&&t&&wildRank(p,'wildNeuro')?wildPoisonTotal(t):0)
+    return (0,context.ammoDamage)(p,a,false)+(k==='poisonblade'?1:k==='corrosive'?2:0)+(t?wildWound(p,t):0)+(k==='neurotoxin'&&t&&wildRank(p,'wildNeuro')?wildAllPoisonTotal(t):0)
   }
   function wildBladePreview(p,k,a){
     return wildBladeBase(p,k,a)+(0,context.skill58)(p)+Math.max(0,(0,context.rank)(p,k)-1)+(!context.echoMagic&&(0,context.hasTalent)(p,'power')?2*(0,context.echoRank)(p,'power'):0)+(p.empower||0)+(p.boost||0)
@@ -183,9 +213,16 @@ export function createBaryonWild(context, random = () => Math.random()) {
     }
   }
   const wildDescriptionLayer = delegate => function(p,k,n=(0,context.rank)(p,k)||1){
+    const toxic=Number(wildRank(p,'wildToxic')>0);
     switch(k){
+      case'venomslash':
+        return `Cuerpo a cuerpo (alcance 1). 100 % del daño con arma + ${n+1} (+ Astucia y mejora). Aplica Veneno (${n+toxic} daño/carga). Sin munición; repetible.`;
       case'poisonblade':
-        return `Elige un proyectil con filo. Daño habitual +${n} + Astucia; aplica Veneno (${n+Number(wildRank(p,'wildToxic')>0)} por carga).`;
+        return `A distancia. Consume munición con filo (nunca piedras). Daño habitual +${n} + Astucia; aplica Ponzoña (${n+toxic} daño/carga). Una vez por turno.`;
+      case'blowdart':
+        return `A distancia (alcance ${(0,context.abilityRange)(p,'blowdart',n)}). 0 acciones, sin daño directo ni munición. Aplica Toxina de dardo (${n+toxic} daño/carga). Una vez por turno.`;
+      case'intoxicate':
+        return `Cuerpo a cuerpo (alcance 1). 100 % del daño con arma + ${n} adicional por cada tipo distinto de veneno activo (no los consume). Una vez por turno.`;
       case'arachbomb':
         return `${n+1} daño base + arma y Astucia; invoca ${1+wildRank(p,'wildProlif')} araña(s) temporal(es). Una vez por turno.`;
       case'corrosive':
@@ -205,7 +242,7 @@ export function createBaryonWild(context, random = () => Math.random()) {
       let a=context.selected===k?wildSelected(p):null,opts=wildAmmoOptions(p);
       return [d[0],d[1],a?(0,context.ammoRange)(p,a):Math.max(0,...opts.map(x=>(0,context.ammoRange)(p,x))),d[3],(0,context.skillDescription)(p,k)+(a?' · '+wildAmmoName(a)+' · '+wildBladePreview(p,k,a)+' daño antes de protección':'')];
     }
-    if(context.WILD_SKILLS.includes(k))return [d[0],d[1],d[2],d[3],(0,context.skillDescription)(p,k)];
+    if(k==='venomslash'||context.WILD_SKILLS.includes(k))return [d[0],d[1],d[2],d[3],(0,context.skillDescription)(p,k)];
     if(k==='familiar_wild'&&wildRank(p,'wildShell')){
       let b=Math.max(0,(0,context.rank)(p,k)-1)+(0,context.conjMastery)(p);
       return [d[0],d[1],d[2],d[3],context.CJ_FAMILIAR_PASSIVE.wild+' · '+(3+b)+' PS · '+(1+b)+' daño. Requiere 1 FV disponible para mantenerlo.'];
@@ -213,10 +250,12 @@ export function createBaryonWild(context, random = () => Math.random()) {
     return d
   };
   const wildCanLayer = delegate => function(p,k){
-    if(context.WILD_BLADES.includes(k)||context.WILD_SKILLS.includes(k)){
-      if(!(0,context.personalUsable)(p)||p.actions<1||p.cls!=='conjurador'||!(0,context.hasTalent)(p,'wild')||!(0,context.rank)(p,k))return false;
-      if(k!=='poisonblade'&&p.used?.[k])return false;
+    if(k==='venomslash'||context.WILD_BLADES.includes(k)||context.WILD_SKILLS.includes(k)){
+      const needsAction=k!=='blowdart';
+      if(!(0,context.personalUsable)(p)||(needsAction&&p.actions<1)||p.cls!=='conjurador'||!(0,context.hasTalent)(p,'wild')||!(0,context.rank)(p,k))return false;
+      if(k!=='venomslash'&&p.used?.[k])return false;
       if(context.WILD_BLADES.includes(k)&&!wildAmmoOptions(p).length)return false;
+      return true;
     }
     return delegate(p,k)
   };
@@ -225,22 +264,46 @@ export function createBaryonWild(context, random = () => Math.random()) {
       let a=wildSelected(p),t=(0,context.at)(x,y);
       return !!a&&(0,context.canUseSkill)(p,k)&&(0,context.alive)(t)&&t.id.startsWith('e')&&(0,context.distance)(p,t)<=(0,context.ammoRange)(p,a);
     }
+    if(k==='blowdart'){
+      let t=(0,context.at)(x,y);
+      return (0,context.canUseSkill)(p,k)&&(0,context.alive)(t)&&t.id.startsWith('e')&&(0,context.distance)(p,t)<=(0,context.abilityRange)(p,k);
+    }
     if(k==='parasite'&&(0,context.at)(x,y)?.wildParasite)return false;
     if(k==='conjknives'&&wildRank(p,'wildSupply')===2&&!['knife','shuriken'].includes(context.wildSupplyChoice))return false;
     return delegate(p,k,x,y)
   };
   const wildAdvancedLayer = delegate => function(p,k,t,x,y,st){
+    if(k==='venomslash'){
+      let crit=(p.attacks+1)%st.critEvery===0;
+      let v=(0,context.hurt)(p,t,2+wildWound(p,t));
+      if(v>0&&(0,context.alive)(t)&&!t.dodged)wildPoisonAdd(p,t,crit?1+wildRank(p,'wildIntox'):1);
+      return;
+    }
+    if(k==='blowdart'){
+      p.used[k]=true;
+      if((0,context.alive)(t))wildDartPoisonAdd(p,t,1);
+      return;
+    }
+    if(k==='intoxicate'){
+      p.used[k]=true;
+      const n=Math.max(1,(0,context.rank)(p,k)||1);
+      const types=wildPoisonTypeCount(t);
+      const bonus=types*n;
+      const v=(0,context.hurt)(p,t,1+bonus);
+      if(types>0)(0,context.log)(p.name+' · Intoxicación potencia '+types+' tipo(s) de veneno (+'+bonus+' daño).');
+      return v;
+    }
     if(context.WILD_BLADES.includes(k)){
       let a=wildSelected(p);
       if(!a)return;
       let b=wildBladeBase(p,k,a,t);
       wildConsume(p,a);
-      if(k!=='poisonblade')p.used[k]=true;
+      p.used[k]=true;
       if(k==='corrosive')b+=wildCorrode(p,t,(0,context.rank)(p,k));
       let crit=(p.attacks+1)%st.critEvery===0;
       let v=(0,context.hurt)(p,t,b);
       if(v>0&&(0,context.alive)(t)){
-        if(k==='poisonblade')wildPoisonAdd(p,t,crit?1+wildRank(p,'wildIntox'):1);
+        if(k==='poisonblade')wildBladePoisonAdd(p,t,crit?1+wildRank(p,'wildIntox'):1);
         if(k==='neurotoxin'){
           let all=t.wildNeuro??={};
           all[p.id]=(all[p.id]||0)+(crit&&wildRank(p,'wildNeuro')===2?2:1);
@@ -323,8 +386,14 @@ export function createBaryonWild(context, random = () => Math.random()) {
     wildAmmoName,
     wildSelected,
     wildPoisonTotal,
+    wildBladePoisonTotal,
+    wildDartPoisonTotal,
+    wildAllPoisonTotal,
+    wildPoisonTypeCount,
     wildNeuroTotal,
     wildPoisonAdd,
+    wildBladePoisonAdd,
+    wildDartPoisonAdd,
     wildSwarm,
     wildWound,
     wildBladeBase,

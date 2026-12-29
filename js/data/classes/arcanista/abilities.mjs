@@ -46,7 +46,7 @@ export const abilities = {
     "enemy",
     1,
     1,
-    "4 daño base; crítico garantizado. Una vez por turno."
+    "Fisura breve que sigue el arma y se cierra al instante, sin alterar los taquiones."
   ],
   "acSing": [
     "Singularidad",
@@ -144,14 +144,14 @@ export const abilities = {
     "enemy",
     2,
     2,
-    "Oveja durante dos turnos; cualquier daño rompe el efecto. No jefes. Una vez por combate."
+    "Consume 1 taquión · Oveja durante dos turnos; cualquier daño rompe el efecto. No jefes. Una vez por combate."
   ],
   "acClone": [
     "Reflejo exacto",
     "empty",
     1,
     1,
-    "Copia de 1 PS que atrae ataques. Dura hasta tu siguiente turno. Una vez por turno."
+    "Consume 1 taquión · Copia de 1 PS que atrae ataques. Dura hasta tu siguiente turno. Una vez por turno."
   ],
   "acGravity": [
     "Gravedad",
@@ -221,7 +221,7 @@ export const abilities = {
     "empty",
     3,
     3,
-    "Radio 3: doble nivel de daño, atrae hasta 3 casillas e inmoviliza junto al centro."
+    "Consume 2 taquiones · Radio 3: doble nivel de daño, atrae hasta 3 casillas e inmoviliza junto al centro."
   ],
   "acOmni": [
     "Omnicorte",
@@ -257,16 +257,134 @@ export const abilities = {
     2,
     0,
     "Proyectil de Maestría: 1 daño fijo, sin acción ni FV."
+  ],
+  "acSleep": [
+    "Dormir",
+    "enemy",
+    2,
+    1,
+    "Envuelve al adversario en un letargo breve que adormece su respuesta."
+  ],
+  "acPhotonGeyser": [
+    "Géiser fotónico",
+    "enemy",
+    3,
+    1,
+    "Una concentración de energía arcana con aspecto de galaxia erupciona sobre el objetivo."
+  ],
+  "acTransfusion": [
+    "Transfusión de taquiones",
+    "self",
+    0,
+    0,
+    "Disuelve una estrella orbital para reponer el cuerpo y la mente con energía arcana."
+  ],
+  "acStrangle": [
+    "Estrangulamiento",
+    "enemy",
+    2,
+    1,
+    "Oprime el espacio en torno al blanco hasta dejarlo sin aliento."
+  ],
+  "acDrainForce": [
+    "Drenar fuerza",
+    "enemy",
+    2,
+    1,
+    "Filamentos violetas sustraen el ímpetu de las técnicas enemigas y lo atraen hacia ti."
+  ],
+  "acDrainWill": [
+    "Drenar voluntad",
+    "enemy",
+    2,
+    0,
+    "Arranca una chispa de determinación mediante corrientes del Abismo."
+  ],
+  "acAbyssDevour": [
+    "Devoración abisal",
+    "enemy",
+    1,
+    2,
+    "Las corrientes violetas absorben vitalidad y condensan un taquión al instante."
+  ],
+  "acDrainSoul": [
+    "Drenar alma",
+    "enemy",
+    2,
+    1,
+    "Dos estrellas alimentan un sifón profundo de vitalidad y voluntad."
+  ],
+  "acSingularCut": [
+    "Corte singular",
+    "enemy",
+    1,
+    1,
+    "Un tajo adyacente que pliega el espacio-tiempo a lo largo de la hoja."
+  ],
+  "acGravityPull": [
+    "Atracción gravitatoria",
+    "enemy",
+    3,
+    1,
+    "Un anillo de gravedad azul arrastra y sacude al enemigo hacia ti."
+  ],
+  "acPetrify": [
+    "Petrificación",
+    "enemy",
+    2,
+    2,
+    "Tres estrellas inmovilizan la materia del adversario hasta convertirlo en piedra."
+  ],
+  "acTimeRewind": [
+    "Retroceso temporal",
+    "ally",
+    2,
+    2,
+    "Invierte brevemente el flujo del tiempo alrededor de un aliado para devolverlo a su estado previo."
   ]
 };
 
-// Clasificación explícita: ARC contiene solo las 29 habilidades aprendibles del arcanista.
+// Clasificación explícita: ARC contiene las 41 habilidades aprendibles del arcanista.
 export const ARC_IDS = [
   "acDis", "acVoid", "acSing", "acDrain", "acGather", "acVolley", "acExtract", "acEmbed",
   "acPush", "acPull", "acCollision", "acTeleport", "acSlow", "acHaste", "acZone", "acSheep",
   "acClone", "acGravity", "acSwap", "acCollapse", "acHug", "acTouch", "acVamp", "acChrono",
-  "acHyper", "acWish", "acHole", "acOmni", "acUbi"
+  "acHyper", "acWish", "acHole", "acOmni", "acUbi",
+  "acSleep", "acPhotonGeyser", "acTransfusion", "acStrangle", "acDrainForce", "acDrainWill",
+  "acAbyssDevour", "acDrainSoul", "acSingularCut", "acGravityPull", "acPetrify", "acTimeRewind"
 ];
+
+export const TACHION_CAPACITY = 5;
+export const TACHION_CHARGE_THRESHOLD = 3;
+
+export const AC_TACHION_COST = {
+  acSheep: 1,
+  acClone: 1,
+  acHole: 2,
+  acPhotonGeyser: 1,
+  acTransfusion: 1,
+  acStrangle: 1,
+  acDrainSoul: 2,
+  acSingularCut: 1,
+  acGravityPull: 1,
+  acPetrify: 3,
+  acTimeRewind: 2
+};
+
+export const ARC_RANGE_RULES = {
+  acSleep: { move: 1, bonus: 2, perRank: 1 },
+  acPhotonGeyser: { move: 1, bonus: 3, perRank: 1 },
+  acTransfusion: { fixed: 0 },
+  acStrangle: { move: 1, bonus: 2, perRank: 1 },
+  acDrainForce: { move: 1, bonus: 2, perRank: 1 },
+  acDrainWill: { move: 1, bonus: 2, perRank: 1 },
+  acAbyssDevour: { move: 1, bonus: 1, perRank: 1 },
+  acDrainSoul: { move: 1, bonus: 2, perRank: 1 },
+  acSingularCut: { fixed: 1 },
+  acGravityPull: { move: 1, bonus: 3, perRank: 1 },
+  acPetrify: { move: 1, bonus: 2, perRank: 1 },
+  acTimeRewind: { move: 1, bonus: 2, perRank: 1 }
+};
 
 // Acciones auxiliares internas del arcanista: siguen en S y en sus mecanismos especiales.
 export const ARC_AUXILIARY_IDS = ["acOmniNext", "acUbiSwap", "acStar"];

@@ -78,13 +78,14 @@ El motor principal `js/game.mjs` pasa de 4.947 a 4.621 líneas.
 
 # Tierras Quebradas · 0.60.3
 
-**Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](AGENTS.md).
+**Jugar:** ejecuta `python servir.py` y abre `http://127.0.0.1:8000`. El Archivo permite crear varias expediciones o importar una partida JSON como campaña independiente. En combate puedes pausar, avanzar acción por acción u omitir la presentación sin cambiar el resultado. Consulta la [guía visual](guia_visual.md) y las [instrucciones de pruebas](docs/testing.md).
 
-El motor está en la fase 7.3 de su descomposición. Las operaciones personales
-de descanso, reparación y recogida de munición viven en
-`js/systems/combat-personal-actions.mjs`; el despacho base de habilidades
-avanzadas, en `js/systems/combat-action-resolution.mjs`. El mapa completo de
-módulos y sus responsabilidades está en [docs/architecture.md](docs/architecture.md).
+Tras la fase 9.5, `js/game.mjs` es la fachada pública mínima: el dominio se
+compone en `js/engine/create-game-session.mjs` y la presentación se inyecta
+desde `js/ui/game-presentation.mjs`. El mapa completo de módulos y sus
+responsabilidades está en [docs/architecture.md](docs/architecture.md); el
+registro de fases y equivalencias, en
+[docs/refactoring-history.md](docs/refactoring-history.md).
 
 ## Enemigos de campaña
 
@@ -257,13 +258,13 @@ Los salvamentos se preparan al iniciar el combate y se gastan al esquivar. Super
 
 ## Comprobaciones
 
-Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El comando ejecuta las mismas pruebas unitarias y de integración que `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. Las pruebas importan los catálogos y los módulos ES de producción; las regresiones integradas crean instancias reales aisladas de `createGame` con una plataforma simulada. Ya no se evalúa el código fuente como texto. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar.
+Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El comando ejecuta las mismas pruebas unitarias y de integración que `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. Las pruebas importan los catálogos y los módulos ES de producción; las regresiones integradas crean instancias reales aisladas de `createGame` con una plataforma simulada. Ya no se evalúa el código fuente como texto. No se duplica la lógica del juego ni se añaden dependencias. Comprueban acciones físicas, Sobremarcha, umbrales, ataques, regeneración, migración, encantamientos, maestrías enemigas, configuraciones de arquetipos, recompensas, libros, rasgos, inventario de reliquias y sus activaciones. No hace falta Node.js para jugar. El detalle de suites, requisitos de Playwright, recorrido en navegador, integración continua y límites está en [docs/testing.md](docs/testing.md).
 
 ## Estructura de archivos
 
 - `index.html` contiene la estructura HTML de la página.
-- `css/game.css` contiene los estilos.
-- `js/main.mjs` inicia la aplicación y `js/game.mjs` contiene la lógica.
+- `css/` contiene los estilos compartidos y de vistas; `css/game.css` es la base.
+- `js/main.mjs` inicia la aplicación y `js/game.mjs` es la fachada pública de la sesión; las reglas viven en `js/systems/`, la composición en `js/engine/` y la interfaz en `js/ui/`.
 - `js/data/catalogs.mjs` agrupa los exports de datos.
 - `js/data/attributes.mjs`, `class-catalog.mjs`, `abilities.mjs`, `weapons.mjs`, `armor.mjs`, `maps.mjs` y `portraits.mjs` separan los catálogos.
 - `js/data/classes/` contiene las habilidades finales organizadas por clase; `common-abilities.mjs` conserva las compartidas.
@@ -271,9 +272,9 @@ Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El co
 - `js/data/player-progression.mjs` centraliza las reglas de subida de nivel y puntos iniciales (reutilizando `POINTS`). `js/systems/player-progression.mjs` aplica la progresión del grupo, la concesión y el reparto de puntos de atributo y el gasto de puntos de talento sin acceder al DOM ni al estado global.
 - `js/systems/player-attributes.mjs` suma atributos, equipo, auras y rasgos. `js/systems/player-stats.mjs` calcula la ficha y las contribuciones al daño. Consulta el orden de las bonificaciones y la preparación para experiencia futura en [Arquitectura](docs/architecture.md).
 - `js/data/enemy-repertoires.mjs` define los perfiles enemigos. `js/systems/enemy-repertoires.mjs` selecciona las técnicas, calcula los rangos y restaura el aprendizaje de partidas guardadas.
-- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; los módulos de `js/systems/enemy-generation.mjs`, `enemy-stats.mjs` y `enemy-equipment.mjs` generan los grupos, sus estadísticas y su equipo. La IA de combate sigue en el motor.
-- Cinco módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
-- `docs/architecture.md` describe la estructura y las siguientes etapas de modularización.
+- `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; los módulos de `js/systems/enemy-generation.mjs`, `enemy-stats.mjs` y `enemy-equipment.mjs` generan los grupos, sus estadísticas y su equipo. La IA de combate vive en `js/systems/enemy-ai.mjs`.
+- Los módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
+- `docs/architecture.md` describe la arquitectura vigente tras la fase 9.5; `docs/testing.md` reúne las pruebas y `docs/refactoring-history.md` conserva el historial de fases.
 - Los retratos están en `assets/portraits/`.
 
 La aplicación usa módulos ES nativos y rutas relativas: no requiere compilación ni instalación de dependencias y puede publicarse desde una ruta de subdirectorio en GitHub Pages.

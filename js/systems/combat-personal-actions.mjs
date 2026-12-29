@@ -94,10 +94,6 @@ export function createCombatPersonalActions(context) {
     else return;
     context.render()}
 
-  function useTach(){
-      const {current, getStats, alive, log, save, render}=context;
-      let p=current();if(p.cls==='arcanista'&&p.tach>=3&&p.fv<getStats(p).fv&&alive(p)){p.tach-=3;p.fv++;log(p.name+' consume un taquión y recupera voluntad.');save();render()}}
-
   function startingAmmo(p,k){
       const {AMMO_BAGS, bagLevel}=context;
       if(k==='tomahawk')return 0;return AMMO_BAGS[k].counts[bagLevel(p,k)]}
@@ -106,13 +102,16 @@ export function createCombatPersonalActions(context) {
       const {THROW_ITEMS}=context;
       p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
 
+  function throwGearBonus(p){
+      return (context.weaponFamily?.(p.weapon)===3||p?.frostBow)?1:0}
+
   function ammoDamage(p,k,direct=true){
       const {weapon32, combatRank, general58, dexBonus, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
-      return weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
+      return throwGearBonus(p)+weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
 
   function ammoRange(p,k){
       const {aim44, tier40, weapon32, getStats, THROW_ITEMS, THROW_SKILLS}=context;
-      return (aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
+      return throwGearBonus(p)+(aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
 
   function canThrow(p,k){
       const {personalUsable, evBonus, THROW_SKILLS}=context;
@@ -136,5 +135,5 @@ export function createCombatPersonalActions(context) {
     log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()
   }
 
-  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,useTach,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
+  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
 }

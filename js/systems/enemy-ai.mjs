@@ -809,6 +809,11 @@ export function createEnemyAI(context, deps) {
       onCombatActor?.(state, e, 'Turno enemigo');
       if (e.sleep62) delete e.sleep62;
       let budget33 = enemyBudget33(e) + (e.haste62 || 0);
+      if (e.acSleepActions) {
+        budget33 = Math.max(0, budget33 - e.acSleepActions);
+        delete e.acSleepActions;
+        if (!budget33) log(e.name + ' pierde sus acciones por Dormir.');
+      }
       delete e.haste62;
       delete e.pulseDebt;
       normInitEnemy(e, state.stage);
@@ -902,7 +907,7 @@ export function createEnemyAI(context, deps) {
               attack57(e, magic) +
               (magic ? Math.floor((e.cunning || 0) / 2) + (e.spell53 || 0) : 0) -
               (e.corrupt || 0) - calmValue(e) - enemyAirWeak(e) -
-              (e.evChill?.damage || 0) - fearCut(e) - armorBonus
+              (e.evChill?.damage || 0) - (magic ? e.acForceDebuff?.penalty || 0 : 0) - fearCut(e) - armorBonus
             ),
             magic
           );

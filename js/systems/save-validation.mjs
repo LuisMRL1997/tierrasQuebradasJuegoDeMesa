@@ -1,4 +1,6 @@
+import {validRewindState} from './arcane-rules.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
+import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
 
 export function validTimeline51(x){
@@ -17,7 +19,7 @@ export function createSaveValidation(context, deps) {
     C, MAPS, ATTR, weaponClassOK, strengthUsed, strengthTotal, effectiveAttr, combatRank,
     hasTalent, ARM, relicCap, REL, WEAP, equipCap, S, ITEMS, CJ_ITEMS, valid52, OFFHAND,
     AMMO_BAGS, TAL, skillPool, maxSkill26, rank, ULT, BA25, EN37, wisdomFree, hasLearned,
-    validSpecs, distMigrate, migrateFireStandard0103, stormMigrate, evMigrate, acMigrate,
+    validSpecs, distMigrate, migrateFireStandard0103, migrateWildStandard0110, stormMigrate, evMigrate, acMigrate,
     ecoMigrate, migrateDex, auraContext, migrate40, migrate55, relicSystem, bookSystem,
     traitSystem,
   } = deps;
@@ -76,11 +78,13 @@ export function createSaveValidation(context, deps) {
       (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
       integer(p.portrait, 1, 8) &&
       integer(p.upgrade) &&
-      ['hp', 'fv', 'actions', 'attacks', 'tach', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
+      ['hp', 'fv', 'actions', 'attacks', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
+      (p.tach === undefined || integer(p.tach)) &&
       (!p.gear || validateHeroEquipment(p)) &&
       (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
       (!p.echo || Object.hasOwn(S, p.echo)) &&
       (p.tp === undefined || integer(p.tp)) &&
+      (p.cls!=='barbaro'||p.baIraPoints===undefined||integer(p.baIraPoints,0,BARBARIAN_IRA_CAPACITY)) &&
       (p.armorDur === undefined || integer(p.armorDur));
   }
 
@@ -141,7 +145,7 @@ export function createSaveValidation(context, deps) {
   }
 
   function validateFireState(x){
-    return validateDistortionState(migrateFireStandard0103(x))
+    return validateDistortionState(migrateWildStandard0110(migrateFireStandard0103(x)))
   }
 
   function validateStormState(x){
@@ -161,7 +165,11 @@ export function createSaveValidation(context, deps) {
   }
 
   function validateArcaneState(x){
-    return validateEvocationControl(acMigrate(x))
+    return validateEvocationControl(acMigrate(x)) && (x.party || []).every(p =>
+      ['acTachions', 'acOverload'].every(k => p[k] === undefined ||
+        (Number.isSafeInteger(p[k]) && p[k] >= 0 && p[k] <= (k === 'acTachions' ? 5 : 2))) &&
+      ((p.acTachions||0)<5 || !(p.acOverload||0)) &&
+      (p.acPrevState===undefined || validRewindState(p.acPrevState)))
   }
 
   function validateMysticState(x){

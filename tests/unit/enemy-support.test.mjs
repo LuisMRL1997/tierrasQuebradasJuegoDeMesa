@@ -11,7 +11,7 @@ function fixture(overrides={}) {
     state,alive:p=>Boolean(p&&p.hp>0),distance:(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y)),
     free:()=>true,hidden29:()=>false,immune31:()=>false,evAnchor:()=>false,
     log:message=>calls.push(['log',message]),trait62:(e,name)=>e.ai62?.talent===name?e.ai62.rank:0,
-    pick52:items=>items[0],guard44:()=>false,earnIra:p=>calls.push(['ira',p.id]),
+    pick52:items=>items[0],guard44:()=>false,earnIra:p=>calls.push(['ira',p.id]),reactiveIra:p=>calls.push(['reactiveIra',p.id]),
     combatRank:()=>0,secondWind:()=>{},evPreserve:()=>{},earthLastStand:()=>{},
     enforceHerbalLinks:()=>calls.push(['herbal']),calmValue:()=>0,enemyAirWeak:()=>0,fearCut:()=>0,
     interceptAttack:t=>[t,0],territoryIntercept:t=>t,preparedCounter:()=>calls.push(['counter']),

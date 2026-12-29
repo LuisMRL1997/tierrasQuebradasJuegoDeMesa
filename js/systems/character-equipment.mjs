@@ -16,7 +16,7 @@ export function createCharacterEquipment(context) {
   function weaponClassOK(p,i) {
     const {WEAP}=context;
     return Number.isInteger(i)&&i>=0&&i<WEAP.length&&
-      (p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):weaponFamily(i)!==3);
+      (p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):true);
   }
 
   const oldCost55={weapon:context.LEGACY_WEAPON_REQUIREMENTS_55,armor:context.LEGACY_ARMOR_REQUIREMENTS_55,
@@ -59,7 +59,7 @@ export function createCharacterEquipment(context) {
   function contactSkill(k) {
     return ['enHarpoon','disarm','bladeStorm','baExecute','bindVines','tearFlesh','vine','gold','charge','pummel',
       'knockdown','lowKick','strike','rage','scratch','lash','waterlash','hydraulic','stonehit','eartharmor','crush',
-      'stomp','acOmni'].includes(k)||context.EV_MELEE.includes(k)||context.AC_MELEE.includes(k);
+      'stomp','venomslash','intoxicate','shockstrike','voltcharge','acOmni'].includes(k)||context.EV_MELEE.includes(k)||context.AC_MELEE.includes(k);
   }
   const contactBasic=p=>!!(p.tiger||p.bear||p.wolf||context.WEAP[p.weapon][2]===1);
   const scaleArm=(n,close)=>close?n:Math.floor(n/2);

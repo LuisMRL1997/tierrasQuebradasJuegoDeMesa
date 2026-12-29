@@ -49,8 +49,8 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(attributes.POINTS, 5);
   assert.equal(attributes.ADESC.length, 10);
   assert.equal(Object.keys(catalogs.C).length, 7);
-  assert.equal(Object.keys(catalogs.S).length, 253);
-  assert.equal(Object.keys(talents.TAL).length, 568);
+  assert.equal(Object.keys(catalogs.S).length, 285);
+  assert.equal(Object.keys(talents.TAL).length, 576);
   assert.equal(classCatalog.ULT.length, 18);
   assert.equal(catalogs.WEAP.length, 277);
   assert.equal(catalogs.ARM.length, 217);
@@ -78,8 +78,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.equal(new Set(classTalentKeys).size, classTalentKeys.length);
   assert.deepEqual(Object.keys(talents.TAL), talents.TAL_ORDER);
   assert.deepEqual(talents.TAL, Object.fromEntries(talents.TAL_ORDER.map(key => [key, composedTalents[key]])));
-  assert.equal(classTalentKeys.length, 567);
-  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [54, 178, 63, 56, 80, 76, 60]);
+  assert.equal(classTalentKeys.length, 575);
+  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [54, 182, 63, 60, 80, 76, 60]);
 
   const abilityClassCatalogs = [
     aruspiceAbilities.abilities,
@@ -93,7 +93,9 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   const arcIds = ['acDis', 'acVoid', 'acSing', 'acDrain', 'acGather', 'acVolley', 'acExtract', 'acEmbed',
     'acPush', 'acPull', 'acCollision', 'acTeleport', 'acSlow', 'acHaste', 'acZone', 'acSheep',
     'acClone', 'acGravity', 'acSwap', 'acCollapse', 'acHug', 'acTouch', 'acVamp', 'acChrono',
-    'acHyper', 'acWish', 'acHole', 'acOmni', 'acUbi'];
+    'acHyper', 'acWish', 'acHole', 'acOmni', 'acUbi',
+    'acSleep', 'acPhotonGeyser', 'acTransfusion', 'acStrangle', 'acDrainForce', 'acDrainWill',
+    'acAbyssDevour', 'acDrainSoul', 'acSingularCut', 'acGravityPull', 'acPetrify', 'acTimeRewind'];
   const techIds = ['enRepair', 'enShoulder', 'enIntense', 'enCharged', 'enSuper', 'enSkate', 'enGrenade', 'enContact', 'enProximity',
     'enEdge', 'enCrit', 'enFocus', 'enBlunt', 'enDrive', 'enChannel', 'enLife', 'enWill', 'enInsight', 'enAdapt', 'enSkill', 'enLight'];
   const arcExcluded = ['acOmniNext', 'acUbiSwap', 'acStar'];
@@ -115,19 +117,30 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
     assert.ok(!Object.hasOwn(encantadorAbilities.tech32, key));
   }
   for (const key of ['laser', 'teleport', 'chrono', 'stars', 'drain']) assert.ok(Object.hasOwn(abilityData.S, key));
-  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [28, 69, 35, 37, 28, 35, 8]);
-  assert.equal(Object.keys(abilityData.S).length, 253);
-  assert.equal(Object.keys(abilityData.RANGE_RULES).length, 204);
-  assert.equal(abilityData.FIXED_WEAPON_SKILLS.size, 33);
+  assert.deepEqual(abilityClassCatalogs.map(catalog => Object.keys(catalog).length), [28, 84, 35, 49, 33, 35, 8]);
+  assert.equal(Object.keys(abilityData.S).length, 285);
+  assert.equal(Object.keys(abilityData.RANGE_RULES).length, 231);
+  assert.equal(abilityData.FIXED_WEAPON_SKILLS.size, 37);
 
+  for (const key of ['baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge']) {
+    assert.ok(catalogs.C.barbaro.skills.includes(key));
+  }
+  // Las habilidades y los alcances ajenos a Barión mantienen su huella anterior.
+  const outsideBaryon = k => !Object.hasOwn(conjuradorAbilities.abilities,k);
+  const keys = Object.keys(catalogs.S).filter(outsideBaryon);
+  assert.equal(hash({keys,catalog:Object.fromEntries(keys.map(k=>[k,catalogs.S[k]]))}),
+    '0edb82c7a3e2357a346a2f66cfda5f56c062a9c78d020b947cc5bbcc818da3a5');
+  assert.equal(hash({rangeRules:Object.fromEntries(Object.entries(abilityData.RANGE_RULES).filter(([k])=>outsideBaryon(k))),
+    fixedWeaponSkills:[...abilityData.FIXED_WEAPON_SKILLS].filter(outsideBaryon)}),
+    '327b8f9e8a9479912bd66681e2b9f426e7dc681a7580d8dd8eeedee6519f5bca');
   const abilitySnapshot = { keys: Object.keys(catalogs.S), catalog: catalogs.S };
-  assert.equal(hash(abilitySnapshot), '0dcfc414c842d97737157757d0c626fc55f94be109bfd806595fe967e403499f');
+  assert.equal(hash(abilitySnapshot), '15ec40250ea6b79289f5b68331cdad73160ea01ed7359eb51b7780a740215fdb');
   assert.deepEqual(catalogs.S, abilityData.S);
   const abilityConfigSnapshot = {
     rangeRules: abilityData.RANGE_RULES,
     fixedWeaponSkills: [...abilityData.FIXED_WEAPON_SKILLS]
   };
-  assert.equal(hash(abilityConfigSnapshot), 'f16f9a2400fa81509f6b0d6d3fc750782f4c47721c791859d8f07891acfeb3fa');
+  assert.equal(hash(abilityConfigSnapshot), '49027c0f9cfe0a9d0c6eebde2b724e2fbc49ad2e22a66d19d863deb46506c4a4');
   assert.equal(new Set(abilityClassCatalogs.flatMap(catalog => Object.keys(catalog))).size,
     abilityClassCatalogs.reduce((sum, catalog) => sum + Object.keys(catalog).length, 0));
   for (const catalog of abilityClassCatalogs) {
@@ -163,7 +176,7 @@ test('los repertorios enemigos conservan la huella de catálogos de la fase 2.5'
 
 test('los generadores de equipo preservan hashes, orden y ejemplos catalogados', () => {
   const expected = {
-    WEAP: '52a5b291b98b04ef1aa96634ef3ff5b23084702e3025993060d97e34708d02f5',
+    WEAP: '1f6e3a7f7c78f7660db920c0bebe5b7bdb662bcf4f9fd21a17949c370e4db135',
     WREQ: 'b7545accfa5fd308c58f2432eef24513c217f0a1be70eba2855afe443085d097',
     WEAPON_ATTRS: 'c1bb46df364fb9e6f93539b931666a3fbde836008e7ad75356de386313dfd64e',
     OFFHAND: '4a256e9a5e33fe1eb051580eadbaad425eac98c67043cb5b316a5bb2c2ce12b3',
@@ -220,6 +233,9 @@ test('los generadores de equipo preservan hashes, orden y ejemplos catalogados',
   assert.equal(Object.keys(catalogs.LEGACY_OFFHAND_REQUIREMENTS_55).length, 51);
   assert.deepEqual(equipmentProgression.COSTS_55, [0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37, 40, 42, 45, 47, 50]);
   assert.deepEqual(catalogs.SPELL_ADJUSTMENT_093, { 1: 1, 3: 1, 4: 1, 30: -2 });
+  // Solo cambia el catálogo de la familia 3.
+  assert.equal(hash(catalogs.WEAP.filter((_,i)=>catalogs.WEAPON_FAMILY[i]!==3)),
+    '4901631a67563ad4c4efab4fcb96c40054a23b2e5edd79b487e77a7bdb2b11b8');
   assert.deepEqual(catalogs.WEAP[0], ['Machete industrial', 2, 1, 1, 'Sin efectos adicionales.']);
   assert.equal(catalogs.WEAP[11][0], 'Amplificador de campo');
   assert.deepEqual(catalogs.WEAPON_ATTRS[11], { 8: 3 });
@@ -387,7 +403,7 @@ test('los generadores de equipo son puros e independientes de sus catálogos exp
     AMMO_BAGS: throwables.AMMO_BAGS
   };
   for (const [key, expectedHash] of Object.entries({
-    WEAP: '52a5b291b98b04ef1aa96634ef3ff5b23084702e3025993060d97e34708d02f5',
+    WEAP: '1f6e3a7f7c78f7660db920c0bebe5b7bdb662bcf4f9fd21a17949c370e4db135',
     WREQ: 'b7545accfa5fd308c58f2432eef24513c217f0a1be70eba2855afe443085d097',
     WEAPON_ATTRS: 'c1bb46df364fb9e6f93539b931666a3fbde836008e7ad75356de386313dfd64e',
     OFFHAND: '4a256e9a5e33fe1eb051580eadbaad425eac98c67043cb5b316a5bb2c2ce12b3',

@@ -25,11 +25,11 @@ export const BASE_WEAP = [
     "Mayor daño cuerpo a cuerpo."
   ],
   [
-    "Pistola de pulsos",
-    2,
+    "Pistola",
+    1,
     4,
     1,
-    "Alcance movimiento +1; exclusiva de Encantadores."
+    "Armas arrojadizas: +1 daño y +1 alcance (no acumulable con Arco de hielo)."
   ],
   [
     "Foco de canalización",

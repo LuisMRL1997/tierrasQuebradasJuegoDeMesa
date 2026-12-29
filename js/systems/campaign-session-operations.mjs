@@ -41,6 +41,7 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
     // Mantener el esquema y el orden de inicialización de la campaña histórica.
     sessionState.state = {
       fireStandard0103: true, scale55: true, stats58: true, physicalVersion59: true,
+      ...(sessionState.draft.some(p=>p.cls==='conjurador'&&p.talents.includes('wild'))?{wildStandard0110:true}:{}),
       stage: 0, round: 1,
       party: sessionState.draft.map((d, i) => ({
         ...d,

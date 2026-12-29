@@ -12,6 +12,8 @@ export function createCharacterLearning(context) {
         ...(hasTalent(p,'water')?context.WATER_SKILLS:[]),
         ...(hasTalent(p,'earth')?context.EARTH_SKILLS:[]),
         ...(hasTalent(p,'wild')?context.WILD_SKILLS:[]),
+        ...(hasTalent(p,'frost')?context.FROST_SKILLS:[]),
+        ...(hasTalent(p,'electric')?context.ELECTRIC_SKILLS:[]),
         ...(hasTalent(p,'normality')?context.NORMAL_SKILLS:[]),
         ...(hasTalent(p,'distortion')?context.DIST_SKILLS:[]),
         ...context.CJ_LEGACY.filter(k=>p.learned?.[k])
@@ -41,6 +43,7 @@ export function createCharacterLearning(context) {
       context.CJ_LEGACY,hasTalent(p,'fire')?context.FIRE_SKILLS:[],
       hasTalent(p,'air')?context.AIR_SKILLS:[],hasTalent(p,'water')?context.WATER_SKILLS:[],
       hasTalent(p,'earth')?context.EARTH_SKILLS:[],hasTalent(p,'wild')?context.WILD_SKILLS:[],
+      hasTalent(p,'frost')?context.FROST_SKILLS:[],hasTalent(p,'electric')?context.ELECTRIC_SKILLS:[],
       hasTalent(p,'normality')?context.NORMAL_SKILLS:[],hasTalent(p,'distortion')?context.DIST_SKILLS:[]
     ).some(k=>rank(p,k)>0);
   }
@@ -75,8 +78,9 @@ export function createCharacterLearning(context) {
     if(k==='evDivine'||k==='evFinal')return 6-(n||rank(p,k)||1);
     if(context.new26.includes(k))return context.S[k][3];
     if(context.BA25.includes(k)||k==='heavyShot')return 3;
+    if(['baFrenzyCombat','baFrenzyWar','baFrenzyChallenge'].includes(k))return context.S[k][3];
     if(context.barbarianSkills.includes(k))return 1;
-    if(k==='bloodPrice')return 1;
+    if(k==='bloodPrice'||k==='acPhotonGeyser')return 1;
     const key=['waterArmLash','headLash'].includes(k)?'waterlash':k;
     const base=context.S[key]?.[3]||0;
     const r=n??(rank(p,key)||1);

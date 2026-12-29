@@ -126,11 +126,11 @@ test('las vistas consultan las dependencias vigentes sin modificar al heroe', ()
 
   api.talRank = () => 1;
   api.devotionRest = () => 2;
-  api.cjAdaptBonus = () => 3;
+  api.cjAdaptBonus = (p,i) => i === 6 ? 3 : 0;
 
   const html = views.previewStats(p);
 
   assert.match(html, /Devoci.n: \+2 FV/);
-  assert.match(html, /Adaptabilidad: \+3 Versatilidad/);
+  assert.match(html, /Especializaciones: \+3 Atributo 6/);
   assert.deepEqual(p, before);
 });

@@ -1,7 +1,7 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 export function createBarbarianMastery(context) {
   function isShout24(k){
-    return ['stampede','baHymn','baProvoke','baShock','shout','baFury','roar','cry'].includes(k)
+    return ['stampede','baHymn','baProvoke','baShock','baClamor','shout','baFury','roar','cry'].includes(k)
   }
   function freeShout(p,k){
     return p?.baDirector&&k!=='baHymn'&&(0,context.isShout24)(k)
@@ -65,9 +65,9 @@ export function createBarbarianMastery(context) {
     return (0,context.getStats)(p).move+4+(0,context.combatRank)(p,'baVoice')
   }
   function stampede25(p){
-    const r=(0,context.stampRadius)(p);
+    const r=(0,context.stampRadius)(p),bonus=p.baFrenzyState?.type==='baFrenzyWar'?1:0;
     for(const a of context.state.party)if((0,context.alive)(a)&&(0,context.distance)(p,a)<=r)a.stamp25=true;
-    for(const e of context.state.enemies)if((0,context.alive)(e)&&(0,context.distance)(p,e)<=r)(0,context.hurt)(p,e,3);
+    for(const e of context.state.enemies)if((0,context.alive)(e)&&(0,context.distance)(p,e)<=r)(0,context.hurt)(p,e,3+bonus);
     (0,context.log)('Estampida · movimiento adicional con 5 casillas extra.')
   }
   function spin25(p){

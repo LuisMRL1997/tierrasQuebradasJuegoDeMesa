@@ -313,6 +313,10 @@ export const TAL_ORDER = [
   "evFracture2",
   "evDetach",
   "evDetach2",
+  "acConvergence",
+  "acVoidEdge",
+  "acAbyssHunger",
+  "acAbyssHunger2",
   "acSky",
   "acSky2",
   "acReap",
@@ -373,6 +377,8 @@ export const TAL_ORDER = [
   "devotion2",
   "devotion3",
   "cjAdapt",
+  "cjAdapt2",
+  "cjAdapt3",
   "echoBond",
   "echoBond2",
   "ecoSolo",
@@ -581,7 +587,9 @@ export const TAL_ORDER = [
   "enHot",
   "enHot2",
   "enSteel",
-  "enSteel2"
+  "enSteel2",
+  "frost",
+  "electric"
 ];
 
 export const TALENT_GROUPS = {

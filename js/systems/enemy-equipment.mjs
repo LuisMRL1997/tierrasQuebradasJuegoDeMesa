@@ -15,6 +15,8 @@ export function equipment52(e, rules, random = Math.random) {
   const reserve = (tank || dual) && e.strength ? 1 : 0;
 
   const allowed = WEAP.map((_, i) => i).filter(i =>
+    // Desbloquear la pistola al jugador no altera los repertorios enemigos.
+    (weaponFamily(i) !== 3 || e.enemyClass === 'encantador') &&
     weaponClassOK({ cls: e.enemyClass }, i) && WREQ[i] <= e.strength - reserve);
 
   const hand = i => WEAP[i][3];

@@ -1,0 +1,107 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { color-scheme: dark; overflow: hidden; }
+body {
+  margin: 0;
+  height: 100dvh; overflow: hidden;
+  background: radial-gradient(ellipse at top, #26353e, var(--obsidian) 65%);
+  color: var(--archive-text);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+.online-shell { max-width: 1240px; height: 100%; margin: auto; padding: 12px clamp(8px, 3vw, 36px); display: flex; flex-direction: column; overflow: hidden; }
+#room, #entry { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.online-header, .online-feedback { flex: 0 0 auto; }
+.online-header, .online-room-heading, .online-inline {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.online-header { border-bottom: 1px solid var(--gold-line); padding-bottom: 14px; }
+h1, h2, h3 { margin: 0 0 10px; font-family: Georgia, serif; font-weight: normal; color: var(--gold-bright); }
+h1 { font-size: clamp(24px, 4vw, 36px); }
+h2 { font-size: 24px; }
+h3 { font-size: 20px; }
+p { margin: 8px 0 15px; }
+a { color: var(--gold-bright); }
+.online-back { display: inline-block; font-size: 14px; margin-bottom: 6px; }
+#connection { font-size: 14px; border: 1px solid var(--gold-line); border-radius: 6px; padding: 5px 12px; }
+#connection[data-state="live"] { border-color: var(--signal); color: var(--signal); }
+#connection[data-state="offline"], #connection[data-state="unavailable"] { color: #ffc0ad; }
+.online-feedback { min-height: 23px; margin: 10px 0; overflow-wrap: anywhere; }
+#online-message:empty { display: none; }
+.online-panel {
+  min-width: 0; padding: clamp(12px, 2vw, 22px); margin-bottom: 14px;
+  background: var(--card-bg); border: 1px solid var(--gold-line); border-radius: 8px;
+  box-shadow: var(--card-frame);
+}
+.online-entry { width: min(100%,480px); margin: 8px auto; }
+label { display: block; color: var(--archive-text); font-size: 14px; margin-top: 12px; }
+input, button { font: inherit; border-radius: 5px; }
+input {
+  width: 100%; min-width: 0; border: 1px solid #53616d; padding: 10px;
+  background: #0b1015; color: var(--archive-text); margin: 5px 0 12px;
+}
+button {
+  background: var(--btn-secondary-bg); color: var(--archive-text);
+  box-shadow: var(--btn-secondary-shadow);
+  padding: 10px 14px; border: 1px solid var(--gold-line); cursor: pointer;
+}
+button:hover:not(:disabled) { background: var(--btn-secondary-bg-hover); }
+button.primary { background: var(--btn-primary-bg); color: var(--ink); font-weight: 700; box-shadow: var(--btn-primary-shadow); }
+button.primary:hover:not(:disabled) { background: var(--btn-primary-bg-hover); }
+button:disabled { opacity: .48; cursor: not-allowed; }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid #65badf; outline-offset: 2px; }
+.online-entry button, .online-actions-panel > button { width: 100%; margin-bottom: 10px; }
+.online-entry small, .online-muted { font-size: 13px; color: var(--archive-muted); }
+.online-separator { border-top: 1px solid var(--gold-line-soft); margin-top: 12px; padding-top: 12px; color: var(--archive-muted); }
+.online-layout { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
+.online-room-heading { margin: 0 0 12px; }
+.online-room-heading h2, .online-room-heading h3 { margin: 0; }
+#room-revision { color: var(--archive-muted); font-size: 13px; }
+.online-invite { max-width: 650px; }
+.online-invite label { margin-top: 0; }
+.online-invite input { flex: 1; margin: 0; }
+.online-presets { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin: 8px 0; }
+.online-presets button { text-align: left; min-width: 0; padding: 10px; }
+.online-presets img { width: 40px; height: 40px; object-fit: contain; float: left; margin-right: 8px; }
+.online-presets small { display: block; font-size: 12px; font-weight: 400; overflow-wrap: anywhere; }
+button[aria-pressed="true"] { border-color: var(--gold-bright); box-shadow: inset 0 0 0 1px var(--gold-bright); }
+.online-list { padding: 0; list-style: none; margin: 0; overflow-wrap: anywhere; }
+.online-list li { padding: 9px 0; border-bottom: 1px solid var(--gold-line-soft); }
+.online-list li:last-child { border-bottom: 0; }
+.online-list small { display: block; color: var(--archive-muted); }
+.online-list .is-current { color: var(--gold-bright); font-weight: 600; }
+.online-list .is-enemy { color: #ff9a9a; }
+.online-log { max-height: 260px; overflow-y: auto; font-size: 14px; }
+.online-battle { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, 340px); gap: 14px; }
+.online-board {
+  width: min(100%, 620px); margin: auto; display: grid;
+  grid-template-columns: repeat(10, minmax(0,1fr));
+  border: 2px solid var(--gold-line); background: #121b22 center / cover;
+}
+.online-cell {
+  position: relative; aspect-ratio: 1; min-width: 0; padding: 0;
+  border: 1px solid #d5bd8438; border-radius: 0; background: #151d25a8;
+  box-shadow: none; display: grid; place-items: center; overflow: hidden;
+}
+.online-cell:nth-child(odd) { background: #1421296b; }
+.online-cell:disabled { opacity: 1; cursor: default; }
+.online-cell.wall { background: repeating-linear-gradient(45deg,#4c4a49,#4c4a49 5px,#272b30 5px,#272b30 10px); }
+.online-cell.hero { border-color: #7bcce6; }
+.online-cell.enemy { border-color: #d65b69; }
+.online-cell.familiar { border-color: var(--signal); }
+.online-cell.current { box-shadow: inset 0 0 0 2px white; }
+.online-cell.legal-move { background: #b48b3a98; border: 2px solid var(--gold-bright); }
+.online-cell.legal-target { background: #a52e456e; border: 2px solid #ff8c90; }
+.online-cell.chosen { outline: 2px solid white; outline-offset: -3px; z-index: 1; }
+.online-cell img { width: 100%; height: 100%; object-fit: contain; position: absolute; inset: 0; }
+.online-cell .cell-hp {
+  position: absolute; right: 1px; bottom: 1px; background: #0b1015e8; color: white;
+  padding: 0 3px; font-size: clamp(9px, 1.8vw, 13px); line-height: 1.3; border-radius: 3px;
+}
+.online-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+.online-actions button { padding: 7px; overflow-wrap: anywhere; }
+.online-room-footer { justify-content: flex-end; }
+@media (max-width: 720px) {
+  .online-layout, .online-battle { grid-template-columns: minmax(0,1fr); gap: 0; }
+  .online-shell { padding-inline: 8px; }
+  .online-board-panel { padding: 8px; }
+}

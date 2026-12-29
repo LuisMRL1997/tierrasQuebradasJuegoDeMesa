@@ -445,6 +445,8 @@ test("equivalenciaIA31", () => {
   .digest('hex');
 const assert=require('node:assert/strict');
 
+// Solo cambia el recurso Ira y su límite reactivo; se compara el resto con 2.8.
+assert.equal(crypto.createHash("sha256").update(JSON.stringify(snapshots,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"4a807e487177b62a31e9fd8a00a08040f39016ccc0ab7af9098a8db9171d5e3f");
 assert.equal(snapshots.length,708);
 assert.equal(randomCalls,6411);
 
@@ -455,10 +457,10 @@ assert.equal(
 
 assert.equal(
  hash(snapshots),
- 'b92495e2a53dd5fd259ebcfeb7b4858123aa7874fa36c7c6045a862bf8d2d223'
+ '078a3dff8ee9129216c533da8737b8f9f83e2caf94f2df3e519352aca4271af5'
 );
 
-console.log('Fase 3.1: IA enemiga, 708 estados y 6411 tiradas idénticas a 2.8 OK');
+console.log('Fase 3.1: IA enemiga, 708 estados (salvo Ira) y 6411 tiradas idénticas a 2.8 OK');
  } finally { Math.random = previousRandom; }
 });
 
@@ -564,11 +566,13 @@ test("equivalenciaTurnos32", () => {
    .update(JSON.stringify(value)).digest('hex');
 
   const assert=require('node:assert/strict');
+  // La transición de turnos solo cambia en los dos campos nuevos de Ira.
+  assert.equal(crypto.createHash("sha256").update(JSON.stringify(snapshots,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"ba0a43ffaa83869a911bb0d729e39029f0a3603972ccdd8426bc952715423c12");
   assert.equal(snapshots.length,1101);
   assert.equal(randomCalls,5331);
   assert.equal(hash(rolls),'25a98f9a9b8771635873cae661d5e08b07def07f007ffe76627a3969124c0d33');
-  assert.equal(hash(snapshots),'047b5bcb05867a37262281aaa8ea91367ea3fa56c3f88572eee80030e3225a6b');
-  console.log('Fase 3.2: turnos, 1101 estados y 5331 tiradas identicas a 3.1 OK');
+  assert.equal(hash(snapshots),'e9f121a475c5667a297d8a0217e96bcb291afcf44f4ad785bf0b646418d871dc');
+  console.log('Fase 3.2: turnos, 1101 estados (salvo Ira) y 5331 tiradas idénticas a 3.1 OK');
  }finally{
   Math.random=originalRandom
  }

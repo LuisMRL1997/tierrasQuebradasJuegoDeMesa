@@ -32,6 +32,7 @@ function fixture(overrides = {}) {
     skillCost: () => 1,
     freeElement: () => false,
     trimWisdom: p => calls.push(['trim', p]),
+    normalizeEquipment: () => {},
     talentOptions: () => ['fire', 'air', 'talent', 'talent2'],
     canOffhand: (p, value) => value !== 'invalid',
     gearLegal: (p, slot, value) => value !== 'invalid',

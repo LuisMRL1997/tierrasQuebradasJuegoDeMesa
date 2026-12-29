@@ -80,7 +80,7 @@ function equipmentFixture() {
 test('reglas de equipo conservan clase, manos, fuerza y stock vigente',()=>{
   const {context,rules}=equipmentFixture();
   const p={cls:'barbaro',weapon:0,gear:{armor:1},offhand:'none'};
-  assert.equal(rules.canWeapon(p,1),false);
+  assert.equal(rules.canWeapon(p,1),true);
   assert.equal(rules.canWeapon(p,2),false);
   assert.equal(rules.canArmor(p,2),true);
   assert.equal(rules.gearLegal(p,'armor',2,false),false);

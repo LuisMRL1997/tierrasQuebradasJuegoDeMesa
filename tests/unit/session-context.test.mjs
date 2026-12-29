@@ -14,7 +14,8 @@ const sharedKeys = [
   'coneEnemies', 'current', 'distance', 'earthBear', 'earthRank',
   'echoRank', 'ecoRestore', 'ecoSource', 'effectiveAttr', 'enemyBudget33',
   'enemyMove', 'evCorpse', 'evImmobile', 'evSkeletons', 'familiarOf',
-  'fireRank', 'foes62', 'free37', 'getStats', 'normalThrow',
+  'fireRank', 'foes62', 'free37', 'FROST_AMMO_SKILLS', 'frostAmmoCount',
+  'frostAmmoOptions', 'frostConeEnemies', 'frostSelected', 'frostShotPreview', 'getStats', 'normalThrow',
   'hasTalent', 'hook38', 'isShot', 'itemAllowed', 'launcher32',
   'load32', 'normEffectOptions', 'normEnemy', 'normMax', 'normRank',
   'pendingBurn', 'petHas', 'quickFree', 'rank', 'rankedFVCost',
@@ -93,13 +94,13 @@ test('una dependencia ausente o duplicada falla al componer la vista', () => {
   assert.throws(() => createViewContext(f.combat, {}), /selected/);
 });
 
-test('los 45 sistemas de clase se crean sin acceder al contexto aún incompleto', () => {
+test('los 47 sistemas de clase se crean sin acceder al contexto aún incompleto', () => {
   const context = new Proxy({}, {
     get() { throw new Error('lectura anticipada'); }
   });
   const a = createClassSystems(context);
   const b = createClassSystems(context);
-  assert.equal(Object.keys(a).length, 45);
+  assert.equal(Object.keys(a).length, 47);
   assert.deepEqual(Object.keys(a), Object.keys(b));
   for (const key of Object.keys(a)) assert.notEqual(a[key], b[key], key);
   assert.equal(a.auraRules.usesAura({cls:'barbaro'}), true);

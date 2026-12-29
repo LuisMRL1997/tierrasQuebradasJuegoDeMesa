@@ -12,7 +12,7 @@ const classDependencies = {
   ],
   barbarianCombatTalents: [
     'challenged', 'battleHit', 'battleReward', 'chargeFocus', 'combatRank',
-    'cornerActions', 'focusLimit', 'isShot', 'loadedShot', 'recoverBattleFV', 'shockWave',
+    'focusLimit', 'isShot', 'loadedShot', 'recoverBattleFV', 'shockWave',
     'shotBonus', 'shotChoice', 'shotCost', 'shotName', 'shotOptions', 'shotReach',
     'secondWind',
   ],
@@ -91,9 +91,18 @@ const classDependencies = {
   tempestBaryon: [
     'stormBreathCost', 'stormRank',
   ],
+  frostBaryon: [
+    'FROST_AMMO', 'FROST_AMMO_SKILLS', 'frostAmmoCount', 'frostAmmoOptions',
+    'frostSelected', 'frostAmmoConsume', 'frostChillApply', 'frostConeEnemies',
+    'frostShotPreview',
+  ],
+  electricBaryon: [
+    'chainLightning', 'electricChainTargets', 'voltChargeCell',
+  ],
   wildBaryon: [
-    'wildAmmoOptions', 'wildBladeBase', 'wildPoisonAdd', 'wildRank', 'wildSelected',
-    'wildAmmoCount', 'wildAmmoName', 'wildArmorInit', 'wildConsume',
+    'wildAmmoOptions', 'wildBladeBase', 'wildPoisonAdd', 'wildBladePoisonAdd',
+    'wildDartPoisonAdd', 'wildPoisonTypeCount', 'wildAllPoisonTotal', 'wildRank',
+    'wildSelected', 'wildAmmoCount', 'wildAmmoName', 'wildArmorInit', 'wildConsume',
   ],
   echoBorrowing: [
     'adapted', 'echoRank', 'ecoSource', 'ecoBorrow', 'ecoEnemyKeys', 'ecoRestore',
@@ -117,8 +126,9 @@ const classDependencies = {
   ],
   barbarianTechniques: [
     'barbAmmo', 'barbChoice', 'barbImpact', 'bounceOptions', 'choosingBounce', 'comboFree',
-    'comboReady', 'coneEnemies', 'counterAttack', 'earnIra', 'furyRadius', 'iraRank',
-    'launchHead', 'refreshFury', 'rushCell', 'separationLanding', 'takeCry',
+    'comboReady', 'coneEnemies', 'counterAttack', 'earnIra', 'generateIra', 'reactiveIra',
+    'consumeIra', 'activateFrenzy', 'furyRadius', 'iraRank', 'launchHead', 'refreshFury',
+    'rushCell', 'separationLanding', 'takeCry',
     'interceptAttack', 'preparedCounter',
   ],
   enchanterMastery: [

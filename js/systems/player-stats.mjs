@@ -52,7 +52,9 @@ export function createPlayerStats(context, rules) {
   }
 
   function weaponDamageBonus(p) {
-    return Math.floor(effectiveAttr(p, 0) / 3) + relicWeaponDamageBonus(equippedRelicDefs(p));
+    const frenzyBonus=p.cls==='barbaro'&&p.baFrenzyState?(combatRank(p,'baCorner')||0):0;
+    return Math.floor(effectiveAttr(p, 0) / 3) + relicWeaponDamageBonus(equippedRelicDefs(p)) +
+      (p.cls==='barbaro'?(p.baRageDamage||0)+frenzyBonus:0);
   }
 
   function armContribution(p, close, spell = false) {
@@ -116,6 +118,7 @@ export function createPlayerStats(context, rules) {
       if (p.tiger) s.move += 3;
       if (p.bear) s.reduction += 1 + rank(p, 'bear') + talRank(p, 'wildAruspice');
     }
+    if(p.cls==='barbaro'&&p.baFrenzyState)s.reduction+=p.baFrenzyState.protection||0;
     s.reduction += earthGuard(p);
     if (p.earthDazedActive) s.move = Math.max(1, s.move - p.earthDazedActive);
     s.dmg += offhandItem(p).knifeBonus || 0;

@@ -62,7 +62,13 @@ export function createBaryonRules(context, random = () => Math.random()) {
         (0,context.log)(f.name+' · segunda cabeza: '+d+' daño a '+other.name+'.')
       }
     }
+    if(f.element==='electric'){
+      (0,context.chainLightning)(f,t,f.dmg,1,f.name);
+    }
     if(!(0,context.alive)(t))return;
+    if(f.element==='frost'){
+      (0,context.frostChillApply)(t,1);
+    }
     if(f.element==='fire'){
       t.phoenixBurn??={};
       t.phoenixBurn[f.id]=1;

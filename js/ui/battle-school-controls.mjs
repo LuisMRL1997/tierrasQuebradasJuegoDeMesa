@@ -163,7 +163,7 @@ export function wild(previous, context) {
     let p=(0,context.current)();
     for(const b of context.document.querySelectorAll('[data-skill]')){
       let k=b.dataset.skill;
-      if(context.WILD_BLADES.includes(k)||(k==='conjknives'&&(0,context.wildRank)(p,'wildSupply')===2)){
+      if(context.WILD_BLADES.includes(k)||context.FROST_AMMO_SKILLS?.includes(k)||(k==='conjknives'&&(0,context.wildRank)(p,'wildSupply')===2)){
         b.onclick=()=>{
           context.wildChoice=null;
           context.wildSupplyChoice=null;
@@ -195,6 +195,39 @@ export function wild(previous, context) {
       });
     }
     context.combatMarkers.markWild({document:context.document,state:context.state,alive:context.alive,wildPoisonTotal:context.wildPoisonTotal,wildNeuroTotal:context.wildNeuroTotal});
+    context.combatMarkers.markFrost?.({document:context.document,state:context.state,alive:context.alive});
+    if(context.FROST_AMMO_SKILLS?.includes(context.selected)){
+      const fp=context.document.createElement('section');
+      fp.className='panel';
+      fp.innerHTML='<div class="eyebrow">Frío · elige la munición arrojadiza</div><small>Admite piedras, cuchillos y demás proyectiles.</small>'+(0,context.frostAmmoOptions)(p).map(k=>`<button class="skill ${context.wildChoice===k?'selected':''}" data-frost-ammo="${k}"><strong>${(0,context.wildAmmoName)(k)} · ×${(0,context.frostAmmoCount)(p,k)}</strong><small>${(0,context.frostShotPreview)(p,context.selected,k)} daño antes de protección · alcance ${(0,context.ammoRange)(p,k)}</small></button>`).join('');
+      const right=(0,context.$)('.right');
+      right.insertBefore(fp,right.firstElementChild);
+      fp.querySelectorAll('[data-frost-ammo]').forEach(b=>b.onclick=()=>{
+        context.wildChoice=b.dataset.frostAmmo;
+        (0,context.render)();
+      });
+      if(!(0,context.frostSelected)(p))(0,context.$)('#app .status small').textContent='Elige la munición arrojadiza antes de seleccionar un objetivo.';
+    }
+    if(context.selected==='icecone'&&context.frostConeEnemies){
+      const tiles=[...context.document.querySelectorAll('[data-x]')];
+      for(const tile of tiles){
+        const tx=+tile.dataset.x,ty=+tile.dataset.y;
+        if(!(0,context.valid)(p,'icecone',tx,ty))continue;
+        const list=(0,context.frostConeEnemies)(p,tx,ty);
+        tile.title='Cono de hielo · '+list.map(e=>e.name).join(', ');
+        tile.onmouseenter=()=>{for(const t of tiles)if(list.includes((0,context.at)(+t.dataset.x,+t.dataset.y)))t.style.outline='3px solid #6ec6f5'};
+        tile.onmouseleave=()=>{for(const t of tiles)t.style.outline=''};
+      }
+    }
+    if(p?.frostBow||p?.electricOvercharge){
+      const status=context.document.createElement('section');
+      status.className='panel';
+      status.innerHTML='<div class="eyebrow">Barión activo</div>'+[
+        p.frostBow?'<small>Arco de hielo activo (+1 daño y +1 alcance arrojadizo)</small>':'',
+        p.electricOvercharge?'<small>Sobrecarga lista (+1 objetivo en tu próximo Choque eléctrico)</small>':''
+      ].filter(Boolean).join('');
+      (0,context.$)('.right').insertBefore(status,(0,context.$)('.right').lastElementChild);
+    }
     let spiders=context.state.fam.filter(f=>f.spider&&f.owner===p.id&&(0,context.alive)(f));
     if(spiders.length){
       let b=context.document.createElement('section');
@@ -312,16 +345,16 @@ export function storm(previous, context) {
       b.innerHTML=`<div class="eyebrow">Confluencia elemental</div><small>${(0,context.specs)(p).map(e=>context.CJ_SPEC[e].name).join(' + ')} · ${Math.max(0,1+(0,context.stormRank)(p,'stormFlow')-(p.talTurn?.stormCombos||0))} combinaciones restantes este turno.</small>`;
       right.prepend(b);
     }
- if((0,context.stormAmmoNeeded)(p,context.selected)&&!context.WILD_BLADES.includes(context.selected)){
+ if((0,context.stormAmmoNeeded)(p,context.selected)&&!context.FROST_AMMO_SKILLS?.includes(context.selected)){
       let b=context.document.createElement('section');
       b.className='panel';
-      b.innerHTML='<div class="eyebrow">Confluencia · munición con filo</div><small>Elige el proyectil; después, el objetivo.</small>'+(0,context.wildAmmoOptions)(p).map(k=>`<button class="skill ${context.wildChoice===k?'selected':''}" data-storm-ammo="${k}">${(0,context.wildAmmoName)(k)} ×${(0,context.wildAmmoCount)(p,k)} · ${(0,context.ammoDamage)(p,k)} daño arrojadizo</button>`).join('');
+      b.innerHTML='<div class="eyebrow">Confluencia · munición arrojadiza (Frío)</div><small>Elige el proyectil; después, el objetivo.</small>'+(0,context.frostAmmoOptions)(p).map(k=>`<button class="skill ${context.wildChoice===k?'selected':''}" data-storm-ammo="${k}">${(0,context.wildAmmoName)(k)} ×${(0,context.frostAmmoCount)(p,k)} · ${(0,context.ammoDamage)(p,k)} daño arrojadizo</button>`).join('');
       right.prepend(b);
       b.querySelectorAll('[data-storm-ammo]').forEach(a=>a.onclick=()=>{
         context.wildChoice=a.dataset.stormAmmo;
         (0,context.render)()
       });
-      if(!(0,context.stormAmmo)(p))(0,context.$)('#app .status small').textContent='Elige la munición de Salvaje antes de seleccionar un objetivo.';
+      if(!(0,context.stormAmmo)(p))(0,context.$)('#app .status small').textContent='Elige la munición de Frío antes de seleccionar un objetivo.';
     }
  for(const b of context.document.querySelectorAll('[data-skill]')){
       let old=b.onclick;

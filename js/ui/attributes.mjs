@@ -32,13 +32,13 @@ export function createAttributeViews(api) {
 
   function arcanePreviewStats(p){let html=spectralPreviewStats(p);return p.cls==='arcanista'?html.slice(0,-6)+'<span>Maestría: '+acStarCount(p)+' estrellas de 1 daño fijo/turno</span></div>':html}
 
-  function previewStats(p){let h=arcanePreviewStats(p),extra=[];if(talRank(p,'devotion'))extra.push('Devoción: +'+devotionRest(p)+' FV al descansar');if(cjAdaptBonus(p))extra.push('Adaptabilidad: +'+cjAdaptBonus(p)+' Versatilidad');return extra.length?h.slice(0,-6)+extra.map(x=>'<span>'+x+'</span>').join('')+'</div>':h}
+  function previewStats(p){let h=arcanePreviewStats(p),extra=[];if(talRank(p,'devotion'))extra.push('Devoción: +'+devotionRest(p)+' FV al descansar');const affinity=ATTR.map((name,i)=>({name,value:cjAdaptBonus(p,i)})).filter(a=>a.value);if(affinity.length)extra.push('Especializaciones: '+affinity.map(a=>'+'+a.value+' '+a.name).join(' · '));return extra.length?h.slice(0,-6)+extra.map(x=>'<span>'+x+'</span>').join('')+'</div>':h}
 
   function masteryDesc(p) {
     return p.cls==='mistico'?'Cada 3 de Maestría recuperas 1 FV por ataque básico o lanzamiento de arrojadiza.':arcaneMasteryDescription(p);
   }
 
-  function attrLabel(p,i){let b=partyAura(p,i);const extra=synergy(p,i);return baseAttributeLabel(p,i)+(extra?' <small class="gear-bonus">+'+extra+(i===9?' Potencia física':' Ingenio')+'</small>':'')+(b?' <small class="gear-bonus">+'+b+' Aura</small>':'')}
+  function attrLabel(p,i){let b=partyAura(p,i);const extra=synergy(p,i);const affinity=cjAdaptBonus(p,i);return baseAttributeLabel(p,i)+(affinity?' <small class="gear-bonus">+'+affinity+' Especializaciones</small>':'')+(extra?' <small class="gear-bonus">+'+extra+(i===9?' Potencia física':' Ingenio')+'</small>':'')+(b?' <small class="gear-bonus">+'+b+' Aura</small>':'')}
 
   return {attrLabel, masteryDesc, previewStats, allocationUI};
 }

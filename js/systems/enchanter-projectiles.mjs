@@ -7,7 +7,7 @@ export function createEnchanterProjectiles(context) {
     return k==='pulse'?2+n:k==='enIntense'?4+2*n:7+3*n
   }
   function desc33(k,n){
-    return 'Requiere pistola de pulsos. '+(0,context.base33)(k,n)+' + Astucia + 50 % del arma. '+(k==='enCharged'?'2 acciones. Ignora la protección. Resta una acción el próximo turno (mínimo 1). No cuenta para Disparo rápido.':context.S[k][4])
+    return 'Requiere pistola. '+(0,context.base33)(k,n)+' + Astucia + 50 % del arma. '+(k==='enCharged'?'2 acciones. Ignora la protección. Resta una acción el próximo turno (mínimo 1). No cuenta para Disparo rápido.':context.S[k][4])
   }
   function enemyBudget33(e){
     return Math.max(1,(e.maxActions??e.actions??1)-(e.pulseDebt||0)-Number(!!e.heavy44))

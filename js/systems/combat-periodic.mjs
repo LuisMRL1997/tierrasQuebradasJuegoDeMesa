@@ -68,26 +68,34 @@ export function createCombatPeriodic(context, {
 
   function wildEndEffects(target) {
     if (!alive(target)) return
-    for (const [id, venom] of Object.entries(target.wildPoison || {})) {
-      if (!alive(target)) break
-      const owner = context.state.party.find(p => p.id === id)
-      const previousKiller = context.wildPoisonKiller
-      const previousPeriodic = context.wildPeriodic
-      context.wildPoisonKiller = { id, target }
-      context.wildPeriodic = true
-      let dealt
-      try {
-        dealt = damage(target, venom.count * venom.power, target.armor || 0)
-      } finally {
-        context.wildPoisonKiller = previousKiller
-        context.wildPeriodic = previousPeriodic
+    const poisonTypes = [
+      ['wildPoison', 'Veneno', 'wildPoisonTicks'],
+      ['wildBladePoison', 'Ponzoña', 'wildBladePoisonTicks'],
+      ['wildDartPoison', 'Toxina de dardo', 'wildDartPoisonTicks']
+    ]
+    for (const [mapKey, label, ticksKey] of poisonTypes) {
+      for (const [id, venom] of Object.entries(target[mapKey] || {})) {
+        if (!alive(target)) break
+        const owner = context.state.party.find(p => p.id === id)
+        const previousKiller = context.wildPoisonKiller
+        const previousPeriodic = context.wildPeriodic
+        context.wildPoisonKiller = { id, target }
+        context.wildPeriodic = true
+        let dealt
+        try {
+          dealt = damage(target, venom.count * venom.power, target.armor || 0)
+        } finally {
+          context.wildPoisonKiller = previousKiller
+          context.wildPeriodic = previousPeriodic
+        }
+        log(target.name + ' · ' + label + ' ×' + venom.count + ': ' + dealt + ' daño.')
+        const ticks = target[ticksKey] ??= {}
+        ticks[id] = (ticks[id] || 0) + 1
+        venom.ticks = ticks[id]
+        if (venom.ticks > wildRank(owner, 'wildPersist')) venom.count--
+        if (venom.count <= 0) delete target[mapKey][id]
       }
-      log(target.name + ' · Veneno ×' + venom.count + ': ' + dealt + ' daño.')
-      const ticks = target.wildPoisonTicks ??= {}
-      ticks[id] = (ticks[id] || 0) + 1
-      venom.ticks = ticks[id]
-      if (venom.ticks > wildRank(owner, 'wildPersist')) venom.count--
-      if (venom.count <= 0) delete target.wildPoison[id]
+      if (!alive(target)) break
     }
     if (alive(target) && target.wildParasite) {
       const parasite = target.wildParasite

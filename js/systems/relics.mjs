@@ -1,3 +1,4 @@
+import { specializationAttributeBonus } from './baryon-affinity.mjs';
 import { REL, RELIC_CATALOG } from '../data/relics.mjs';
 
 export function isStoreRelic(key, catalog = RELIC_CATALOG) {
@@ -47,7 +48,7 @@ export function addRelic(state, key, catalog = REL) {
 }
 
 export function relicCapacity(p, { traitAttribute = () => 0, partyAura = () => 0 } = {}) {
-  const strength = (p?.attrs?.[0] || 0) + (p?.bookAttrs?.[0] || 0) + traitAttribute(p, 0) + partyAura(p, 0, true);
+  const strength = (p?.attrs?.[0] || 0) + (p?.bookAttrs?.[0] || 0) + traitAttribute(p, 0) + partyAura(p, 0, true) + specializationAttributeBonus(p, 0);
   return 2 + Math.floor(strength / 4);
 }
 
