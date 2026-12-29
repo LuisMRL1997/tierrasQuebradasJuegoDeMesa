@@ -29,13 +29,13 @@
       <a class="edition" href="./character-viewer.html">Personajes 3D</a> ·
       <a class="edition" href="./animation-lab.html">Laboratorio de animaciones</a>
     </nav>
-    <span class="edition">Laboratorio gráfico / Fase 4A</span>
+    <span class="edition">Laboratorio gráfico / Fase 4B</span>
   </header>
   <main>
     <section class="intro" aria-labelledby="page-title">
       <p class="eyebrow">Visor independiente</p>
       <h1 id="page-title">Forja de criaturas 3D</h1>
-      <p>Explora cinco familias anatómicas. Combina pieles, piezas y efectos, y anima cada criatura con su propio esqueleto.</p>
+      <p>Explora las familias animales, monstruos y construcciones. Combina pieles, piezas y efectos, y anima cada criatura con su propio esqueleto.</p>
     </section>
     <div class="studio">
       <section class="preview panel" aria-labelledby="creature-name">
@@ -68,7 +68,10 @@
       <section class="wardrobe panel" aria-labelledby="appearance-title">
         <p class="eyebrow">Taller de apariencia</p>
         <h2 id="appearance-title">Anatomía y apariencia</h2>
+        <label class="preset">Monstruo o construcción <select id="monster" disabled></select></label>
+        <label class="preset">Presets guardados <select id="saved" disabled></select></label>
         <label class="preset">Criatura de ejemplo <select id="preset" disabled></select></label>
+        <div id="monster-fields" class="fields" hidden></div>
         <fieldset id="appearance" disabled>
           <legend>Piezas y colores</legend>
           <div id="fields" class="fields"></div>
@@ -82,6 +85,7 @@
             <button type="button" id="apply" disabled>Aplicar JSON</button>
             <button type="button" id="copy" disabled>Copiar JSON</button>
             <button type="button" id="export" disabled>Descargar JSON</button>
+            <button type="button" id="save-preset" disabled>Guardar preset</button>
           </div>
           <label class="hint import-file">Importar archivo <input type="file" id="import-file" accept="application/json,.json" disabled></label>
         </details>

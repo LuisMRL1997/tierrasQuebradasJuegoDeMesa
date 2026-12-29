@@ -30,7 +30,7 @@ test('proyecta familiares y formas compatibles, y distingue fichas provisionales
   assert.equal(mapUnit({ wolf: true, cls: 'evocador' }, 'ally').config.species, 'canine_wolf');
   assert.equal(mapUnit({ radDeerMove: true, cls: 'aruspice' }, 'ally').config.species, 'ungulate_deer');
   assert.equal(mapUnit({ sheep: 1, wolf: true, cls: 'evocador' }, 'ally').kind, 'provisional');
-  assert.equal(mapUnit({ name: 'Vigía' }, 'enemy').kind, 'provisional');
+  assert.equal(mapUnit({ name: 'Criatura sin catálogo' }, 'enemy').kind, 'provisional');
   assert.deepEqual(projectUnits({
     state: { enemies: [], fam: [] }, actor: {}, board: { children: [] }, at: () => assert.fail()
   }, 'refined'), []);

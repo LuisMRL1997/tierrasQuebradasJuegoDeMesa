@@ -2,6 +2,8 @@
 
 Laboratorio de representación, separado del combate, las fichas jugables y las clases. Conserva los cuadrúpedos de la fase 2 y amplía la Forja a cinco familias anatómicas: cuadrúpedos, aves, artrópodos, hidras y dragones. Una animación de ataque no otorga habilidades ni modifica el juego.
 
+La Forja también muestra los [monstruos y construcciones de la fase 4B](monsters-3d.md).
+
 ## Abrir y usar la Forja
 
 1. Desde la raíz ejecuta `python servir.py`. Abre [la Forja de criaturas](http://127.0.0.1:8000/creature-viewer.html) en un navegador con WebGL 2 y acceso a jsDelivr. Se puede alternar entre las dos Forjas desde sus cabeceras. En GitHub Pages abre `creature-viewer.html` dentro de la ruta del repositorio.

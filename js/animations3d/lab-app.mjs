@@ -1,7 +1,10 @@
 import { armorSets, offhands, weapons } from "../characters3d/equipment-catalog.mjs";
 import { characterPresets } from "../characters3d/presets.mjs";
-import { families, species } from "../creatures3d/catalog.mjs";
+import { families } from "../creatures3d/catalog.mjs";
 import { creaturePresets } from "../creatures3d/presets.mjs";
+import { bases } from "../monsters3d/catalog.mjs";
+import { monsterPresets } from "../monsters3d/presets.mjs";
+import { monsterAnatomy } from "../monsters3d/schema.mjs";
 import { listAnimations } from "./catalog.mjs";
 import { labDemos } from "./lab-demos.mjs";
 import { createLabScene } from "./lab-scene.mjs";
@@ -23,7 +26,8 @@ function fill(select, entries, preferred = select.value) {
 
 const labels = catalog => Object.entries(catalog).map(([id, item]) => [id, item.label]);
 const names = presets => Object.entries(presets).map(([id, item]) => [id, item.name]);
-const anatomyOf = preset => species[creaturePresets[preset].species].family;
+const bestiary = { ...creaturePresets, ...monsterPresets };
+const anatomyOf = preset => monsterAnatomy({ base: "creature", creature: bestiary[preset], ...bestiary[preset] });
 
 export async function startLab() {
   const get = id => document.getElementById(id);
@@ -66,9 +70,11 @@ export async function startLab() {
     status.textContent = text;
   }
 
+  const isLastClip = () => lastRun?.id === animation.value && lastRun.onCreature === (category.value === "creature");
+
   function controls() {
     if (!scene) return;
-    const matches = lastRun?.type === "demo" || lastRun?.id === animation.value;
+    const matches = lastRun?.type === "demo" || isLastClip();
     const resumable = scene.hasPlayback();
     const label = matches && resumable ? playing ? "Pausar" : "Reanudar" : "Reproducir";
     if (play.textContent !== label) play.textContent = label;
@@ -81,7 +87,9 @@ export async function startLab() {
 
   function syncAnimations() {
     const anatomy = category.value === "creature" ? anatomyOf(creature.value) : "humanoid";
-    fill(animation, listAnimations({ category: category.value, anatomy })
+    // Los monstruos humanoides no tienen clips propios de criatura: usan toda la biblioteca humanoide.
+    const everything = anatomy === "humanoid" && category.value === "creature";
+    fill(animation, listAnimations({ ...(!everything && { category: category.value }), anatomy })
       .map(({ id, label }) => [id, `${label} · ${id}`]));
     controls();
   }
@@ -142,14 +150,14 @@ export async function startLab() {
     lastRun = null;
   }
 
-  function playClip(id, fromDemo = false) {
+  function playClip(id, fromDemo = false, onCreature = category.value === "creature") {
     if (fromDemo) {
       scene.reset();
       scene.layout(mode.value);
     }
-    lastRun = { id, type: "clip" };
+    lastRun = { id, type: "clip", onCreature };
     cueLog.replaceChildren();
-    scene.play(id, settings());
+    scene.play(id, { ...settings(), onCreature: lastRun.onCreature });
     playing = true;
     controls();
   }
@@ -166,7 +174,7 @@ export async function startLab() {
       if (demo.creature) creature.value = demo.creature;
       camera.value = "duel";
       scene.setCamera(camera.value);
-      await Promise.all([applyHero(), demo.creature && scene.applyCreature(creaturePresets[creature.value])]);
+      await Promise.all([applyHero(), demo.creature && scene.applyCreature(bestiary[creature.value])]);
       syncMode();
       await scene.playDemo(demo, settings(), characterPresets.exploradora_alba);
       lastRun = { id, type: "demo", weapon: weapon.value };
@@ -178,7 +186,7 @@ export async function startLab() {
   fill(weapon, [["none", "Sin arma"], ...labels(weapons)]);
   fill(offhand, [["none", "Sin equipo auxiliar"], ...labels(offhands)]);
   fill(armor, labels(armorSets));
-  fill(creature, names(creaturePresets).map(([id, name]) => [id, `${name} · ${families[anatomyOf(id)]}`]));
+  fill(creature, names(bestiary).map(([id, name]) => [id, `${name} · ${families[anatomyOf(id)] ?? bases[anatomyOf(id)]}`]));
   fill(demoSelect, labels(labDemos));
   selectPreset("operador_asalto");
   creature.value = "lobo_gris";
@@ -192,7 +200,7 @@ export async function startLab() {
       controls();
     },
   });
-  await Promise.all([applyHero(), scene.applyCreature(creaturePresets[creature.value])]);
+  await Promise.all([applyHero(), scene.applyCreature(bestiary[creature.value])]);
   scene.layout(mode.value);
   busy = false;
   fieldsets.forEach(fieldset => { fieldset.disabled = false; });
@@ -212,7 +220,7 @@ export async function startLab() {
   for (const select of [weapon, offhand, armor]) select.addEventListener("change", () => change(applyHero));
   creature.addEventListener("change", () => change(async () => {
     clearPlayback();
-    await scene.applyCreature(creaturePresets[creature.value]);
+    await scene.applyCreature(bestiary[creature.value]);
     scene.layout(mode.value);
     syncAnimations();
   }));
@@ -229,7 +237,7 @@ export async function startLab() {
     });
   }
   play.addEventListener("click", () => {
-    if ((lastRun?.type === "demo" || lastRun?.id === animation.value) && scene.setPlaying(!playing)) {
+    if ((lastRun?.type === "demo" || isLastClip()) && scene.setPlaying(!playing)) {
       playing = !playing;
       controls();
     } else {
@@ -243,7 +251,7 @@ export async function startLab() {
   });
   replay.addEventListener("click", () => {
     if (lastRun?.type === "demo") playDemo(lastRun.id, lastRun.weapon);
-    else if (lastRun) playClip(lastRun.id);
+    else if (lastRun) playClip(lastRun.id, false, lastRun.onCreature);
   });
   get("run-demo").addEventListener("click", () => playDemo(demoSelect.value));
 }

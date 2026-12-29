@@ -46,6 +46,7 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
+| `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
 | `js/data/` | Catálogos estáticos, definiciones de clases, habilidades, talentos, equipo, mapas, enemigos, reliquias, objetos y reglas de personaje. |
 | `tests/` | Pruebas unitarias, de integración, ayudantes de sesión y recorrido E2E en navegador. |
 | `scripts/ci/` y `.github/workflows/` | Comprobación de límites de líneas y ejecución continua de las suites. |

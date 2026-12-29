@@ -75,6 +75,79 @@ def verify_assembly(page):
     }""")
 
 
+def verify_monsters(page):
+    status = page.locator("#status")
+    animation = page.locator("#animation")
+    for preset, clip in [("torreta", "turret_attack"), ("robot_reparacion", "drone_repair"),
+                         ("parasito", "crawler_move"), ("muro_cristal", "static_death"), ("esqueleto", "attack_melee")]:
+        page.locator("#monster").select_option(preset)
+        expect(status).to_have_text("Criatura lista.")
+        expect(page.locator("#stats")).to_contain_text("piezas acopladas")
+        animation.select_option(clip)
+        paint(page)
+        before = page.locator("#viewport canvas").screenshot()
+        page.locator("#play").click()
+        page.wait_for_timeout(350)
+        assert before != page.locator("#viewport canvas").screenshot(), f"{preset}/{clip}: no se movió."
+    page.locator("#skeleton").check()
+    page.locator("#skeleton").uncheck()
+    opacities = page.evaluate("""async () => {
+        const { createMonsterAssembler } = await import("./js/monsters3d/assembler.mjs");
+        const assembler = await createMonsterAssembler();
+        await assembler.apply({ id: "hidra_tenue", base: "creature", opacity: 0.5,
+            creature: { species: "hydra_water", headCount: 3 } });
+        const values = new Set();
+        assembler.model.traverse(mesh => { if (mesh.isMesh) values.add(mesh.material.opacity); });
+        assembler.dispose();
+        return [...values];
+    }""")
+    assert opacities == [0.5], f"La hidra acumuló la opacidad: {opacities}"
+    page.locator("#monster").select_option("robot_aracnido")
+    expect(page.locator("#creature-name")).to_have_text("Robot arácnido")
+    if page.locator("#play").get_attribute("aria-pressed") == "true":
+        page.locator("#play").click()
+    paint(page)
+    opaque = page.locator("#viewport canvas").screenshot()
+    faded = json.loads(page.locator("#config-json").input_value())
+    faded["opacity"] = 0.2
+    page.locator("#config-json").fill(json.dumps(faded))
+    page.locator("#apply").click()
+    expect(status).to_have_text("Criatura lista.")
+    paint(page)
+    assert opaque != page.locator("#viewport canvas").screenshot(), "La opacidad no afectó al cuerpo animal."
+    page.locator("#monster").select_option("esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Esqueleto")
+    config = json.loads(page.locator("#config-json").input_value())
+    config.update(id="mi_esqueleto", name="Mi esqueleto", size=1.3)
+    page.locator("#config-json").fill(json.dumps(config))
+    page.locator("#apply").click()
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#save-preset").click()
+    page.reload()
+    expect(status).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#saved").select_option("mi_esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#monster").select_option("bestia_caos")
+    expect(page.locator("#creature-name")).to_have_text("Bestia del Caos")
+    page.locator("#preset").select_option("lobo_gris")
+    expect(page.locator("#species")).to_have_value("canine_wolf")
+    expect(status).to_have_text("Criatura lista.")
+    assert "idle" in animation.locator("option").evaluate_all("items => items.map(item => item.value)")
+
+
+def verify_blocked_storage(browser, url):
+    context = browser.new_context()
+    context.add_init_script("""Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("Bloqueado", "SecurityError"); } });""")
+    page = context.new_page()
+    page.goto(url)
+    expect(page.locator("#status")).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#json-panel summary").click()
+    page.locator("#save-preset").click()
+    expect(page.locator("#status")).to_contain_text("No se pudo guardar el preset.")
+    context.close()
+
+
 def verify_viewer(page, screenshots):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -202,6 +275,8 @@ def verify_viewer(page, screenshots):
     assert json.loads(page.evaluate("navigator.clipboard.readText()"))["id"] == "vigilante"
     verify_assembly(page)
 
+    verify_monsters(page)
+
     for width, height in [(390, 844), (844, 390), (1440, 1000)]:
         page.set_viewport_size({"width": width, "height": height})
         paint(page)
@@ -226,4 +301,5 @@ if __name__ == "__main__":
             permissions=["clipboard-read", "clipboard-write"],
         )
         verify_viewer(context.new_page(), screenshots)
+        verify_blocked_storage(browser, URL)
         browser.close()

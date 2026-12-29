@@ -121,6 +121,9 @@ button:hover:not(:disabled), summary:hover { color: var(--gold); }
 .wardrobe { padding: .85rem 1rem; }
 .preset { display: block; margin: .65rem 0 .8rem; }
 .preset select { width: 100%; }
+#monster-fields[hidden], #appearance[hidden] { display: none; }
+#monster-fields fieldset { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .35rem .65rem; max-height: 14rem; overflow: auto; }
+#monster-fields .check input { width: auto; margin: 0 .35rem 0 0; }
 fieldset { margin: 0; min-width: 0; padding: .55rem .7rem .75rem; border: 1px solid var(--line); border-radius: .3rem; }
 legend { padding-inline: .35rem; color: var(--gold); font-size: .86rem; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .65rem; }
