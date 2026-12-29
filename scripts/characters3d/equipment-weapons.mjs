@@ -1,4 +1,5 @@
 import { block, crystal, faceForward, grip, profile, rod } from "./equipment-shapes.mjs";
+import { axe, machete, pistol } from "./equipment-refined-weapons.mjs";
 
 function blade(m, rows, guard) {
   return [
@@ -9,13 +10,6 @@ function blade(m, rows, guard) {
       y, Math.max(width * 0.12, 0.001), 0.004, x + width * 0.88,
     ]), { sides: 4 }),
   ];
-}
-
-function machete(m) {
-  return faceForward(blade(m, [
-    [0.073, 0.031, 0.012], [0.151, 0.047, 0.010, 0.014],
-    [0.413, 0.064, 0.009, 0.024], [0.501, 0.043, 0.007, 0.009], [0.535, 0.003, 0.003, -0.021],
-  ], 0.114));
 }
 
 function tacticalKnife(m) {
@@ -50,23 +44,6 @@ function staff(m) {
   ]);
 }
 
-function axe(m) {
-  return faceForward([
-    rod(m.metal_dark, [0, -0.23, 0], [0, 0.64, 0], 0.024),
-    ...grip(m, 0.029, -0.21, 0.09),
-    block(m.primary, [-0.034, 0.537, 0], [0.165, 0.177, 0.093]),
-    profile(m.primary, [
-      [0.403, 0.058, 0.020, 0.146], [0.438, 0.101, 0.029, 0.118],
-      [0.603, 0.123, 0.034, 0.123], [0.654, 0.079, 0.018, 0.155],
-    ], { sides: 4 }),
-    profile(m.accent, [
-      [0.401, 0.009, 0.009, 0.205], [0.444, 0.013, 0.013, 0.222],
-      [0.595, 0.013, 0.013, 0.249], [0.655, 0.008, 0.006, 0.232],
-    ], { sides: 4 }),
-    block(m.metal_dark, [-0.111, 0.547, 0], [0.053, 0.091, 0.073]),
-  ]);
-}
-
 function steelClub(m) {
   return faceForward([
     ...grip(m, 0.025, -0.082, 0.089),
@@ -88,18 +65,6 @@ function pike(m) {
     profile(m.primary, [[0.67, 0.023, 0.028], [0.738, 0.063, 0.020], [1.039, 0.002, 0.002]], { sides: 4 }),
     profile(m.accent, [[0.70, 0.007, 0.010, 0, 0.025], [0.913, 0.004, 0.003, 0, 0.010]], { sides: 4 }),
   ]);
-}
-
-function pistol(m) {
-  return [
-    ...grip(m, 0.026, -0.060, 0.060),
-    block(m.primary, [0, 0.074, 0.073], [0.081, 0.061, 0.233]),
-    block(m.metal_dark, [0, 0.065, 0.182], [0.057, 0.044, 0.086]),
-    rod(m.accent, [0, 0.065, 0.219], [0, 0.065, 0.229], 0.019),
-    block(m.metal_dark, [0, 0.035, 0.075], [0.025, 0.042, 0.112]),
-    ...[0.005, 0.033, 0.061].map(z => block(m.metal_dark, [0, 0.083, z], [0.083, 0.034, 0.008])),
-    ...[-0.025, 0.169].map(z => block(m.accent, [0, 0.109, z], [0.023, 0.016, 0.026])),
-  ];
 }
 
 function springCarbine(m) {

@@ -74,3 +74,55 @@ export function loft(material, rings, { sides = 10, shape, cap = [true, true] } 
   }
   return { material, positions, normals: smoothNormals(positions, indices), joints, weights, indices };
 }
+
+export function splitLoft(material, rings, ends, { sides, shape }) {
+  const whole = loft(material, rings, { sides, shape });
+  let start = 0;
+  return ends.map(end => {
+    const vertices = [];
+    const remap = new Map();
+    const strip = whole.indices.slice(start * sides * 6, end * sides * 6);
+    if (start === 0) strip.push(...whole.indices.slice((rings.length - 1) * sides * 6, -sides * 3));
+    if (end === rings.length - 1) strip.push(...whole.indices.slice(-sides * 3));
+    for (let i = 0; i < strip.length; i++) {
+      const index = strip[i];
+      if (!remap.has(index)) {
+        remap.set(index, vertices.length);
+        vertices.push(index);
+      }
+      strip[i] = remap.get(index);
+    }
+    start = end;
+    const extract = (key, width) => vertices.flatMap(index => whole[key].slice(index * width, (index + 1) * width));
+    return {
+      material, positions: extract("positions", 3), normals: extract("normals", 3),
+      joints: extract("joints", 4), weights: extract("weights", 4), indices: strip,
+    };
+  });
+}
+
+export function combineSurfaces(parts) {
+  const grouped = new Map();
+  for (const surface of parts) {
+    const { material, positions, normals, joints, weights, indices } = surface;
+    if (!grouped.has(material)) grouped.set(material, { material, positions: [], normals: [], joints: [], weights: [], indices: [] });
+    const target = grouped.get(material);
+    const offset = target.positions.length / 3;
+    target.positions.push(...positions);
+    target.normals.push(...normals);
+    target.joints.push(...joints);
+    target.weights.push(...weights);
+    target.indices.push(...indices.map(index => index + offset));
+  }
+  return [...grouped.values()];
+}
+
+export function rigidSurface(material, positions, indices, joint) {
+  const joints = [];
+  const weights = [];
+  for (let i = 0; i < positions.length; i += 3) {
+    joints.push(jointIndex[joint], 0, 0, 0);
+    weights.push(1, 0, 0, 0);
+  }
+  return { material, positions, normals: smoothNormals(positions, indices), joints, weights, indices };
+}

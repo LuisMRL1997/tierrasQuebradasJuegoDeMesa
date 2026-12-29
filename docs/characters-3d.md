@@ -99,6 +99,8 @@ Los clips `idle`, `walk` y `attack_melee` viven en `skeleton.glb`. Cambia el cue
 
 ## Procedencia y límites
 
+La [prueba artística de la Fase 5.1](phase-5-1-art-refinement.md) explica qué piezas se refinaron y cómo compararlas con los modelos de respaldo en el visor.
+
 Three.js r170 se carga desde jsDelivr y está bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/r170/LICENSE). Todos los modelos y animaciones son activos originales generados por los scripts del repositorio; no se usan texturas, mallas, clips ni diseños de terceros.
 
 Es un prototipo procedural low poly estilizado, no arte final. Las prendas y armaduras usan perfiles y ocultación por segmentos, no simulación de tela, ajuste individual ni detección de colisiones; las poses extremas pueden mostrar cruces. La animación se limita a tres demostraciones; un arma a dos manos no recoloca la segunda mano. El equipamiento es exclusivamente visual y no se integra con el juego. El visor necesita Internet para cargar Three.js; los GLB y el generador no dependen del CDN.
