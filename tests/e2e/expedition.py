@@ -368,6 +368,8 @@ def run(page, url):
         current = page.locator(".tile.current").evaluate("e => [Number(e.dataset.x), Number(e.dataset.y)]")
         hero = next(hero for hero in free_fixture["party"] if [hero["x"], hero["y"]] == current)
         hero["actions"] = max(hero["actions"], 2)
+        # Ensure the free-combat fixture allows movement.
+        hero["prison62"] = 0
     else:
         free_fixture = None
     page.get_by_role("button", name="Fin de turno", exact=True).click()
