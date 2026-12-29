@@ -24,6 +24,10 @@ export class GltfWriter {
     animations: [],
   };
 
+  constructor(generator = "Tierras Quebradas · Humanoides") {
+    this.#document.asset.generator = generator;
+  }
+
   #accessor(data, type, { target, bounds = false } = {}) {
     const width = dimensions[type];
     const componentType = componentTypes.get(data.constructor);
@@ -57,10 +61,11 @@ export class GltfWriter {
     return accessors.push(accessor) - 1;
   }
 
-  addMaterial(name, { color = [1, 1, 1, 1], metallic = 0, roughness = 0.85 } = {}) {
+  addMaterial(name, { color = [1, 1, 1, 1], metallic = 0, roughness = 0.85, emissive } = {}) {
     return this.#document.materials.push({
       name,
       pbrMetallicRoughness: { baseColorFactor: color, metallicFactor: metallic, roughnessFactor: roughness },
+      ...(emissive && { emissiveFactor: emissive }),
     }) - 1;
   }
 

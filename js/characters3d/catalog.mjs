@@ -84,6 +84,6 @@ export const skeletonFamilies = Object.freeze({
     sockets: equipmentSockets,
     animations: Object.freeze({ idle: "Reposo", walk: "Caminar", attack_melee: "Ataque cuerpo a cuerpo" }),
   }),
-  quadruped: Object.freeze({ label: "Cuadrúpedo", asset: null }),
+  quadruped: Object.freeze({ label: "Cuadrúpedo", asset: "assets/characters3d/quadruped/skeleton.glb" }),
   avian: Object.freeze({ label: "Ave", asset: null }),
 });
