@@ -267,5 +267,11 @@ export async function createCharacterAssembler({
     model, skeleton, sockets, getSocket: name => sockets.get(name), helper,
     animations: rig.animations, apply, equip, unequip, setEquipmentVisible,
     setVariant, getVariant: () => activeVariant,
+    dispose() {
+      revision++;
+      for (const part of parts.values()) part.dispose();
+      helper.dispose();
+      skeleton.dispose();
+    },
   };
 }

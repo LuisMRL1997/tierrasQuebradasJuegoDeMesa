@@ -1,6 +1,7 @@
 import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
 import { describe } from '../combat/playback.mjs';
 import { enhanceBattleBoard } from './battle-board.mjs';
+import { BattleRepresentation } from './battle-representation.mjs';
 import {
   classifyCombatButtons,
   findNearestTarget,
@@ -25,11 +26,13 @@ export class BattleView {
   constructor(shell, recorder) {
     this.shell = shell;
     this.recorder = recorder;
+    this.representation = new BattleRepresentation(shell.root);
     this.reset();
   }
 
   reset() {
     this.stopPlayback?.(false);
+    this.representation.reset();
     this.tab = 'Tablero';
     this.zone = 0;
     this.lastSkill = null;
@@ -40,11 +43,13 @@ export class BattleView {
     this.recorder.clear();
   }
 
-  run(state, p, action, fn, done) {
+  run(state, p, action, fn, done, skillId) {
     this.stopPlayback?.(false);
     const actorKey = this.turnActorKey;
     const events = this.turnEvents;
-    this.recorder.begin(state, p, action);
+    const root = this.shell.root;
+    const previousView = this.representation.scene ? [...root.childNodes] : null;
+    this.recorder.begin(state, p, action, skillId);
     let batch;
     try {
       fn();
@@ -58,11 +63,21 @@ export class BattleView {
         events.push(text === ev.action ? text : `${ev.action} · ${text}`);
       });
     }
-    this.play(batch, state, () => done(actorKey));
+    if (batch.length && previousView && state.phase !== 'battle' && !root.querySelector('.board')) {
+      const outcome = [...root.childNodes];
+      root.replaceChildren(...previousView);
+      this.play(batch, state, () => {
+        root.replaceChildren(...outcome);
+        done(actorKey);
+      });
+    } else {
+      this.play(batch, state, () => done(actorKey));
+    }
   }
 
   play(batch, state, done) {
     if (!batch.length) {
+      this.representation.sync({ resume: true });
       done();
       return;
     }
@@ -102,6 +117,7 @@ export class BattleView {
       if (header) header.innerHTML = turnHeader;
       bar.remove();
       this.stopPlayback = null;
+      if (refresh) this.representation.sync({ resume: true });
       if (refresh && board.isConnected) done();
     };
     this.stopPlayback = stop;
@@ -132,10 +148,11 @@ export class BattleView {
       }
     };
 
-    const draw = () => {
+    const draw = (advanceScene = true) => {
       clearTimeout(timer);
       clearMarks();
       const e = batch[index];
+      this.representation.play(e, { paused, advanceScene });
       const isEnemy = e.side === 'Enemigo';
       stage?.classList.toggle('is-enemy-turn', isEnemy);
       bar.classList.toggle('bp-live-card--enemy', isEnemy);
@@ -183,7 +200,7 @@ export class BattleView {
       pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
       pauseBtn.onclick = () => {
         paused = !paused;
-        draw();
+        draw(false);
       };
       bar.querySelector('[data-pb-next]').onclick = next;
       bar.querySelector('[data-pb-skip]').onclick = () => stop();
@@ -223,11 +240,11 @@ export class BattleView {
     }
 
     const end = $('#end');
-    const run = (action, fn) => this.run(state, p, action, fn, previousActor => {
+    const run = (action, fn, skillId) => this.run(state, p, action, fn, previousActor => {
       if (state.phase === 'battle' && previousActor === this.turnActorKey) {
         refresh();
       }
-    });
+    }, skillId);
     if (end) {
       const fn = end.onclick;
       end.onclick = () => {
@@ -406,6 +423,10 @@ export class BattleView {
         }
         this.shell.tools.append(map);
       }
+      this.representation.show({
+        board, center, state, actor: p, at, currentSkill,
+        visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)
+      });
     };
 
     renderActionChrome();
