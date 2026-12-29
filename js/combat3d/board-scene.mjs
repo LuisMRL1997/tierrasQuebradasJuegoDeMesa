@@ -6,6 +6,8 @@ import { createTerrain } from './board-terrain.mjs';
 import { createUnits } from './board-units.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles } from './tile-highlights.mjs';
 import { projectUnits } from './unit-mapper.mjs';
+import { createCombatVfx } from './vfx-bridge.mjs';
+import { readQuality, writeQuality } from '../vfx3d/settings.mjs';
 
 export function createCombatScene(viewport, onError) {
   const canvas = viewport.ownerDocument.createElement('canvas');
@@ -27,6 +29,21 @@ export function createCombatScene(viewport, onError) {
   scene.add(terrain.group, figures);
   const assets = createAssetCache();
   const actors = createUnits(figures, labels, assets);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let storage = null;
+  try {
+    storage = viewport.ownerDocument.defaultView.localStorage;
+  } catch {
+    storage = null;
+  }
+  const vfx = createCombatVfx({
+    scene, getUnit: id => actors.units.get(id), quality: readQuality(storage), reduced: reducedMotion
+  });
+  let presented;
+  const report = () => {
+    const stats = vfx.stats();
+    viewport.dataset.vfx = `${stats.quality}:${stats.active}:${stats.persistent}`;
+  };
   const ray = new THREE.Raycaster();
   let tiles = new Map();
   let terrainKey;
@@ -71,6 +88,8 @@ export function createCombatScene(viewport, onError) {
     previous = time;
     if (width && height && !viewport.hidden) {
       if (!paused) for (const unit of actors.units.values()) updateCue(unit, dt);
+      vfx.update(paused ? 0 : dt, dt);
+      report();
       actors.layout(camera, width, height);
       renderer.render(scene, camera);
     }
@@ -145,7 +164,11 @@ export function createCombatScene(viewport, onError) {
         }
         refreshTiles();
         resize();
-        await actors.sync(projectUnits(view, variant));
+        const figuresShown = projectUnits(view, variant);
+        await actors.sync(figuresShown);
+        if (closed) return;
+        presented = { state: view.state, figures: figuresShown };
+        vfx.sync(view.state, figuresShown);
         if (!closed && !frame) frame = requestAnimationFrame(paint);
       } catch {
         if (!closed) onError();
@@ -158,6 +181,7 @@ export function createCombatScene(viewport, onError) {
         paused = pause;
         if (!advanceScene) return;
         endStep();
+        vfx.event(event, { still: reducedMotion });
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
         for (const cue of playbackCues(event, units)) {
           const unit = actors.units.get(cue.id);
@@ -168,6 +192,20 @@ export function createCombatScene(viewport, onError) {
         onError();
       }
     },
+    cast(action) {
+      if (!closed) vfx.cast(action, { still: reducedMotion });
+    },
+    skip() {
+      if (!closed) vfx.cancel();
+    },
+    get quality() {
+      return vfx.stats().quality;
+    },
+    set quality(value) {
+      writeQuality(storage, value);
+      if (vfx.configure({ quality: value }) && presented) vfx.sync(presented.state, presented.figures);
+      report();
+    },
     dispose() {
       if (closed) return;
       closed = true;
@@ -175,6 +213,7 @@ export function createCombatScene(viewport, onError) {
       sizeObserver.disconnect();
       observer?.disconnect();
       canvas.removeEventListener('webglcontextlost', lost);
+      vfx.dispose();
       actors.dispose();
       terrain.dispose();
       assets.dispose();

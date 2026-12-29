@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; background: #141a22; color: #e6eaf0; font: 14px system-ui, sans-serif; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 340px; height: 100dvh; }
+.stage { position: relative; min-width: 0; min-height: 0; }
+#viewport { position: absolute; inset: 0; overflow: hidden; }
+#viewport canvas { display: block; width: 100%; height: 100%; }
+#status { position: absolute; left: 8px; bottom: 8px; margin: 0; padding: 4px 8px; border-radius: 4px; background: #000a; }
+.panel { overflow: auto; padding: 12px; border-left: 1px solid #38424f; display: flex; flex-direction: column; gap: 10px; }
+h1 { margin: 0; font-size: 18px; }
+label { display: grid; gap: 4px; min-width: 0; }
+select, button, textarea { font: inherit; color: inherit; background: #232c38; border: 1px solid #4a5868; border-radius: 4px; padding: 6px; width: 100%; }
+button { cursor: pointer; }
+button[aria-pressed="true"] { background: #49627c; }
+:focus-visible { outline: 2px solid #ffc466; outline-offset: 2px; }
+.row { display: flex; gap: 8px; align-items: end; }
+.row > * { flex: 1; }
+.check { display: flex; align-items: center; gap: 6px; }
+ul { margin: 0; padding-left: 18px; }
+#provisional ul { max-height: 140px; overflow: auto; }
+.combat3d-label { display: none; }
+@media (max-width: 760px) {
+  main { grid-template-columns: 1fr; grid-template-rows: 45dvh auto; height: auto; }
+  .panel { border-left: 0; overflow: visible; }
+}

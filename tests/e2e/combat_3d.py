@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
 MODE = 'select[aria-label="Representación experimental del combate"]'
 VARIANT = 'select[aria-label="Variante de modelos"]'
+EFFECTS = 'select[aria-label="Calidad de efectos visuales"]'
 CANVAS = ".combat3d-viewport canvas"
 ACTIVE_3D = '[data-representation="3d"]'
 
@@ -102,6 +103,32 @@ def start_3d(page):
     expect(page.locator('[data-kind="provisional"]')).to_have_count(0)
 
 
+def check_reduced_figure_effects(page):
+    active = page.evaluate("""async () => {
+        const THREE = await import('three');
+        const { createCombatVfx } = await import('/js/combat3d/vfx-bridge.mjs');
+        const root = new THREE.Group();
+        const vfx = createCombatVfx({ scene: new THREE.Scene(), quality: 'high', reduced: true,
+            getUnit: () => ({ root, data: {} }) });
+        const state = { stage: 1, party: [], enemies: [], fam: [] };
+        const figure = (id, kind) => ({ id, kind, x: 1, y: 1 });
+        vfx.sync(state, [figure('a', 'hero')]);
+        const counts = [];
+        for (const figures of [[figure('a', 'hero'), figure('b', 'hero')],
+            [figure('a', 'monster'), figure('b', 'hero')], [figure('a', 'monster')]]) {
+            vfx.sync(state, figures);
+            vfx.update(0, 0.1);
+            counts.push(vfx.stats().active);
+            vfx.update(0, 2);
+            counts.push(vfx.stats().active);
+        }
+        vfx.dispose();
+        return counts;
+    }""")
+    # Aparece, se transforma y desaparece: visible como fotograma fijo y después se retira.
+    assert all(active[::2]) and not any(active[1::2]), active
+
+
 def run(page):
     errors = []
     three_requests = []
@@ -149,6 +176,15 @@ def run(page):
         fit(page)
         fit_control(page, MODE)
         fit_control(page, VARIANT)
+        fit_control(page, EFFECTS)
+
+    page.locator(EFFECTS).select_option("off")
+    expect(page.locator(".combat3d-viewport")).to_have_attribute("data-vfx", "off:0:0")
+    page.locator(EFFECTS).select_option("high")
+    expect(page.locator(".combat3d-viewport")).to_have_attribute("data-vfx", re.compile("^high:"))
+    check_reduced_figure_effects(page)
+    assert snapshot(page, title) == before
+    assert page.evaluate("rngCalls") == rng_before, "Los efectos consumieron azar del juego"
 
     pick(page, *destination)
     screenshot(page, "movement")
