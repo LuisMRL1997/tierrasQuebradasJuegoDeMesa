@@ -127,6 +127,13 @@ legend { padding-inline: .35rem; color: var(--gold); font-size: .86rem; }
 .fields select, .fields input { width: 100%; min-width: 0; }
 input[type="color"] { height: 2.15rem; padding: .15rem .3rem; cursor: pointer; }
 
+#appearance { margin-top: .75rem; }
+.armor-preset { display: block; }
+.armor-preset select { width: 100%; }
+.equipment-fields { margin-top: .55rem; }
+.armor-details { background: #121619; }
+#offhand-note { margin-top: .45rem; color: var(--gold); }
+
 details { margin-top: .75rem; padding: .55rem .65rem; border: 1px solid var(--line); border-radius: .3rem; }
 summary { color: var(--ink); }
 details > label { display: block; margin-top: .5rem; }
@@ -138,13 +145,16 @@ textarea {
   resize: vertical;
 }
 .json-actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .3rem; }
-.import-file input { display: block; width: 100%; margin-top: .25rem; }
 #apply { color: #211a13; background: var(--gold); }
 #apply:hover:not(:disabled) { color: #211a13; background: #f7d4a5; }
 #status { margin-top: .65rem; color: var(--muted); font-size: .82rem; overflow-wrap: anywhere; }
 #status[data-state="error"] { color: #ffb7a7; }
 footer { margin-top: 1rem; color: var(--muted); font-size: .8rem; }
 a { color: var(--gold); }
+
+@media (min-width: 49.01rem) and (min-height: 48rem) {
+  .preview { position: sticky; top: 1rem; }
+}
 
 @media (max-width: 49rem) {
   .studio { grid-template-columns: minmax(0, 1fr); }

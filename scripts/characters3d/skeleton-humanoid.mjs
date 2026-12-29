@@ -12,6 +12,8 @@ const sockets = [
   ["socket_torso", "chest", [0, 0.02, 0.13]],
   ["socket_back", "chest", [0, 0.04, -0.13]],
   ["socket_waist", "pelvis", [0, 0.16, 0.12]],
+  ["socket_hip_l", "pelvis", [0.13, 0.04, 0.02]],
+  ["socket_hip_r", "pelvis", [-0.13, 0.04, 0.02]],
 ];
 
 for (const [side, sign] of [["l", 1], ["r", -1]]) {

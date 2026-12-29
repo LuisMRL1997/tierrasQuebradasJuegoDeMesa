@@ -3,6 +3,10 @@ import test from "node:test";
 
 import { appearanceDefaults, normalizeCharacterConfig } from "../../js/characters3d/schema.mjs";
 import { characterPresets } from "../../js/characters3d/presets.mjs";
+import { equipmentSockets } from "../../js/characters3d/catalog.mjs";
+import { armorSets, armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
+import { BASE_OFFHAND } from "../../js/data/offhands.mjs";
+import { BASE_WEAP } from "../../js/data/weapons.mjs";
 
 test("acepta el ejemplo JSON del herrero y normaliza los campos de apariencia", () => {
   const input = JSON.parse(`{
@@ -52,4 +56,42 @@ test("rechaza fichas vacías, identificadores o colores inválidos y piezas ajen
   for (const [patch, message] of errors) {
     assert.throws(() => normalizeCharacterConfig({ ...base, ...patch }), message);
   }
+});
+
+test("el catálogo visual conserva los índices de armas y las claves de equipo auxiliar", () => {
+  assert.deepEqual(Object.values(weapons).map(weapon => weapon.label), BASE_WEAP.map(([label]) => label));
+  for (const [index, weapon] of Object.values(weapons).entries()) {
+    assert.equal(weapon.catalogIndex, index);
+    assert.equal(weapon.grip, BASE_WEAP[index][3] === 1 ? "one_hand" : "two_hand");
+    assert.equal(weapon.socket, weapon.id === "arco_compuesto" ? "socket_hand_l" : "socket_hand_r");
+    assert.equal(weapon.compatibleWithOffhand, weapon.grip === "one_hand");
+  }
+  const { none, ...baseOffhands } = BASE_OFFHAND;
+  assert.deepEqual(Object.fromEntries(Object.values(offhands).map(item => [item.catalogKey, item.label])),
+    Object.fromEntries(Object.entries(baseOffhands).map(([key, item]) => [key, item.name])));
+  for (const { socket } of Object.values(offhands)) assert.ok(Object.hasOwn(equipmentSockets, socket));
+  assert.equal(offhands.reserva_canalizacion.socket, "socket_hip_l");
+});
+
+test("los conjuntos completan las diez ranuras y declaran un acabado y colores", () => {
+  assert.equal(Object.keys(armorSlots).length, 10);
+  assert.deepEqual(Object.keys(armorSets), ["none", "ligero", "intermedio", "pesado"]);
+  for (const [tier, set] of Object.entries(armorSets)) {
+    assert.ok(Object.hasOwn(materialFinishes, set.armorFinish));
+    for (const channel of ["Primary", "Secondary", "Accent"]) assert.match(set[`armor${channel}Color`], /^#[0-9A-F]{6}$/);
+    for (const [slot, pieces] of Object.entries(armorSlots)) {
+      assert.equal(Object.keys(pieces).length, 3);
+      if (tier === "none") assert.equal(set[slot], "none");
+      else assert.equal(pieces[set[slot]].tier, tier);
+    }
+  }
+});
+
+test("la compatibilidad visual distingue manos libres, armas a dos manos e identificadores inválidos", () => {
+  assert.equal(isOffhandCompatible("machete_industrial", "escudo_antidisturbios"), true);
+  assert.equal(isOffhandCompatible("none", "foco_portatil"), true);
+  assert.equal(isOffhandCompatible("arco_compuesto", "none"), true);
+  assert.equal(isOffhandCompatible("arco_compuesto", "reserva_canalizacion"), false);
+  assert.equal(isOffhandCompatible("constructor", "none"), false);
+  assert.equal(isOffhandCompatible("machete_industrial", "constructor"), false);
 });

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs";
+import { armorSlots, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
+import { buildEquipmentAssets } from "../../scripts/characters3d/build-equipment-assets.mjs";
 import { buildHumanoidAssets } from "../../scripts/characters3d/build-humanoid-assets.mjs";
 import { GltfWriter } from "../../scripts/characters3d/gltf-writer.mjs";
 import { loft } from "../../scripts/characters3d/mesh-builder.mjs";
@@ -111,4 +113,57 @@ test("el escritor admite una escena vacía y el modelador rechaza geometría o p
   assert.throws(() => loft(0, []), /al menos dos anillos/);
   const rings = [[0, 0, 0, 1, 1, ["head"]], [1, 0, 0, 1, 1, ["no_existe"]]];
   assert.throws(() => loft(0, rings), /Influencia de articulación no válida/);
+});
+
+test("los anclajes laterales de cadera están en la pelvis y fuera de las articulaciones de la piel", () => {
+  const rig = decode(readFileSync(new URL(`../../${skeletonFamilies.humanoid.asset}`, import.meta.url))).json;
+  const pelvis = rig.nodes.find(node => node.name === "pelvis");
+  for (const [side, x] of [["l", 0.13], ["r", -0.13]]) {
+    const socket = rig.nodes.findIndex(node => node.name === `socket_hip_${side}`);
+    assert.ok(pelvis.children.includes(socket));
+    assert.deepEqual(rig.nodes[socket].translation, [x, 0.04, 0.02]);
+  }
+});
+
+test("el equipamiento GLB es reproducible, con utilería rígida y armadura de la misma piel que el cuerpo", () => {
+  const assets = buildEquipmentAssets();
+  const rigid = [...Object.values(weapons), ...Object.values(offhands)];
+  const armor = Object.values(armorSlots).flatMap(Object.values);
+  assert.equal(assets.size, 47);
+  const body = decode(readFileSync(new URL(`../../${components.body.humanoid_male.asset}`, import.meta.url)));
+  const bodySkin = body.json.skins[0];
+  for (const { id, asset, materials, hidesBodyParts } of [...rigid, ...armor]) {
+    const generated = assets.get(asset);
+    assert.deepEqual(readFileSync(new URL(`../../${asset}`, import.meta.url)), generated, asset);
+    const { json, unpack } = decode(generated);
+    const skinned = Boolean(hidesBodyParts);
+    const materialNames = json.materials.map(item => item.name);
+    for (const material of Object.keys(materials)) assert.ok(materialNames.includes(material), `${id}: ${material}`);
+    assert.equal(json.meshes[0].name, id);
+    assert.equal(json.meshes.length, 1);
+    assert.ok(json.meshes[0].primitives.length > 2);
+    if (skinned) {
+      const skin = json.skins[0];
+      assert.equal(json.nodes.find(node => node.mesh === 0).skin, 0);
+      assert.deepEqual(skin.joints.map(node => json.nodes[node]), bodySkin.joints.map(node => body.json.nodes[node]));
+      assert.deepEqual(unpack(skin.inverseBindMatrices), body.unpack(bodySkin.inverseBindMatrices));
+      for (const part of hidesBodyParts) assert.ok(body.json.meshes.some(mesh => mesh.name === part), part);
+    } else {
+      assert.equal(json.nodes.length, 1);
+      assert.equal(json.skins, undefined);
+    }
+    for (const { attributes, indices } of json.meshes[0].primitives) {
+      const { count } = json.accessors[attributes.POSITION];
+      assert.ok(unpack(indices).every(index => index < count), asset);
+      assert.equal(Object.hasOwn(attributes, "JOINTS_0"), skinned, asset);
+      assert.equal(Object.hasOwn(attributes, "WEIGHTS_0"), skinned, asset);
+      if (!skinned) continue;
+      assert.ok(unpack(attributes.JOINTS_0).every(index => index < 20), asset);
+      const weights = unpack(attributes.WEIGHTS_0);
+      for (let offset = 0; offset < weights.length; offset += 4) {
+        const total = weights.slice(offset, offset + 4).reduce((sum, value) => sum + value, 0);
+        assert.ok(Math.abs(total - 1) < 1e-5, asset);
+      }
+    }
+  }
 });
