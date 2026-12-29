@@ -118,8 +118,8 @@ def explore(page):
 def textured_model():
     """glTF mínimo con textura, para vigilar la memoria de la GPU."""
     buffer = struct.pack("<15f", 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1)
-    png = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpH"
-           "9wAAAABJRU5ErkJggg==")
+    png = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4"
+           "z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==")
     return json.dumps({
         "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
         "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
