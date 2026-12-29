@@ -135,7 +135,7 @@ test('el rayo del editor se detiene en la superficie elevada que toca', () => {
 });
 
 test('una franja de agua entre centros de casilla se dibuja con su ancho real', () => {
-  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 4, depth: 2 },
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 4, depth: 4 },
     spawns: [{ id: 'a', x: -1, z: 0 }], terrain: [{ type: 'water', x: 0, z: 0, width: 0.2, depth: 2 }] });
   const water = groundCells(map).filter(cell => cell.type === 'water');
   const area = water.reduce((sum, cell) => sum + cell.width * cell.depth, 0);
