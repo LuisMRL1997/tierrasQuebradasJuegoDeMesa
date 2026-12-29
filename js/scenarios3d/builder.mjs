@@ -131,7 +131,10 @@ export async function buildMap(map, { loader = new GLTFLoader() } = {}) {
     for (const request of assets.values()) {
       request.then(asset => asset.scene.traverse(node => {
         node.geometry?.dispose();
-        for (const item of [node.material].flat().filter(Boolean)) item.dispose();
+        for (const item of [node.material].flat().filter(Boolean)) {
+          for (const value of Object.values(item)) if (value?.isTexture) value.dispose();
+          item.dispose();
+        }
       }), () => {});
     }
   }

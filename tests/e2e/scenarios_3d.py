@@ -1,6 +1,8 @@
 """Run with Python + Playwright Chromium; launches servir.py itself."""
+import base64
 import json
 import os
+import struct
 import subprocess
 import sys
 import time
@@ -111,6 +113,24 @@ def explore(page):
         resources.append(state(page)["resources"])
     assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
     assert resources[-1]["textures"] <= resources[0]["textures"], resources
+
+
+def textured_model():
+    """glTF mínimo con textura, para vigilar la memoria de la GPU."""
+    buffer = struct.pack("<15f", 0, 0, 0, 1, 0, 0, 0, 1, 1, 0, 0, 1, 0, 0, 1)
+    png = ("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhWpH"
+           "9wAAAABJRU5ErkJggg==")
+    return json.dumps({
+        "asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0]}], "nodes": [{"mesh": 0}],
+        "meshes": [{"primitives": [{"attributes": {"POSITION": 0, "TEXCOORD_0": 1}, "material": 0}]}],
+        "materials": [{"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}}}],
+        "textures": [{"source": 0}], "images": [{"uri": "data:image/png;base64," + png}],
+        "buffers": [{"byteLength": 60, "uri": "data:application/octet-stream;base64,"
+                     + base64.b64encode(buffer).decode()}],
+        "bufferViews": [{"buffer": 0, "byteLength": 36}, {"buffer": 0, "byteOffset": 36, "byteLength": 24}],
+        "accessors": [{"bufferView": 0, "componentType": 5126, "count": 3, "type": "VEC3",
+                       "min": [0, 0, 0], "max": [1, 1, 0]},
+                      {"bufferView": 1, "componentType": 5126, "count": 3, "type": "VEC2"}]})
 
 
 def editor(page):
@@ -229,6 +249,20 @@ def editor(page):
         expect(page.locator("#status")).not_to_be_empty()
         expect(page.locator("#json-item")).to_have_value(draft)
     page.click("#undo")
+
+    textured = dict(exported, id="textura", objects=[{"id": "t", "type": "tex", "x": 0, "z": 0}],
+                    models={"tex": {"url": "assets/textura.gltf", "size": [2, 2, 1]}})
+    page.route("**/assets/textura.gltf", lambda route: route.fulfill(body=textured_model()))
+    page.fill("#json-map", json.dumps(textured))
+    page.click("#import")
+    textures = []
+    for index in range(4):
+        page.fill("#map-title", f"Textura {index}")
+        page.press("#map-title", "Tab")
+        page.wait_for_timeout(1500)
+        textures.append(page.evaluate("() => window.scenarioEditor.view.renderer.info.memory.textures"))
+    assert len(set(textures)) == 1, f"Las texturas se acumulan: {textures}"
+    page.click("#new")
 
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
