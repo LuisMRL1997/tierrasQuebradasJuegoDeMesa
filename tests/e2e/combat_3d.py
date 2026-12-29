@@ -98,7 +98,8 @@ def start_3d(page):
     expect(page.locator(ACTIVE_3D)).to_be_visible(timeout=30000)
     expect(page.locator(CANVAS)).to_be_visible()
     expect(page.locator('[data-kind="hero"]').first).to_be_visible()
-    expect(page.locator('[data-kind="provisional"]').first).to_be_visible()
+    expect(page.locator('[data-kind="monster"]').first).to_be_visible()
+    expect(page.locator('[data-kind="provisional"]')).to_have_count(0)
 
 
 def run(page):

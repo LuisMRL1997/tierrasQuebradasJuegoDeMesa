@@ -75,6 +75,36 @@ def verify_assembly(page):
     }""")
 
 
+def verify_monsters(page):
+    status = page.locator("#status")
+    animation = page.locator("#animation")
+    for preset, clip in [("torreta", "turret_attack"), ("robot_reparacion", "drone_repair"),
+                         ("parasito", "crawler_move"), ("muro_cristal", "static_death"), ("esqueleto", "attack_melee")]:
+        page.locator("#monster").select_option(preset)
+        expect(status).to_have_text("Criatura lista.")
+        expect(page.locator("#stats")).to_contain_text("piezas acopladas")
+        animation.select_option(clip)
+        paint(page)
+        before = page.locator("#viewport canvas").screenshot()
+        page.locator("#play").click()
+        page.wait_for_timeout(350)
+        assert before != page.locator("#viewport canvas").screenshot(), f"{preset}/{clip}: no se movió."
+    page.locator("#skeleton").check()
+    page.locator("#skeleton").uncheck()
+    config = json.loads(page.locator("#config-json").input_value())
+    config.update(id="mi_esqueleto", name="Mi esqueleto", size=1.3)
+    page.locator("#config-json").fill(json.dumps(config))
+    page.locator("#apply").click()
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#save-preset").click()
+    page.reload()
+    expect(status).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#saved").select_option("mi_esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#preset").select_option("lobo_gris")
+    expect(page.locator("#species")).to_have_value("canine_wolf")
+
+
 def verify_viewer(page, screenshots):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -201,6 +231,8 @@ def verify_viewer(page, screenshots):
     expect(status).to_have_text("Ficha JSON copiada.")
     assert json.loads(page.evaluate("navigator.clipboard.readText()"))["id"] == "vigilante"
     verify_assembly(page)
+
+    verify_monsters(page)
 
     for width, height in [(390, 844), (844, 390), (1440, 1000)]:
         page.set_viewport_size({"width": width, "height": height})

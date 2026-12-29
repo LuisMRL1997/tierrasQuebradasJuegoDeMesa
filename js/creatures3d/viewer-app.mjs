@@ -1,4 +1,9 @@
-import { createCreatureAssembler } from "./assembler.mjs";
+import { getAnimation } from "../animations3d/catalog.mjs";
+import { createBestiaryAssembler } from "../monsters3d/bestiary-assembler.mjs";
+import { groups } from "../monsters3d/catalog.mjs";
+import { createPresetStore } from "../monsters3d/preset-store.mjs";
+import { monsterPresets } from "../monsters3d/presets.mjs";
+import { renderMonsterControls } from "../monsters3d/viewer-controls.mjs";
 import { builds, families, partAsset, parts, patterns, rigCatalog, species } from "./catalog.mjs";
 import { creaturePresets } from "./presets.mjs";
 import { sizeRange } from "./schema.mjs";
@@ -53,7 +58,10 @@ export async function startViewer() {
   const play = byId("play");
   const showSkeleton = byId("skeleton");
   const viewport = byId("viewport");
-  const creature = await createCreatureAssembler();
+  const creature = await createBestiaryAssembler();
+  const store = createPresetStore(window.localStorage);
+  const monster = byId("monster");
+  const saved = byId("saved");
   const scene = createViewerScene(viewport, creature);
   let current;
   let draft;
@@ -69,6 +77,15 @@ export async function startViewer() {
 
   function restoreControls() {
     if (!current) return;
+    const isMonster = Object.hasOwn(current, "base");
+    byId("appearance").hidden = isMonster;
+    byId("monster-fields").hidden = !isMonster;
+    monster.value = isMonster && Object.hasOwn(monsterPresets, current.id) ? current.id : "";
+    preset.value = selectedPreset;
+    if (isMonster) {
+      renderMonsterControls(byId("monster-fields"), current, show);
+      return;
+    }
     const family = species[current.species].family;
     familySelect.value = family;
     for (const field of fields) {
@@ -85,18 +102,23 @@ export async function startViewer() {
       }
       field.value = current[field.id] ?? "";
     }
-    preset.value = selectedPreset;
   }
 
   function restoreAnimations(family, headCount) {
-    if (family === renderedFamily && headCount === renderedHeadCount) return;
+    if (!Object.hasOwn(current, "base") && family === renderedFamily && headCount === renderedHeadCount) {
+      scene.setClip(animation.value);
+      return;
+    }
     const previous = family === renderedFamily ? animation.value : "idle";
-    const available = Object.entries(rigCatalog[family].animations).filter(([name]) =>
-      !name.startsWith("attack_head_") || Number(name.at(-1)) <= headCount);
+    const available = Object.hasOwn(current, "base")
+      ? creature.animations.map(clip => [clip.name, getAnimation(clip.name)?.label ?? clip.name])
+      : Object.entries(rigCatalog[family].animations).filter(([name]) =>
+        !name.startsWith("attack_head_") || Number(name.at(-1)) <= headCount);
     animation.replaceChildren();
     populate(animation, available);
-    animation.value = available.some(([name]) => name === previous) ? previous : "idle";
-    if (family !== renderedFamily || animation.value !== previous || !renderedFamily) scene.setClip(animation.value);
+    const idle = available.find(([name]) => name === "idle" || name.endsWith("_idle"))?.[0] ?? available[0][0];
+    animation.value = available.some(([name]) => name === previous) ? previous : idle;
+    scene.setClip(animation.value);
     renderedFamily = family;
     renderedHeadCount = headCount;
   }
@@ -112,10 +134,12 @@ export async function startViewer() {
       draft = current;
       selectedPreset = presetId;
       restoreControls();
-      restoreAnimations(result.family, current.headCount);
-      scene.fitModel(result.scale, result.family);
+      const anatomy = result.anatomy ?? result.family;
+      restoreAnimations(anatomy, current.headCount);
+      scene.fitModel(result.scale, anatomy);
       byId("creature-name").textContent = current.name;
-      byId("stats").textContent = `${result.bones} huesos · ${result.meshes} mallas`;
+      byId("stats").textContent = result.anatomy
+        ? `${result.attached} piezas acopladas` : `${result.bones} huesos · ${result.meshes} mallas`;
       editor.value = JSON.stringify(current, null, 2);
       inform("Criatura lista.");
     } catch (error) {
@@ -148,6 +172,35 @@ export async function startViewer() {
   });
   preset.addEventListener("change", () => {
     if (preset.value) show(creaturePresets[preset.value], { presetId: preset.value });
+  });
+  monster.add(new Option("—", ""));
+  for (const [group, label] of Object.entries(groups)) {
+    const options = document.createElement("optgroup");
+    options.label = label;
+    options.append(...Object.values(monsterPresets).filter(item => item.group === group)
+      .map(item => new Option(item.name, item.id)));
+    if (options.children.length) monster.append(options);
+  }
+  monster.addEventListener("change", () => {
+    if (monster.value) show(monsterPresets[monster.value]);
+  });
+  function listSaved() {
+    saved.replaceChildren(new Option("—", ""), ...store.list().map(item => new Option(item.name, item.id)));
+  }
+  listSaved();
+  saved.addEventListener("change", () => {
+    const config = store.list().find(item => item.id === saved.value);
+    if (config) show(config);
+  });
+  byId("save-preset").addEventListener("click", () => {
+    if (!current) return;
+    try {
+      store.save(current);
+      listSaved();
+      inform("Preset guardado en este navegador.");
+    } catch (error) {
+      inform(`No se pudo guardar el preset. ${error.message}`, "error");
+    }
   });
   camera.addEventListener("change", () => scene.setCamera(camera.value));
   animation.addEventListener("change", () => scene.setClip(animation.value));
@@ -216,7 +269,7 @@ export async function startViewer() {
   });
 
   await show(creaturePresets.lobo_gris, { presetId: "lobo_gris" });
-  for (const id of ["preset", "appearance", "camera", "animation", "play", "skeleton", "config-json", "apply", "copy", "export", "import-file"]) {
+  for (const id of ["preset", "appearance", "camera", "animation", "play", "skeleton", "config-json", "apply", "copy", "export", "import-file", "monster", "saved", "save-preset"]) {
     byId(id).disabled = false;
   }
 }

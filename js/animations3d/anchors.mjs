@@ -8,6 +8,10 @@ const creature = {
   arthropod: { chest: "thorax", foot_l: "leg_l_1c", foot_r: "leg_r_1c", jaw: "head" },
   hydra: { chest: "chest", head: "socket_head_1", jaw: "socket_head_1" },
   dragon: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
+  turret: { chest: "yaw", jaw: "socket_muzzle" },
+  drone: { chest: "hull", jaw: "head" },
+  crawler: { chest: "segment_1", jaw: "head" },
+  static: { chest: "core", jaw: "crown" },
 };
 const zero = Object.freeze([0, 0, 0]);
 const weaponAnchors = {

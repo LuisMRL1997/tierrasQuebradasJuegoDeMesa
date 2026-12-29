@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 import { createCharacterAssembler } from "../characters3d/assembler.mjs";
-import { createCreatureAssembler } from "../creatures3d/assembler.mjs";
+import { createBestiaryAssembler } from "../monsters3d/bestiary-assembler.mjs";
 import { resolveAnchor } from "./anchors.mjs";
 import { getAnimation } from "./catalog.mjs";
 import { AnimationPlaybackController, createThreePlaybackDriver } from "./playback-controller.mjs";
@@ -60,7 +60,7 @@ function configureActor(actor, anatomy) {
   actor.mixer?.stopAllAction();
   actor.anatomy = anatomy;
   actor.mixer = new THREE.AnimationMixer(root);
-  actor.driver = createThreePlaybackDriver({ THREE, mixer: actor.mixer, existingClips: actor.assembler.animations });
+  actor.driver = createThreePlaybackDriver({ THREE, mixer: actor.mixer, existingClips: actor.assembler.sourceAnimations ?? actor.assembler.animations });
   actor.controller = new AnimationPlaybackController({ driver: actor.driver, onDisplacement: actor.onDisplacement });
   const idle = getAnimation(anatomy === "humanoid" ? "idle" : `${anatomy}_idle`);
   actor.driver.start(idle, { loop: true, speed: 1, crossFade: 0 });
@@ -74,7 +74,7 @@ function castShadows(actor) {
 }
 
 export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
-  const [character, creature] = await Promise.all([createCharacterAssembler(), createCreatureAssembler()]);
+  const [character, creature] = await Promise.all([createCharacterAssembler(), createBestiaryAssembler()]);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x111b26);
   stage(scene);
@@ -151,7 +151,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
   async function applyCreature(config) {
     const result = await creature.apply(config);
     castShadows(beast);
-    configureActor(beast, result.family);
+    configureActor(beast, result.anatomy ?? result.family);
     setSkeleton(skeletonVisible);
     return result;
   }
@@ -203,7 +203,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
 
   function play(id, settings) {
     const entry = getAnimation(id);
-    const actor = entry.anatomy === "humanoid" ? hero : beast;
+    const actor = mode !== "creature" && entry.anatomy === "humanoid" ? hero : beast;
     actor.controller.play(id, { ...settings, vfx: event => cue(actor, event, settings) });
     onEvent?.({ type: "play", animationId: id });
     run(actor.controller);
