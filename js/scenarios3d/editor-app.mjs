@@ -123,7 +123,16 @@ function inspector() {
 async function refresh() {
   if (testing) return;
   inspector();
-  if (await view.show(doc.map)) overlays();
+  const shown = doc.map;
+  try {
+    if (await view.show(shown)) overlays();
+  } catch (error) {
+    if (shown !== doc.map) return;
+    // Sin vista no se puede editar por error una pieza del mapa anterior.
+    view.clear();
+    overlays();
+    $('status').textContent = `No se pudo mostrar el mapa (deshacer lo recupera). ${error.message}`;
+  }
 }
 
 function commit(action) {

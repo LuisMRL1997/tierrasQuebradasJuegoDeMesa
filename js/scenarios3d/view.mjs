@@ -140,6 +140,10 @@ export function createView(viewport) {
       frame();
       return true;
     },
+    clear() {
+      built?.dispose();
+      built = null;
+    },
     render(dt) {
       for (const { system, points } of particles) {
         system.update(dt);

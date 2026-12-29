@@ -185,6 +185,16 @@ def editor(page):
         "&& window.scenarioEditor.doc.map.id === 'modelo-externo'")
     page.click("#undo")
 
+    broken = dict(exported, id="modelo-roto", objects=[{"id": "m", "type": "rota", "x": 0, "z": 0}],
+                  models={"rota": {"url": "assets/roto.glb", "size": [1, 1, 1]}})
+    page.route("**/assets/roto.glb", lambda route: route.fulfill(body="roto"))
+    page.fill("#json-map", json.dumps(broken))
+    page.click("#import")
+    expect(page.locator("#status")).to_contain_text("No se pudo mostrar")
+    assert page.evaluate("() => window.scenarioEditor.view.built") is None
+    page.click("#undo")
+    page.wait_for_function("() => window.scenarioEditor.view.built?.objects.length === 1")
+
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
     start = page.evaluate("() => window.scenarioEditor.playtest.state().x")
