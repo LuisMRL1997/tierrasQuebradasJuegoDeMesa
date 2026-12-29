@@ -1,7 +1,7 @@
 // Editor de mapas: toda modificación pasa por el documento, que valida y permite deshacer.
 import * as THREE from 'three';
 import { catalog, categories } from './catalog/index.mjs';
-import { terrainAt } from './collision.mjs';
+import { terrainAt, terrainIndexAt } from './collision.mjs';
 import { blankMap, createMapDocument } from './document.mjs';
 import { createExploration } from './exploration.mjs';
 import { BUILTIN_MAPS, loadMap } from './maps.mjs';
@@ -176,7 +176,8 @@ view.renderer.domElement.addEventListener('pointerdown', event => {
   if (!point) return;
   const tool = $('tool').value;
   if (tool === 'select' || tool === 'erase') {
-    const ref = pick();
+    const painted = terrainIndexAt(doc.map, point.x, point.z);
+    const ref = pick() ?? (painted < 0 ? null : { key: 'terrain', index: painted });
     if (tool === 'erase') {
       if (ref) commit(() => { doc.remove(ref); selection = null; });
       return;

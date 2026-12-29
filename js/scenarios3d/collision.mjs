@@ -52,13 +52,14 @@ export function hits(box, x, z, radius) {
 
 // El último terreno declarado en un punto es el que manda.
 export function terrainAt(map, x, z) {
-  for (let index = map.terrain.length - 1; index >= 0; index--) {
-    const rect = map.terrain[index];
-    if (Math.abs(x - rect.x) <= rect.width / 2 && Math.abs(z - rect.z) <= rect.depth / 2) {
-      return { type: rect.type, elevation: rect.elevation ?? 0 };
-    }
-  }
-  return { type: map.ground, elevation: 0 };
+  const rect = map.terrain[terrainIndexAt(map, x, z)];
+  return rect ? { type: rect.type, elevation: rect.elevation ?? 0 } : { type: map.ground, elevation: 0 };
+}
+
+// Índice del terreno pintado que manda en un punto, o -1 si solo está el suelo base.
+export function terrainIndexAt(map, x, z) {
+  return map.terrain.findLastIndex(rect => Math.abs(x - rect.x) <= rect.width / 2
+    && Math.abs(z - rect.z) <= rect.depth / 2);
 }
 
 export function createWalker(map) {

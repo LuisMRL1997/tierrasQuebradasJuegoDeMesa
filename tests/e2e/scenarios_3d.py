@@ -195,6 +195,20 @@ def editor(page):
     page.click("#undo")
     page.wait_for_function("() => window.scenarioEditor.view.built?.objects.length === 1")
 
+    page.click("#new")
+    page.select_option("#camera", "top")
+    page.select_option("#tool", "terrain")
+    page.mouse.click(center[0] + 90, center[1] + 60)
+    assert count("terrain") == 1
+    page.select_option("#tool", "select")
+    page.mouse.click(center[0], center[1] - 90)
+    expect(page.locator("#inspector")).to_be_hidden()
+    page.mouse.click(center[0] + 90, center[1] + 60)
+    expect(page.locator("#selected-name")).to_contain_text("terrain")
+    page.select_option("#tool", "erase")
+    page.mouse.click(center[0] + 90, center[1] + 60)
+    assert count("terrain") == 0
+
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
     start = page.evaluate("() => window.scenarioEditor.playtest.state().x")
