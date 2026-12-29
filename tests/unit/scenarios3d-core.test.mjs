@@ -113,3 +113,13 @@ test('las partículas son reproducibles, reducibles y no usan Math.random', () =
     Math.random = original;
   }
 });
+
+test('una aparición bloqueada se resuelve en el punto libre más cercano', () => {
+  const map = validateMap({ version: 1, id: 'm', name: 'M', size: { width: 8, depth: 8 },
+    spawns: [{ id: 'a', x: 0, z: 0 }], objects: [{ id: 'caja', type: 'crate', x: 0, z: 0 }] });
+  const walker = createWalker(map);
+  const start = walker.nearestFree(0, 0);
+  assert.ok(walker.free(start.x, start.z));
+  assert.ok(Math.hypot(start.x, start.z) <= 0.75);
+  assert.deepEqual(walker.nearestFree(2, 2), { x: 2, z: 2 });
+});

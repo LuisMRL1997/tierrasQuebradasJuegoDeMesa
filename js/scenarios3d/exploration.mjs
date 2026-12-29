@@ -73,12 +73,14 @@ export function createExploration({ view, ui, loadMap }) {
       view.scene.add(root);
     });
     const spawn = map.spawns.find(item => item.id === spawnId) ?? map.spawns[0];
-    hero.root.position.set(spawn.x, terrainAt(map, spawn.x, spawn.z).elevation, spawn.z);
+    const start = walker.nearestFree(spawn.x, spawn.z) ?? spawn;
+    hero.root.position.set(start.x, terrainAt(map, start.x, start.z).elevation, start.z);
     hero.root.rotation.y = (spawn.rotation ?? 0) * Math.PI / 180;
     view.scene.add(hero.root);
     view.focus.copy(hero.root.position);
     ui.title.textContent = map.name;
-    ui.status.textContent = '';
+    ui.status.textContent = walker.free(spawn.x, spawn.z) ? ''
+      : `La aparición «${spawn.id}» está bloqueada.`;
     busy = false;
   }
 

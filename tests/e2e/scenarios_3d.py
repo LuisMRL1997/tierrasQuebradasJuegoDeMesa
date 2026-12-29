@@ -209,6 +209,17 @@ def editor(page):
     page.mouse.click(center[0] + 90, center[1] + 60)
     assert count("terrain") == 0
 
+    blocked = dict(exported, id="bloqueado", objects=[{"id": "c", "type": "crate", "x": 0, "z": 0}],
+                   spawns=[{"id": "inicio", "x": 0, "z": 0}], colliders=[], npcs=[])
+    page.fill("#json-map", json.dumps(blocked))
+    page.click("#import")
+    page.click("#test")
+    expect(page.locator("#status")).to_contain_text("bloqueada", timeout=60000)
+    assert page.evaluate("() => Math.hypot(window.scenarioEditor.playtest.state().x, "
+                         "window.scenarioEditor.playtest.state().z)") > 0.3
+    page.click("#test")
+    page.click("#undo")
+
     page.click("#test")
     page.wait_for_function("() => window.scenarioEditor.playtest.state().x !== undefined", timeout=60000)
     start = page.evaluate("() => window.scenarioEditor.playtest.state().x")
