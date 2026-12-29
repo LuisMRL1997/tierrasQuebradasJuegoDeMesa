@@ -8,7 +8,7 @@ const unit = vector => {
   return vector.map(value => value / length);
 };
 
-export function loft(material, rings, { sides = 10, faceMaterial = () => material, flat = false, levelRings = false } = {}) {
+export function loft(material, rings, { sides = 10, faceMaterial = () => material, flat = false, levelRings = false, indices = jointIndex } = {}) {
   const positions = [];
   const joints = [];
   const weights = [];
@@ -16,11 +16,11 @@ export function loft(material, rings, { sides = 10, faceMaterial = () => materia
   const centers = rings.map(ring => ring.slice(0, 3));
   function vertex(point, binding) {
     const [first, second = first, share = 0] = typeof binding === "string" ? [binding] : binding;
-    if (!Object.hasOwn(jointIndex, first) || !Object.hasOwn(jointIndex, second) || !(share >= 0 && share <= 1)) {
+    if (!Object.hasOwn(indices, first) || !Object.hasOwn(indices, second) || !(share >= 0 && share <= 1)) {
       throw new TypeError("Influencia de articulación no válida.");
     }
     positions.push(point);
-    joints.push([jointIndex[first], jointIndex[second], 0, 0]);
+    joints.push([indices[first], indices[second], 0, 0]);
     weights.push([1 - share, share, 0, 0]);
   }
 

@@ -24,6 +24,20 @@ const profiles = {
   },
 };
 
+profiles.feline_lion = {
+  ...profiles.feline_tiger, rump: [0.27, 0.24], waist: [0.24, 0.23], chest: [0.37, 0.39],
+  crest: 0.09, cheek: [0.244, 0.220], muzzle: [0.150, 0.105, 1.43],
+};
+profiles.canine_fox = {
+  ...profiles.canine_wolf, rump: [0.20, 0.19], waist: [0.17, 0.17], chest: [0.24, 0.26],
+  cheek: [0.166, 0.15], brow: [0.151, 0.14], muzzle: [0.070, 0.055, 1.48], leg: 0.80,
+  eye: [0.132, 1.438, 1.13], foot: [0.081, 0.121],
+};
+profiles.feline_lynx = {
+  ...profiles.feline_tiger, rump: [0.245, 0.258], chest: [0.285, 0.31], cheek: [0.266, 0.180],
+  brow: [0.195, 0.155], muzzle: [0.116, 0.080, 1.30], leg: 0.98, eye: [0.159, 1.452, 1.16],
+};
+
 function torso(profile, m) {
   const { rump, waist, chest, crest, cheek } = profile;
   return loft(m.coat, [

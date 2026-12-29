@@ -1,4 +1,4 @@
-import { builds, parts, patterns, species } from "./catalog.mjs";
+import { builds, partAsset, parts, patterns, species } from "./catalog.mjs";
 
 export const sizeRange = Object.freeze({ min: 0.6, max: 1.8 });
 
@@ -15,7 +15,7 @@ const defaults = {
   ...colors,
   ...Object.fromEntries(Object.keys(parts).map(category => [category, "none"])),
 };
-const fields = new Set(["id", "name", "species", ...Object.keys(defaults)]);
+const fields = new Set(["id", "name", "species", "headCount", ...Object.keys(defaults)]);
 
 function checkOption(value, catalog, message, optional = false) {
   if (typeof value !== "string" || !(Object.hasOwn(catalog, value) || (optional && value === "none"))) {
@@ -38,6 +38,15 @@ export function normalizeCreatureConfig(input) {
     throw new TypeError("El nombre debe contener de 1 a 80 caracteres.");
   }
   checkOption(config.species, species, "La especie no existe en el catálogo.");
+  const { family, defaultHeadCount } = species[config.species];
+  if (family === "hydra") {
+    if (!Object.hasOwn(input, "headCount")) config.headCount = defaultHeadCount;
+    if (!Number.isInteger(config.headCount) || config.headCount < 1 || config.headCount > 5) {
+      throw new TypeError("El número de cabezas (headCount) debe ser un entero entre 1 y 5.");
+    }
+  } else if (Object.hasOwn(input, "headCount")) {
+    throw new TypeError("Solo las hidras admiten headCount.");
+  }
   if (!Number.isFinite(config.size) || config.size < sizeRange.min || config.size > sizeRange.max) {
     throw new TypeError("El tamaño debe ser un número entre 0,6 y 1,8.");
   }
@@ -45,6 +54,9 @@ export function normalizeCreatureConfig(input) {
   checkOption(config.pattern, patterns, "El patrón no existe en el catálogo.");
   for (const [category, catalog] of Object.entries(parts)) {
     checkOption(config[category], catalog, `Componente no válido en ${category}.`, true);
+    if (config[category] !== "none" && !partAsset(catalog[config[category]], family)) {
+      throw new TypeError(`Componente incompatible con la familia en ${category}.`);
+    }
   }
   for (const field of Object.keys(colors)) {
     if (typeof config[field] !== "string" || !/^#[0-9a-fA-F]{6}$/.test(config[field])) {

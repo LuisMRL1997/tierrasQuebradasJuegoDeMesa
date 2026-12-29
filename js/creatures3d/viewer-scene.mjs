@@ -12,6 +12,13 @@ const cameras = {
   side: { direction: [7, 0.6, 0], target: [0, 1.0, -0.04], height: 3.77 },
   back: { direction: [0, 0.4, -7], target: [0, 1.0, 0], height: 3.54 },
 };
+const framing = {
+  quadruped: { extent: 1, focus: 1 },
+  avian: { extent: 1.05, focus: 1.26 },
+  arthropod: { extent: 0.83, focus: 0.71 },
+  hydra: { extent: 1.12, focus: 0.94 },
+  dragon: { extent: 1.28, focus: 1.24 },
+};
 
 function stage(scene) {
   const key = new DirectionalLight(0xffe0b8, 3.0);
@@ -43,7 +50,7 @@ export function createViewerScene(viewport, creature) {
   const scene = new Scene();
   scene.background = new Color(0x151c22);
   stage(scene);
-  scene.add(creature.model, creature.helper);
+  scene.add(creature.model, creature.helpers);
 
   const renderer = new WebGLRenderer({ canvas: viewport.querySelector("canvas"), antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
@@ -61,14 +68,16 @@ export function createViewerScene(viewport, creature) {
   controls.maxPolarAngle = Math.PI / 2;
   let cameraName = "isometric";
   let scale = [1, 1, 1];
+  let family = "quadruped";
 
   function resize() {
     const { clientWidth: width, clientHeight: height } = viewport;
     if (!width || !height) return;
     const closeup = cameraName === "closeup";
     const extent = Math.max(scale[1], closeup ? scale[0] : scale[2], closeup ? 0 : 0.83);
-    const cameraHeight = cameras[cameraName].height * extent;
-    const halfHeight = Math.max(cameraHeight, (closeup ? 1.6 : 3.72) * extent * height / width) / 2;
+    const framedExtent = extent * framing[family].extent;
+    const cameraHeight = cameras[cameraName].height * framedExtent;
+    const halfHeight = Math.max(cameraHeight, (closeup ? 1.6 : 3.72) * framedExtent * height / width) / 2;
     camera.left = -halfHeight * width / height;
     camera.right = halfHeight * width / height;
     camera.top = halfHeight;
@@ -81,30 +90,41 @@ export function createViewerScene(viewport, creature) {
     cameraName = name;
     const { direction, target } = cameras[name];
     controls.target.fromArray(target.map((value, axis) => value * scale[axis]));
+    controls.target.y *= framing[family].focus;
     camera.position.fromArray(direction).add(controls.target);
     camera.zoom = 1;
     controls.update();
     resize();
   }
 
-  function fitModel(newScale) {
-    if (newScale.some((value, axis) => value !== scale[axis])) {
+  function fitModel(newScale, newFamily) {
+    if (newFamily !== family || newScale.some((value, axis) => value !== scale[axis])) {
       scale = newScale;
+      family = newFamily;
       setCamera(cameraName);
     }
   }
 
-  const mixer = new AnimationMixer(creature.model);
+  let mixer = new AnimationMixer(creature.root);
   const clock = new Clock();
   let action;
   let playing = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function finishPlayback() {
+    playing = false;
+    viewport.dispatchEvent(new Event("creature-playback-finished"));
+  }
 
   function setClip(name) {
     const clip = creature.animations.find(candidate => candidate.name === name);
     if (!clip) return;
     mixer.stopAllAction();
+    if (mixer.getRoot() !== creature.root) {
+      mixer = new AnimationMixer(creature.root);
+      mixer.addEventListener("finished", finishPlayback);
+    }
     action = mixer.clipAction(clip).reset();
-    if (name === "death") {
+    if (["death", "fall", "takeoff", "land"].includes(name)) {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;
     }
@@ -120,10 +140,7 @@ export function createViewerScene(viewport, creature) {
     action.paused = !playing;
   }
 
-  mixer.addEventListener("finished", () => {
-    playing = false;
-    viewport.dispatchEvent(new Event("creature-playback-finished"));
-  });
+  mixer.addEventListener("finished", finishPlayback);
   setCamera("isometric");
   setClip("idle");
   new ResizeObserver(resize).observe(viewport);
