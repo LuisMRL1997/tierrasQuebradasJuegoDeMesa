@@ -217,10 +217,11 @@ export async function createCharacterAssembler({
     return updateVisibility();
   }
 
-  async function apply(input) {
+  async function apply(input, { variant = wantedVariant } = {}) {
     let config;
     try {
       config = normalizeCharacterConfig(input);
+      wantedVariant = checkModelVariant(variant);
     } catch (error) {
       revision++;
       draft = current;

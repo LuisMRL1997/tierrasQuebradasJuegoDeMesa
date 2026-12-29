@@ -8,6 +8,7 @@ export const appearanceDefaults = Object.freeze({
   hair: "none",
   hairColor: "#382820",
   beard: "none",
+  beardColor: "#382820",
   shirt: "none",
   shirtColor: "#594536",
   pants: "none",
@@ -52,6 +53,7 @@ export function normalizeCharacterConfig(input) {
     }
   }
   const value = { ...appearanceDefaults, ...input };
+  if (input.beardColor === undefined) value.beardColor = value.hairColor;
   if (typeof value.id !== "string" || !idPattern.test(value.id) || value.id.length > 64) {
     throw new TypeError("El id debe contener hasta 64 letras minúsculas, números o guiones bajos entre palabras.");
   }

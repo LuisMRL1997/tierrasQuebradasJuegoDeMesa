@@ -39,6 +39,13 @@ test("admite una ficha sin personalización y conserva la ausencia de prendas", 
   });
 });
 
+test("acepta un color de barba independiente y usa el color del pelo en fichas antiguas", () => {
+  const base = { id: "herrero", body: "humanoid_male", beard: "full", hairColor: "#123abc" };
+  assert.equal(normalizeCharacterConfig(base).beardColor, "#123ABC");
+  assert.equal(normalizeCharacterConfig({ ...base, beardColor: "#456def" }).beardColor, "#456DEF");
+  assert.throws(() => normalizeCharacterConfig({ ...base, beardColor: null }), /color de beardColor/);
+});
+
 test("rechaza fichas vacías, identificadores o colores inválidos y piezas ajenas al catálogo", () => {
   const base = { id: "alba", body: "humanoid_female" };
   for (const value of [null, [], "{}"]) assert.throws(() => normalizeCharacterConfig(value), /objeto JSON/);
