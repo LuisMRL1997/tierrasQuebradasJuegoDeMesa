@@ -102,7 +102,7 @@ export function createLabStage(viewport) {
       return ANCHOR_NAMES.filter(name => getAnchor(name, { anatomy: unit?.data.anatomy, grip: unit?.data.grip }));
     },
     showAnchors,
-    play(effect) {
+    play(effect, target) {
       vfx.cancel();
       paused = false;
       const caster = actors.units.get('caster');
@@ -110,7 +110,8 @@ export function createLabStage(viewport) {
       const clip = resolveIntent(caster.data.anatomy, intent, caster.data)
         ?? resolveIntent(caster.data.anatomy, 'attack_melee', caster.data);
       startCue(caster, { id: 'caster', intent, clip, face: [2, 0] });
-      vfx.play(effect, { source: 'caster', targets: ['target'] });
+      viewport.dataset.target = target;
+      vfx.play(effect, { source: 'caster', targets: [target] });
     },
     pause(value) {
       paused = value;

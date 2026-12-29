@@ -72,7 +72,11 @@ async function prepare() {
 function play() {
   if (!element('skill').value) return;
   element('pause').setAttribute('aria-pressed', 'false');
-  stage.play(selectedEffect());
+  const effect = selectedEffect();
+  // Los apoyos personales caen sobre el ejecutor; las áreas propias siguen mostrando al rival.
+  const self = S[element('skill').value]?.[1] === 'self'
+    && (effect.impact ?? []).every(step => components[step.component].family === 'apoyo');
+  stage.play(effect, self ? 'caster' : 'target');
   status.textContent = `${skillName(element('skill').value)} en reproducción`;
 }
 

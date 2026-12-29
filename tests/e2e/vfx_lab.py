@@ -37,6 +37,13 @@ def run(page):
         wait_for(page, "+active > 0")
         wait_for(page, "+active === 0")
 
+    page.select_option("#class", "evocador")
+    for skill, receiver in [("evDivine", "caster"), ("evAegis", "caster"), ("evwave", "target")]:
+        page.select_option("#skill", skill)
+        page.locator("#play").click()
+        assert page.locator("#viewport").get_attribute("data-target") == receiver, skill
+    wait_for(page, "+active === 0")
+
     page.locator("#play").click()
     page.locator("#pause").click()
     held = counts(page)[1]
