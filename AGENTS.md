@@ -16,6 +16,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
 | [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
+| [docs/combat-3d.md](docs/combat-3d.md) | Tablero experimental en 3D, proyección de unidades, reproducción y regreso al clásico. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
@@ -81,6 +82,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
 | Turno libre, panel de acciones y tablero 2.5D de estatuas | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs`, `js/ui/miniature-art.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/unit/miniatures.test.mjs`, `tests/e2e/expedition.py` |
+| Representación experimental del combate individual en 3D | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
 | Casillas tácticas, coordenadas y eventos de selección | `js/ui/combat-tiles.mjs`, `js/ui/battle-targets.mjs` | `tests/unit/combat-board.test.mjs`, `tests/e2e/expedition.py` |
 | Contornos, áreas y estados visuales sobre el tablero | `js/ui/combat-overlays.mjs`, `js/ui/combat-markers.mjs` | `tests/unit/combat-board.test.mjs` |

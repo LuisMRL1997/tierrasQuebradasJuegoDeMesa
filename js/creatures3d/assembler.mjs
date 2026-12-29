@@ -1,4 +1,4 @@
-import { Group, SkeletonHelper } from "three";
+import { Group, Skeleton, SkeletonHelper } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { builds, hydraHeadsAsset, partAsset, parts, rigCatalog, species } from "./catalog.mjs";
@@ -10,8 +10,7 @@ function sameRig(candidate, skeleton) {
     bone.name === skeleton.bones[index].name && candidate.boneInverses[index].equals(skeleton.boneInverses[index]));
 }
 
-export async function createCreatureAssembler() {
-  const loader = new GLTFLoader();
+export async function createCreatureAssembler({ loader = new GLTFLoader(), family = "quadruped" } = {}) {
   const cache = new Map();
   function load(path) {
     if (!cache.has(path)) {
@@ -26,8 +25,9 @@ export async function createCreatureAssembler() {
   const rigs = new Map();
   async function prepareRig(family) {
     const gltf = await load(rigCatalog[family].asset);
-    const skeleton = await gltf.parser.getDependency("skin", 0);
-    const root = skeleton.bones[0];
+    const source = await gltf.parser.getDependency("skin", 0);
+    const root = source.bones[0].clone();
+    const skeleton = new Skeleton(source.bones.map(bone => root.getObjectByName(bone.name)), source.boneInverses);
     const helper = new SkeletonHelper(root);
     helper.visible = false;
     helper.material.depthTest = false;
@@ -44,7 +44,7 @@ export async function createCreatureAssembler() {
     return rigs.get(family);
   }
 
-  let active = await loadRig("quadruped");
+  let active = await loadRig(family);
   const model = new Group();
   const appearance = new Group();
   const helpers = new Group();
@@ -121,5 +121,13 @@ export async function createCreatureAssembler() {
     get skeleton() { return active.skeleton; },
     get helper() { return active.helper; },
     get animations() { return active.animations; },
+    dispose() {
+      revision++;
+      for (const material of activeMaterials) material.dispose();
+      for (const rig of rigs.values()) rig.then(({ skeleton, helper }) => {
+        skeleton.dispose();
+        helper.dispose();
+      }, () => {});
+    },
   };
 }
