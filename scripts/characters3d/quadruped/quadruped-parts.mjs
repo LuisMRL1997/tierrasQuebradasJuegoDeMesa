@@ -1,3 +1,5 @@
+import { elementalSurfaces } from "../components/elemental-effects.mjs";
+import { spine } from "../components/natural-parts.mjs";
 import { loft } from "./mesh-builder-quadruped.mjs";
 
 const earProfiles = {
@@ -31,8 +33,13 @@ const tailProfiles = {
 };
 
 function tail(id, m) {
-  const surfaces = [loft(m.coat, tailProfiles[id], {
-    faceMaterial: (row, angle) => id === "bushy" && row > 2 && Math.sin(angle) > 0 ? m.markings : m.coat,
+  const profile = id === "lion_tuft" ? tailProfiles.long_feline.map((ring, index) => {
+    if (index !== 5) return ring;
+    return [ring[0], ring[1], ring[2], 0.086, 0.092, ring[5]];
+  }) : tailProfiles[id];
+  const surfaces = [loft(m.coat, profile, {
+    faceMaterial: (row, angle) => (id === "bushy" && row > 2 && Math.sin(angle) > 0) ||
+      (id === "lion_tuft" && row >= 4) ? m.markings : m.coat,
   })];
   if (id === "spiked") {
     surfaces.push(...[[1.175, -1.01, "tail_1"], [1.071, -1.23, "tail_2"], [0.915, -1.46, "tail_3"]]
@@ -107,6 +114,13 @@ function accessory(id, m) {
 }
 
 function elemental(id, m) {
+  if (id !== "ice_crystals") {
+    return elementalSurfaces(loft, id, [
+      ["chest", [0, 1.42, 0.45], 0.55], ["spine", [-0.17, 1.31, 0.11], 0.47],
+      ["spine", [0.17, 1.31, 0.11], 0.47], ["pelvis", [0, 1.28, -0.48], 0.49],
+      ["tail_1", [0, 1.18, -0.95], 0.28],
+    ]);
+  }
   const crystals = [
     [0, 1.33, 0.46, 0.40, 0.107, 0.0, "chest"], [0, 1.32, 0.14, 0.43, 0.105, 0.0, "spine"],
     [0, 1.23, -0.16, 0.38, 0.09, 0.0, "spine"], [0, 1.25, -0.47, 0.28, 0.09, 0.0, "pelvis"],
@@ -125,4 +139,19 @@ function elemental(id, m) {
   ], { sides: 5, flat: true, faceMaterial: (row, angle) => (angle > 3.1) === (index % 3 === 0) ? m.ice_edge : m.ice }));
 }
 
-export const partFactories = { ears, tail, antlers, fangs, horns, accessory, elemental };
+function crest(id, m) {
+  const collar = loft(m.markings, [
+    [0, 1.29, 0.45, 0.26, 0.30, "chest"],
+    [0, 1.34, 0.65, 0.41, 0.46, ["chest", "neck", 0.58]],
+    [0, 1.36, 0.83, 0.39, 0.43, "neck"],
+    [0, 1.44, 0.99, 0.26, 0.26, ["neck", "head", 0.69]],
+  ], { sides: 15 });
+  const locks = [-1, 1].flatMap(side => [
+    spine(loft, m.markings, "neck", [side * 0.26, 1.58, 0.73], [side * 0.17, -0.10, -0.29], 0.13),
+    spine(loft, m.markings, "neck", [side * 0.27, 1.30, 0.73], [side * 0.14, -0.32, -0.23], 0.15),
+    spine(loft, m.markings, "chest", [side * 0.13, 1.01, 0.71], [side * 0.04, -0.26, -0.12], 0.13),
+  ]);
+  return [collar, ...locks];
+}
+
+export const partFactories = { ears, tail, antlers, fangs, horns, accessory, elemental, crest };

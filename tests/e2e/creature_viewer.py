@@ -11,6 +11,16 @@ CASES = [
     ("oso_pardo", "Oso pardo", "ursid_bear"),
     ("ciervo_albo", "Ciervo albo", "ungulate_deer"),
     ("lobo_hielo", "Lobo de hielo", "canine_wolf"),
+    ("leon_fuego", "León de fuego", "feline_lion"),
+    ("oso_tierra", "Oso de tierra", "ursid_bear"),
+    ("zorro_blanco", "Zorro blanco", "canine_fox"),
+    ("lince_tormenta", "Lince de tormenta", "feline_lynx"),
+    ("halcon_aire", "Halcón de aire", "avian_falcon"),
+    ("escarabajo_espinoso", "Escarabajo espinoso", "arthropod_beetle"),
+    ("hidra_agua", "Hidra de agua", "hydra_water"),
+    ("cabeza_hidra", "Cabeza de hidra", "hydra_head"),
+    ("dragon_neutral", "Dragón neutral", "dragon_neutral"),
+    ("dragon_tempest", "Dragón de Tempestad", "dragon_tempest"),
 ]
 
 
@@ -19,7 +29,7 @@ def paint(page):
 
 
 def verify_assembly(page):
-    page.evaluate("""async () => {
+    page.evaluate(r"""async () => {
       const { createCreatureAssembler } = await import('./js/creatures3d/assembler.mjs');
       const view = await createCreatureAssembler();
       const { skeleton, animations } = view;
@@ -37,6 +47,30 @@ def verify_assembly(page):
           !meshes.some(mesh => mesh.material.name === 'iris' && mesh.material.color.getHexString() === 'eab980') ||
           !meshes.some(mesh => mesh.material.name === 'ice_edge' && mesh.material.color.getHexString() === '3b82f6')) {
         throw Error('La especie y el elemento deben compartir rig, respetar escala y aplicar los tintes.');
+      }
+      view.helper.visible = true;
+      const quadrupedHelper = view.helper;
+      const hydra = await view.apply({ id: 'hidra', species: 'hydra_water', headCount: 5 });
+      const hydraSkeleton = view.skeleton;
+      const heads = () => {
+        const chains = new Set();
+        view.model.traverse(node => {
+          const prefix = node.name.match(/^hydra_chain_\d/);
+          if (node.isSkinnedMesh && prefix) chains.add(prefix[0]);
+        });
+        return chains.size;
+      };
+      if (hydra.bones !== 27 || heads() !== 5 || hydraSkeleton === skeleton || !view.helper.visible ||
+          quadrupedHelper.parent !== null || view.helpers.children.length !== 1) {
+        throw Error('El cambio de familia no montó el rig, ayudante o cabezas esperados.');
+      }
+      const single = await view.apply({ id: 'cabeza', species: 'hydra_head' });
+      if (heads() !== 1 || single.meshes >= hydra.meshes || view.skeleton !== hydraSkeleton) {
+        throw Error('La cabeza independiente debe reutilizar el rig y montar solo una cadena.');
+      }
+      await view.apply({ id: 'solo', species: 'canine_wolf' });
+      if (view.skeleton !== skeleton || view.helper !== quadrupedHelper || !view.helper.visible) {
+        throw Error('Los cambios de familia deben reutilizar los rigs y conservar la visibilidad del ayudante.');
       }
     }""")
 
@@ -68,7 +102,40 @@ def verify_viewer(page, screenshots):
         views.append(canvas.screenshot())
         if screenshots:
             page.screenshot(path=screenshots / f"{index:02}_{preset}_isometrica.png")
-    assert len(set(views)) == len(CASES), "Las cinco apariencias deben renderizarse de forma distinta."
+    assert len(set(views)) == len(CASES), "Los ejemplos deben renderizarse de forma distinta."
+
+    family = page.locator("#family")
+    animation = page.locator("#animation")
+    for family_id, name, clip, count in [
+        ("avian", "Halcón de aire", "takeoff", 6),
+        ("arthropod", "Escarabajo espinoso", "walk", 5),
+        ("hydra", "Hidra de agua", "attack_head_3", 7),
+        ("dragon", "Dragón neutral", "attack_breath", 9),
+    ]:
+        family.select_option(family_id)
+        expect(page.locator("#creature-name")).to_have_text(name)
+        expect(animation.locator("option")).to_have_count(count)
+        animation.select_option(clip)
+        paint(page)
+        before = canvas.screenshot()
+        page.locator("#play").click()
+        paint(page)
+        assert before != canvas.screenshot(), f"{family_id}/{clip}: la malla no se movió."
+        if page.locator("#play").text_content() == "Pausar":
+            page.locator("#play").click()
+        expect(page.locator("#play")).to_have_text("Reproducir")
+
+    family.select_option("hydra")
+    expect(page.locator("#headCount")).to_have_value("3")
+    page.locator("#headCount").fill("1")
+    page.locator("#headCount").press("Tab")
+    expect(animation.locator("option")).to_have_count(5)
+    page.locator("#headCount").fill("6")
+    page.locator("#headCount").press("Tab")
+    expect(status).to_contain_text("entero entre 1 y 5")
+    expect(page.locator("#headCount")).to_have_value("1")
+    family.select_option("quadruped")
+    expect(page.locator("#headCount")).to_be_hidden()
 
     page.locator("#species").select_option("feline_tiger")
     expect(page.locator("#creature-name")).to_have_text("Tigre dorado")
@@ -144,7 +211,7 @@ def verify_viewer(page, screenshots):
     page.keyboard.press("Tab")
     expect(page.locator("#species")).to_be_focused()
     assert not errors, "\n".join(errors)
-    print("Visor de criaturas: cuatro familias y lobo de hielo, cámara, siete clips, esqueleto y JSON; 0 errores de consola o página.")
+    print("Visor de criaturas: cinco familias, 15 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
 
 
 if __name__ == "__main__":

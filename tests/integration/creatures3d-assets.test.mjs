@@ -3,11 +3,15 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 import { skeletonFamilies } from "../../js/characters3d/catalog.mjs";
-import { animations, parts, skeletonAsset, sockets, species } from "../../js/creatures3d/catalog.mjs";
+import { animations, hydraHeadsAsset, partAsset, parts, rigCatalog, skeletonAsset, sockets, species } from "../../js/creatures3d/catalog.mjs";
+import { buildCreatureAssets } from "../../scripts/characters3d/build-creatures-assets.mjs";
 import { buildQuadrupedAssets } from "../../scripts/characters3d/build-quadruped-assets.mjs";
 
 const readAsset = path => readFile(new URL(`../../${path}`, import.meta.url));
-const components = [...Object.values(species), ...Object.values(parts).flatMap(Object.values)];
+const components = [
+  ...Object.values(species).filter(item => item.family === "quadruped"),
+  ...Object.values(parts).flatMap(Object.values).filter(item => partAsset(item, "quadruped")),
+];
 
 function loadGlb(bytes) {
   assert.equal(bytes.toString("ascii", 0, 4), "glTF");
@@ -156,6 +160,65 @@ test("las poses exportadas y sus interpolaciones mantienen las mallas sobre el s
           }
         }
       }
+    }
+  }
+});
+
+test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias", async () => {
+  const generated = buildCreatureAssets();
+  const wingJoints = ["l", "r"].flatMap(side => [1, 2, 3].map(i => `wing_${side}_${i}`));
+  const expectedJoints = {
+    avian: ["pelvis", "spine", "chest", "neck_1", "neck_2", "head", "beak_upper", "beak_lower", ...wingJoints,
+      "leg_l_1", "leg_l_2", "foot_l", "leg_r_1", "leg_r_2", "foot_r", "tail_1", "tail_2"],
+    arthropod: ["abdomen_1", "abdomen_2", "thorax", "head", "mandible_l", "mandible_r", "antenna_l", "antenna_r",
+      ...["l", "r"].flatMap(side => [1, 2, 3, 4].flatMap(i => ["a", "b", "c"].map(segment => `leg_${side}_${i}${segment}`)))],
+    hydra: ["body_1", "body_2", "chest", "tail_1", "tail_2", "tail_3",
+      ...[1, 2, 3, 4, 5].flatMap(i => [`neck_${i}a`, `neck_${i}b`, `head_${i}`, `jaw_${i}`])],
+    dragon: ["pelvis", "spine", "chest", "neck_1", "neck_2", "head", "jaw", ...wingJoints,
+      ..."fl fr bl br".split(" ").flatMap(id => [`upper_${id}`, `lower_${id}`, `paw_${id}`]), "tail_1", "tail_2", "tail_3", "tail_4"],
+  };
+  assert.equal(species.dragon_tempest.asset, species.dragon_neutral.asset);
+  for (const [family, joints] of Object.entries(expectedJoints)) {
+    const { asset: skeletonPath, animations: clips } = rigCatalog[family];
+    const paths = new Set([skeletonPath]);
+    for (const body of Object.values(species).filter(body => body.family === family)) paths.add(body.asset);
+    for (const part of Object.values(parts).flatMap(Object.values)) {
+      const path = partAsset(part, family);
+      if (path) paths.add(path);
+    }
+    if (family === "hydra") paths.add(hydraHeadsAsset);
+
+    const familyRig = loadGlb(await readAsset(skeletonPath));
+    const rigJoints = familyRig.skins[0].joints;
+    assert.deepEqual(new Set(rigJoints.map(index => familyRig.nodes[index].name)), new Set(["root", ...joints]));
+    assert.deepEqual(familyRig.animations.map(clip => clip.name), Object.keys(clips));
+    for (const animation of familyRig.animations) {
+      const channels = animation.channels.map(channel => `${channel.target.node}:${channel.target.path}`);
+      assert.equal(new Set(channels).size, channels.length, animation.name);
+      assert.ok(animation.samplers.some(sampler => {
+        const values = familyRig.read(sampler.output);
+        return values.some(tuple => tuple.some((value, axis) => Math.abs(value - values[0][axis]) > 0.02));
+      }), animation.name);
+    }
+    for (const path of paths) {
+      const bytes = await readAsset(path);
+      assert.deepEqual(bytes, generated.get(path), path);
+      if (path === skeletonPath) continue;
+      const asset = loadGlb(bytes);
+      assert.equal(asset.animations, undefined, path);
+      assert.deepEqual(asset.nodes.slice(0, familyRig.nodes.length), familyRig.nodes, path);
+      assert.deepEqual(asset.skins[0].joints, rigJoints, path);
+      assert.deepEqual(asset.read(asset.skins[0].inverseBindMatrices),
+        familyRig.read(familyRig.skins[0].inverseBindMatrices), path);
+      for (const mesh of asset.meshes) {
+        for (const { attributes } of mesh.primitives) {
+          assert.ok(asset.read(attributes.POSITION).flat().every(Number.isFinite), path);
+          assert.ok(asset.read(attributes.JOINTS_0).flat().every(i => i < rigJoints.length), path);
+          assert.ok(asset.read(attributes.WEIGHTS_0).every(row => Math.abs(row.reduce((a, b) => a + b) - 1) < 1e-6), path);
+        }
+      }
+      if (path === hydraHeadsAsset) assert.deepEqual(asset.meshes.map(mesh => mesh.name),
+        [1, 2, 3, 4, 5].map(i => `hydra_chain_${i}`));
     }
   }
 });
