@@ -88,6 +88,14 @@ export async function createMonsterAssembler({ loader = new GLTFLoader() } = {})
 
   function shape(base, config) {
     model.scale.set(config.size * config.width, config.size, config.size * config.width);
+    // Cada apply de la criatura estrena materiales; multiplicar conserva la transparencia de sus efectos.
+    base.creature?.model.traverse(mesh => {
+      if (!mesh.isMesh) return;
+      for (const material of [mesh.material].flat()) {
+        material.transparent ||= config.opacity < 1;
+        material.opacity *= config.opacity;
+      }
+    });
     if (!base.character) return;
     const scales = new Map();
     for (const [key, value] of Object.entries(config.proportions ?? {})) {

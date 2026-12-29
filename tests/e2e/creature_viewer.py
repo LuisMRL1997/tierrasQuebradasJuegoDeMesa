@@ -91,6 +91,21 @@ def verify_monsters(page):
         assert before != page.locator("#viewport canvas").screenshot(), f"{preset}/{clip}: no se movió."
     page.locator("#skeleton").check()
     page.locator("#skeleton").uncheck()
+    page.locator("#monster").select_option("robot_aracnido")
+    expect(page.locator("#creature-name")).to_have_text("Robot arácnido")
+    if page.locator("#play").get_attribute("aria-pressed") == "true":
+        page.locator("#play").click()
+    paint(page)
+    opaque = page.locator("#viewport canvas").screenshot()
+    faded = json.loads(page.locator("#config-json").input_value())
+    faded["opacity"] = 0.2
+    page.locator("#config-json").fill(json.dumps(faded))
+    page.locator("#apply").click()
+    expect(status).to_have_text("Criatura lista.")
+    paint(page)
+    assert opaque != page.locator("#viewport canvas").screenshot(), "La opacidad no afectó al cuerpo animal."
+    page.locator("#monster").select_option("esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Esqueleto")
     config = json.loads(page.locator("#config-json").input_value())
     config.update(id="mi_esqueleto", name="Mi esqueleto", size=1.3)
     page.locator("#config-json").fill(json.dumps(config))
