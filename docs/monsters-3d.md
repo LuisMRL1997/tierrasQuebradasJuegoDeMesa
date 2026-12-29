@@ -70,9 +70,9 @@ El repositorio solo define su silueta y colores en las miniaturas; estas decisio
 
 ## Cobertura
 
-- **Cubiertas:** Aberración, Aberración Disforme, Mutante Disforme, Esqueleto, Demonio Menor, Demonio Invocado, Torreta Automática, Torreta de Hombro, Robot de Reparación, Exotraje, Herbal, Parásito, Reflejo Arcano, Muro de Cristal, Araña de Ácido, Bestia del Caos, los cinco jefes, los siete arquetipos y la forma de cuervo (reutiliza el halcón).
+- **Cubiertas:** Aberración, Aberración Disforme, Mutante Disforme, Esqueleto, Demonio Menor, Demonio Invocado, Torreta Automática, Torreta de Hombro, Robot de Reparación, Exotraje, Herbal, Parásito, Reflejo Arcano, Muro de Cristal, Araña de Ácido, Bestia del Caos, los cinco jefes y los siete arquetipos.
 - **Ejemplos sin entidad en el juego:** bruto deforme, merodeador cornudo, autómata bípedo, coloso mecánico y robot arácnido.
-- **Pendientes:** la oveja polimorfada; los efectos visuales de habilidades; el Reflejo Arcano usa una silueta genérica y no copia la apariencia de su objetivo; el robot de reparación solo aparece acoplado a su dueño porque el juego no lo coloca en una casilla.
+- **Pendientes:** la oveja polimorfada; la Forma de Cuervo (el motor resuelve el vuelo al instante sin estado de forma, así que se mueve el héroe); los efectos visuales de habilidades; el Reflejo Arcano usa una silueta genérica y no copia la apariencia de su objetivo; el robot de reparación solo aparece acoplado a su dueño porque el juego no lo coloca en una casilla.
 
 ## Verificación
 
