@@ -54,7 +54,7 @@ export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,show
         copy: `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${skill[3] || 0} FV base. ${skill[4] || ''}`,
         tile: b,
         onCancel: () => refresh(),
-        onConfirm: () => run(skill[0], () => original?.call(b, ev), currentSkill)
+        onConfirm: () => run(skill[0], () => original?.call(b, ev), currentSkill, { x, y })
       });
     };
   }

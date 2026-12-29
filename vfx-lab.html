@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Laboratorio de efectos · Tierras Quebradas</title>
+  <link rel="stylesheet" href="css/vfx-lab.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+</head>
+<body>
+  <main>
+    <section class="stage" aria-label="Vista del ejecutor y el objetivo">
+      <div id="viewport"></div>
+      <p id="status" role="status">Cargando…</p>
+    </section>
+    <form class="panel" aria-label="Controles del laboratorio">
+      <h1>Laboratorio de efectos</h1>
+      <label>Clase <select id="class"></select></label>
+      <label>Familia <select id="family"></select></label>
+      <label>Habilidad <select id="skill"></select></label>
+      <p id="coverage"></p>
+      <div class="row">
+        <button type="button" id="play">Reproducir</button>
+        <button type="button" id="pause" aria-pressed="false">Pausar</button>
+        <button type="button" id="restart">Reiniciar</button>
+      </div>
+      <div class="row">
+        <label>Tamaño <input id="size" type="range" min="0.5" max="2" step="0.1" value="1"></label>
+        <label>Color <select id="palette"></select></label>
+      </div>
+      <div class="row">
+        <label>Área <select id="shape">
+          <option value="">Sin área</option><option value="circle">Círculo</option>
+          <option value="square">Cuadrado</option><option value="line">Línea</option><option value="cone">Cono</option>
+        </select></label>
+        <label>Estado <select id="state"></select></label>
+      </div>
+      <div class="row">
+        <label>Calidad <select id="quality">
+          <option value="off">Sin efectos</option><option value="low">Baja</option>
+          <option value="medium">Media</option><option value="high" selected>Alta</option>
+        </select></label>
+        <label class="check"><input type="checkbox" id="reduced"> Reducidos</label>
+        <label class="check"><input type="checkbox" id="anchors"> Anclajes</label>
+      </div>
+      <details>
+        <summary>Configuración JSON</summary>
+        <label>Efecto <textarea id="json" rows="8" spellcheck="false"></textarea></label>
+        <div class="row">
+          <button type="button" id="import">Importar</button>
+          <button type="button" id="export">Exportar</button>
+        </div>
+      </details>
+      <details id="provisional">
+        <summary>Efectos genéricos o pendientes</summary>
+        <ul></ul>
+      </details>
+      <ul id="anchor-list" aria-label="Anclajes del ejecutor"></ul>
+    </form>
+  </main>
+  <script type="module" src="js/vfx3d/lab-app.mjs"></script>
+</body>
+</html>

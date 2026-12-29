@@ -15,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
 MODE = 'select[aria-label="Representación experimental del combate"]'
 VARIANT = 'select[aria-label="Variante de modelos"]'
+EFFECTS = 'select[aria-label="Calidad de efectos visuales"]'
 CANVAS = ".combat3d-viewport canvas"
 ACTIVE_3D = '[data-representation="3d"]'
 
@@ -149,6 +150,14 @@ def run(page):
         fit(page)
         fit_control(page, MODE)
         fit_control(page, VARIANT)
+        fit_control(page, EFFECTS)
+
+    page.locator(EFFECTS).select_option("off")
+    expect(page.locator(".combat3d-viewport")).to_have_attribute("data-vfx", "off:0:0")
+    page.locator(EFFECTS).select_option("high")
+    expect(page.locator(".combat3d-viewport")).to_have_attribute("data-vfx", re.compile("^high:"))
+    assert snapshot(page, title) == before
+    assert page.evaluate("rngCalls") == rng_before, "Los efectos consumieron azar del juego"
 
     pick(page, *destination)
     screenshot(page, "movement")

@@ -52,11 +52,15 @@ export class BattleRepresentation {
         <option value="classic">Clásico</option><option value="3d">3D</option>
       </select><select aria-label="Variante de modelos" hidden>
         <option value="">Por héroe</option><option value="refined">Refinado</option><option value="original">Original</option>
+      </select><select aria-label="Calidad de efectos visuales" hidden>
+        <option value="off">Sin efectos</option><option value="low">Efectos bajos</option>
+        <option value="medium">Efectos medios</option><option value="high">Efectos altos</option>
       </select><span class="combat3d-status" role="status"></span>`;
       center.append(controls);
     }
     controls.hidden = false;
-    const [mode, variant] = controls.querySelectorAll('select');
+    const [mode, variant, effects] = controls.querySelectorAll('select');
+    if (effects) this.bindEffects(effects);
     mode.value = this.request ? '3d' : 'classic';
     variant.value = this.variant ?? '';
     variant.hidden = !this.scene;
@@ -121,7 +125,23 @@ export class BattleRepresentation {
     }
   }
 
+  bindEffects(effects) {
+    effects.hidden = !this.scene;
+    effects.value = this.scene?.quality ?? 'medium';
+    effects.onchange = () => {
+      if (this.scene) this.scene.quality = effects.value;
+    };
+  }
+
   play(event, options) {
     this.scene?.play(event, options);
+  }
+
+  cast(action) {
+    this.scene?.cast(action);
+  }
+
+  skip() {
+    this.scene?.skip();
   }
 }

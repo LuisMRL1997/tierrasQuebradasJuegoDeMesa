@@ -43,13 +43,15 @@ export class BattleView {
     this.recorder.clear();
   }
 
-  run(state, p, action, fn, done, skillId) {
+  run(state, p, action, fn, done, skillId, aim) {
     this.stopPlayback?.(false);
     const actorKey = this.turnActorKey;
     const events = this.turnEvents;
     const root = this.shell.root;
     const previousView = this.representation.scene ? [...root.childNodes] : null;
     this.recorder.begin(state, p, action, skillId);
+    const resources = () => JSON.stringify([p?.fv, p?.actions, p?.attacks, p?.used]);
+    const before = resources();
     let batch;
     try {
       fn();
@@ -72,6 +74,11 @@ export class BattleView {
       });
     } else {
       this.play(batch, state, () => done(actorKey));
+    }
+    // Las técnicas que no cambian PS ni casillas no dejan acontecimientos representables.
+    const represented = batch.some(ev => ev.from !== undefined);
+    if (skillId && p && !represented && resources() !== before) {
+      this.representation.cast({ sourceId: p.id, skillId, aim });
     }
   }
 
@@ -203,7 +210,10 @@ export class BattleView {
         draw(false);
       };
       bar.querySelector('[data-pb-next]').onclick = next;
-      bar.querySelector('[data-pb-skip]').onclick = () => stop();
+      bar.querySelector('[data-pb-skip]').onclick = () => {
+        this.representation.skip();
+        stop();
+      };
 
       if (!paused) {
         timer = setTimeout(next, 1100);
@@ -240,11 +250,11 @@ export class BattleView {
     }
 
     const end = $('#end');
-    const run = (action, fn, skillId) => this.run(state, p, action, fn, previousActor => {
+    const run = (action, fn, skillId, aim) => this.run(state, p, action, fn, previousActor => {
       if (state.phase === 'battle' && previousActor === this.turnActorKey) {
         refresh();
       }
-    }, skillId);
+    }, skillId, aim);
     if (end) {
       const fn = end.onclick;
       end.onclick = () => {
@@ -268,7 +278,7 @@ export class BattleView {
             title: action,
             copy: `${p.name} · ${p.hp}/${stats.hp} PS · ${p.fv} FV. ¿Aplicar esta acción?`,
             onCancel: () => refresh(),
-            onConfirm: () => run(action, () => fn.call(b, ev))
+            onConfirm: () => run(action, () => fn.call(b, ev), b.dataset.skill)
           });
         };
       } else {
@@ -276,7 +286,7 @@ export class BattleView {
           if (b.dataset.skill === currentSkill && board.querySelector('.move,.target')) {
             this.tab = 'Tablero';
           }
-          run(action, () => fn.call(b, ev));
+          run(action, () => fn.call(b, ev), b.dataset.skill);
         };
       }
     }

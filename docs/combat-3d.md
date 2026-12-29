@@ -14,7 +14,11 @@ En el **Tablero** de un combate individual, cambia **Clásico** a **3D experimen
 
 `CombatPlayback` entrega eventos ya resueltos, con identificadores de origen y destino. `animation-bridge.mjs` traduce esos eventos al catálogo de la [biblioteca de animaciones](animations-3d.md): reposo, desplazamiento con giro, ataque cuerpo a cuerpo o a distancia, gesto mágico genérico, reacción y caída. Cuando falta un clip, las fichas provisionales usan un gesto simple. Pausar, avanzar u omitir usa los controles de reproducción existentes. La animación no consulta ni ejecuta reglas y no gasta recursos o azar.
 
-Esta primera integración no incluye el tablero multijugador, animaciones particulares para cada técnica ni modelos para todos los enemigos.
+Esta primera integración no incluye el tablero multijugador, animaciones corporales particulares para cada técnica ni modelos para todos los enemigos.
+
+## Efectos visuales
+
+`vfx-bridge.mjs` añade sobre las figuras los [efectos de habilidades, estados y zonas](vfx-3d.md). El tercer selector ajusta su calidad o los desactiva.
 
 ## Verificación
 
