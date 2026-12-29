@@ -203,7 +203,7 @@ def check_free_combat(page, fixture):
     move.click()
     assert move.get_attribute("aria-pressed") == "true"
     assert page.locator(".board.is-aiming").count() == 0
-    assert page.locator(".tile.move").count() > 0
+    assert page.locator(".tile.move").count() > 0, f"Sin destinos de movimiento. Antes: {before}. Despues: {after_hit}"
     destination = page.locator(".tile.move").first
     x, y = destination.evaluate("e => [+e.dataset.x, +e.dataset.y]")
     destination.click()
