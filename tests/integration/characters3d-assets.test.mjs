@@ -77,6 +77,7 @@ test("las fronteras anatómicas comparten posición, normal y pesos sin anillos 
     };
     const pairs = [
       ...[["pelvis", "torso"], ["torso", "neck"], ["neck", "head"]].map(pair => [pair, 20]),
+      ...["l", "r"].map(side => [["torso", `upper_arm_${side}`], 14]),
       ...["l", "r"].flatMap(side => [["upper_arm", "forearm"], ["forearm", "hand"], ["thigh", "shin"], ["shin", "foot"]]
         .map(pair => [pair.map(part => `${part}_${side}`), 14])),
     ];

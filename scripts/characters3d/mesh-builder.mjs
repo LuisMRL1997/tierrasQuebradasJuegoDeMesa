@@ -1,6 +1,6 @@
 import { jointIndex } from "./skeleton-humanoid.mjs";
 
-function smoothNormals(positions, indices) {
+export function smoothNormals(positions, indices) {
   const sums = Array(positions.length).fill(0);
   for (let i = 0; i < indices.length; i += 3) {
     const [a, b, c] = indices.slice(i, i + 3).map(index => index * 3);

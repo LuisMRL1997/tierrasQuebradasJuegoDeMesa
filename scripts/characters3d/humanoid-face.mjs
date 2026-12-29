@@ -2,17 +2,19 @@ import { centered } from "./humanoid-meshes.mjs";
 import { loft, rigidSurface } from "./mesh-builder.mjs";
 
 export function faceRings(female) {
-  const jaw = female ? 0.055 : 0.069;
-  const cheek = female ? 0.089 : 0.093;
+  const jaw = female ? 0.067 : 0.078;
+  const cheek = female ? 0.090 : 0.096;
   return centered("head", [
-    [1.558, jaw * 0.87, 0.049, 0.007, ["neck", "head", 0.88]],
-    [1.580, jaw, 0.063, 0.014],
-    [1.601, jaw + 0.007, 0.075, 0.012],
-    [1.626, cheek - 0.010, 0.077, 0.010],
-    [1.649, cheek, 0.080, 0.006],
-    [1.674, cheek + 0.003, 0.083, 0.002],
-    [1.691, cheek + 0.001, 0.088, -0.003],
-    [1.713, 0.093, 0.090, -0.005],
+    [1.549, jaw * 0.90, 0.057, 0.008, ["neck", "head", 0.88]],
+    [1.573, jaw, 0.069, 0.013],
+    [1.601, jaw + 0.006, 0.078, 0.009],
+    [1.626, cheek - 0.010, 0.079, 0.007],
+    [1.639, cheek - 0.004, 0.080, 0.006],
+    [1.651, cheek, 0.081, 0.005],
+    [1.662, cheek + 0.001, 0.083, 0.003],
+    [1.680, cheek + 0.002, 0.087, 0.001],
+    [1.697, cheek, 0.090, -0.001],
+    [1.715, 0.093, 0.091, -0.005],
     [1.755, 0.093, 0.088, -0.009],
     [1.793, 0.080, 0.076, -0.010],
     [1.822, 0.053, 0.050, -0.010],
@@ -20,14 +22,16 @@ export function faceRings(female) {
   ]);
 }
 
-const nose = [0, 0, 0, 0.012, 0.031, 0.020, 0.009, 0, 0, 0, 0, 0];
-const cheek = [0, 0, 0, 0.002, 0.013, -0.003, 0.008, 0, 0, 0, 0, 0];
+const nose = [0, 0, 0, 0.003, 0.020, 0.044, 0.039, 0.031, 0.023, 0.012, 0, 0, 0, 0];
+const cheek = [0, 0, 0, 0.002, 0.005, 0.005, 0.005, 0.006, 0.011, 0, 0, 0, 0, 0];
 
 export function faceSection(x, z, ring, female) {
   if (z <= 0) return [x, z];
   const lowerJaw = ring < 4;
-  const width = Math.sign(x) * Math.abs(x) ** (lowerJaw ? (female ? 0.88 : 0.69) : 0.93);
-  const bridge = nose[ring] * Math.max(0, 1 - Math.abs(x) * 2.35) ** 1.2;
+  const nasalRings = ring >= 3 && ring <= 9;
+  const width = Math.sign(x) * Math.abs(x) ** (lowerJaw ? (female ? 0.77 : 0.65) : nasalRings ? 1.35 : 0.93);
+  const spread = ring === 4 || ring === 5 ? 0.23 : 0.16;
+  const bridge = nose[ring] * Math.exp(-((width / spread) ** 2));
   const cheeks = cheek[ring] * Math.max(0, 1 - Math.abs(Math.abs(x) - 0.56) * 3.2);
   return [width, z ** (lowerJaw ? 0.73 : 0.90) + (bridge + cheeks) / 0.084];
 }
@@ -92,7 +96,7 @@ function ears(m, female) {
 export function faceFeatures(m, female) {
   const rings = faceRings(female);
   const depth = (x, y) => faceDepth(rings, female, x, y);
-  const skin = [ ...ears(m, female) ];
+  const skin = ears(m, female);
   const eyes = [];
   const lipWidth = female ? 0.029 : 0.031;
   skin.push(
@@ -100,20 +104,21 @@ export function faceFeatures(m, female) {
     faceFeature(m.lip, depth, 0, 1.598, lipWidth * 0.90, 0.0044, 0.008, { curve: 0.007 }),
   );
   for (const sign of [-1, 1]) {
-    const x = sign * 0.042;
-    const y = 1.676;
+    const x = sign * 0.043;
+    const y = 1.677;
     const eyeSlope = sign * (female ? 0.0033 : 0.0017);
-    const irisDepth = (px, py) => depth(px, py) + 0.009 * Math.max(0, 1 - Math.abs(px - x) / 0.022 - Math.abs(py - y) / 0.009);
+    const eyePlane = (px, py) => Math.max(depth(px, py) + 0.001, 0.090 - 0.44 * (Math.abs(px) - 0.042));
+    const irisDepth = (px, py) => eyePlane(px, py) + 0.007 * Math.max(0, 1 - Math.abs(px - x) / 0.025 - Math.abs(py - y) / 0.011);
     skin.push(
-      faceFeature(m.lip, depth, sign * 0.011, 1.641, 0.0052, 0.0026, 0.003, { tilt: sign * 0.001 }),
-      faceFeature(m.lip, depth, x - sign * 0.002, 1.695, 0.022, female ? 0.0025 : 0.0035, 0.005,
-        { curve: -0.0025, tilt: eyeSlope, almond: true }),
+      faceFeature(m.lip, depth, sign * 0.012, 1.639, 0.0034, 0.0018, 0.0016, { tilt: sign * 0.0015 }),
+      faceFeature(m.lip, depth, x, 1.701, 0.025, female ? 0.0031 : 0.0042, 0.007,
+        { curve: -0.004, tilt: eyeSlope, almond: true, offset: 0.004 }),
     );
     eyes.push(
-      faceFeature(m.skin, depth, x, y, 0.024, 0.0105, 0.010, { tilt: eyeSlope, almond: true, offset: 0.003 }),
-      faceFeature(m.sclera, depth, x, y, 0.0195, 0.0072, 0.013, { tilt: eyeSlope, almond: true, offset: 0.006 }),
-      faceFeature(m.iris, irisDepth, x - sign * 0.0015, y, 0.0073, 0.0070, 0.010, { offset: 0.007 }),
-      faceFeature(m.pupil, irisDepth, x - sign * 0.0015, y, 0.0031, 0.0039, 0.013, { offset: 0.009 }),
+      faceFeature(m.skin, eyePlane, x, y, 0.027, 0.0125, 0.009, { tilt: eyeSlope, almond: true }),
+      faceFeature(m.sclera, eyePlane, x, y, 0.0225, 0.0088, 0.010, { tilt: eyeSlope, almond: true, offset: 0.003 }),
+      faceFeature(m.iris, irisDepth, x - sign * 0.002, y, 0.0082, 0.0080, 0.006, { offset: 0.005 }),
+      faceFeature(m.pupil, irisDepth, x - sign * 0.002, y, 0.0039, 0.0045, 0.008, { offset: 0.007 }),
     );
   }
   return { skin, eyes };

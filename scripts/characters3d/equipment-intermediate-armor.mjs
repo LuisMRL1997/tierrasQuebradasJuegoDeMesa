@@ -32,15 +32,15 @@ function buckle(m, x, y, z, joint, size = 1) {
 
 function head(m) {
   const dome = centered("head", [
-    [1.660, 0.124, 0.126, -0.018], [1.682, 0.131, 0.129, -0.015],
+    [1.669, 0.124, 0.126, -0.018], [1.691, 0.131, 0.129, -0.015],
     [1.751, 0.130, 0.132, -0.016], [1.806, 0.112, 0.118, -0.017],
     [1.850, 0.080, 0.089, -0.017], [1.876, 0.046, 0.055, -0.016],
     [1.883, 0.017, 0.025, -0.013],
   ]);
-  const rimLift = (x, z, ring) => [x, z, Math.max(0, z) * [0.055, 0.035, 0][Math.min(2, ring)]];
+  const rimLift = (x, z, ring) => [x, z, Math.max(0, z) ** 0.50 * [0.062, 0.048, 0][Math.min(2, ring)]];
   const visor = centered("head", [
-    [1.690, 0.134, 0.130, -0.016], [1.706, 0.134, 0.138, -0.014],
-    [1.726, 0.126, 0.134, -0.015],
+    [1.729, 0.134, 0.130, -0.016], [1.741, 0.134, 0.138, -0.014],
+    [1.756, 0.126, 0.134, -0.015],
   ]);
   return [
     loft(m.armor_primary, dome, { sides: 20, cap: [false, true], shape: rimLift }),
@@ -51,7 +51,7 @@ function head(m) {
         [1.676, 0.026, 0.048, sign * 0.109, 0.014], [1.711, 0.019, 0.048, sign * 0.113, -0.010],
       ]),
       rod(m.armor_accent, [sign * 0.121, 1.673, 0.035], [sign * 0.137, 1.673, 0.035], 0.012, { sides: 8, joint: "head" }),
-      block(m.armor_accent, [sign * 0.034, 1.714, 0.124], [0.035, 0.008, 0.011], "head"),
+      block(m.armor_accent, [sign * 0.034, 1.742, 0.124], [0.035, 0.008, 0.011], "head"),
     ]),
   ];
 }
@@ -179,6 +179,30 @@ function belt(m) {
   ];
 }
 
+function thighGuard(m, thigh, shin) {
+  const sides = 16;
+  const rows = [...shin, ...thigh];
+  const contour = [0, 0, 0, 0.025, 0.18, 0.19, 0.13];
+  const surface = shell(m.armor_secondary, rows, (x, z, ring) => {
+    const [px, pz] = tailored(x, z);
+    const raised = Math.max(0, (z - 0.32) / 0.68);
+    return [px, pz + contour[ring] * raised ** 0.42];
+  }, sides);
+  const plateIndices = [];
+  const linerIndices = [];
+  for (let i = 0; i < surface.indices.length; i += 6) {
+    const band = Math.floor(i / (6 * sides));
+    const sector = (i / 6) % sides;
+    const forward = Math.sin((sector + 0.5) * 2 * Math.PI / sides);
+    const indices = band >= shin.length + 1 && forward > 0.5 ? plateIndices : linerIndices;
+    indices.push(...surface.indices.slice(i, i + 6));
+  }
+  return [
+    { ...surface, indices: linerIndices },
+    { ...surface, material: m.armor_primary, indices: plateIndices },
+  ];
+}
+
 function legs(m) {
   return paired(side => {
     const thigh = limbRings("thigh", side, false, 0.018).slice(0, 5);
@@ -186,11 +210,8 @@ function legs(m) {
     const kneeJoint = `shin_${side}`;
     const [x, y, z] = restPosition[kneeJoint];
     return [
-      shell(m.armor_secondary, [...shin.slice(0, 2), ...thigh]),
+      ...thighGuard(m, thigh, shin.slice(0, 2)),
       binding(m.armor_primary, thigh.at(-1), 0.032),
-      loft(m.armor_primary, thigh.slice(1).map(([py, px, pz, w, d, joints], i) => [
-        py, px, pz + d * 0.80, w * (i ? 0.77 : 0.57), 0.020, joints,
-      ]), { sides: 12, shape: outline }),
       loft(m.armor_primary, [
         [y - 0.070, x, z + 0.093, 0.047, 0.020, [kneeJoint]],
         [y - 0.030, x, z + 0.104, 0.068, 0.030, [kneeJoint, `thigh_${side}`, 0.2]],
