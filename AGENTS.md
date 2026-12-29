@@ -15,6 +15,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
 | [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
 | [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
+| [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
@@ -57,6 +58,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Visor, ficha JSON y activos modulares de personajes 3D | `character-viewer.html`, `js/characters3d/`, `scripts/characters3d/` | `tests/unit/characters3d-schema.test.mjs`, `tests/integration/characters3d-assets.test.mjs`, `tests/e2e/character_viewer.py` |
 | Catálogo visual, anclajes y GLB de equipamiento modular | `js/characters3d/equipment-catalog.mjs`, `scripts/characters3d/build-equipment-assets.mjs` | `tests/unit/characters3d-schema.test.mjs`, `tests/integration/characters3d-assets.test.mjs` |
 | Visor, ficha JSON, rigs y piezas de criaturas 3D | `creature-viewer.html`, `js/creatures3d/`, `scripts/characters3d/build-creatures-assets.mjs`, `scripts/characters3d/{quadruped,rigs,components}/` | `tests/unit/creatures3d-schema.test.mjs`, `tests/integration/creatures3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
+| Catálogo, reproducción de animaciones 3D y laboratorio | `animation-lab.html`, `js/animations3d/`, `css/animation-lab.css` | `tests/unit/animations3d-*.test.mjs`, `tests/e2e/animation_lab.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |

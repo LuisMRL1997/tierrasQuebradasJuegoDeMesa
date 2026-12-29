@@ -1,0 +1,59 @@
+.masthead nav { display: flex; flex-wrap: wrap; gap: .35rem 1rem; }
+.lab-studio { grid-template-columns: minmax(0, 1.65fr) minmax(19rem, 1fr); }
+.lab-preview { min-width: 0; }
+.lab-viewport { height: clamp(22rem, 54vh, 39rem); }
+.lab-tools { padding-top: .65rem; }
+.lab-orbit { padding: 0 1rem .55rem; }
+.lab-status {
+  padding: .5rem 1rem;
+  border-block: 1px solid #514537;
+  color: var(--gold);
+  font-size: .85rem;
+}
+.lab-status[data-state="error"] { color: #ffaaa0; }
+.lab-events { padding: .65rem 1rem .8rem; }
+.lab-events h3 { font: normal 1.15rem Georgia, serif; margin: 0 0 .22rem; }
+#cue-log {
+  padding: 0;
+  margin: .45rem 0 0;
+  display: grid;
+  gap: .24rem;
+  list-style: none;
+  height: 5.4rem;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+#cue-log:empty::before { content: "Aún no se han emitido señales."; color: var(--muted); font-size: .82rem; }
+#cue-log li {
+  padding: .18rem .45rem;
+  background: #12191f;
+  border-inline-start: .22rem solid #708394;
+  border-radius: .15rem;
+  font: .79rem/1.4 ui-monospace, monospace;
+  overflow-wrap: anywhere;
+}
+#cue-log [data-cue="release"] { border-color: #7ee9ff; }
+#cue-log [data-cue="impact"] { border-color: #ffbd72; }
+.lab-controls { min-width: 0; padding: .8rem .9rem .95rem; display: grid; gap: .65rem; }
+.lab-controls fieldset { display: grid; gap: .4rem; }
+.lab-controls label:not([hidden]) { display: block; min-width: 0; }
+.lab-controls select { width: 100%; min-width: 0; text-overflow: ellipsis; }
+.lab-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .36rem .55rem;
+}
+.lab-fields[hidden] { display: none; }
+.lab-slider output { float: right; color: var(--gold); font-variant-numeric: tabular-nums; }
+.lab-slider input { display: block; width: 100%; margin: .22rem 0 .08rem; accent-color: var(--gold); }
+.lab-buttons { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .14rem; }
+.lab-primary { color: var(--gold); justify-self: start; }
+
+@media (max-width: 850px) {
+  .lab-studio { grid-template-columns: minmax(0, 1fr); }
+  .lab-viewport { height: clamp(18rem, 62vw, 32rem); }
+}
+
+@media (max-width: 370px) {
+  .lab-fields { grid-template-columns: minmax(0, 1fr); }
+}
