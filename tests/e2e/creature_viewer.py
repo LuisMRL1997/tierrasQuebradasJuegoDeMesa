@@ -91,6 +91,17 @@ def verify_monsters(page):
         assert before != page.locator("#viewport canvas").screenshot(), f"{preset}/{clip}: no se movió."
     page.locator("#skeleton").check()
     page.locator("#skeleton").uncheck()
+    opacities = page.evaluate("""async () => {
+        const { createMonsterAssembler } = await import("./js/monsters3d/assembler.mjs");
+        const assembler = await createMonsterAssembler();
+        await assembler.apply({ id: "hidra_tenue", base: "creature", opacity: 0.5,
+            creature: { species: "hydra_water", headCount: 3 } });
+        const values = new Set();
+        assembler.model.traverse(mesh => { if (mesh.isMesh) values.add(mesh.material.opacity); });
+        assembler.dispose();
+        return [...values];
+    }""")
+    assert opacities == [0.5], f"La hidra acumuló la opacidad: {opacities}"
     page.locator("#monster").select_option("robot_aracnido")
     expect(page.locator("#creature-name")).to_have_text("Robot arácnido")
     if page.locator("#play").get_attribute("aria-pressed") == "true":
