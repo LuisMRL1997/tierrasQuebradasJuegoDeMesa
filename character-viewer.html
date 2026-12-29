@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Forja de personajes 3D · Tierras Quebradas</title>
+  <link rel="stylesheet" href="./css/character-viewer.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import("./js/characters3d/viewer-app.mjs").then(({ startViewer }) => startViewer()).catch(() => {
+      document.getElementById("status").textContent = "No se pudo iniciar el visor. Comprueba la conexión al CDN y el soporte de WebGL 2.";
+      document.getElementById("status").dataset.state = "error";
+    });
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span aria-hidden="true">❖</span> Tierras Quebradas</div>
+    <span class="edition">Laboratorio gráfico / Fase 1</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Visor independiente</p>
+      <h1 id="page-title">Forja de personajes 3D</h1>
+      <p>Ensambla un humanoide, cambia su atuendo y prueba el mismo esqueleto en movimiento.</p>
+    </section>
+    <div class="studio">
+      <section class="preview panel" aria-labelledby="character-name">
+        <div class="preview-head">
+          <div>
+            <p class="eyebrow">Vista de estudio</p>
+            <h2 id="character-name">Humanoide</h2>
+          </div>
+          <div class="metrics" id="stats" aria-label="Estadísticas de la escena">— huesos · — mallas</div>
+        </div>
+        <div id="viewport" class="viewport">
+          <canvas aria-label="Modelo tridimensional del personaje"></canvas>
+        </div>
+        <div class="tools">
+          <label>Cámara
+            <select id="camera">
+              <option value="isometric">Isométrica</option>
+              <option value="closeup">Cercana</option>
+              <option value="front">Frontal</option>
+              <option value="back">Trasera</option>
+            </select>
+          </label>
+          <label>Animación <select id="animation" disabled></select></label>
+          <button id="play" type="button" disabled>Pausar</button>
+          <label class="check"><input type="checkbox" id="skeleton" disabled> Esqueleto</label>
+        </div>
+        <p class="hint">Arrastra para orbitar · rueda o pellizca para acercar.</p>
+      </section>
+      <section class="wardrobe panel" aria-labelledby="wardrobe-title">
+        <p class="eyebrow">Taller de apariencia</p>
+        <h2 id="wardrobe-title">Vestuario</h2>
+        <label class="preset">Personaje de ejemplo <select id="preset" disabled></select></label>
+        <fieldset id="appearance" disabled>
+          <legend>Piezas y colores</legend>
+          <div id="fields" class="fields"></div>
+        </fieldset>
+        <details id="json-panel">
+          <summary>Ficha JSON</summary>
+          <label for="config-json" class="hint">Edita la ficha y aplícala al visor.</label>
+          <textarea id="config-json" rows="9" spellcheck="false" disabled></textarea>
+          <div class="json-actions">
+            <button type="button" id="apply" disabled>Aplicar JSON</button>
+            <button type="button" id="copy" disabled>Copiar JSON</button>
+          </div>
+        </details>
+        <p id="status" role="status" aria-live="polite">Cargando el visor y el esqueleto…</p>
+      </section>
+    </div>
+    <footer>Prototipo de arte original · <a href="./docs/characters-3d.md">Guía de fichas JSON</a></footer>
+  </main>
+</body>
+</html>

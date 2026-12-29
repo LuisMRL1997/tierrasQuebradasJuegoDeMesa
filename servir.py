@@ -5,7 +5,12 @@ from pathlib import Path
 
 
 class GameFiles(SimpleHTTPRequestHandler):
-    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".mjs": "text/javascript"}
+    extensions_map = {
+        **SimpleHTTPRequestHandler.extensions_map,
+        ".mjs": "text/javascript",
+        ".glb": "model/gltf-binary",
+        ".gltf": "model/gltf+json",
+    }
 
     def end_headers(self):
         self.send_header("Cache-Control", "no-store")
