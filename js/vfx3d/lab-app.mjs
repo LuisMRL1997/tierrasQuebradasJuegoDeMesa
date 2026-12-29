@@ -41,7 +41,8 @@ function selectedEffect() {
 function refreshSkills() {
   const source = skillSources[element('class').value];
   const family = element('family').value;
-  const ids = Object.keys(source).filter(id => !family || familiesOf(registry.get(id)).has(family));
+  const custom = registry.ids().filter(id => registry.ownerOf(id) === 'custom');
+  const ids = [...Object.keys(source), ...custom].filter(id => !family || familiesOf(registry.get(id)).has(family));
   options(element('skill'), ids.map(id => [id, skillName(id)]));
   describe();
 }
@@ -137,6 +138,13 @@ async function start() {
   element('import').onclick = () => {
     try {
       const ids = registry.importJSON(element('json').value);
+      const added = ids.find(id => registry.ownerOf(id) === 'custom');
+      if (added) {
+        element('family').value = '';
+        refreshSkills();
+        element('skill').value = added;
+        showPreview();
+      }
       describe();
       status.textContent = `Importado: ${ids.join(', ')}`;
     } catch (error) {

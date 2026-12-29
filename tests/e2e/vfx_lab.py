@@ -68,6 +68,15 @@ def run(page):
     with page.expect_download() as download:
         page.locator("#export").click()
     assert json.loads(Path(download.value.path()).read_text())[0]["palette"] == "hielo"
+    effect["id"] = "efecto_nuevo"
+    page.fill("#json", json.dumps(effect))
+    page.locator("#import").click()
+    expect(page.locator("#skill")).to_have_value("efecto_nuevo")
+    page.locator("#play").click()
+    wait_for(page, "+active > 0")
+    with page.expect_download() as download:
+        page.locator("#export").click()
+    assert json.loads(Path(download.value.path()).read_text())[0]["id"] == "efecto_nuevo"
     page.fill("#json", '{"id":"roto"}')
     page.locator("#import").click()
     expect(page.locator("#status")).to_contain_text("No se importó nada")
