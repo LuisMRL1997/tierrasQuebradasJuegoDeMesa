@@ -7,6 +7,8 @@ const NEGATIVE_MAPS = [
   ['ignition', 'Ignición'],
   ['arrivalBurn', 'Ascua'],
   ['wildPoison', 'Veneno'],
+  ['wildBladePoison', 'Ponzoña'],
+  ['wildDartPoison', 'Toxina de dardo'],
   ['wildNeuro', 'Neurotoxina'],
   ['calm', 'Calma'],
   ['normHeal', 'Sanación reducida'],
@@ -96,6 +98,7 @@ export function createCombatDispel({
     if (ally) {
       for (const [key, label] of NEGATIVE_MAPS) map(key, label)
       add('wildParasite', 'Parásito', null)
+      add('frostChill', 'Enfriamiento', 0)
       add('corrupt', 'Maldición', 0)
       if (target.normRootMagic && target.root) {
         options.push({
@@ -198,8 +201,11 @@ export function createCombatDispel({
     log(target.name + ' · Purga: efectos mágicos disipados.')
     if (target.id.startsWith('p')) {
       target.wildPoison = {}
+      if (target.wildBladePoison) target.wildBladePoison = {}
+      if (target.wildDartPoison) target.wildDartPoison = {}
       target.wildNeuro = {}
       delete target.wildParasite
+      delete target.frostChill
       target.distortionMarks = count
       target.distSources = sources
       distRemove(target)

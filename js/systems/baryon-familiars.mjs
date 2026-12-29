@@ -239,7 +239,10 @@ export function createBaryonFamiliars(context) {
     if(f.element==='water')return;
     if(!f.dragon)return delegate(f,t);
     let p=context.state.party.find(p=>p.id===f.owner),q=petTalOwner(p,f);
-    if(!(0,context.alive)(t)||!(0,context.alive)(p))return;
+    if(!(0,context.alive)(p))return;
+    if(petHas(f,'electric')&&!t.dodged)(0,context.chainLightning)(f,t,f.dmg,1,f.name);
+    if(!(0,context.alive)(t))return;
+    if(petHas(f,'frost'))(0,context.frostChillApply)(t,1);
     if(petHas(f,'fire'))(0,context.putFireBurn)(t,'phoenixBurn',f.id,1,1);
     if(petHas(f,'earth'))t.earthTaunt=p.id;
     if(petHas(f,'normality')){

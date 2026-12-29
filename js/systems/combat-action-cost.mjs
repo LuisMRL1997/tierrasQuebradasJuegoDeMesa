@@ -55,7 +55,7 @@ export function spendBase(context, p, k){
   }else if(evBonus(p,k))evPay(p,k);else if(k==='arrival'&&quickFree(p,k)){
     p.talTurn.quickFire=true;
     log(p.name+' · Magia rápida: sin gastar acción.');
-  }else if(!['tiger','bear','wolf','bloodPrice'].includes(k))p.actions--;
+  }else if(!['tiger','bear','wolf','bloodPrice','blowdart'].includes(k))p.actions--;
   if(['tiger','bear','wolf'].includes(k))p.bloodPower=0;
   if(p.cls==='aruspice'&&cost>p.fv){
     p.burnUnits=cost-p.fv;

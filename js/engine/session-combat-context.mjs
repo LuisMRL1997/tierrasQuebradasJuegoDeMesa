@@ -23,7 +23,7 @@ const catalogs = {
 const rules = [
   'ECHO_PASSIVES', 'RT', 'CJ_SPEC', 'CJ_COMMON', 'CJ_LEGACY', 'FIRE_SKILLS', 'FIRE_TAL',
   'AIR_SKILLS', 'AIR_TAL', 'WATER_SKILLS', 'WATER_TAL', 'EARTH_SKILLS', 'EARTH_TAL',
-  'WILD_SKILLS', 'WILD_TAL', 'NORMAL_SKILLS', 'NORMAL_TAL', 'DIST_SKILLS', 'DIST_TAL',
+  'WILD_SKILLS', 'WILD_TAL', 'FROST_SKILLS', 'ELECTRIC_SKILLS', 'NORMAL_SKILLS', 'NORMAL_TAL', 'DIST_SKILLS', 'DIST_TAL',
   'TEMPEST_TAL', 'EV_MELEE', 'EV_TAL', 'AC_TAL', 'ecoTree', 'ecoKeys', 'partyAuraKeys',
   'BA25', 'new26', 'barbarianSkills', 'EN37', 'areas58', 'AC_MELEE',
 ];

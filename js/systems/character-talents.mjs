@@ -1,3 +1,4 @@
+import {specializationAttributeBonus} from './baryon-affinity.mjs';
 export {createTalentFamily,createCharacterRuleDefinitions} from '../data/character-rule-definitions.mjs';
 
 // Las especializaciones y talentos de clase se instalan una vez por sesión.
@@ -29,7 +30,7 @@ export function createCharacterTalents(context,systems) {
 
   const affinityOptions=delegate=>function(p) {
     const a=delegate(p);
-    if(p.cls==='conjurador'&&(0,context.specs)(p).length&&!(p.level===1&&!p.id)&&!(0,context.needsTempest)(p))a.push('cjAdapt');
+    if(p.cls==='conjurador'&&(0,context.specs)(p).length&&!(p.level===1&&!p.id)&&!(0,context.needsTempest)(p))a.push('cjAdapt','cjAdapt2','cjAdapt3');
     return [...new Set(a)];
   };
   const compose=(base,layers)=>layers.reduce((delegate,layer)=>layer(delegate),base);
@@ -47,10 +48,7 @@ export function createCharacterTalents(context,systems) {
   const initialTalent=rulesBaryon.prevInitialCJLayer(baseInitialTalent);
   const validSpecs=compose(rulesBaryon.validSpecs,[distortionBaryon.distSpecsLayer,tempestBaryon.stormSpecsLayer]);
 
-  function cjAdaptBonus(p) {
-    return p.cls==='conjurador'&&(0,context.hasTalent)(p,'cjAdapt')?
-      [0,2,5,9][Math.min(3,(0,context.specs)(p).length)]+((0,context.hasTalent)(p,'tempestSpec')?5:0):0;
-  }
+  const cjAdaptBonus = specializationAttributeBonus;
 
   return {talentOptions,canTalent,initialTalent,validSpecs,cjAdaptBonus};
 }

@@ -1,31 +1,39 @@
 export const talents = {
   "wild": [
     "Especialización en Salvaje",
-    "Desbloquea Arma envenenada I gratis; puedes mejorarla con Sabiduría."
+    "+1 Fuerza y +1 Versatilidad. Desbloquea Tajo venenoso I gratis; puedes mejorarla con Sabiduría."
   ],
   "fire": [
     "Especialización en Fuego",
-    "Desbloquea Bola de fuego I gratis; puedes mejorarla con Sabiduría."
+    "+1 Maestría y +1 Versatilidad. Desbloquea Bola de fuego I gratis; puedes mejorarla con Sabiduría."
   ],
   "water": [
     "Especialización en Agua",
-    "Desbloquea Latigazo acuático I gratis; puedes mejorarla con Sabiduría."
+    "+1 Intelecto y +1 Versatilidad. Desbloquea Latigazo acuático I gratis; puedes mejorarla con Sabiduría."
   ],
   "air": [
     "Especialización en Aire",
-    "Desbloquea Ciclón I gratis; puedes mejorarla con Sabiduría."
+    "+1 Agilidad y +1 Versatilidad. Desbloquea Ciclón I gratis; puedes mejorarla con Sabiduría."
   ],
   "earth": [
     "Especialización en Tierra",
-    "Desbloquea Golpe terrenal I gratis; puedes mejorarla con Sabiduría."
+    "+1 Aguante y +1 Versatilidad. Desbloquea Golpe terrenal I gratis; puedes mejorarla con Sabiduría."
   ],
   "normality": [
     "Especialización en Normalidad",
-    "Desbloquea Protorayo I gratis; puedes mejorarlo con Sabiduría. Incompatible con Disformidad."
+    "+1 Espíritu y +1 Versatilidad. Desbloquea Protorayo I gratis; puedes mejorarlo con Sabiduría. Incompatible con Disformidad."
   ],
   "distortion": [
     "Especialización en Disformidad",
-    "Desbloquea Deformar I gratis. Incompatible con Normalidad."
+    "+1 Espíritu y +1 Versatilidad. Desbloquea Deformar I gratis. Incompatible con Normalidad."
+  ],
+  "frost": [
+    "Especialización en Frío",
+    "+1 Suerte y +1 Versatilidad. Desbloquea Tiro helado I gratis; puedes mejorarla con Sabiduría."
+  ],
+  "electric": [
+    "Especialización en Electricidad",
+    "+1 Astucia y +1 Versatilidad. Desbloquea Choque eléctrico I gratis; puedes mejorarla con Sabiduría."
   ],
   "tempestSpec": [
     "Especialización en la Tempestad",
@@ -321,15 +329,15 @@ export const talents = {
   ],
   "wildToxic": [
     "Toxicidad I",
-    "+1 daño por carga de Veneno."
+    "+1 daño por carga de veneno (Veneno, Ponzoña y Toxina de dardo)."
   ],
   "wildToxic2": [
     "Toxicidad II",
-    "Máximo de 4 cargas por objetivo y Zahorí."
+    "Máximo de 4 cargas por tipo, objetivo y Zahorí."
   ],
   "wildIntox": [
     "Intoxicación I",
-    "Críticos de Arma envenenada aplican 2 cargas."
+    "Críticos de Tajo venenoso o Arma envenenada aplican 2 cargas."
   ],
   "wildIntox2": [
     "Intoxicación II",
@@ -337,7 +345,7 @@ export const talents = {
   ],
   "wildWound": [
     "Herida infectada I",
-    "Arrojadizas con filo contra un objetivo envenenado: +1 daño."
+    "Tajo venenoso y arrojadizas con filo contra un objetivo envenenado: +1 daño."
   ],
   "wildWound2": [
     "Herida infectada II",
@@ -708,8 +716,16 @@ export const talents = {
     "Una vez por combate, el dragón sobrevive un turno adicional sin FV suficiente."
   ],
   "cjAdapt": [
-    "Adaptabilidad",
-    "+2/+3/+4/+5 Agilidad, Versatilidad y Aguante acumulativa por primera, segunda, tercera especialización y Tempestad (total +2/+5/+9/+14)."
+    "Adaptabilidad I",
+    "Duplica la Versatilidad obtenida de las especializaciones (+2 Versatilidad y +1 de su otro atributo por cada especialización)."
+  ],
+  "cjAdapt2": [
+    "Adaptabilidad II",
+    "Duplica todos los atributos obtenidos de las especializaciones (+2 de cada atributo por especialización)."
+  ],
+  "cjAdapt3": [
+    "Adaptabilidad III",
+    "Triplica la Versatilidad y duplica el otro atributo de cada especialización (+3 Versatilidad y +2 de su otro atributo)."
   ]
 };
 
@@ -721,7 +737,9 @@ export const groups = {
     "earth",
     "normality",
     "distortion",
-    "wild"
+    "wild",
+    "frost",
+    "electric"
   ],
   "fire": [
     "emberArrival",

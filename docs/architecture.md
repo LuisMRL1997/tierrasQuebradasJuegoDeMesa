@@ -182,6 +182,33 @@ Los patrones visuales, medidas, colores y criterios de disposición están en [g
 
 Los generadores de equipamiento reciben definiciones base congeladas, no las mutan y devuelven estructuras nuevas; importar los módulos o iniciar partidas no duplica ni altera los catálogos.
 
+### Especializaciones del Zahorí
+
+Los atributos de las especializaciones se derivan de los talentos aprendidos
+en `js/systems/baryon-affinity.mjs`, sin modificar los puntos asignados:
+Fuego (Maestría), Agua (Intelecto), Aire (Agilidad), Tierra (Aguante),
+Salvaje (Fuerza), Frío (Suerte), Electricidad (Astucia), Normalidad y
+Disformidad (Espíritu). Cada una concede además +1 Versatilidad.
+
+Adaptabilidad I multiplica la Versatilidad por 2; II multiplica ambos
+atributos por 2; III multiplica la Versatilidad por 3 y el otro atributo por 2.
+Solo cuenta el rango máximo de Adaptabilidad; no se multiplican equipo,
+libros, rasgos ni puntos asignados. Tempestad no concede otra pareja de
+atributos. Normalidad y Disformidad siguen siendo incompatibles.
+La Fuerza de Salvaje cuenta para los presupuestos de equipo y reliquias;
+el Intelecto de Agua aporta Sabiduría. Los guardados con `cjAdapt`
+conservan ese identificador como rango I. La vista consulta la bonificación
+derivada y no altera los atributos base.
+
+La Pistola conserva el identificador de familia 3 y se puede equipar en
+cualquier clase de jugador. No se altera el conjunto de candidatos de
+equipamiento aleatorio de los enemigos: sus repertorios continúan como
+antes de la ampliación. El bono de arrojadizas no se acumula con Arco
+de hielo.
+
+La auditoría de regresiones de esta ampliación está en
+[Verificación del Zahorí](classes/zahori-verification.md).
+
 ## Persistencia y compatibilidad
 
 `js/storage/saves.mjs` es el propietario de las claves y del acceso al almacenamiento. `SaveRepository` guarda cada campaña y su portada en un único registro `tq:campaign:<id>`; la biblioteca deriva las portadas de esos registros. La clave anterior `tq-cazal-v5` se copia una vez y nunca se borra.

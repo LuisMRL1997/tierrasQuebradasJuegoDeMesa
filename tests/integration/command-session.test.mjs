@@ -93,7 +93,7 @@ test('las fichas inválidas no crean campaña ni consumen azar', () => {
   const malformed = [
     null, {}, hero({id:'p0'}), hero({level:100}), hero({hp:99999}), hero({gear:{armor:0}}),
     hero({name:'  '}), hero({cls:'constructor'}), hero({portrait:999}), hero({weapon:999}),
-    hero({weapon:3}), hero({armor:999}), hero({offhand:'unknown'}),
+    hero({armor:999}), hero({offhand:'unknown'}),
     hero({attrs:[-1,6,0,0,0,0,0,0,0,0]}), hero({attrs:Array(10).fill(5)}),
     hero({attrs:[5]}), hero({attrs:[5,,,,,,,,,]}), hero({learned:{charge:99}}),
     hero({learned:{heal:1}}), hero({learned:{constructor:1}}), hero({learned:{charge:5}}),
@@ -103,6 +103,11 @@ test('las fichas inválidas no crean campaña ni consumen azar', () => {
   for (const candidate of malformed) reject(session, random.rolls, create([candidate]), 'INVALID_CHARACTER');
   reject(session, random.rolls, create([hero(), null]), 'INVALID_CHARACTER');
   accept(session, create([hero()]));
+});
+
+test('la pistola deja de ser exclusiva de los encantadores', () => {
+  const session = createCommandSession({randomSeed:42});
+  assert.equal(accept(session,create([hero({weapon:3})])).party[0].weapon,3);
 });
 
 test('rechaza comandos mal formados, fases incorrectas y actores ajenos', () => {

@@ -41,6 +41,22 @@ export function createClassMigrations(deps) {
     return x;
   }
 
+  function migrateWildStandard0110(x){
+    if(!x||!Array.isArray(x.party)||x.wildStandard0110)return x;
+    for(const p of x.party){
+      if(p.cls!=='conjurador'||!hasTalent(p,'wild')||!p.learned||typeof p.learned!=='object')continue;
+      const old=p.learned.poisonblade,cur=p.learned.venomslash;
+      if(Number.isInteger(cur)&&cur>=1){
+        // Ya conoce Tajo venenoso; no duplicar puntos gratuitos.
+      }else if(cur===undefined){
+        if(Number.isInteger(old)&&old>=2)p.learned.venomslash=old;
+        delete p.learned.poisonblade;
+      }
+    }
+    if(x.party.some(p=>p.cls==='conjurador'&&hasTalent(p,'wild')))x.wildStandard0110=true;
+    return x;
+  }
+
   function stormMigrate(x){
     if(x)for(const p of x.party||[])if(p.cls==='conjurador'&&hasTalent(p,'tempestSpec')&&specs(p).length<3){
       p.talents=p.talents.filter(k=>k!=='tempestSpec');
@@ -144,7 +160,7 @@ export function createClassMigrations(deps) {
   }
 
   return {
-    migrateLegacyAruspiceWildTalents, distMigrate, migrateFireStandard0103, stormMigrate,
-    evMigrate, ev107Normalize, acMigrate, ecoMigrate,
+    migrateLegacyAruspiceWildTalents, distMigrate, migrateFireStandard0103, migrateWildStandard0110,
+    stormMigrate, evMigrate, ev107Normalize, acMigrate, ecoMigrate,
   };
 }

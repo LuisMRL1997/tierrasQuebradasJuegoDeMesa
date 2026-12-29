@@ -21,7 +21,7 @@ export function createCharacterPresentation({
    ATTR,ADESC,equipmentBonus:(...a)=>equipmentBonus(...a),traitAttribute:(...a)=>traitAttribute(...a),
    getStats:p=>getStats(p),masteryHeal:p=>masteryHeal(p),conjMastery:p=>conjMastery(p),remaining:p=>remaining(p),
    evMastery:p=>evMastery(p),acStarCount:p=>acStarCount(p),talRank:(...a)=>talRank(...a),devotionRest:p=>devotionRest(p),
-   cjAdaptBonus:p=>cjAdaptBonus(p),partyAura:(...a)=>partyAura(...a),synergy:(...a)=>synergy(...a)
+   cjAdaptBonus:(...a)=>cjAdaptBonus(...a),partyAura:(...a)=>partyAura(...a),synergy:(...a)=>synergy(...a)
   });
 
   const {wisdomUI}=createSkillViews({

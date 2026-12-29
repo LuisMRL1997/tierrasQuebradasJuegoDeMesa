@@ -164,6 +164,10 @@ export function createCombatStatus(context, {
     distProgress(enemy)
     evEndEffects(enemy)
     if (enemy.evLance) delete enemy.evLance
+    if (enemy.frostChill > 0) {
+      enemy.frostChill--;
+      if (!enemy.frostChill) delete enemy.frostChill;
+    }
     if (enemy.acForceDebuff && --enemy.acForceDebuff.turns <= 0) delete enemy.acForceDebuff
   }
 

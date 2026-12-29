@@ -147,7 +147,7 @@ export function pulse(previous, context) {
  if(!r&&!a)return;
  const box=context.document.createElement('section');
     box.className='panel';
- box.innerHTML='<h3>Pistola de pulsos</h3>'+(r?'<p>Disparo rápido · '+(p.rapid33||0)+' / '+(r===1?4:3)+'</p>':'');
+ box.innerHTML='<h3>Pistola</h3>'+(r?'<p>Disparo rápido · '+(p.rapid33||0)+' / '+(r===1?4:3)+'</p>':'');
  for(const k of ['pulse','enIntense'].slice(0,a)){
   if(!(0,context.rank)(p,k))continue;
   const b=context.document.createElement('button'),on=(0,context.useAmmo33)(p,k);

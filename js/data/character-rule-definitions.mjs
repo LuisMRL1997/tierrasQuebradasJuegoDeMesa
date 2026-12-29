@@ -21,8 +21,10 @@ export function createCharacterRuleDefinitions(TAL,TALENT_GROUPS){
   const WATER_TAL=talentFamily(TALENT_GROUPS.conjurador.water);
   const EARTH_SKILLS=['dig','eartharmor','quake','crush','stomp','fortify'];
   const EARTH_TAL=talentFamily(TALENT_GROUPS.conjurador.earth);
-  const WILD_SKILLS=['arachbomb','corrosive','neurotoxin','parasite'];
+  const WILD_SKILLS=['poisonblade','blowdart','intoxicate','arachbomb','corrosive','neurotoxin','parasite'];
   const WILD_TAL=talentFamily(TALENT_GROUPS.conjurador.wild);
+  const FROST_SKILLS=['icebow','icecone','iceprison','glacialbolt'];
+  const ELECTRIC_SKILLS=['electricpulse','voltcharge','sparkbolt','overcharge'];
   const NORMAL_SKILLS=['purge','banish','nullmagic','interference','inhibition'];
   const NORMAL_TAL=talentFamily(TALENT_GROUPS.conjurador.normality);
   const DIST_SKILLS=['chaosblast','summondemon','corruption','demonsacrifice','unstablemutation','progressivecorruption'];
@@ -38,15 +40,17 @@ export function createCharacterRuleDefinitions(TAL,TALENT_GROUPS){
   const new26=['adrenaline','disarm','guardAura'];
   const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
   const EN37=['enTime','enSuit','enMaster'];
-  const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
+  const areas58=new Set('tempest stars overload corona bloodcorrupt vortex airblast windcut tidal quake icecone electricpulse demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
   const AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch','acSingularCut'];
-  CJ_SPEC.wild={name:'Salvaje',skill:'poisonblade',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
+  CJ_SPEC.wild={name:'Salvaje',skill:'venomslash',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
+  CJ_SPEC.frost={name:'Frío',skill:'frostshot',familiar:'Lobo de hielo',icon:'🐺',hp:1,dmg:1,move:2,range:1};
+  CJ_SPEC.electric={name:'Electricidad',skill:'shockstrike',familiar:'Lince de tormenta',icon:'🐱',hp:1,dmg:1,move:2,range:1};
   CJ_SPEC.normality.skill='protoray';
   RT.devotion=['Devoción','+2 Espíritu; Descansar recupera +1 FV.','+4 Espíritu en total; conserva +1 FV al descansar.','+6 Espíritu en total; Descansar recupera +2 FV.'];
   return {
     ECHO_PASSIVES,RT,CJ_SPEC,CJ_COMMON,CJ_LEGACY,FIRE_SKILLS,FIRE_TAL,
     AIR_SKILLS,AIR_TAL,WATER_SKILLS,WATER_TAL,EARTH_SKILLS,EARTH_TAL,WILD_SKILLS,
-    WILD_TAL,NORMAL_SKILLS,NORMAL_TAL,DIST_SKILLS,DIST_TAL,TEMPEST_TAL,EV_MELEE,
+    WILD_TAL,FROST_SKILLS,ELECTRIC_SKILLS,NORMAL_SKILLS,NORMAL_TAL,DIST_SKILLS,DIST_TAL,TEMPEST_TAL,EV_MELEE,
     EV_TAL,AC_TAL,ecoTree,ecoKeys,partyAuraKeys,BA25,new26,
     barbarianSkills,EN37,areas58,AC_MELEE
   };

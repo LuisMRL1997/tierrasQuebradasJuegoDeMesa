@@ -8,3 +8,5 @@ export { createBaryonWild } from './baryon-wild.mjs';
 export { createBaryonNormality } from './baryon-normality.mjs';
 export { createBaryonDistortion } from './baryon-distortion.mjs';
 export { createBaryonTempest } from './baryon-tempest.mjs';
+export { createBaryonFrost } from './baryon-frost.mjs';
+export { createBaryonElectric } from './baryon-electric.mjs';
