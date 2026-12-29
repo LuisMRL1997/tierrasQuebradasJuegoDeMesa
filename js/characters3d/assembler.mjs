@@ -3,6 +3,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { builds, components, skeletonFamilies } from "./catalog.mjs";
 import { armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
+import { checkModelVariant, modelAsset } from "./model-variants.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
 
 const equipment = { weapon: weapons, offhand: offhands, ...armorSlots };
@@ -114,7 +115,11 @@ function copyRigidPart(source, component, config, finish) {
   return { group, meshesByPart: new Map([[group, meshes]]), dispose: materials.dispose };
 }
 
-export async function createCharacterAssembler({ loader = new GLTFLoader(), baseUrl = new URL("../../", import.meta.url) } = {}) {
+export async function createCharacterAssembler({
+  loader = new GLTFLoader(), baseUrl = new URL("../../", import.meta.url), variant = "refined",
+} = {}) {
+  let activeVariant = checkModelVariant(variant);
+  let wantedVariant = activeVariant;
   const cache = new Map();
   function load(path) {
     if (!cache.has(path)) {
@@ -164,40 +169,37 @@ export async function createCharacterAssembler({ loader = new GLTFLoader(), base
     return { config: current, bones: skeleton.bones.length, meshes, totalMeshes, offhandSuppressed };
   }
 
-  async function apply(input) {
+  async function assemble(config) {
     const request = ++revision;
-    let config;
-    try {
-      config = normalizeCharacterConfig(input);
-    } catch (error) {
-      draft = current;
-      throw error;
-    }
+    const variant = wantedVariant;
     draft = config;
     const selected = Object.entries(componentsBySlot).flatMap(([slot, group]) =>
-      config[slot] === "none" ? [] : [[slot, group[config[slot]]]]);
-    const changed = selected.filter(([slot, component]) =>
+      config[slot] === "none" ? [] : [[slot, group[config[slot]]]])
+      .map(([slot, component]) => [slot, component, modelAsset(component.asset, variant)]);
+    const changed = selected.filter(([slot, component, asset]) =>
       parts.get(slot)?.component !== component ||
+      parts.get(slot).asset !== asset ||
       [...styleFields(slot, component)].some(field => config[field] !== current[field]));
     const next = new Map(parts);
     const created = [];
 
     try {
-      const sources = await Promise.all(changed.map(([, component]) => load(component.asset)));
+      const sources = await Promise.all(changed.map(([, , asset]) => load(asset)));
       if (request !== revision) return null;
-      for (const [[slot, component], source] of changed.map((entry, index) => [entry, sources[index]])) {
+      for (const [[slot, component, asset], source] of changed.map((entry, index) => [entry, sources[index]])) {
         const finish = materialFinishes[config[finishField(slot)]];
         const parent = component.socket ? sockets.get(component.socket) : wardrobe;
         if (!parent) throw new Error(`No existe el anclaje ${component.socket}.`);
         const part = component.socket ? copyRigidPart(source.scene, component, config, finish)
           : copyPart(source.scene, skeleton, component, config, finish);
         created.push({ ...part, parent });
-        next.set(slot, { ...part, component });
+        next.set(slot, { ...part, component, asset });
       }
     } catch (error) {
       created.forEach(part => part.dispose());
       if (request !== revision) return null;
       draft = current;
+      wantedVariant = activeVariant;
       throw error;
     }
 
@@ -209,9 +211,30 @@ export async function createCharacterAssembler({ loader = new GLTFLoader(), base
     }
     for (const { group, parent } of created) parent.add(group);
     parts = next;
+    activeVariant = variant;
     current = Object.freeze(config);
     model.scale.fromArray(builds[config.build].scale);
     return updateVisibility();
+  }
+
+  async function apply(input) {
+    let config;
+    try {
+      config = normalizeCharacterConfig(input);
+    } catch (error) {
+      revision++;
+      draft = current;
+      wantedVariant = activeVariant;
+      throw error;
+    }
+    return assemble(config);
+  }
+
+  async function setVariant(variant) {
+    wantedVariant = checkModelVariant(variant);
+    if (draft) return assemble(draft);
+    activeVariant = wantedVariant;
+    return null;
   }
 
   function checkEquipmentSlot(slot) {
@@ -243,5 +266,6 @@ export async function createCharacterAssembler({ loader = new GLTFLoader(), base
   return {
     model, skeleton, sockets, getSocket: name => sockets.get(name), helper,
     animations: rig.animations, apply, equip, unequip, setEquipmentVisible,
+    setVariant, getVariant: () => activeVariant,
   };
 }

@@ -1,9 +1,10 @@
 import { block, profile, rod } from "./equipment-shapes.mjs";
+import { intermediateArmor } from "./equipment-intermediate-armor.mjs";
 import { centered, limbRings, sides, tailored, torsoRings } from "./humanoid-meshes.mjs";
 import { loft } from "./mesh-builder.mjs";
 import { restPosition } from "./skeleton-humanoid.mjs";
 
-const thickness = { ligero: 0, intermedio: 1, pesado: 2 };
+const thickness = { ligero: 0, pesado: 2 };
 const paired = make => sides.flatMap(side => make(side, side === "l" ? 1 : -1));
 const openShell = (material, rows, shape = tailored) => loft(material, rows, { sides: 12, shape, cap: [false, false] });
 const expand = (rows, padding) => rows.map(([y, x, z, w, d, bind]) => [y, x, z, w + padding, d + padding, bind]);
@@ -200,4 +201,6 @@ const meshBySlot = {
   armorAccessory: accessory,
 };
 
-export const armorMesh = (slot, tier, materials) => meshBySlot[slot](materials, thickness[tier]);
+export const armorMesh = (slot, tier, materials) => tier === "intermedio"
+  ? intermediateArmor(slot, materials)
+  : meshBySlot[slot](materials, thickness[tier]);

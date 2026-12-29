@@ -1,4 +1,3 @@
-import { loft } from "./mesh-builder.mjs";
 import { restPosition } from "./skeleton-humanoid.mjs";
 
 export const sides = ["l", "r"];
@@ -88,80 +87,4 @@ export function limbRings(part, side, female = false, padding = 0) {
     return [y + offset, x + sign * dx, z + dz, width * scale + padding, depth * scale + padding,
       [`${joint}_${side}`, joint2 === "pelvis" ? joint2 : `${joint2}_${side}`, share]];
   });
-}
-
-export function headRings(female) {
-  return centered("head", [
-    [1.547, female ? 0.043 : 0.047, 0.046, 0.022, ["head", "neck", 0.12]],
-    [1.572, female ? 0.059 : 0.074, 0.068, 0.013],
-    [1.615, female ? 0.080 : 0.088, 0.081, 0.009],
-    [1.662, female ? 0.091 : 0.098, 0.087, 0.003],
-    [1.715, female ? 0.095 : 0.099, 0.092, -0.003],
-    [1.77, 0.088, 0.085, -0.009],
-    [1.816, 0.064, 0.060, -0.009],
-    [1.832, 0.029, 0.032, -0.013],
-  ]);
-}
-
-export function bodyMeshes(female, material) {
-  const head = [loft(material.skin, headRings(female), { sides: 12, shape: tailored })];
-  head.push(loft(material.skin, [
-    [1.625, 0, 0.092, 0.017, 0.020, ["head"]],
-    [1.640, 0, 0.104, 0.020, 0.026, ["head"]],
-    [1.650, 0, 0.110, 0.016, 0.026, ["head"]],
-    [1.684, 0, 0.093, 0.010, 0.015, ["head"]],
-    [1.700, 0, 0.086, 0.008, 0.010, ["head"]],
-  ], { sides: 8 }));
-  head.push(loft(material.lip, centered("head", [
-    [1.596, 0.018, 0.005, 0.087],
-    [1.600, 0.031, 0.007, 0.087],
-    [1.604, 0.025, 0.005, 0.088],
-  ]), { sides: 8 }));
-  const eyes = [];
-  for (const sign of [1, -1]) {
-    const x = sign * 0.042;
-    head.push(loft(material.skin, [
-      [1.617, sign * 0.082, 0.001, 0.011, 0.017, ["head"]],
-      [1.653, sign * 0.098, 0.001, 0.015, 0.021, ["head"]],
-      [1.681, sign * 0.098, -0.002, 0.010, 0.014, ["head"]],
-    ], { sides: 8 }));
-    head.push(loft(material.lip, [
-      [1.691, x, 0.086, 0.017, 0.007, ["head"]],
-      [1.696, x, 0.087, 0.023, 0.010, ["head"]],
-      [1.701, x - sign * 0.005, 0.088, 0.018, 0.008, ["head"]],
-    ], { sides: 8 }));
-    eyes.push(loft(material.sclera, [
-      [1.668, x, 0.085, 0.013, 0.009, ["head"]],
-      [1.676, x, 0.086, 0.020, 0.013, ["head"]],
-      [1.683, x, 0.087, 0.013, 0.009, ["head"]],
-    ], { sides: 8 }));
-    eyes.push(loft(material.iris, [
-      [1.668, x, 0.098, 0.005, 0.002, ["head"]],
-      [1.676, x, 0.099, 0.009, 0.004, ["head"]],
-      [1.684, x, 0.098, 0.005, 0.002, ["head"]],
-    ], { sides: 8 }));
-    eyes.push(loft(material.pupil, [
-      [1.672, x, 0.102, 0.003, 0.001, ["head"]],
-      [1.676, x, 0.103, 0.0035, 0.002, ["head"]],
-      [1.680, x, 0.102, 0.003, 0.001, ["head"]],
-    ], { sides: 8 }));
-  }
-  const body = {
-    body_head: head,
-    body_eyes: eyes,
-    body_neck: [loft(material.skin, centered("neck", [
-      [1.421, 0.069, 0.059, -0.007, ["chest", "neck", 0.25]],
-      [1.478, 0.054, 0.050, -0.009, ["chest", "neck", 0.71]],
-      [1.535, 0.054, 0.049, -0.004, ["neck", "head", 0.41]],
-      [1.579, 0.050, 0.047, 0, ["head", "neck", 0.2]],
-    ]))],
-    body_torso: [loft(material.skin, torsoRings(female), { sides: 12, shape: tailored })],
-    body_pelvis: [loft(material.skin, pelvisRings(female), { sides: 12, shape: tailored })],
-  };
-  for (const side of sides) {
-    for (const part of Object.keys(limbProfiles)) {
-      body[`body_${part}_${side}`] = [loft(material.skin, limbRings(part, side, female), { sides: 10, shape: tailored })];
-    }
-  }
-  return body;
 }

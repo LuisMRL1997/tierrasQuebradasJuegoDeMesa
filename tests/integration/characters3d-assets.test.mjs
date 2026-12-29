@@ -4,6 +4,7 @@ import test from "node:test";
 
 import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs";
 import { armorSlots, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
+import { modelAsset } from "../../js/characters3d/model-variants.mjs";
 import { buildEquipmentAssets } from "../../scripts/characters3d/build-equipment-assets.mjs";
 import { buildHumanoidAssets } from "../../scripts/characters3d/build-humanoid-assets.mjs";
 import { GltfWriter } from "../../scripts/characters3d/gltf-writer.mjs";
@@ -36,6 +37,59 @@ function decode(bytes) {
   }
   return { json, unpack };
 }
+
+test("los veinte respaldos conservan los nombres de malla, los materiales y la pose de enlace", () => {
+  const assets = [...buildHumanoidAssets(), ...buildEquipmentAssets()];
+  const backups = assets.filter(([path]) => modelAsset(path, "original") !== path);
+  assert.equal(backups.length, 20);
+  for (const [path, refined] of backups) {
+    const originalPath = modelAsset(path, "original");
+    const original = readFileSync(new URL(`../../${originalPath}`, import.meta.url));
+    assert.notDeepEqual(refined, original, path);
+    const old = decode(original);
+    const next = decode(refined);
+    assert.deepEqual(next.json.meshes.map(mesh => mesh.name), old.json.meshes.map(mesh => mesh.name), path);
+    assert.deepEqual(next.json.materials.map(item => item.name).sort(), old.json.materials.map(item => item.name).sort(), path);
+    const skin = next.json.skins?.[0];
+    if (skin) {
+      const originalSkin = old.json.skins[0];
+      assert.deepEqual(skin.joints.map(index => next.json.nodes[index]), originalSkin.joints.map(index => old.json.nodes[index]), path);
+      assert.deepEqual(next.unpack(skin.inverseBindMatrices), old.unpack(originalSkin.inverseBindMatrices), path);
+    }
+    assert.equal(modelAsset(path, "refined"), path);
+  }
+});
+
+test("las fronteras anatómicas comparten posición, normal y pesos sin anillos superpuestos", () => {
+  const assets = buildHumanoidAssets();
+  for (const { asset } of Object.values(components.body)) {
+    const { json, unpack } = decode(assets.get(asset));
+    const surface = part => {
+      const { attributes } = json.meshes.find(mesh => mesh.name === `body_${part}`).primitives[0];
+      const positions = unpack(attributes.POSITION);
+      return Object.fromEntries(Array.from({ length: positions.length / 3 }, (_, i) => [
+        positions.slice(i * 3, (i + 1) * 3).join(","),
+        ["NORMAL", "JOINTS_0", "WEIGHTS_0"].flatMap((key, index) => {
+          const width = index === 0 ? 3 : 4;
+          return unpack(attributes[key]).slice(i * width, (i + 1) * width);
+        }),
+      ]));
+    };
+    const pairs = [
+      ...[["pelvis", "torso"], ["torso", "neck"], ["neck", "head"]].map(pair => [pair, 20]),
+      ...["l", "r"].map(side => [["torso", `upper_arm_${side}`], 14]),
+      ...["l", "r"].flatMap(side => [["upper_arm", "forearm"], ["forearm", "hand"], ["thigh", "shin"], ["shin", "foot"]]
+        .map(pair => [pair.map(part => `${part}_${side}`), 14])),
+    ];
+    for (const [[a, b], count] of pairs) {
+      const first = surface(a);
+      const second = surface(b);
+      const seam = Object.keys(first).filter(point => Object.hasOwn(second, point));
+      assert.equal(seam.length, count, `${asset}: ${a}/${b}`);
+      for (const point of seam) assert.deepEqual(first[point], second[point], `${asset}: ${a}/${b}`);
+    }
+  }
+});
 
 test("los GLB versionados son reproducibles y las prendas comparten la misma pose de enlace", () => {
   const assets = buildHumanoidAssets();
