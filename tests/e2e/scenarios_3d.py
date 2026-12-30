@@ -54,7 +54,7 @@ def hold(page, key, condition):
 
 def explore(page):
     page.goto(f"{BASE}/explore.html")
-    entered(page, "albrecht-office")
+    entered(page, "alveric-office")
     page.wait_for_function("() => window.scenarioExplorer.state().animation === 'idle'")
     page.wait_for_timeout(1500)
     shot(page, "office")
@@ -71,9 +71,9 @@ def explore(page):
     page.wait_for_timeout(1200)
     assert state(page)["z"] <= 3.7, state(page)
 
-    place(page, 1.4, -0.9, "hablar-albrecht")
+    place(page, 1.4, -0.9, "hablar-alveric")
     page.keyboard.press("KeyE")
-    expect(page.locator("#dialog")).to_contain_text("Ha desaparecido un niño")
+    expect(page.locator("#dialog")).to_contain_text("un niño ha sido secuestrado")
     page.wait_for_timeout(800)
     shot(page, "npc-interaction")
     page.keyboard.press("Escape")
@@ -99,7 +99,7 @@ def explore(page):
     page.select_option("#effects", "off")
     place(page, -1, -2.6, "puerta-oficina")
     page.keyboard.press("KeyE")
-    entered(page, "albrecht-office")
+    entered(page, "alveric-office")
     # Ir y volver varias veces no acumula geometrías ni texturas.
     resources = []
     for _ in range(3):
@@ -108,7 +108,7 @@ def explore(page):
         entered(page, "cazal-streets")
         place(page, -1, -2.6, "puerta-oficina")
         page.keyboard.press("KeyE")
-        entered(page, "albrecht-office")
+        entered(page, "alveric-office")
         page.wait_for_timeout(1500)
         resources.append(state(page)["resources"])
     assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
@@ -307,7 +307,7 @@ def mobile(browser, errors):
     page = context.new_page()
     watch(page, errors)
     page.goto(f"{BASE}/explore.html")
-    entered(page, "albrecht-office")
+    entered(page, "alveric-office")
     start = state(page)["x"]
     stick = page.locator("#stick").bounding_box()
     page.mouse.move(stick["x"] + stick["width"] / 2, stick["y"] + stick["height"] / 2)

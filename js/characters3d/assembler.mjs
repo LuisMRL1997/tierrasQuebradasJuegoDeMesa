@@ -8,7 +8,14 @@ import { normalizeCharacterConfig } from "./schema.mjs";
 
 const equipment = { weapon: weapons, offhand: offhands, ...armorSlots };
 const componentsBySlot = { ...components, ...equipment };
-const finishFields = { weapon: "weaponFinish", offhand: "offhandFinish" };
+const finishFields = { weapon: "weaponFinish", weaponLeft: "weaponFinish", offhand: "offhandFinish" };
+
+// Se conserva la misma pieza entre montajes para no volver a cargarla.
+const leftWeapons = new Map();
+function leftHanded(id) {
+  if (!leftWeapons.has(id)) leftWeapons.set(id, Object.freeze({ ...weapons[id], socket: "socket_hand_l" }));
+  return leftWeapons.get(id);
+}
 
 function finishField(slot) {
   return finishFields[slot] ?? (Object.hasOwn(armorSlots, slot) ? "armorFinish" : undefined);
@@ -173,8 +180,10 @@ export async function createCharacterAssembler({
     const request = ++revision;
     const variant = wantedVariant;
     draft = config;
-    const selected = Object.entries(componentsBySlot).flatMap(([slot, group]) =>
-      config[slot] === "none" ? [] : [[slot, group[config[slot]]]])
+    const chosen = Object.entries(componentsBySlot).flatMap(([slot, group]) =>
+      config[slot] === "none" ? [] : [[slot, group[config[slot]]]]);
+    if (config.dualWield && config.weapon !== "none") chosen.push(["weaponLeft", leftHanded(config.weapon)]);
+    const selected = chosen
       .map(([slot, component]) => [slot, component, modelAsset(component.asset, variant)]);
     const changed = selected.filter(([slot, component, asset]) =>
       parts.get(slot)?.component !== component ||

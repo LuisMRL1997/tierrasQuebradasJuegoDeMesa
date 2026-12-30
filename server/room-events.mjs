@@ -94,11 +94,18 @@ export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartb
     }
   }
 
+  // Posición en vivo: no se guarda y se omite a quien todavía esté vaciando su búfer.
+  function presence(roomId,data) {
+    for (const stream of streams) {
+      if (stream.roomId===roomId && !stream.blocked && valid(stream)) event(stream,'room.presence',{presence:data});
+    }
+  }
+
   function close() {
     closed=true;
     clearInterval(timer);
     for (const stream of streams) remove(stream,true);
   }
 
-  return Object.freeze({subscribe,publish,close,count:()=>streams.size});
+  return Object.freeze({subscribe,publish,presence,close,count:()=>streams.size});
 }

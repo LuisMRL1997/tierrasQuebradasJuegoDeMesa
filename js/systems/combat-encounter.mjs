@@ -41,21 +41,26 @@ export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, 
       if(e.enemyClass!=='conjurador')continue;
       const [school,name]=specs57[e.archetype];
       e.school57=school;
-      const options=[];
-      for(let y=0;y<10;y++){
-        for(let x=0;x<10;x++){
-          if((0,context.free)(x,y))options.push({x,y});
-        }
-      }
-      options.sort((a,b)=>(0,context.distance)(e,a)-(0,context.distance)(e,b)||b.x-a.x);
-      if(!options.length)continue;
+      const cell=petCell(context,e);
+      if(!cell)continue;
       const hp=1+Math.ceil(e.level/2);
-      state.enemies.push({...options[0],id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
+      state.enemies.push({...cell,id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
         hp,max:hp,dmg:1+Math.floor(e.level/2),range:1,armor:0,armorDur:0,maxFV:0,fv:0,agility:e.agility,
         maxActions:1,mobility50:2,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true});
     }
   }
   return {assignEnemies50,learnEnemySkills,init57,roll51,order51,summon53};
+}
+
+// Casilla libre más cercana al conjurador.
+function petCell(context,owner) {
+  const options=[];
+  for(let y=0;y<10;y++){
+    for(let x=0;x<10;x++){
+      if((0,context.free)(x,y))options.push({x,y});
+    }
+  }
+  return options.sort((a,b)=>(0,context.distance)(owner,a)-(0,context.distance)(owner,b)||b.x-a.x)[0]??null;
 }
 
 // Los nombres persistidos de los estados se preservan exactamente.
@@ -140,15 +145,15 @@ function deploy(units,cells=[]) {
 
 export const enemyCount=(map,partySize)=>Math.max(1,map.count+partySize-3);
 
-function createEnemies(state,map) {
+function createEnemies(state,map,foe) {
   const n=enemyCount(map,state.party.length);
   return Array.from({length:n},(_,i)=>({
     id:'e'+i,
-    name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
+    name:(foe?foe+' '+(i+1):state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
     x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),
     max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,
     armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,
-    aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0
+    aberration:!foe&&!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0
   }));
 }
 
@@ -188,12 +193,23 @@ export function createEncounterSystem(context,{
       // Una armadura rota no vuelve a proteger.
       if(intact&&unit.armorDur<=0){unit.armor=0;unit.armorBroken=true}
     });
-    state.enemies=createEnemies(state,map);
+    // Un reintento del mismo encuentro explorado se enfrenta a la misma composición.
+    const saved=deployment?.key?state.encounterRosters?.[deployment.key]:null;
+    state.enemies=saved?structuredClone(saved):createEnemies(state,map,deployment?.foe);
     deploy(state.party,deployment?.party);
     deploy(state.enemies,deployment?.enemies);
-    assignEnemies50(state.enemies,state.stage);
-    for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
-    init57();
+    if(!saved){
+      assignEnemies50(state.enemies,state.stage);
+      for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
+      init57();
+      if(deployment?.key)(state.encounterRosters??={})[deployment.key]=structuredClone(state.enemies);
+    } else {
+      // Las mascotas no tienen casilla de despliegue: se colocan de nuevo junto a su dueño.
+      for(const pet of state.enemies.filter(e=>e.owner57)){
+        pet.x=pet.y=-1;
+        Object.assign(pet,petCell(context,state.enemies.find(e=>e.id===pet.owner57)));
+      }
+    }
     order51();
     state.active=0;
     context.selected='move';

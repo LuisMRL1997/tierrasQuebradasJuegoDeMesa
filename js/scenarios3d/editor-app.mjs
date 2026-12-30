@@ -51,7 +51,7 @@ const option = (value, label = value) => new Option(label, value);
 const LABELS = {
   wood: 'Madera', stone: 'Piedra', cobble: 'Adoquín', pavement: 'Acera', dirt: 'Tierra', sand: 'Arena',
   grass: 'Hierba', water: 'Agua', day: 'Día', night: 'Noche', interior: 'Interior',
-  herrero_cazal: 'Herrero', exploradora_alba: 'Exploradora',
+  herrero_cazal: 'Herrero', exploradora_alba: 'Exploradora', alveric: 'Alveric',
   door: 'Puerta', chest: 'Cofre', merchant: 'Comerciante', hidden: 'Objeto escondido',
   enemy_spawn: 'Aparición de enemigos', encounter: 'Encuentro', quest: 'Futura misión',
   stairs: 'Escalera', ladder: 'Escala', ramp: 'Rampa', elevator: 'Elevador', portal: 'Paso'

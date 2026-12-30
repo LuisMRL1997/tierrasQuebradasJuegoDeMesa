@@ -100,7 +100,7 @@ const encounter = createEncounterRunner({
   check: definition => checkEncounter(adventures.game(group.id), definition.stage),
   fight: ({ definition, scenario, area, participants, exploration: state, resume }) =>
     fightInOverlay(document.body, {
-      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, scenario, map: area,
+      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, key: definition.id, foe: definition.foe, scenario, map: area,
       participants, exploration: state, resume
     }),
   outcome: () => adventures.outcome(group.id)

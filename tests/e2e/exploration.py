@@ -124,8 +124,8 @@ def management(page):
 
 def resting(page):
     assert campaign(page)["party"][2]["hp"] == 0
-    page.select_option("#map-select", "albrecht-office")
-    entered(page, "albrecht-office")
+    page.select_option("#map-select", "alveric-office")
+    entered(page, "alveric-office")
     place(page, -3, 2.4, "descanso")
     page.keyboard.press("KeyE")
     page.locator("#dialog").get_by_role("button", name="Descansar y reponer fuerzas").click()
@@ -158,14 +158,14 @@ def story(page):
 
 def office(page):
     page.goto(f"{BASE}/explore.html")
-    entered(page, "albrecht-office")
+    entered(page, "alveric-office")
     assert [item["id"] for item in story(page)["participants"]] == ["p1", "p2", "p3"]
     page.wait_for_timeout(1500)
     shot(page, "01-oficina")
-    place(page, 1.4, -0.9, "hablar-albrecht")
+    place(page, 1.4, -0.9, "hablar-alveric")
     page.keyboard.press("KeyE")
     dialog = page.locator("#dialog")
-    expect(dialog).to_contain_text("desaparecido un niño")
+    expect(dialog).to_contain_text("un niño ha sido secuestrado")
     shot(page, "02-oficina-dialogo")
     dialog.get_by_role("button", name="Aceptamos el encargo.").click()
     assert story(page)["quests"] == {"nino-desaparecido": "accepted"}
@@ -280,7 +280,7 @@ def battle(page):
     entered(page, "cazal-streets")
     again = story(page)
     assert again["encounters"] == ["acecho-cazal"] and again["quests"] and again["items"]
-    assert again["visited"] == ["albrecht-office", "cazal-streets"]
+    assert again["visited"] == ["alveric-office", "cazal-streets"]
     assert campaign(page)["gold"] == game["gold"] and not page.query_selector("iframe.combat-frame")
     # Los resultados ya vistos no reaparecen ni se conceden otra vez.
     expect(page.locator("#results")).to_be_hidden()

@@ -1,10 +1,7 @@
 // Ejecuta el motor y la vista de combate existentes para un encuentro iniciado al explorar.
 // Juega sobre la campaña guardada: experiencia, recompensas, consumibles y bajas quedan registrados.
-import { MAPS } from '../data/maps.mjs';
-import { enemyCount } from '../systems/combat-encounter.mjs';
+import { beginEncounterCombat } from './begin-combat.mjs';
 import { mountCampaign } from './campaign-session.mjs';
-import { encounterBlock } from './campaign.mjs';
-import { planDeployment } from './deployment.mjs';
 
 function control(label, action) {
   const button = document.createElement('button');
@@ -12,26 +9,6 @@ function control(label, action) {
   button.textContent = label;
   button.onclick = action;
   return button;
-}
-
-// Empieza el encuentro con las reglas de avance del refugio y lo deja anotado en la campaña.
-function begin(request, state, domain) {
-  const { stage, map, participants, exploration } = request;
-  if (participants.length !== state.party.length) throw new Error('El grupo explorador no coincide con el de combate.');
-  const block = encounterBlock(state, stage);
-  if (block) throw new Error(block);
-  // Tras una victoria se llega con lo que quedó; un reintento tras derrota sigue las reglas de siempre.
-  const vitals = state.phase === 'victory' ? state.party.map(({ hp, fv, armorDur }) => ({ hp, fv, armorDur })) : null;
-  if (domain.campOperations.advanceMission(state, { allowPending: true }) !== 'encounter') throw new Error('La campaña no puede avanzar.');
-  const plan = planDeployment(map, participants, enemyCount(MAPS[stage], participants.length));
-  const goldBefore = state.gold;
-  domain.newEncounter({
-    walls: plan.obstacles,
-    party: plan.participants.map(item => item.cell),
-    enemies: plan.enemies,
-    vitals
-  });
-  state.exploration = { ...exploration, combat: { ...exploration.combat, encounterId: state.encounterId, stage, goldBefore } };
 }
 
 // request: { slot, heroes?, stage, scenario, map, participants: [{ ref, x, z }], exploration, resume }
@@ -42,7 +19,7 @@ function start(request) {
   const { context, ports, panels, battle, state } = mountCampaign(data);
   // Al vencer no se muestra el refugio: los resultados los presenta el escenario.
   panels.use(() => { document.querySelector('#app').innerHTML = ''; });
-  if (!data.resume) begin(data, state, ports.domain);
+  if (!data.resume) beginEncounterCombat(data, state, ports.domain);
   if (context.save() === false) throw new Error('No se pudo guardar el combate en la campaña.');
   // Consulta para pruebas y depuración.
   window.tqExploreCombat.snapshot = () => structuredClone(context.state);

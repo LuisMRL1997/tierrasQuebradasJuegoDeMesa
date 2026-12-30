@@ -7,7 +7,7 @@ export const MAP_VERSION = 1;
 export const WEATHER = Object.freeze(['smoke', 'fog', 'rain', 'ash']);
 export const TIMES = Object.freeze(['day', 'night', 'interior']);
 export const TERRAINS = Object.freeze(['wood', 'stone', 'cobble', 'pavement', 'dirt', 'sand', 'grass', 'water']);
-export const NPC_PRESETS = Object.freeze(['herrero_cazal', 'exploradora_alba']);
+export const NPC_PRESETS = Object.freeze(['herrero_cazal', 'exploradora_alba', 'alveric']);
 
 const ID = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -187,7 +187,7 @@ const mapShape = shape({
   }), LIMITS.list),
   'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
   'encounters?': list(shape({
-    id, title: text(60), stage: oneOf([0, 1, 2, 3, 4]), 'region?': id, 'requires?': conditions
+    id, title: text(60), stage: oneOf([0, 1, 2, 3, 4]), 'region?': id, 'requires?': conditions, 'foe?': text(40)
   }), LIMITS.list),
   'lighting?': lighting,
   'atmosphere?': atmosphere,

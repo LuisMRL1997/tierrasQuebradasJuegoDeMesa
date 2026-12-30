@@ -29,8 +29,20 @@ async function overlay(host, request, { className, title, src, api }) {
   }
 }
 
+export const createInOverlay = (host, request) => overlay(host, request,
+  { className: 'creator-frame', title: 'Creador de personajes', src: 'room-creator.html', api: 'tqRoomCreator' });
+
 export const fightInOverlay = (host, request) => overlay(host, request,
   { className: 'combat-frame', title: `Combate: ${request.map.name}`, src: 'explore-combat.html', api: 'tqExploreCombat' });
 
 export const manageInOverlay = (host, request) => overlay(host, request,
   { className: 'manage-frame', title: 'Gestión del grupo', src: 'manage.html', api: 'tqExploreManage' });
+
+export const onlineInOverlay = (host, api) => overlay(host, api,
+  { className: 'combat-frame', title: 'Partida compartida', src: 'online-explore.html', api: 'tqOnline' });
+
+export const combatInOverlay = (host, api) => overlay(host, api,
+  { className: 'combat-frame', title: 'Combate compartido', src: 'online-combat.html', api: 'tqOnlineCombat' });
+
+export const onlineManageInOverlay = (host, request) => overlay(host, request,
+  { className: 'manage-frame', title: 'Gestión del personaje', src: 'online-manage.html', api: 'tqOnlineManage' });

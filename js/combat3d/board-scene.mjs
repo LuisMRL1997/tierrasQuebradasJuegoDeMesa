@@ -6,6 +6,7 @@ import { finishCue, playbackCues, startCue, updateCue } from './animation-bridge
 import { createBoardCamera } from './board-camera.mjs';
 import { createTerrain } from './board-terrain.mjs';
 import { createUnits } from './board-units.mjs';
+import { createFrameGate } from './frame-gate.mjs';
 import { bindCameraGestures, createToolbar } from './scene-toolbar.mjs';
 import { createScenery } from './scenery.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles } from './tile-highlights.mjs';
@@ -66,6 +67,7 @@ export function createCombatScene(viewport, onError) {
   let paused = false;
   let playing = false;
   let closed = false;
+  const gate = createFrameGate();
   const lost = event => {
     event.preventDefault();
     onError();
@@ -79,7 +81,10 @@ export function createCombatScene(viewport, onError) {
   const toolbar = createToolbar(viewport, storage, {
     scenarios: async () => mapsFor(await loadRegistry(), 'combat').map(([id, entry]) => [id, entry.label]),
     scenario: () => lastView && sync(...lastView),
-    grid: () => terrain.setGrid(toolbar.state.grid),
+    grid: () => {
+      terrain.setGrid(toolbar.state.grid);
+      gate.invalidate();
+    },
     camera: change => {
       change(view3d);
       aim();
@@ -97,6 +102,7 @@ export function createCombatScene(viewport, onError) {
   });
 
   function aim() {
+    gate.invalidate();
     if (!bounds || !width || !height) return;
     const aspect = width / height;
     const { position, target, halfHeight } = view3d.view(aspect);
@@ -142,7 +148,9 @@ export function createCombatScene(viewport, onError) {
   function paint(time) {
     const dt = Math.min(0.05, (time - (previous || time)) / 1000);
     previous = time;
-    if (width && height && !viewport.hidden) {
+    if (!width || !height || viewport.hidden) {
+      gate.invalidate();
+    } else if (gate.due(!paused || vfx.stats().active > 0)) {
       if (!paused) for (const unit of actors.units.values()) updateCue(unit, dt);
       vfx.update(paused ? 0 : dt, dt);
       report();
@@ -156,6 +164,7 @@ export function createCombatScene(viewport, onError) {
 
   function refreshTiles() {
     if (bounds) terrain.update(tiles);
+    gate.invalidate();
   }
 
   function pick(event) {
@@ -191,6 +200,7 @@ export function createCombatScene(viewport, onError) {
   sizeObserver.observe(viewport);
 
   function endStep() {
+    gate.invalidate();
     for (const unit of actors.units.values()) {
       finishCue(unit);
       delete unit.label.dataset.animation;
@@ -244,6 +254,7 @@ export function createCombatScene(viewport, onError) {
       presented = { state: view.state, figures: figuresShown };
       scenery.setQuality(vfx.stats().quality);
       vfx.sync(view.state, figuresShown);
+      gate.invalidate();
       if (!closed && !frame) frame = requestAnimationFrame(paint);
     } catch {
       if (!closed) onError();
@@ -280,7 +291,9 @@ export function createCombatScene(viewport, onError) {
       if (!closed) vfx.cast(action, { still: reducedMotion });
     },
     skip() {
-      if (!closed) vfx.cancel();
+      if (closed) return;
+      vfx.cancel();
+      gate.invalidate();
     },
     get quality() {
       return vfx.stats().quality;
@@ -289,6 +302,7 @@ export function createCombatScene(viewport, onError) {
       writeQuality(storage, value);
       scenery.setQuality(value);
       if (vfx.configure({ quality: value }) && presented) vfx.sync(presented.state, presented.figures);
+      gate.invalidate();
       report();
     },
     dispose() {

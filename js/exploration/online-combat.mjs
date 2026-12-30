@@ -1,0 +1,111 @@
+// Combate compartido: la vista habitual muestra el estado del servidor y le envía las órdenes.
+// El motor local solo responde consultas (alcance, objetivos, costes); nunca resuelve una acción.
+import { THROW_ITEMS } from '../data/throwables.mjs';
+import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
+import { loadMap } from '../scenarios3d/registry.mjs';
+import { mountOnlineSession } from './online-session.mjs';
+
+const messages = {
+  NOT_YOUR_TURN: 'Es el turno de otro jugador.', ILLEGAL_ACTION: 'El servidor no admite esa acción.',
+  PENDING_ACTION: 'Completa antes la acción pendiente.', ACK_UNKNOWN: 'Sin confirmación del servidor.'
+};
+
+async function start(api) {
+  const { combat: fight, scenario } = api.view().snapshot.game.exploration;
+  const { region } = (await loadMap(scenario)).encounters.find(item => item.id === fight.encounter) ?? {};
+  // La vista 3D reconstruye el mismo escenario en el que se estaba explorando.
+  document.documentElement.dataset.combatScenario = region ? `${scenario}@${region}` : scenario;
+  const hero = api.heroId();
+  let session;
+  let seq = -1;
+  const mine = () => api.view().snapshot.actorId === hero;
+  const status = text => { document.querySelector('#turn-status').textContent = text; };
+  const send = intent => api.send(intent).then(result => {
+    if (!result.accepted) status(messages[result.error] ?? `El servidor respondió: ${result.error}`);
+    // Aun rechazada, se vuelve a pintar lo que el servidor tiene.
+    seq = -1;
+    apply(api.view());
+  });
+  const choices = () => Object.fromEntries(COMBAT_CHOICES
+    .flatMap(key => (session.ports.sessionState[key] === undefined ? [] : [[key, session.ports.sessionState[key]]])));
+  const order = intent => { if (mine()) send(intent); };
+  const act = (x, y) => order({ kind: 'act', action: session.ports.sessionState.selected, target: { x, y }, choices: choices() });
+  const endTurn = () => order({ kind: 'endTurn' });
+  // Los arrojadizos y el gel solo eligen objetivo; la orden sale al pulsar la casilla.
+  let aimItem;
+  const itemUse = key => {
+    if (!Object.hasOwn(THROW_ITEMS, key) && key !== 'gel') order({ kind: 'item', key });
+    else if (mine()) aimItem(key);
+  };
+  const useConjItem = key => order({ kind: 'conjItem', key });
+  // Elegir una habilidad solo cambia la vista; las que se ejecutan al elegirlas van al servidor.
+  const immediate = new Set(['repair', 'rest', 'collectStones']);
+  let chooseLocal;
+  const selectBattleAction = key => {
+    if (immediate.has(key)) return order({ kind: 'select', action: key, choices: choices() });
+    chooseLocal(key);
+  };
+
+  session = mountOnlineSession((domain, options) => {
+    chooseLocal = domain.selectBattleAction;
+    aimItem = domain.itemUse;
+    for (const [name, value] of Object.entries({ act, endTurn, itemUse, useConjItem, selectBattleAction })) {
+      Object.defineProperty(domain, name, { value, enumerable: true, configurable: true });
+    }
+    Object.defineProperty(domain, 'save', { value: () => true, enumerable: true, configurable: true });
+    return domain;
+  });
+  const { context, ports, panels, battle } = session;
+  Object.assign(context, { act, endTurn, selectBattleAction, save: () => true });
+  panels.use(() => { document.querySelector('#app').innerHTML = ''; });
+
+  const bar = document.createElement('div');
+  bar.className = 'explore-combat__bar';
+  const turn = document.createElement('p');
+  turn.id = 'turn-status';
+  turn.setAttribute('role', 'status');
+  bar.append(turn);
+  document.body.append(bar);
+  let shown = false;
+  let done = null;
+
+  function apply(view) {
+    const snapshot = view.snapshot;
+    if (!snapshot?.game) return;
+    if (snapshot.game.phase !== 'battle') return done?.();
+    if (snapshot.seq === seq) return;
+    seq = snapshot.seq;
+    const previous = ports.sessionState.selected;
+    ports.sessionState.state = structuredClone(snapshot.game);
+    const actor = context.current();
+    ports.sessionState.selected = actor && context.skillDef(actor, previous) ? previous : 'move';
+    ports.sessionState.mode = 'battle';
+    document.documentElement.classList.toggle('not-my-turn', !mine());
+    status(mine() ? `Tu turno: ${actor.name}.` : `Turno de ${actor?.name ?? 'otro jugador'}. Espera.`);
+    context.render();
+    const side = document.querySelector('.battle-turn__side');
+    if (!mine() && side?.textContent === 'TU TURNO') side.textContent = 'TURNO ALIADO';
+    if (!shown) {
+      shown = true;
+      battle.representation.select('3d');
+    }
+  }
+
+  window.tqOnlineCombat.snapshot = () => structuredClone(context.state);
+  window.tqOnlineCombat.order = intent => api.send(intent);
+  window.tqOnlineCombat.actor = () => api.view().snapshot.actorId;
+  window.addEventListener('resize', () => battle.layout?.());
+
+  await new Promise(resolve => {
+    let unsubscribe = () => {};
+    done = () => {
+      done = null;
+      unsubscribe();
+      battle.representation.close();
+      resolve();
+    };
+    unsubscribe = api.subscribe(apply);
+  });
+}
+
+window.tqOnlineCombat = { start };

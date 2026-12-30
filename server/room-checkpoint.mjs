@@ -1,7 +1,8 @@
 import {createHash} from 'node:crypto';
 import {hasFields,isRecord} from '../js/engine/command-character.mjs';
 import {createRoomService} from '../js/multiplayer/room-service.mjs';
-import {canonicalJson,createRecoverableGame,restoreRecoverableGame} from './game-checkpoint.mjs';
+import {canonicalJson} from './game-checkpoint.mjs';
+import {recoverableSessions} from './session-factory.mjs';
 
 const SCHEMA_VERSION=1;
 const digest=value=>createHash('sha256').update(canonicalJson(value)).digest('hex');
@@ -21,8 +22,7 @@ function configure(options,record) {
   const gameOptions={rulesVersion,maxCommands};
   const service=createRoomService({
     makeId,makeSeed,now,invitationTtlMs,maxRooms,maxReceipts,
-    createSession:({randomSeed})=>createRecoverableGame({...gameOptions,randomSeed}),
-    restoreSession:saved=>restoreRecoverableGame(saved,gameOptions),
+    ...recoverableSessions(gameOptions),
     record
   });
   return Object.freeze({...service,checkpoint(){

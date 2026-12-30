@@ -91,9 +91,16 @@ Las pruebas de persistencia usan almacenamiento en memoria o un perfil vacío co
 `node --test tests/unit/room-client.test.mjs tests/unit/multiplayer-board.test.mjs tests/integration/multiplayer-client.test.mjs`
 comprueba dos clientes autenticados con HTTP/SSE real, reconexión, acuses
 antiguos, objetivos por revisión y rechazo de acciones ajenas.
-`python tests/e2e/multiplayer.py` abre dos contextos Playwright con servidor
-y frontend en puertos loopback efímeros sin usar guardados personales.
+`python tests/e2e/multiplayer.py` recorre la campaña compartida con dos y
+cuatro contextos Playwright, con servidor y frontend en puertos loopback
+efímeros y semilla fija, sin usar guardados personales. Con dos navegadores
+gana el combate, vota el botín, abre el panel de personaje y entra en el
+almacén; tarda unos 15 minutos sin GPU. `PLAYERS=2` o `PLAYERS=4` ejecuta una
+sola variante y `SHOTS=<carpeta>` guarda capturas.
 Véase [prueba privada](multiplayer-client.md).
+
+La campaña compartida sin navegador:
+`node --test tests/integration/multiplayer-campaign.test.mjs tests/integration/campaign-manage.test.mjs tests/unit/online-link.test.mjs tests/unit/host-session.test.mjs`
 
 ## Perfiles y Supabase (10.7A)
 

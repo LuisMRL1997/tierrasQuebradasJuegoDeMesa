@@ -56,7 +56,7 @@ export function createDurableRoomService({
     if (!ready()) return Promise.reject(unavailable());
     if (pending>=maxPending)
       return Promise.reject(new HttpError(503,'SERVICE_BUSY'));
-    if (!['dispatch','legalTargets','snapshot'].includes(method))
+    if (!['dispatch','legalTargets','snapshot','invitation','heroOf'].includes(method))
       return Promise.reject(new TypeError('Operación de sala inválida'));
     pending++;
     const task=tail.then(async()=>{
@@ -67,7 +67,7 @@ export function createDurableRoomService({
       try {
         result=service[method](...args);
         // legalTargets también puede marcar una sala como fallida.
-        if (method!=='snapshot') {
+        if (method!=='snapshot' && method!=='invitation' && method!=='heroOf') {
           const checkpoint=service.checkpoint();
           if (checkpoint.stateHash!==hash) {
             if (revision===Number.MAX_SAFE_INTEGER ||

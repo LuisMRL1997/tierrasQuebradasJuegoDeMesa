@@ -18,7 +18,9 @@ select throws_ok($$ select public.tq_leased_load_guest_registry('render-pgtap','
 select ok(public.tq_leased_commit_room_registry('render-pgtap',0,
   '{"schemaVersion":1,"rulesVersion":"v1","state":{},"stateHash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}'::jsonb,
   '11111111-1111-4111-8111-111111111111'),'confirma sala');
-select ok(public.tq_leased_commit_guest_registry('render-pgtap',0,'[]'::jsonb,'11111111-1111-4111-8111-111111111111'),'confirma invitados');
+select ok(public.tq_leased_commit_guest_registry('render-pgtap',0,
+  '[{"hash":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","subject":"12345678-1234-4123-8123-123456789abc","expiresAt":2000,"scope":"sala-1"}]'::jsonb,
+  '11111111-1111-4111-8111-111111111111'),'confirma invitados limitados a una sala');
 select ok(not public.tq_leased_commit_guest_registry('render-pgtap',0,'[]'::jsonb,'11111111-1111-4111-8111-111111111111'),'CAS se conserva');
 select ok(public.tq_renew_writer_lease('render-pgtap','11111111-1111-4111-8111-111111111111'),'propietario renueva');
 reset role;

@@ -352,3 +352,62 @@ test('el cuerpo lento se corta sin procesarlo, y el proceso sigue saludable', {t
   assert.equal((await f.request('/health')).status,200);
   denied(await f.request('/api/v1/guests',{body:{},headers:{'Content-Encoding':'gzip'}}),'UNSUPPORTED_MEDIA_TYPE',415);
 });
+
+test('un código de sala basta para entrar, y la identidad que concede no sirve para nada más', async t=>{
+  const f=await fixture(t,{mode:'local',accessKey:'k'.repeat(40)});
+  const byKey=await f.request('/api/v1/guests',{body:{accessKey:'k'.repeat(40)}});
+  const owner=byKey.data.token;
+  const room=(await f.create(owner)).data;
+  assert.match(room.inviteCode,/^[0-9A-HJKMNP-TV-Z]{10}$/);
+  denied(await f.request('/api/v1/guests',{body:{}}),'ACCESS_DENIED',403);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:'0000000000'}}),'ROOM_UNAVAILABLE',403);
+  const friend=(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}})).data.token;
+  denied(await f.create(friend),'ROOM_SCOPE',403);
+  const other=(await f.create(owner,'Otra')).data;
+  denied(await f.join(friend,other.inviteCode),'ROOM_SCOPE',403);
+  denied(await f.snapshot(friend,other.snapshot.id),'ROOM_SCOPE',403);
+  assert.equal((await f.join(friend,'ZZZZZZZZZZ')).data.error,'ROOM_UNAVAILABLE');
+  assert.equal((await f.join(friend,room.inviteCode)).data.accepted,true);
+  denied(await f.send(friend,room.snapshot.id,'room.invite',{open:false}),'FORBIDDEN');
+  const renewed=(await f.send(owner,room.snapshot.id,'room.invite',{open:true})).data;
+  assert.notEqual(renewed.inviteCode,room.inviteCode);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}}),'ROOM_UNAVAILABLE',403);
+  const closed=(await f.send(owner,room.snapshot.id,'room.invite',{open:false})).data;
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:closed.inviteCode}}),'INVITE_EXPIRED',403);
+});
+
+test('la posición en vivo la publica solo quien controla un héroe y no se guarda',async t=> {
+  const {request,guest,dispatch,send,subscribe,command,snapshot}=await fixture(t);
+  const owner=await guest();
+  const stranger=await guest();
+  const created=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data;
+  const id=created.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=(token,body)=>request('/api/v1/rooms/'+id+'/presence',{token,body});
+  assert.equal((await publish(owner,pose)).data.error,'INVALID_ROOM_PHASE');
+  await send(owner,id,'party.setHero',{hero:hero('Ada')});
+  await send(owner,id,'room.ready',{ready:true});
+  await send(owner,id,'room.start');
+  const stream=await subscribe(owner,id);
+  t.after(()=>stream.close());
+  const before=(await snapshot(owner,id)).data;
+  assert.equal((await publish(owner,pose)).data.accepted,true);
+  let event=await stream.next();
+  while(event && !event.presence) event=await stream.next();
+  assert.deepEqual(event.presence,{heroId:'p0',...pose});
+  assert.equal((await publish(owner,{...pose,hero:'p1'})).status,400);
+  assert.equal((await publish(stranger,pose)).data.accepted,false);
+  assert.deepEqual((await snapshot(owner,id)).data,before);
+});
+
+test('la posición en vivo no gasta el cupo de órdenes de quienes comparten dirección',async t=>{
+  const {request,guest,command,dispatch}=await fixture(t,{limits:{requestsPerMinute:4,globalRequestsPerMinute:4,
+    presenceRequestsPerMinute:6}});
+  const owner=await guest();
+  const id=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=()=>request('/api/v1/rooms/'+id+'/presence',{token:owner,body:pose});
+  for (let i=0;i<6;i++) assert.equal((await publish()).status,200);
+  assert.equal((await publish()).status,429);
+  assert.equal((await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).status,200);
+});

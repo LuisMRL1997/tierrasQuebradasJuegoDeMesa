@@ -4,18 +4,21 @@ const MAX_MESSAGE_LENGTH = 16_384;
 const MAX_DEPTH = 10;
 const MAX_NODES = 2048;
 
-const entryTypes = Object.freeze(['room.create','room.join']);
+const entryTypes = Object.freeze(['room.create','room.createCampaign','room.join']);
 const payloadFields = Object.freeze({
   'room.create':['name'],
+  'room.createCampaign':['name'],
   'room.join':['name','inviteCode'],
   'room.leave':[],
   'room.close':[],
+  'room.invite':['open'],
   'party.setHero':['hero'],
   'room.ready':['ready'],
   'room.start':[],
   'game.startEncounter':[],
   'game.action':['actorId','action','target'],
-  'game.endTurn':['actorId']
+  'game.endTurn':['actorId'],
+  'game.campaign':['actorId','intent']
 });
 
 export const validToken = value => typeof value === 'string' &&
@@ -94,9 +97,11 @@ export function parseRoomCommand(input) {
   const {type,payload} = command;
   if (entry && !validName(payload.name)) return reject('INVALID_COMMAND');
   if (type==='room.join' && !validToken(payload.inviteCode)) return reject('INVALID_COMMAND');
+  if (type==='room.invite' && typeof payload.open!=='boolean') return reject('INVALID_COMMAND');
   if (type==='room.ready' && typeof payload.ready!=='boolean') return reject('INVALID_COMMAND');
   if (type==='party.setHero' && !isRecord(payload.hero)) return reject('INVALID_COMMAND');
-  if (['game.action','game.endTurn'].includes(type) && !validToken(payload.actorId)) return reject('INVALID_COMMAND');
+  if (['game.action','game.endTurn','game.campaign'].includes(type) && !validToken(payload.actorId)) return reject('INVALID_COMMAND');
   if (type==='game.action' && (!validToken(payload.action) || !exactFields(payload.target,['x','y']))) return reject('INVALID_COMMAND');
+  if (type==='game.campaign' && !isRecord(payload.intent)) return reject('INVALID_COMMAND');
   return {ok:true,command,fingerprint};
 }
