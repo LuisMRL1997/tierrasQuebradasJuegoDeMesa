@@ -269,3 +269,9 @@ test('al escalar un grupo también se mueven las piezas sin altura explícita', 
   doc.transform(refs, { factor: 2 });
   assert.deepEqual(doc.map.objects.map(item => item.y), [-1, 1]);
 });
+
+test('un prefab con materiales o modelos inválidos sin usar se rechaza', () => {
+  const prefab = extra => ({ version: 1, prefabs: [{ id: 'p', name: 'P', objects: [{ type: 'chair', x: 0, z: 0 }], ...extra }] });
+  assert.throws(() => validatePrefabs(prefab({ materials: { roto: { base: 'no-existe' } } })), /roto/);
+  assert.throws(() => validatePrefabs(prefab({ models: { roto: { url: 'https://x/a.glb', size: [1, 1, 1] } } })), /roto/);
+});

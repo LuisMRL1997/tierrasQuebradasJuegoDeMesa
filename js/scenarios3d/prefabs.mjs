@@ -86,7 +86,11 @@ export function validatePrefabs(input) {
   for (const { id } of library) {
     const resolved = resolvePrefab(library, id);
     if (!Array.isArray(resolved.objects) || !resolved.objects.length) fail(id, 'no tiene piezas.');
+    // La vista previa carga todas las definiciones, también las que ninguna pieza usa.
     const draft = { version: 1, id: 'prueba', name: 'Prueba', size: { width: 100, depth: 100 }, objects: [], spawns: [{ id: 'a', x: 0, z: 0 }] };
+    for (const key of ['materials', 'models']) {
+      if (resolved[key] !== undefined) draft[key] = structuredClone(resolved[key]);
+    }
     try {
       placePrefab(draft, resolved, { x: 0, z: 0 });
       validateMap(draft);
