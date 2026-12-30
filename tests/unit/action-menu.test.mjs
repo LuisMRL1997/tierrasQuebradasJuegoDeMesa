@@ -102,6 +102,25 @@ test('secuencias de teclas, favorita con F y cancelación sin ejecutar nada', ()
   assert.deepEqual(done, []);
 });
 
+test('el menú de un compañero se consulta sin cambiar favoritas ni prioridad', () => {
+  let listener;
+  const document = { addEventListener: (_, handler) => { listener = handler; }, querySelector: () => null, activeElement: null };
+  const host = { isConnected: true, offsetParent: {}, innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
+  const menu = new ActionMenu(document);
+  const done = [];
+  const actor = { actions: 1, inventory: { knife: 2 }, combatPrefs: { ammo: ['throwKnife'] } };
+  menu.mount(host, {
+    catalog: catalog(actor), editable: false, confirm: true, selected: '', pending: () => false,
+    run: entry => done.push(entry.key), cancel() {}, preference: change => done.push(change)
+  });
+  const press = (...list) => list.forEach(key => listener({ key, target: {}, preventDefault() {}, stopPropagation() {} }));
+  press('2', '3');
+  assert.match(host.innerHTML, /Cuchillo/);
+  assert.doesNotMatch(host.innerHTML, /data-menu-star|data-menu-move/);
+  menu.favorite(0);
+  assert.deepEqual(done, []);
+});
+
 test('preferencias: alternar, priorizar, contar usos y validar lo guardado', () => {
   const p = {};
   assert.equal(confirmsActions(p), true);

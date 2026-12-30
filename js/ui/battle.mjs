@@ -338,6 +338,8 @@ export class BattleView {
     };
     const mountMenu = () => this.menu.mount(sideWrap.querySelector('[data-action-menu]'), {
       catalog: { actor: p, buttons, ...actions.catalog },
+      // Las favoritas de un compañero solo se consultan: cada jugador ajusta su héroe.
+      editable: actions.preferenceHero()?.id === p.id,
       confirm,
       selected: isAiming ? skill?.[0] : '',
       pending: () => Boolean(root.querySelector('#battleConfirm')),

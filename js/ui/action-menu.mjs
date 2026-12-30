@@ -4,12 +4,12 @@ import { MENU_TITLES, keyIntent, menuEntries, paginate } from './action-menu-mod
 const escapeHtml = value => String(value ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-function renderCard(entry, slot) {
+function renderCard(entry, slot, editable) {
   const data = entry.kind === 'folder' ? `data-menu-folder="${entry.path}"` : `data-action-card="${escapeHtml(entry.key)}"`;
   const note = entry.reason ? `<small class="am-card__reason">${escapeHtml(entry.reason)}</small>` : '';
-  const star = entry.kind === 'skill' && !entry.icon || entry.kind === 'ammo'
+  const star = editable && (entry.kind === 'skill' && !entry.icon || entry.kind === 'ammo')
     ? `<button type="button" class="am-star ${entry.favorite ? 'is-favorite' : ''}" data-menu-star="${slot}" aria-pressed="${entry.favorite}" aria-label="${entry.favorite ? 'Quitar de favoritas' : 'Marcar favorita'}: ${escapeHtml(entry.title)}">${entry.favorite ? '★' : '☆'}<kbd>F</kbd></button>` : '';
-  const order = entry.kind === 'ammo' && entry.favorite
+  const order = editable && entry.kind === 'ammo' && entry.favorite
     ? `<span class="am-order"><button type="button" data-menu-move="ammoUp" data-menu-slot="${slot}" aria-label="Subir prioridad">▲</button><button type="button" data-menu-move="ammoDown" data-menu-slot="${slot}" aria-label="Bajar prioridad">▼</button></span>` : '';
   return `<div class="am-slot">
     <button type="button" class="am-card ${entry.active ? 'is-selected' : ''}" data-menu-option="${slot}" ${data} ${entry.disabled ? 'aria-disabled="true"' : ''}>
@@ -20,7 +20,7 @@ function renderCard(entry, slot) {
   </div>`;
 }
 
-export function renderActionMenu({ path, page, entries, confirm, selected, cancellable }) {
+export function renderActionMenu({ path, page, entries, confirm, selected, cancellable, editable = true }) {
   const view = paginate(entries, page);
   const pager = view.pages > 1
     ? `<nav class="am-pager" aria-label="Páginas">
@@ -35,7 +35,7 @@ export function renderActionMenu({ path, page, entries, confirm, selected, cance
       <label class="am-confirm"><input type="checkbox" data-menu-confirm ${confirm ? 'checked' : ''}> Confirmar acciones</label>
     </div>
     ${selected ? `<p class="am-selected" role="status">${escapeHtml(selected)}: elige un objetivo en el tablero.</p>` : ''}
-    <div class="am-grid">${view.visible.map(renderCard).join('') || '<p class="bp-empty">No hay nada en esta sección.</p>'}</div>
+    <div class="am-grid">${view.visible.map((entry, slot) => renderCard(entry, slot, editable)).join('') || '<p class="bp-empty">No hay nada en esta sección.</p>'}</div>
     ${pager}
   </div>`;
 }
@@ -54,7 +54,7 @@ export class ActionMenu {
     this.page = 0;
   }
 
-  // data: { catalog, confirm, selected, pending, run(entry), cancel(), preference(change) }
+  // data: { catalog, editable, confirm, selected, pending, run(entry), cancel(), preference(change) }
   mount(host, data) {
     this.host = host;
     this.data = data;
@@ -66,10 +66,10 @@ export class ActionMenu {
   }
 
   draw(focus) {
-    const { confirm, selected, pending, catalog } = this.data;
+    const { confirm, selected, pending, catalog, editable } = this.data;
     this.page = this.view().page;
     this.host.innerHTML = renderActionMenu({
-      path: this.path, page: this.page, entries: menuEntries(this.path, catalog), confirm, selected,
+      path: this.path, page: this.page, entries: menuEntries(this.path, catalog), confirm, selected, editable,
       cancellable: Boolean(this.path || selected || pending())
     });
     const each = (selector, bind) => this.host.querySelectorAll(selector).forEach(bind);
@@ -104,7 +104,7 @@ export class ActionMenu {
 
   favorite(slot) {
     const entry = this.view().visible[slot];
-    if (!entry || !['skill', 'ammo'].includes(entry.kind) || entry.icon) return;
+    if (this.data.editable === false || !entry || !['skill', 'ammo'].includes(entry.kind) || entry.icon) return;
     this.data.preference({ op: entry.kind === 'ammo' ? 'ammoFavorite' : 'favorite', value: entry.key });
   }
 

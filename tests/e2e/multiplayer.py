@@ -294,6 +294,13 @@ def action_menu(pages, fights, actor):
     menu.wait_for_function("() => JSON.stringify(window.tqOnlineCombat.snapshot()).includes('\"confirm\":false')")
     expect(menu.locator("[data-menu-confirm]")).not_to_be_checked()
     expect(fights[(actor + 1) % len(fights)].locator("[data-menu-confirm]")).to_be_checked()
+    # En el turno de un compañero sus armas se ven, pero no se pueden reordenar desde otra ventana.
+    mate = fights[(actor + 1) % len(fights)]
+    mate.locator("body").press("2")
+    mate.locator("body").press("3")
+    expect(mate.locator(".am-card").first).to_be_visible()
+    expect(mate.locator("[data-menu-star]")).to_have_count(0)
+    mate.locator("body").press("Escape")
     shot(pages[actor], f"mp-menu-{len(pages)}")
 
 
