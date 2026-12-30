@@ -112,3 +112,11 @@ export function targetAt(entries, point) {
   return entries.filter(entry => gap(entry) <= Math.min(entry.item.radius, 0.9))
     .sort((a, b) => gap(a) - gap(b))[0] ?? null;
 }
+
+// Qué hacer al pulsar. Lo que ya está al alcance se usa sin andar, aunque su centro esté ocupado.
+export function planWalk(map, walker, from, entries, point) {
+  const target = targetAt(entries, point);
+  const reached = Boolean(target)
+    && Math.hypot(target.item.x - from.x, target.item.z - from.z) <= target.item.radius;
+  return { target, reached, route: reached ? [] : findPath(map, walker, from, target ? target.item : point) };
+}

@@ -4,7 +4,7 @@ import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
-import { advance, findPath, freeSpot, targetAt } from '../exploration/path.mjs';
+import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
@@ -263,9 +263,10 @@ export function createExploration({
 
   // Pulsar el suelo traza una ruta; pulsar un objeto o una puerta, además, lo usa al llegar.
   function walkTo(point) {
-    const target = targetAt(marked(), point);
-    route = findPath(map, walker, leader().root.position, target ? target.item : point);
-    approach = target;
+    const plan = planWalk(map, walker, leader().root.position, marked(), point);
+    route = plan.route;
+    approach = plan.target;
+    if (plan.reached) arrive();
   }
 
   const canvas = view.renderer.domElement;

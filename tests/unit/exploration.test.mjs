@@ -7,7 +7,7 @@ import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
 import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
 import { createEncounterRunner, prepareEncounter, settle } from '../../js/exploration/encounter.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
-import { advance, clearLine, findPath, SPACING, targetAt } from '../../js/exploration/path.mjs';
+import { advance, clearLine, findPath, planWalk, SPACING, targetAt } from '../../js/exploration/path.mjs';
 import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
   from '../../js/exploration/state.mjs';
 import { available, choose, discover, open, pass, visible } from '../../js/exploration/story.mjs';
@@ -371,6 +371,23 @@ test('every leg of a route can be walked, also past rotated obstacles', () => {
     }
     assert.equal(route.length, 0, id);
   }
+});
+
+test('a solid object within reach is used without needing a route to its centre', () => {
+  const map = {
+    size: { width: 12, depth: 12 }, ground: 'stone', terrain: [], objects: [], npcs: [],
+    colliders: [{ id: 'arcon', x: 0, z: 0, width: 1, depth: 1 }]
+  };
+  const walker = createWalker(map);
+  const entries = [{ kind: 'interaction', item: { id: 'arcon', x: 0, z: 0, radius: 1 } }];
+  const from = { x: -0.75, z: 0 };
+  assert.deepEqual(findPath(map, walker, from, entries[0].item), []);
+  const near = planWalk(map, walker, from, entries, { x: 0.1, z: 0 });
+  assert.equal(near.reached, true);
+  assert.equal(near.target, entries[0]);
+  const far = planWalk(map, walker, { x: -4, z: 0 }, entries, { x: 0.1, z: 0 });
+  assert.equal(far.reached, false);
+  assert.ok(far.route.length);
 });
 
 test('click routes go around obstacles and never cross them', () => {
