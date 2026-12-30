@@ -1,5 +1,6 @@
 // Guardado de la exploración: viaja dentro del registro de la campaña local, junto a la partida.
 // El grupo de demostración no crea campaña hasta su primer combate.
+import { collectSpoils } from '../campaign/spoils.mjs';
 import { DEMO_CAMPAIGN, battleOutcome } from './campaign.mjs';
 import { parseState, STORAGE_KEY } from './state.mjs';
 
@@ -33,6 +34,8 @@ export function createAdventureStore(getStorage, repository) {
       } else getStorage().setItem(keyOf(group), JSON.stringify(state));
       getStorage().setItem(STORAGE_KEY, JSON.stringify({ group }));
     },
+    // Cambia la partida sin tocar la aventura guardada dentro de ella.
+    update(group, next) { write(group, { ...next, exploration: game(group)?.exploration ?? next.exploration }); },
     // Reiniciar solo borra la aventura; una campaña real conserva su progreso.
     clear(group) {
       getStorage().removeItem(keyOf(group));
@@ -53,6 +56,9 @@ export function createAdventureStore(getStorage, repository) {
       const campaign = game(group);
       const combat = campaign?.exploration?.combat;
       const result = combat?.encounterId ? battleOutcome(campaign, combat) : null;
+      // El botín se anota antes de desligar el combate: una recarga no lo pierde ni lo repite.
+      if (result?.won && campaign.encounterId === combat.encounterId && combat.goldBefore !== undefined
+        && collectSpoils(campaign, combat)) write(group, campaign);
       // Solo la campaña conoce el combate que se anotó al empezar.
       return result?.pending ? { ...result, combat } : result;
     }

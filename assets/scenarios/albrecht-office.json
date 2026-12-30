@@ -355,6 +355,16 @@
  ],
  "interactions": [
   {
+   "id": "descanso",
+   "x": -3,
+   "z": 2.4,
+   "radius": 1.1,
+   "prompt": "Descansar en la oficina",
+   "title": "Rincón de descanso",
+   "kind": "rest",
+   "text": "Un catre y agua caliente. Descansar repone salud, voluntad y armadura."
+  },
+  {
    "id": "hablar-albrecht",
    "x": 1.4,
    "z": -1.3,

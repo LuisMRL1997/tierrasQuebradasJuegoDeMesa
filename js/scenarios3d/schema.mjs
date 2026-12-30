@@ -132,7 +132,7 @@ const named = (check, max, label) => (value, path) => {
 };
 
 export const INTERACTION_KINDS = Object.freeze([
-  'conversation', 'merchant', 'quest', 'chest', 'door', 'pickup', 'examine', 'clue', 'hidden', 'encounter'
+  'conversation', 'merchant', 'quest', 'chest', 'door', 'pickup', 'examine', 'clue', 'hidden', 'encounter', 'rest'
 ]);
 
 const matching = (pattern, label) => (value, path) => {

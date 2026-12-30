@@ -180,6 +180,11 @@ export function createEncounterSystem(context,{
     state.fam=[];
     state.walls=(deployment?.walls??map.walls).map(([x,y])=>({x,y,ttl:999}));
     positionParty(state,p=>(0,context.getStats)(p));
+    // Al explorar, el desgaste anterior continúa: solo el descanso lo repone.
+    deployment?.vitals?.forEach((vitals,i)=>{
+      const unit=state.party[i];
+      for(const key of ['hp','fv','armorDur'])unit[key]=Math.min(unit[key],vitals[key]);
+    });
     state.enemies=createEnemies(state,map);
     deploy(state.party,deployment?.party);
     deploy(state.enemies,deployment?.enemies);

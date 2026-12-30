@@ -48,6 +48,7 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
 | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, registro declarativo, mapas JSON, prefabs, validador, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `js/campaign/`, `manage.html` | Reglas puras de botín, reparto y progresión de campaña; el panel de grupo se monta sobre el explorador con el motor y las vistas del refugio. |
 | `js/exploration/`, `explore-combat.html` | [Exploración libre](exploration.md): estado lógico, historia declarativa y paso al combate. La lógica no depende de Three.js; el combate usa el motor existente sobre la campaña local y la exploración viaja en su registro. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
 | `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |

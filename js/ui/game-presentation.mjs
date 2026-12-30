@@ -87,7 +87,9 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    renderManual({$,document:platform.document,S,ATTR,ADESC,close:()=>{if(sessionState.lastMode==='setup')setup();else render()}});
    relabelSkillPointText($('#app'));
   }
-  function camp(){return renderCamp()}
+  // Un panel ajeno al refugio puede recibir los refrescos de las vistas que reutiliza.
+  let panel=null;
+  function camp(){return panel?panel():renderCamp()}
   const result=camp;
   function exportSave(){platform.download(serializeCampaign(sessionState.state),'tierras-quebradas-partida.json')}
   function addLegacyImportControl(){return addLegacyImportView(viewContext)};
@@ -288,7 +290,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    getWindow:()=>platform.window,
    save:(...a)=>save(...a)
   });
-  const {renderCamp}=createCampPresentation({
+  const {renderCamp,renderShop,renderProgression}=createCampPresentation({
    $, camp, campOperations, esc, C, ATTR, getStats, portrait, masteryHeal, conjMastery, masteryDesc,
    attrLabel, wisdomUI, talentUI, equipmentPicker, gearControls, upgradeGear, allocateUpgradePoint,
    bindTalents, bindWisdom, bindEquipmentExtra, renderCharacterNavigation, ITEMS, THROW_ITEMS,
@@ -312,5 +314,10 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   });
 
 
-  return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel};
+  const panels={
+   use:renderer=>{panel=renderer},
+   portrait,esc,previewStats,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
+   bindWisdom,bindTalents,bindEquipmentExtra,renderShop,renderProgression
+  };
+  return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel, panels};
 }

@@ -1,8 +1,10 @@
 import { BOOKS } from '../data/books.mjs';
 
 export function consumeBook(state, p, key, catalog = BOOKS) {
-  if (!Object.hasOwn(catalog, key) || !state?.books?.[key]) return false;
-  state.books[key]--;
+  // Primero se gasta el ejemplar propio; después, los de la bolsa común.
+  const source = p?.books?.[key] > 0 ? p.books : state?.books;
+  if (!Object.hasOwn(catalog, key) || !source?.[key]) return false;
+  source[key]--;
   if (catalog[key].talent) p.tp = (p.tp || 0) + 1;
   else p.bookAttrs[catalog[key].attribute]++;
   return true;

@@ -5,11 +5,10 @@ export const DEMO_CAMPAIGN = 'exploracion-demo';
 // Capítulo que la campaña tiene pendiente de jugar.
 export const pendingStage = game => (['victory', 'won'].includes(game.phase) ? game.stage + 1 : game.stage);
 
-export function encounterBlock(game, stage, hasPendingTalents) {
+export function encounterBlock(game, stage) {
   if (game.phase === 'battle') return 'La campaña tiene otro combate en curso. Termínalo antes.';
   if (game.phase === 'won' || pendingStage(game) > stage) return 'Tu campaña ya superó este combate.';
   if (pendingStage(game) < stage) return 'Tu campaña todavía no ha llegado a este combate.';
-  if (hasPendingTalents) return 'Hay talentos sin asignar: repártelos en el refugio antes de combatir.';
   return null;
 }
 
@@ -17,7 +16,7 @@ export function encounterBlock(game, stage, hasPendingTalents) {
 // Sin campaña todavía (demostración) se parte del primer capítulo.
 export function checkEncounter(game, stage) {
   const current = game ?? { phase: 'camp', stage: 0 };
-  const message = encounterBlock(current, stage, false);
+  const message = encounterBlock(current, stage);
   if (!message) return null;
   return { message, done: current.phase === 'won' || (current.phase !== 'battle' && pendingStage(current) > stage) };
 }

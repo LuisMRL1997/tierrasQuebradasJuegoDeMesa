@@ -18,6 +18,15 @@ function validRadianceHero(p){
     !Array.isArray(f.healed)&&Object.entries(f.healed).every(([id,n])=>/^p[0-3]$/.test(id)&&integer(n,1));
 }
 
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+const validCounts = counts => counts === undefined || (isRecord(counts) && Object.values(counts).every(isCount));
+// Campo opcional: las partidas anteriores no anotaban el botín.
+const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
+  isRecord(entry) && [entry.xp, entry.level, entry.coins].every(isCount) && typeof entry.seen === 'boolean'
+  && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
+    && ['relic', 'book'].includes(item.category) && typeof item.key === 'string')));
+
 export function validTimeline51(x){
  if(x.timeline51==null)return true;
  if(!Array.isArray(x.timeline51)||!Array.isArray(x.order)||!Array.isArray(x.enemies))return false;
@@ -73,6 +82,7 @@ export function createSaveValidation(context, deps) {
     if (!x.party.every((p, i) => validateHero(p, i, x))) return false;
     if (x.gold !== undefined && !integer(x.gold)) return false;
     if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
+    if (!validSpoils(x.spoils) || !x.party.every(unit => validCounts(unit?.books))) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
         !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||

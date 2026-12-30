@@ -20,10 +20,11 @@
     <button id="rotate-left" type="button" aria-label="Girar la cámara a la izquierda">⟲</button>
     <button id="rotate-right" type="button" aria-label="Girar la cámara a la derecha">⟳</button>
     <button id="switch-member" type="button">Cambiar de personaje</button>
+    <button id="manage" type="button">Personajes</button>
     <button id="restart" type="button">Reiniciar aventura</button>
     <button id="zoom-out" type="button" aria-label="Alejar">−</button>
     <button id="zoom-in" type="button" aria-label="Acercar">+</button>
-    <a href="index.html">Refugio de campaña</a>
+    <a href="index.html">Menú principal</a>
     <a href="map-editor.html">Editor de mapas</a>
   </header>
   <main>
@@ -37,9 +38,10 @@
         <button type="button">Cerrar</button>
       </section>
     </div>
-    <p class="help">Muévete con WASD, flechas o la palanca táctil. Mantén Mayús para correr. E para interactuar, Q y R para girar la cámara, C para cambiar de personaje. También puedes pulsar en el suelo o sobre un objeto para acercarte; en pantallas táctiles, separa dos dedos para acercar la cámara.</p>
+    <p class="help">Muévete con WASD, flechas o la palanca táctil. Mantén Mayús para correr. E para interactuar, Q y R para girar la cámara, C para cambiar de personaje, I para gestionar al grupo. También puedes pulsar en el suelo o sobre un objeto para acercarte; en pantallas táctiles, separa dos dedos para acercar la cámara.</p>
     <p id="journal" class="journal" aria-live="polite"></p>
     <p id="status" role="status"></p>
+    <dialog id="results" aria-labelledby="results-title"></dialog>
   </main>
 </body>
 </html>

@@ -1,6 +1,7 @@
 // Recorrido libre de un mapa. Lo usan el explorador y la prueba integrada del editor.
 // El estado lógico vive en js/exploration/; aquí se une con las figuras, la vista y los controles.
 import { createAssetCache } from '../combat3d/asset-cache.mjs';
+import { createActions, KEY_BINDINGS } from '../campaign/input-actions.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
@@ -15,13 +16,14 @@ import { createControls } from './controls.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
 const STRIDE = 0.55;
+const SERVICES = { merchant: 'Ver la mercancía', rest: 'Descansar y reponer fuerzas' };
 const SOLO = [{ id: 'exploradora', name: 'Exploradora', config: 'exploradora_alba' }];
 
 // members: figuras del grupo. initial: estado recuperado. encounter(...): inicia el combate del mapa.
 // fallen(): quién ha caído en la campaña y no puede moverse hasta el siguiente encuentro.
 export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
-  fallen = () => new Set()
+  fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
@@ -192,11 +194,15 @@ export function createExploration({
       overlay.hideGrid();
       fighting = false;
       busy = false;
+      settled();
     }
   }
 
+  // Comerciantes y lugares de descanso añaden su servicio a la conversación.
   function talk(item, page) {
-    dialogue.show(page.title, page.text, page.options, option => {
+    const offer = service && SERVICES[item.kind];
+    dialogue.show(page.title, page.text, offer ? [...page.options, { text: offer, service: item.kind }] : page.options, option => {
+      if (option.service) return attend(option.service);
       const result = choose(story, item, option);
       commit(result.state);
       if (result.encounter) return startEncounter(result.encounter);
@@ -205,7 +211,7 @@ export function createExploration({
   }
 
   async function interact() {
-    if (!active || busy) return;
+    if (!active || busy || paused()) return;
     if (dialogue.open) return close();
     if (!trigger) return;
     const { kind, item } = trigger;
@@ -232,6 +238,22 @@ export function createExploration({
     }
   }
 
+  // Pausa el recorrido mientras hay un panel abierto.
+  async function attend(kind) {
+    if (busy || !map) return;
+    halt();
+    close();
+    busy = true;
+    try {
+      await service(kind);
+    } catch (error) {
+      show('No disponible', error.message);
+    } finally {
+      busy = false;
+      muster();
+    }
+  }
+
   function switchMember() {
     if (busy || !map) return;
     const ids = present();
@@ -247,12 +269,16 @@ export function createExploration({
   ui.action.addEventListener('click', interact);
   const closeButton = ui.dialog.querySelector(':scope > button');
   closeButton.addEventListener('click', close);
+  const act = createActions({
+    rotateLeft: () => rotate(-1),
+    rotateRight: () => rotate(1),
+    switchMember: () => members.length > 1 && !dialogue.open && !fighting && switchMember(),
+    openCharacters: () => !busy && openCharacters()
+  });
   const keys = event => {
     if (event.key === 'Escape') close();
-    if (!active || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
-    if (event.code === 'KeyQ') rotate(-1);
-    if (event.code === 'KeyR') rotate(1);
-    if (event.code === 'KeyC' && !event.altKey && members.length > 1 && !dialogue.open && !fighting) switchMember();
+    if (!active || paused() || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
+    if (!event.altKey) act(KEY_BINDINGS[event.code]);
   };
   window.addEventListener('keydown', keys);
 
@@ -329,7 +355,7 @@ export function createExploration({
 
   function step(dt) {
     const input = controls.read();
-    const heading = !dialogue.open && !busy ? steer(input) : null;
+    const heading = !dialogue.open && !busy && !paused() ? steer(input) : null;
     if (heading) {
       const speed = (heading.run ? SPEED.run : SPEED.walk) * heading.pace;
       // En una ruta no se pasa de largo del siguiente punto.
@@ -398,7 +424,7 @@ export function createExploration({
   }
 
   return {
-    state, enter, interact, rotate, switchMember, startEncounter,
+    state, enter, interact, rotate, switchMember, startEncounter, attend,
     get story() { return story; },
     get route() { return route.map(point => ({ ...point })); },
     walkTo,
