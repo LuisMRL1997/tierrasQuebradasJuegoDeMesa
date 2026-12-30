@@ -449,7 +449,8 @@ const buildProgression=createBuildProgression({
  classTalents:p=>CLASS_TALENTS[p.cls]??[],
  classSkills:p=>p.cls==='conjurador'
    ?[...CJ_COMMON,...Object.values(CJ_SPEC).map(s=>s.skill),...FIRE_SKILLS,...AIR_SKILLS,...WATER_SKILLS,
-     ...EARTH_SKILLS,...WILD_SKILLS,...FROST_SKILLS,...ELECTRIC_SKILLS,...NORMAL_SKILLS,...DIST_SKILLS]
+     ...EARTH_SKILLS,...WILD_SKILLS,...FROST_SKILLS,...ELECTRIC_SKILLS,...NORMAL_SKILLS,...DIST_SKILLS,
+     'invokedragon']
    :skillPool(p)
 });
 const zeroAttrs=()=>Array(ATTR.length).fill(0);

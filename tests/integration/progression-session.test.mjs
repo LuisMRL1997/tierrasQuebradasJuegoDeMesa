@@ -121,3 +121,10 @@ test('las condiciones de reliquia reconocen la instancia equipada', () => {
   assert.equal(status(['r2']), 'neutral');
   assert.equal(status([]), 'neutral');
 });
+
+test('el repertorio del Zahorí incluye Invocar dragón antes de Tempestad', () => {
+  const game = createCombatSession();
+  const hero = barbarian({cls: 'conjurador', talents: [], learned: {}});
+  assert.ok(game.buildProgression.repertoire(hero).skill.includes('invokedragon'));
+  assert.ok(game.characterOperations.changeDiscard(hero, 'skill', 'invokedragon'));
+});
