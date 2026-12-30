@@ -219,3 +219,11 @@ test('una selección con marcadores sin orientación gira sin romper el formato'
   assert.equal(doc.map.interactions[0].rotation, undefined);
   assert.deepEqual([doc.map.interactions[0].x, doc.map.interactions[0].z], [1, -1]);
 });
+
+test('al escalar un grupo las alturas se escalan desde su pieza más baja', () => {
+  const doc = createMapDocument(base({ objects: [chairs()[0], { ...chairs()[1], y: 1 }] }));
+  doc.transform(refs, { factor: 2 });
+  assert.deepEqual(doc.map.objects.map(item => item.y), [undefined, 2]);
+  doc.transform([refs[1]], { factor: 2 });
+  assert.equal(doc.map.objects[1].y, 2);
+});

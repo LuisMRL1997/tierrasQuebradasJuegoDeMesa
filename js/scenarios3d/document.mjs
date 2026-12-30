@@ -107,13 +107,17 @@ export function createMapDocument(initial = blankMap()) {
         const items = refs.map(ref => locate(draft, ref));
         const centre = centreOf(items);
         const angle = turn * Math.PI / 180;
+        const floor = Math.min(...items.map(item => item.y ?? 0));
         items.forEach((item, position) => {
           const x = (item.x - centre.x) * factor;
           const z = (item.z - centre.z) * factor;
           item.x = tidy(centre.x + Math.cos(angle) * x + Math.sin(angle) * z + dx);
           item.z = tidy(centre.z - Math.sin(angle) * x + Math.cos(angle) * z + dz);
           if (turn && TURNABLE.includes(refs[position].key)) item.rotation = ((item.rotation ?? 0) + turn) % 360;
-          if (factor !== 1) item.scale = tidy((item.scale ?? 1) * factor);
+          if (factor !== 1) {
+            item.scale = tidy((item.scale ?? 1) * factor);
+            if (item.y !== undefined) item.y = tidy(floor + (item.y - floor) * factor);
+          }
         });
       });
     },
