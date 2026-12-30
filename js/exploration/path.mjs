@@ -44,10 +44,16 @@ export function findPath(map, walker, from, goal) {
   const queue = [first];
   const limit = Math.ceil(map.size.width / CELL) * Math.ceil(map.size.depth / CELL);
   let closest = first;
+  const open = walker.free(goal.x, goal.z);
   for (let visits = 0; queue.length && visits < limit; visits++) {
     const node = pop(queue);
     if (remaining(node.place) < remaining(closest.place)) closest = node;
-    if (remaining(node.place) <= CELL) break;
+    // Estar cerca no basta si el último tramo está tapado: hay que seguir rodeando.
+    if (open && remaining(node.place) <= CELL * 2 && clearLine(walker, node.place, goal)) {
+      closest = node;
+      break;
+    }
+    if (!open && remaining(node.place) <= CELL) break;
     const level = elevation(map, node.place);
     for (const [dx, dz] of NEIGHBOURS) {
       const column = node.column + dx;
@@ -68,7 +74,7 @@ export function findPath(map, walker, from, goal) {
   const route = [];
   for (let node = closest; node.parent; node = node.parent) route.unshift(node.place);
   const end = route.at(-1) ?? start;
-  if (walker.free(goal.x, goal.z) && clearLine(walker, end, goal)) route.push({ x: goal.x, z: goal.z });
+  if (open && clearLine(walker, end, goal)) route.push({ x: goal.x, z: goal.z });
   return smooth(walker, start, route);
 }
 

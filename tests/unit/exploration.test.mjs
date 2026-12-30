@@ -390,6 +390,25 @@ test('a solid object within reach is used without needing a route to its centre'
   assert.ok(far.route.length);
 });
 
+test('a route does not stop at a nearby point whose last leg to the goal is blocked', () => {
+  const map = {
+    size: { width: 12, depth: 12 }, ground: 'stone', terrain: [], objects: [], npcs: [],
+    colliders: [{ id: 'bloque', x: 0, z: 0, width: 2, depth: 2 }]
+  };
+  const walker = createWalker(map);
+  // El nodo (1.23, 0.95) queda a menos de una celda del destino, pero la esquina los separa.
+  const from = { x: 1.23, z: -0.65 };
+  const goal = { x: 0.95, z: 1.23 };
+  assert.ok(walker.free(goal.x, goal.z));
+  assert.equal(clearLine(walker, { x: 1.23, z: 0.95 }, goal), false);
+  const route = findPath(map, walker, from, goal);
+  assert.deepEqual(route.at(-1), goal);
+  route.reduce((at, next) => {
+    assert.ok(clearLine(walker, at, next), 'cada tramo es transitable');
+    return next;
+  }, from);
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);
