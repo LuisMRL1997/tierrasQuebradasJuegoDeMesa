@@ -36,7 +36,7 @@ export function createCombatScene(viewport, onError) {
   const scenery = createScenery(scene);
   const view3d = createBoardCamera();
   const figures = new THREE.Group();
-  scene.add(terrain.group, terrain.grid, figures);
+  scene.add(terrain.group, terrain.grid, terrain.cursor, figures);
   const assets = createAssetCache();
   const actors = createUnits(figures, labels, assets);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -197,9 +197,20 @@ export function createCombatScene(viewport, onError) {
     if (!gestures.dragged()) delegateTile(tiles, pick(event));
   };
   // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
+  function mark(key) {
+    canvas.dataset.focusTile = key ?? '';
+    terrain.setCursor(tiles.get(key));
+    gate.invalidate();
+  }
   const focused = event => {
     const { x, y } = event.target.dataset;
-    if (x !== undefined) hover(`${x},${y}`);
+    if (x === undefined) return;
+    hover(`${x},${y}`);
+    mark(`${x},${y}`);
+  };
+  const blurred = () => {
+    hover(null);
+    mark(null);
   };
   const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const move = event => {
@@ -214,6 +225,7 @@ export function createCombatScene(viewport, onError) {
   };
   const bindBoard = (element, method) => {
     element?.[method]('focusin', focused);
+    element?.[method]('focusout', blurred);
     element?.[method]('keydown', move);
   };
   const sizeObserver = new ResizeObserver(resize);
@@ -263,6 +275,7 @@ export function createCombatScene(viewport, onError) {
         observer?.disconnect();
         bindBoard(board, 'removeEventListener');
         hovered = null;
+        mark(null);
         board = view.board;
         bindBoard(board, 'addEventListener');
         observer = new MutationObserver(refreshTiles);

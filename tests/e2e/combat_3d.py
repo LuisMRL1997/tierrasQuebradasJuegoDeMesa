@@ -1,4 +1,5 @@
 """Exercise the 3D board against the real local campaign engine."""
+import base64
 import json
 import math
 import os
@@ -23,6 +24,23 @@ def snapshot(page, title):
     return page.evaluate("""title => Object.values(localStorage)
         .filter(text => text.startsWith('{')).map(text => JSON.parse(text))
         .find(save => save.cover?.title === title)?.game""", title)
+
+
+def white_pixels(page, locator):
+    source = base64.b64encode(locator.screenshot()).decode()
+    return page.evaluate("""async source => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${source}`;
+      await image.decode();
+      const context = new OffscreenCanvas(image.width, image.height).getContext('2d');
+      context.drawImage(image, 0, 0);
+      const { data } = context.getImageData(0, 0, image.width, image.height);
+      let count = 0;
+      for (let at = 0; at < data.length; at += 4) {
+        if (data[at] > 245 && data[at + 1] > 245 && data[at + 2] > 245) count++;
+      }
+      return count;
+    }""", source)
 
 
 def screenshot(page, name):
@@ -244,6 +262,17 @@ def run(page):
     expect(tile).not_to_be_focused()
     page.keyboard.press("ArrowRight" if close[0] else "ArrowLeft")
     expect(tile).to_be_focused()
+    canvas = page.locator(CANVAS)
+    expect(canvas).to_have_attribute("data-focus-tile", f"{close[0]},{close[1]}")
+    page.wait_for_timeout(500)
+    marked = white_pixels(page, canvas)
+    tile.blur()
+    expect(canvas).to_have_attribute("data-focus-tile", "")
+    page.wait_for_timeout(500)
+    assert marked - white_pixels(page, canvas) > 100, "La casilla enfocada no se distingue en 3D"
+    tile.focus()
+    page.wait_for_timeout(500)
+    screenshot(page, "foco-teclado")
     page.keyboard.press("Enter")
     page.get_by_role("button", name="Confirmar", exact=True).click()
     skip(page)
