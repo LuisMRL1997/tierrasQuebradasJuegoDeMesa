@@ -23,7 +23,7 @@ export function colliders(map) {
     if (!(object.solid ?? entry.solid ?? true) || (object.y ?? 0) >= 1.1) continue;
     const scale = object.scale ?? 1;
     const base = (object.size ?? entry.size);
-    for (const [localX, localZ, width, depth] of footprintOf(entry, base)) {
+    for (const [localX, localZ, width, depth] of footprintOf(entry, base, object.options)) {
       result.push({
         x: object.x + (Math.cos(angle) * localX + Math.sin(angle) * localZ) * scale,
         z: object.z + (-Math.sin(angle) * localX + Math.cos(angle) * localZ) * scale,

@@ -31,7 +31,7 @@ function invadesRegion(map, region, object) {
   const halfW = region.columns * region.cell / 2;
   const halfD = region.rows * region.cell / 2;
   const centre = { x: region.x + halfW, z: region.z + halfD };
-  return footprintOf(entry, object.size ?? entry.size).some(([localX, localZ, width, depth]) => {
+  return footprintOf(entry, object.size ?? entry.size, object.options).some(([localX, localZ, width, depth]) => {
     const x = object.x + (Math.cos(angle) * localX + Math.sin(angle) * localZ) * scale;
     const z = object.z + (-Math.sin(angle) * localX + Math.cos(angle) * localZ) * scale;
     const cos = Math.abs(Math.cos(angle));

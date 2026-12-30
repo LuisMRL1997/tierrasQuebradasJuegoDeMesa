@@ -115,6 +115,20 @@ const material = shape({
   },
   'color?': color, 'roughness?': unit, 'metalness?': unit, 'opacity?': number(0.05, 1), 'emissive?': color
 });
+const choices = (value, path) => {
+  if (!isObject(value)) fail(path, 'se esperaba un objeto.');
+  for (const [name, choice] of Object.entries(value)) id(choice, `${path}.${name}`);
+};
+
+function checkVariants(object) {
+  const variants = catalog[object.type]?.variants ?? {};
+  for (const [name, choice] of Object.entries(object.options ?? {})) {
+    if (!Object.hasOwn(variants, name) || !Object.hasOwn(variants[name].values, choice)) {
+      fail(`mapa.objects.${object.id}`, `opción desconocida «${name}: ${choice}».`);
+    }
+  }
+}
+
 const finishes = (value, path) => {
   if (!isObject(value)) fail(path, 'se esperaba un objeto.');
   for (const [slot, name] of Object.entries(value)) {
@@ -169,6 +183,7 @@ const mapShape = shape({
   'objects?': list(shape({
     ...point, type: text(64), 'y?': number(-5, 30), 'rotation?': number(-360, 360), 'scale?': number(0.1, 10),
     'size?': vector, 'colors?': overrides, 'solid?': boolean, 'occludes?': boolean, 'light?': boolean,
+    'options?': choices,
     'finishes?': finishes, 'layer?': id, 'level?': id, 'group?': id
   }), LIMITS.objects),
   'colliders?': list(shape({ id, ...rect }), LIMITS.colliders),
@@ -283,6 +298,7 @@ export function validateMap(input) {
     if (!Object.hasOwn(catalog, object.type) && !Object.hasOwn(map.models, object.type)) {
       fail(`mapa.objects.${object.id}`, `recurso desconocido «${object.type}».`);
     }
+    checkVariants(object);
   }
   if (!map.spawns.length) fail('mapa.spawns', 'se necesita al menos un punto de aparición.');
   if (map.combat) checkCombat(map, map.combat, 'mapa.combat');

@@ -38,16 +38,46 @@ Reutiliza `createCharacterAssembler`, los presets de personajes, `AnimationPlayb
 
 | Categoría | Identificadores |
 | --- | --- |
-| Arquitectura | `floor_wood`, `floor_stone`, `wall`, `corner`, `column`, `door`, `window`, `stairs`, `railing`, `ceiling`, `roof`, `building` |
+| Vehículos | `automovil`, `motocicleta`, `camion`, `carroza`, `carretilla`, `carrito_supermercado` |
+| Mobiliario urbano | `contenedor_basura`, `papelera`, `buzon_publico`, `buzon_vivienda`, `letrero_senal`, `fogata`, `alcantarilla` |
+| Arquitectura | `casa_ladrillo`, `casa_arenisca`, `casa_madera`, `choza_madera`, `choza_hojalata`, `refugio_madera`, `cabana_rustica`, `floor_wood`, `floor_stone`, `wall`, `corner`, `column`, `door`, `window`, `stairs`, `railing`, `ceiling`, `roof`, `building` |
 | Interiores | `table`, `chair`, `desk`, `bookshelf`, `wardrobe`, `bed`, `chest`, `crate`, `books`, `lamp`, `candelabrum`, `rug` |
 | Industria | `chimney`, `pipe`, `boiler`, `furnace`, `grate`, `duct`, `machine`, `barrel`, `container`, `street_lantern`, `brazier`, `bridge` |
-| Naturaleza | `tree`, `bush`, `grass_tuft`, `boulder`, `flowers`, `dirt_patch`, `sand_patch`, `water_pool` |
+| Naturaleza | `tree`, `bush`, `grass_tuft`, `boulder`, `flowers`, `dirt_patch`, `sand_patch`, `water_pool`, `arbol_muerto`, `flor_marchita` |
 | Ambientaciones | `blackboard`, `school_desk`, `ship_hull`, `mast`, `planks`, `palm`, `cactus`, `ruin_wall`, `market_stall`, `cave_rock` |
 
 Cada recurso se genera a partir de `[ancho, alto, fondo]`, así que `size` cambia sus proporciones (un `building` añade plantas y ventanas), `scale` lo agranda entero y `colors` sustituye el color de un material solo en esa pieza.
 
+### Variantes
+
+Algunos recursos declaran ajustes propios. En el editor aparecen como selectores al seleccionar la pieza y en el JSON van en `options`; lo que no se indique toma el primer valor. `size`, `scale`, `colors` y `finishes` siguen funcionando.
+
+| Recurso | `options` |
+| --- | --- |
+| `automovil`, `motocicleta` | `condition`: `cuidado`, `oxidado` |
+| `camion` | `condition`; `cargo`: `cerrada`, `abierta` |
+| `carroza` | `horses`: `1`, `2`, `4`; `coat`: `castano`, `negro`, `blanco`, `gris` |
+| `carretilla` | `load`: `vacia`, `arena` |
+| Casas, chozas, refugio y cabaña | `condition`: `cuidada`, `desgastada`, `ruinosa` |
+| `contenedor_basura` | `lid`: `cerrado`, `abierto` |
+| `papelera` | `model`: `papelera`, `cubo` |
+| `letrero_senal` | `model`: `placa`, `flecha`, `cruce` |
+| `fogata` | `state`: `encendida` (da luz), `apagada` |
+| `alcantarilla` | `state`: `cerrada` (se pisa), `entreabierta`, `abierta` (cortan el paso) |
+| `tree` | `shape`: `pino`, `frondoso`, `cipres`, `joven` |
+| `arbol_muerto` | `shape`: `ramificado`, `partido`, `tocon` |
+| `flowers` | `color`: `rosa`, `rojo`, `amarillo`, `azul`, `blanco`, `violeta`, `mixto` |
+| `flor_marchita` | `state`: `marchitas`, `muertas` |
+
+```json
+{ "id": "tiro", "type": "carroza", "x": 0, "z": 0, "options": { "horses": "4", "coat": "negro" } }
+```
+
+**Reutilizado:** `tree` y `flowers` se amplían con variantes (su aspecto por defecto no cambia), y los nuevos recursos usan las mismas primitivas, materiales, colisiones y huellas. **Limitaciones:** son decorado estático (no se conducen, montan ni animan); las casas no tienen interior; los caballos de la carroza son figuras propias de primitivas, no el modelo animado de la Forja; los letreros no llevan texto; la alcantarilla abierta dibuja la boca sobre el suelo, sin excavarlo.
+
 ### Añadir recursos gráficos
 
+- **Variantes:** la opción `variants` de `resource` declara los ajustes; `parts`, `footprint` y `light` los reciben como segundo argumento (`light`, como único).
 - **Pieza nueva:** `resource(etiqueta, categoría, tamaño, piezas, opciones)` en un fichero de `catalog/` (si el fichero es nuevo, súmalo en `catalog/index.mjs`). Opciones: `solid`, `occludes`, `footprint` (rectángulos `[x, z, ancho, fondo]` locales) y `light`. Las piezas usan `box`, `cylinder`, `cone` y `rock` de `parts.mjs` y materiales de `materials.mjs`; el fondo debe escalar con `size`.
 - **Material base:** una entrada en `materials.mjs`. Para un solo mapa basta un material propio (`materials`).
 - **Modelo externo:** ver [modelos externos](#modelos-externos).
