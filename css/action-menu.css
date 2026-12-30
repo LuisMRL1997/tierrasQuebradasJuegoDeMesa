@@ -4,7 +4,7 @@
 #app .am-confirm { flex-basis: 100%; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; min-height: 32px; }
 #app .am-confirm input { width: 18px; height: 18px; margin: 0; }
 #app .am-cancel { width: 40px; height: 40px; padding: 0; flex: none; background: #b3261e; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 700; }
-#app .am-cancel:hover, #app .am-cancel:focus-visible { background: #d93025; color: #fff; }
+#app button.am-cancel:hover:not(:disabled), #app button.am-cancel:focus-visible:not(:disabled) { background: #d93025; color: #fff; }
 .am-selected { margin: 4px 0; font-weight: 700; }
 .am-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 .am-grid > .bp-empty { grid-column: 1 / -1; }
