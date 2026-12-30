@@ -93,6 +93,9 @@ def management(page):
         expect(frame.locator("#campbody section").first).to_be_visible()
         page.wait_for_timeout(200)
         evidence(page, f"04-escritorio-{index + 1}-{key}")
+        if key == "gear":
+            # Las mejoras del refugio, con su misma disponibilidad.
+            expect(frame.locator("[data-gearup]")).to_have_count(2)
     before = campaign(page)["party"][0]
     tabs.nth(1).click()
     frame.locator("#manage-character").select_option("p0")

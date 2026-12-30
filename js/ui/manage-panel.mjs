@@ -35,7 +35,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
   }
 
   const bodies = {
-    gear: unit => `<section class="panel">${views.equipmentPicker(unit, unit.id, false)}</section>`,
+    gear: unit => `<section class="panel">${views.equipmentPicker(unit, unit.id, false)}<div class="campsection">${views.gearControls(unit)}</div></section>`,
     stats,
     known,
     learn: unit => `<section class="panel">${views.wisdomUI(unit, unit.id, false)}</section>`,
@@ -49,6 +49,14 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
     views.bindTalents(false);
     document.querySelectorAll('[data-up]').forEach(button => button.onclick = () => {
       domain.allocateUpgradePoint(unit, +button.dataset.up.split(',')[1], commit);
+    });
+    document.querySelectorAll('[data-gearup]').forEach(button => button.onclick = () => {
+      domain.upgradeGear(unit, button.dataset.gearup.split(',')[1]);
+      commit();
+    });
+    document.querySelectorAll('[data-open-relics]').forEach(button => button.onclick = () => {
+      tab = 'relics';
+      render();
     });
     if (tab === 'inventory') inventory.bind(unit);
   }
