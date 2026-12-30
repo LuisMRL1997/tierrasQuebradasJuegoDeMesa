@@ -35,6 +35,26 @@ def synchronized(left, right, revision):
         )
 
 
+def create_hero(page, cls, name):
+    page.locator("#create-hero").click()
+    creator = page.frame_locator(".creator-frame")
+    creator.locator("#heroName").fill(name)
+    creator.locator(f'[data-pick-class="{cls}"]').click()
+    creator.locator('[data-appearance-mode="3d"]').click()
+    creator.locator('[data-jump-step="1"]').first.click()
+    for attribute in range(5):
+        creator.locator('[data-alloc$=",1"]:not([disabled])').first.click()
+    creator.locator('[data-jump-step="3"]').first.click()
+    creator.locator('.creator-step-body [data-talent]:not([disabled])').first.click()
+    creator.locator('[data-jump-step="2"]').first.click()
+    creator.locator('.creator-step-body [data-wisdom$=",1"]:not([disabled])').first.click()
+    creator.locator('[data-jump-step="5"]').first.click()
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/mp-creador-{cls}.png")
+    creator.locator("#start").click()
+    expect(page.locator(".creator-frame")).to_have_count(0)
+
+
 def run(browser, origin, backend):
     contexts = [
         browser.new_context(viewport={"width": 390, "height": 844}),
@@ -49,7 +69,12 @@ def run(browser, origin, backend):
             page.get_by_role("button", name="Online").click()
             page.get_by_role("button", name="Combate cooperativo").click()
             expect(page.locator("#entry")).to_be_visible()
+        for page, choice in ((a, "#choose-create"), (b, "#choose-join")):
+            page.locator(choice).click()
+            page.locator("#advanced summary").click()
             page.locator("#server-url").fill(backend)
+        a.locator("#create-room").click()
+        expect(a.locator("#player-name-error")).to_contain_text("nombre")
         a.locator("#player-name").fill("Luis <prueba>")
         a.locator("#create-room").click()
         expect(a.locator("#online-message")).to_contain_text("clave privada")
@@ -62,7 +87,6 @@ def run(browser, origin, backend):
         code = a.locator("#invite-code").input_value()
         assert code
         b.locator("#player-name").fill("John")
-        b.locator("#server-access-key").fill("K" * 43)
         b.locator("#invite-input").fill(code)
         b.locator("#join-room").click()
         expect(b.locator("#connection")).to_have_text("Sincronizado")
@@ -76,11 +100,12 @@ def run(browser, origin, backend):
         for page, cls, name, revision in [
             (a, "barbaro", "Ada", 3), (b, "conjurador", "Zoe", 4)
         ]:
-            page.locator("#hero-name").fill(name)
-            page.locator(f'[data-preset="{cls}"]').click()
-            page.locator("#set-hero").click()
+            create_hero(page, cls, name)
             synchronized(a, b, revision)
         expect(a.locator("#start-room")).to_be_disabled()
+        if os.environ.get("SHOTS"):
+            a.screenshot(path=f"{os.environ['SHOTS']}/mp-sala-movil.png")
+            b.screenshot(path=f"{os.environ['SHOTS']}/mp-sala-escritorio.png")
         a.locator("#ready").click()
         synchronized(a, b, 5)
         b.locator("#ready").click()

@@ -1,8 +1,9 @@
 import {createRoomClient, normalizeServerUrl} from '../multiplayer/room-client.mjs';
 import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-session.mjs';
-import {heroPresets,createPresetHero} from './multiplayer-presets.mjs';
+import {createRoomLobby} from './multiplayer-lobby.mjs';
+import {createInOverlay} from '../exploration/combat-overlay.mjs';
+import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
-import {MINIATURES,miniatureImagePath} from '../data/miniatures.mjs';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{$(id).hidden=!visible;};
@@ -26,7 +27,11 @@ const errors={
   STALE_SEQ:'La sala cambió. Revisa el estado actualizado antes de repetir tu acción.',
   NOT_YOUR_HERO:'Solo puedes controlar tu propio héroe.',
   NOT_YOUR_TURN:'Es el turno de otro jugador.',
-  ROOM_UNAVAILABLE:'La sala no existe o la invitación ha caducado.',
+  ROOM_UNAVAILABLE:'La sala no existe, está cerrada o el código ha caducado.',
+  INVITE_EXPIRED:'El código de sala ha caducado. Pide uno nuevo al anfitrión.',
+  ROOM_CLOSED:'La sala está cerrada.',
+  ROOM_SCOPE:'Esta identidad solo permite acceder a su sala. Olvida la sesión para entrar en otra.',
+  HERO_REQUIRED:'Crea tu personaje antes de marcarte como listo.',
   MEMBERS_NOT_READY:'Todos los jugadores deben elegir su personaje y estar listos.',
   INVALID_CHARACTER:'El servidor no aceptó esta ficha.',
   ROOM_FULL:'La sala ya está llena.',
@@ -40,9 +45,9 @@ const errors={
   ILLEGAL_ACTION:'La acción ya no es válida. Consulta los destinos de nuevo.'
 };
 
-let client=null, unsubscribe=null, current=null, note='', preset=heroPresets[0].id;
+let client=null, unsubscribe=null, current=null, note='', mode=null, creating=false;
 let selection=null, chosen=null, querySerial=0, querying=false;
-let initializedRoom=null,clientBase=null,remember=false,rememberFailure=false,replaceRemembered=false;
+let clientBase=null,remember=false,rememberFailure=false,replaceRemembered=false;
 const storage=kind=>{try{return window[kind];}catch{return null;}};
 const readTab=()=>readRoomSession(storage('sessionStorage'),SESSION_KEY,location.protocol);
 const readRemembered=()=>readRoomSession(storage('localStorage'),REMEMBERED_KEY,location.protocol);
@@ -85,16 +90,7 @@ const board=createOnlineBoard(document,$('online-board'),target=>{
   if(!availableTargets(current,selection).some(cell=>cell.x===target.x&&cell.y===target.y))return;
   chosen=target;render();
 });
-for(const item of heroPresets) {
-  const button=document.createElement('button');
-  button.type='button';button.dataset.preset=item.id;
-  const image=document.createElement('img');image.src='./'+miniatureImagePath(MINIATURES[item.id]);image.alt='';
-  const label=document.createElement('strong');label.textContent=item.label;
-  const detail=document.createElement('small');detail.textContent=item.detail;
-  button.append(image,label,detail);
-  button.onclick=()=>{preset=item.id;render();};
-  $('hero-presets').append(button);
-}
+const lobby=createRoomLobby(document,$('lobby-members'));
 for(const [action,label] of Object.entries(actionLabels)){
   const button=document.createElement('button');button.type='button';button.dataset.action=action;
   button.textContent=label;button.onclick=()=>void selectAction(action);
@@ -116,17 +112,23 @@ function render() {
   disabled('new-session',v.busy);
   show('entry',!s);
   show('room',!!s);
+  show('entry-choice',!mode);
+  show('entry-form',!!mode);
+  show('join-fields',mode==='room.join');show('join-room',mode==='room.join');
+  show('create-fields',mode==='room.create');show('create-room',mode==='room.create');
+  $('entry-title').textContent=mode==='room.join'?'Unirse a sala':'Crear sala';
   const entryLocked=v.busy||v.pending||v.hasRoom||v.connection==='unavailable';
   show('recover-session',!entryLocked&&!s&&!!readRemembered());
   disabled('remember-session',entryLocked);
   $('session-notice').textContent=rememberFailure?'No se actualizó la sesión recordada de este dispositivo; se conserva en esta pestaña.':
     v.saved?'La sesión se conserva al recargar esta pestaña.':'Puedes recuperar esta sesión al recargar la pestaña si el almacenamiento está disponible.';
   $('remember-session').checked=remember;
-  for(const id of ['create-room','join-room','server-url','player-name','invite-input','server-access-key']) disabled(id,entryLocked);
+  for(const id of ['choose-create','choose-join','create-room','join-room','server-url','player-name','invite-input','server-access-key']) disabled(id,entryLocked);
   if(!s)return;
   $('room-heading').textContent={lobby:'Sala de espera',active:'Partida compartida',failed:'Sala interrumpida',closed:'Sala cerrada'}[s.status];
   $('room-revision').textContent='Revisión '+s.seq+' · '+s.members.length+'/4 jugadores';
-  show('invite-box',s.status==='lobby' && owner && !!v.inviteCode);
+  show('invite-box',s.status==='lobby' && owner);
+  disabled('renew-invite',locked);disabled('copy-invite',!v.inviteCode);
   $('invite-code').value=v.inviteCode??'';
   show('lobby',s.status==='lobby');
   show('leave-room',s.status==='lobby'&&!owner);
@@ -134,21 +136,13 @@ function render() {
   disabled('leave-room',locked);disabled('close-room',locked);
   if(s.status==='lobby'){
     const member=s.members.find(item=>item.id===v.memberId);
-    if(initializedRoom!==s.id){initializedRoom=s.id;$('hero-name').value=member?.hero?.name??member?.name??'';preset=member?.hero?.cls??heroPresets[0].id;}
-    for(const button of $('hero-presets').children){
-      button.setAttribute('aria-pressed',String(button.dataset.preset===preset));button.disabled=locked;
-    }
-    disabled('hero-name',locked);disabled('set-hero',locked);
+    lobby.show(s,v.memberId);
+    $('create-hero').textContent=member?.hero?'Editar mi personaje':'Crear mi personaje';
+    disabled('create-hero',locked||creating);
     $('ready').textContent=member?.ready?'Dejar de estar listo':'Estoy listo';
     disabled('ready',locked||!member?.hero);
-    list('lobby-members',s.members.map(m=>({
-      title:m.name+(m.id===v.memberId?' (tú)':'')+(m.id===s.ownerMemberId?' · Anfitrión':''),
-      detail:(m.hero?m.hero.name+' · '+(heroPresets.find(p=>p.id===m.hero.cls)?.label??m.hero.cls):'Sin personaje')+' · '+(m.ready?'Listo':'Pendiente')
-    })));
-    const allReady=s.members.length>=2&&s.members.every(m=>m.ready&&m.hero);
-    show('start-room',owner);disabled('start-room',locked||!allReady);
-    $('lobby-hint').textContent=s.members.length<2?'Espera al menos a otro jugador.':
-      allReady?(owner?'Todos listos. Puedes iniciar.':'Todos listos. Esperando al anfitrión.'):'Esperando a que todos estén listos.';
+    show('start-room',owner);disabled('start-room',locked||!lobby.canStart(s));
+    $('lobby-hint').textContent=lobby.hint(s,v.memberId);
   }
   const game=s.game,active=s.status==='active',battle=active&&game?.phase==='battle';
   show('battle',!!battle);show('game-info',!!game);
@@ -190,7 +184,7 @@ function update(view){
   current=view;render();
 }
 function resetClient(base){
-  unsubscribe?.();client?.dispose();clearSelection();initializedRoom=null;
+  unsubscribe?.();client?.dispose();clearSelection();
   clientBase=base;
   client=createRoomClient({baseUrl:base,sessionStore,getAccessKey:()=>{
     const field=$('server-access-key');
@@ -200,19 +194,24 @@ function resetClient(base){
   }});
   unsubscribe=client.subscribe(update);
 }
+function fieldError(id,message){
+  $(id+'-error').textContent=message;
+  $(id).setAttribute('aria-invalid',String(!!message));
+  return !message;
+}
 async function entry(type){
   try{
     if(current?.busy||current?.pending||current?.hasRoom||current?.connection==='unavailable')return;
     const name=$('player-name').value.trim(), inviteCode=$('invite-input').value.trim();
-    if(!name||type==='room.join'&&!inviteCode){unsubscribe?.();client?.dispose();client=null;current=null;note='Introduce tu nombre y, para unirte, el código.';render();return;}
+    const named=fieldError('player-name',name?'':'Escribe tu nombre de jugador.');
+    const coded=fieldError('invite-input',type!=='room.join'||inviteCode?'':'Escribe el código de sala que te dio el anfitrión.');
+    if(!named||!coded){$(named?'invite-input':'player-name').focus();return;}
     let base;
     try{base=normalizeServerUrl($('server-url').value,location.protocol);}
-    catch(error){unsubscribe?.();client?.dispose();client=null;current=null;note=error.message;render();return;}
-    if (!client || clientBase!==base) {
-      // Una credencial está ligada a su origen. Nunca trasladarla a otro servidor.
-      try {storage('sessionStorage')?.removeItem(SESSION_KEY);}catch{}
-      resetClient(base);
-    }
+    catch(error){$('advanced').open=true;note=error.message;render();return;}
+    // Cada intento de entrada parte de una identidad nueva, limitada al servidor y la sala elegidos.
+    try {storage('sessionStorage')?.removeItem(SESSION_KEY);}catch{}
+    resetClient(base);
     await client.send(type,type==='room.create'?{name}:{name,inviteCode});
   }catch(error){note=current?.error?'':error.message;render();}
   finally{$('server-access-key').value='';}
@@ -235,8 +234,17 @@ async function selectAction(action){
   }catch{if(serial===querySerial)note='No se pudieron consultar los destinos.';}
   finally{if(serial===querySerial){querying=false;render();}}
 }
-$('create-room').onclick=()=>void entry('room.create');
-$('join-room').onclick=()=>void entry('room.join');
+function choose(type){
+  mode=type;note='';
+  if(!type&&!current?.hasRoom){unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;}
+  fieldError('player-name','');fieldError('invite-input','');
+  render();
+  $(type?'player-name':'choose-create').focus();
+}
+$('choose-create').onclick=()=>choose('room.create');
+$('choose-join').onclick=()=>choose('room.join');
+$('entry-back').onclick=()=>choose(null);
+$('entry-form').onsubmit=event=>{event.preventDefault();if(mode)void entry(mode);};
 $('retry').onclick=async()=>{try{await client.retry();}catch{}render();};
 $('reconnect').onclick=()=>client.reconnect();
 $('copy-invite').onclick=async()=>{
@@ -244,11 +252,20 @@ $('copy-invite').onclick=async()=>{
   catch{$('invite-code').select();note='Copia el código seleccionado.';}
   render();
 };
-$('set-hero').onclick=()=>{
-  const name=$('hero-name').value.trim();
-  if(!name){note='Escribe el nombre del héroe.';render();return;}
-  void dispatch('party.setHero',{hero:createPresetHero(preset,name)});
+$('create-hero').onclick=async()=>{
+  const member=current?.snapshot?.members.find(item=>item.id===current.memberId);
+  if(!member||creating)return;
+  creating=true;note='';render();
+  try{
+    const hero=await createInOverlay(document.body,{hero:member.hero??null,playerName:member.name});
+    if(hero){
+      if(!hero.name)note='Falta el nombre del personaje: complétalo en el paso Identidad.';
+      else await dispatch('party.setHero',{hero});
+    }
+  }catch{note='No se pudo abrir el creador de personajes.';}
+  finally{creating=false;render();}
 };
+$('renew-invite').onclick=()=>void dispatch('room.invite',{open:true});
 $('ready').onclick=()=>void dispatch('room.ready',{ready:!current.snapshot.members.find(m=>m.id===current.memberId)?.ready});
 $('start-room').onclick=()=>void dispatch('room.start');
 $('start-encounter').onclick=()=>void dispatch('game.startEncounter');
@@ -264,7 +281,7 @@ function abandon(){
   if ((current?.hasRoom||current?.pending) && current?.snapshot?.status!=='closed'&&
       !confirm('¿Olvidar la credencial de esta partida? No podrás recuperar este asiento con una sesión nueva.'))return;
   try {clearSession();}catch {note=errors.SESSION_STORAGE_FAILED;render();return;}
-  unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;
+  unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;mode=null;
   remember=false;rememberFailure=false;replaceRemembered=false;note='';clearSelection();render();
 }
 $('new-session').onclick=abandon;
@@ -291,6 +308,11 @@ async function restore(record) {
   catch{note=errors.SESSION_STORAGE_FAILED;render();}
 }
 $('recover-session').onclick=()=>void restore(readRemembered());
+window.addEventListener('online',()=>client?.reconnect());
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden&&current?.connection==='offline')client?.reconnect();
+});
+$('server-url').value=defaultServerUrl(location.hostname);
 window.addEventListener('beforeunload',event=>{
   if(!current?.saved && (current?.pending || current?.snapshot && current.snapshot.status!=='closed'&&current.connection!=='unavailable')){
     event.preventDefault();event.returnValue='';

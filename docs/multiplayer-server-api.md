@@ -190,4 +190,4 @@ El perfil railway conserva las mismas rutas y contrato, con dominio propio y com
 - Rechazos: `ROOM_UNAVAILABLE`, `INVITE_EXPIRED`, `ROOM_CLOSED`, `ROOM_FULL` o `INVALID_ROOM_PHASE` (403), dentro de las cuotas de alta de invitados.
 - El anfitrión usa `room.invite` con `{"open":true}` para renovar el código o `{"open":false}` para anularlo.
 - Con persistencia remota hay que aplicar antes `supabase/migrations/20270101000100_multiplayer_guest_scope.sql`; sin ella, el primer alta por código fallaría y dejaría el servidor en `PERSISTENCE_UNAVAILABLE`.
-- El cliente web todavía no usa esta entrada.
+- El cliente web entra con solo el código: pide la identidad limitada antes de `room.join`.

@@ -29,6 +29,9 @@ async function overlay(host, request, { className, title, src, api }) {
   }
 }
 
+export const createInOverlay = (host, request) => overlay(host, request,
+  { className: 'creator-frame', title: 'Creador de personajes', src: 'room-creator.html', api: 'tqRoomCreator' });
+
 export const fightInOverlay = (host, request) => overlay(host, request,
   { className: 'combat-frame', title: `Combate: ${request.map.name}`, src: 'explore-combat.html', api: 'tqExploreCombat' });
 
