@@ -34,6 +34,8 @@ export const appearanceDefaults = Object.freeze({
   armorSecondaryColor: "#3C4248",
   armorAccentColor: "#C98E3E",
   armorFinish: "satin",
+  // Repite el arma en la mano izquierda.
+  dualWield: false,
 });
 
 const fields = ["id", "name", "body", ...Object.keys(appearanceDefaults)];
@@ -70,6 +72,9 @@ export function normalizeCharacterConfig(input) {
     if (typeof value[field] !== "string" || (value[field] !== "none" && !Object.hasOwn(group, value[field]))) {
       throw new TypeError(`Componente no válido en ${field}.`);
     }
+  }
+  if (typeof value.dualWield !== "boolean") {
+    throw new TypeError("dualWield debe ser verdadero o falso.");
   }
   for (const field of finishFields) {
     if (typeof value[field] !== "string" || !Object.hasOwn(materialFinishes, value[field])) {

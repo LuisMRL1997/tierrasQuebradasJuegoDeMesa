@@ -19,7 +19,7 @@
     }
   },
   "maps": {
-    "albrecht-office": { "label": "Oficina de Albrecht", "file": "albrecht-office.json", "category": "cazal", "modes": ["exploration"] },
+    "alveric-office": { "label": "Oficina de Alveric", "file": "alveric-office.json", "category": "cazal", "modes": ["exploration"] },
     "cazal-streets": { "label": "Calles de Cazal", "file": "cazal-streets.json", "category": "cazal", "modes": ["exploration"] },
     "academy-classroom": { "label": "Aula de la academia", "file": "academy-classroom.json", "category": "academia", "modes": ["exploration"] },
     "shipwreck-beach": { "label": "Playa del naufragio", "file": "shipwreck-beach.json", "category": "costa", "modes": ["exploration", "combat"] },
@@ -32,7 +32,7 @@
   "campaigns": {
     "cazal": {
       "label": "Cazal",
-      "start": "albrecht-office",
+      "start": "alveric-office",
       "encounters": {
         "0": { "scenario": "entorno-natural" },
         "1": { "scenario": "calle-cazal" },

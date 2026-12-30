@@ -1,7 +1,7 @@
 {
  "version": 1,
- "id": "albrecht-office",
- "name": "Oficina de Albrecht",
+ "id": "alveric-office",
+ "name": "Oficina de Alveric",
  "size": {
   "width": 12,
   "depth": 8
@@ -344,13 +344,13 @@
  ],
  "npcs": [
   {
-   "id": "albrecht",
-   "name": "Albrecht (provisional)",
+   "id": "alveric",
+   "name": "Alveric",
    "x": 1.4,
    "z": -1.6,
    "rotation": -20,
-   "preset": "herrero_cazal",
-   "interaction": "hablar-albrecht"
+   "preset": "alveric",
+   "interaction": "hablar-alveric"
   }
  ],
  "interactions": [
@@ -365,12 +365,12 @@
    "text": "Un catre y agua caliente. Descansar repone salud, voluntad y armadura."
   },
   {
-   "id": "hablar-albrecht",
+   "id": "hablar-alveric",
    "x": 1.4,
    "z": -1.3,
    "radius": 1.3,
-   "prompt": "Hablar con Albrecht",
-   "title": "Albrecht (provisional)",
+   "prompt": "Hablar con Alveric",
+   "title": "Alveric",
    "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
    "kind": "quest",
    "nodes": [

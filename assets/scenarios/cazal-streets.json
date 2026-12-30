@@ -559,8 +559,8 @@
    "x": -1,
    "z": -3,
    "radius": 0.9,
-   "prompt": "Entrar en la oficina de Albrecht",
-   "target": "albrecht-office",
+   "prompt": "Entrar en la oficina de Alveric",
+   "target": "alveric-office",
    "spawn": "desde-calle"
   },
   {

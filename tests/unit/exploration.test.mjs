@@ -19,7 +19,7 @@ import { SaveRepository } from '../../js/storage/saves.mjs';
 
 const read = name => JSON.parse(fs.readFileSync(new URL(`../../assets/scenarios/${name}.json`, import.meta.url)));
 const load = name => validateMap(read(name));
-const MAPS_IDS = ['albrecht-office', 'cazal-streets', 'academy-classroom', 'shipwreck-beach', 'desert-outpost'];
+const MAPS_IDS = ['alveric-office', 'cazal-streets', 'academy-classroom', 'shipwreck-beach', 'desert-outpost'];
 const group = () => ['Ada', 'Luz', 'Ena'].reduce(
   (state, name, index) => join(state, { id: `p${index + 1}`, name, x: index, z: 0, rotation: 0 }),
   createState('cazal-streets'));
@@ -45,7 +45,7 @@ test('participants join, move, leave and reconnect where they were', () => {
 });
 
 test('saved exploration state is versioned, plain and validated', () => {
-  const state = travel(group(), 'albrecht-office', []);
+  const state = travel(group(), 'alveric-office', []);
   assert.deepEqual(parseState(JSON.stringify(state)), state);
   assert.throws(() => parseState('{'));
   assert.throws(() => parseState(JSON.stringify({ ...state, version: 99 })));
@@ -77,13 +77,13 @@ test('shipped exploration maps are valid, connected and start on free ground', (
 });
 
 test('dialogue offers the quest once and records acceptance', () => {
-  const map = load('albrecht-office');
-  const albrecht = map.interactions.find(item => item.id === 'hablar-albrecht');
-  const first = open(createState(map.id), map, albrecht);
+  const map = load('alveric-office');
+  const alveric = map.interactions.find(item => item.id === 'hablar-alveric');
+  const first = open(createState(map.id), map, alveric);
   const accept = first.page.options.find(option => option.text === 'Aceptamos el encargo.');
-  const accepted = choose(first.state, albrecht, accept);
+  const accepted = choose(first.state, alveric, accept);
   assert.equal(accepted.state.quests['nino-desaparecido'], 'accepted');
-  const again = open(accepted.state, map, albrecht);
+  const again = open(accepted.state, map, alveric);
   assert.ok(!again.page.options.some(option => option.text === accept.text));
 });
 
@@ -149,13 +149,13 @@ test('story references to unknown encounters and dialogue lines are rejected', (
   const map = read('cazal-streets');
   map.encounters = [];
   assert.throws(() => validateMap(map), /encuentro/);
-  const office = read('albrecht-office');
+  const office = read('alveric-office');
   office.interactions.find(item => item.nodes).nodes[0].options[0].next = 'nada';
   assert.throws(() => validateMap(office));
 });
 
 test('maps may unlock a transition of another map, and only unlock takes a slash', () => {
-  const office = read('albrecht-office');
+  const office = read('alveric-office');
   const [option] = office.interactions.find(item => item.nodes).nodes[0].options;
   option.effects = ['unlock:cazal-streets/fabrica', 'unlock:fabrica'];
   assert.doesNotThrow(() => validateMap(office));
@@ -198,7 +198,7 @@ test('each party keeps its own saved adventure', () => {
   assert.equal(store.load('demo'), null);
   const demo = travel(applyEffects(group(), ['give:llave']), 'cazal-streets', []);
   store.save('demo', demo);
-  store.save('otra', createState('albrecht-office'));
+  store.save('otra', createState('alveric-office'));
   assert.equal(store.lastGroup(), 'otra');
   assert.deepEqual(store.load('demo'), demo);
   store.clear('otra');
@@ -248,8 +248,8 @@ test('practice victories of an older save do not hide the campaign encounter', (
 test('older exploration saves gain the list of visited scenarios', () => {
   const { visited, ...old } = travel(group(), 'cazal-streets', []);
   assert.deepEqual(parseState(JSON.stringify(old)).visited, ['cazal-streets']);
-  assert.deepEqual(travel(travel(old.visited ? old : { ...old, visited }, 'albrecht-office', []), 'cazal-streets', []).visited,
-    ['cazal-streets', 'albrecht-office']);
+  assert.deepEqual(travel(travel(old.visited ? old : { ...old, visited }, 'alveric-office', []), 'cazal-streets', []).visited,
+    ['cazal-streets', 'alveric-office']);
 });
 
 test('a chapter is fought once: the campaign decides what can start', () => {
@@ -530,4 +530,12 @@ test('click routes go around obstacles and never cross them', () => {
   }, from);
   assert.ok(Math.hypot(route.at(-1).x - to.x, route.at(-1).z - to.z) < 0.5);
   assert.equal(targetAt([{ item: { x: 0, z: 0, radius: 1 } }], { x: 3, z: 0 }), null);
+});
+
+test('un guardado con la oficina anterior conserva el recorrido', () => {
+  const old = { ...createState('albrecht-office'), used: ['hablar-albrecht'], visited: ['albrecht-office', 'cazal-streets'] };
+  const state = parseState(JSON.stringify(old));
+  assert.equal(state.scenario, 'alveric-office');
+  assert.deepEqual(state.used, ['hablar-alveric']);
+  assert.deepEqual(state.visited, ['alveric-office', 'cazal-streets']);
 });

@@ -62,8 +62,11 @@ export function endCombat(state, won) {
 const isList = value => Array.isArray(value) && value.every(item => typeof item === 'string');
 const isPlace = item => item && typeof item.id === 'string' && Number.isFinite(item.x) && Number.isFinite(item.z);
 
+// La oficina cambió de nombre: los guardados anteriores conservan el progreso.
+const RENAMED = { 'albrecht-office': 'alveric-office', 'hablar-albrecht': 'hablar-alveric' };
+
 export function parseState(text) {
-  const state = JSON.parse(text);
+  const state = JSON.parse(text, (_, value) => (Object.hasOwn(RENAMED, value) ? RENAMED[value] : value));
   const valid = state?.version === EXPLORATION_VERSION && typeof state.scenario === 'string'
     && ['flags', 'items', 'unlocked', 'used', 'encounters', 'discovered'].every(key => isList(state[key]))
     && state.quests !== null && typeof state.quests === 'object'

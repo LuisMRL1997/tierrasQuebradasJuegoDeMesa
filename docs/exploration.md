@@ -127,7 +127,7 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 5. Condicionar respuestas y puertas con `requires`.
 6. Definir un encuentro y que el NPC cierre la misión con `requires: ["encounter:<id>"]`.
 
-`albrecht-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
+`alveric-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
 
 ## Movimiento
 
