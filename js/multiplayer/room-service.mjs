@@ -111,7 +111,11 @@ export function createRoomService({
     return error ? {accepted:false,error} : {accepted:true,roomId};
   }
 
-  function join(subject,{commandId,payload}) {
+  function join(subject,{commandId,payload},scope) {
+    // Una credencial limitada a una sala solo entra con un código que el servicio sitúe en ella.
+    const invitedScope = invitations.get(payload.inviteCode)?.roomId;
+    if (scope!==undefined && invitedScope!==scope)
+      return reject(commandId,invitedScope===undefined ? 'ROOM_UNAVAILABLE' : 'ROOM_SCOPE');
     const {room,error:closed} = invitedRoom(payload.inviteCode);
     // El comando conserva su contrato; el detalle solo se da al pedir la identidad por código.
     if (closed) return reject(commandId,['INVITE_EXPIRED','ROOM_CLOSED'].includes(closed) ? 'ROOM_UNAVAILABLE' : closed);
@@ -121,7 +125,7 @@ export function createRoomService({
     return error ? reject(commandId,error) : accept(commandId,room,{memberId});
   }
 
-  function entry(subject,command,fingerprint) {
+  function entry(subject,command,fingerprint,scope) {
     const receipts = entryReceipts.get(subject) ?? new Map();
     const replay = findReceipt(receipts,subject,command,fingerprint);
     if (replay) return replay;
@@ -129,7 +133,7 @@ export function createRoomService({
     if (!entryReceipts.has(subject)) entryReceipts.set(subject,receipts);
     let response;
     try {
-      response = command.type!=='room.join' ? create(subject,command) : join(subject,command);
+      response = command.type!=='room.join' ? create(subject,command) : join(subject,command,scope);
     } catch {
       response = reject(command.commandId,'SERVICE_FAILED');
     }
@@ -180,7 +184,7 @@ export function createRoomService({
     }
   }
 
-  function dispatch(subject,input) {
+  function dispatch(subject,input,scope) {
     if (!validSubject(subject)) return reject(null,'INVALID_SUBJECT');
     if (busy) return reject(null,'SERVICE_BUSY');
     busy = true;
@@ -188,7 +192,9 @@ export function createRoomService({
       const parsed = parseRoomCommand(input);
       if (!parsed.ok) return reject(parsed.commandId,parsed.error);
       const {command,fingerprint} = parsed;
-      return isEntryCommand(command.type) ? entry(subject,command,fingerprint) : scoped(subject,command,fingerprint);
+      if (scope!==undefined && command.type!=='room.join' && command.roomId!==scope)
+        return reject(command.commandId,'ROOM_SCOPE');
+      return isEntryCommand(command.type) ? entry(subject,command,fingerprint,scope) : scoped(subject,command,fingerprint);
     } finally {
       busy = false;
     }

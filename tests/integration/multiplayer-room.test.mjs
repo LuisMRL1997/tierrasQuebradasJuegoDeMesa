@@ -272,3 +272,18 @@ test('una semilla ausente no abre un motor con azar no controlado', () => {
   const f=fixture({makeSeed:()=>undefined});
   denied(f.create(),'SERVICE_FAILED');
 });
+
+test('una credencial limitada a una sala falla cerrada si el código no se puede situar en ella', () => {
+  const {service,create,pack} = fixture();
+  const own = accepted(create());
+  const other = accepted(create(stranger,'Otra'));
+  const join = (inviteCode,scope=own.snapshot.id) =>
+    service.dispatch(guest,pack('room.join',{inviteCode,name:'John'}),scope);
+  assert.equal(join('codigo-inexistente').error,'ROOM_UNAVAILABLE');
+  assert.equal(join(other.inviteCode).error,'ROOM_SCOPE');
+  assert.equal(service.dispatch(guest,pack('room.create',{name:'John'}),own.snapshot.id).error,'ROOM_SCOPE');
+  assert.equal(service.snapshot(guest,other.snapshot.id).accepted,false);
+  accepted(join(own.inviteCode));
+  const close = pack('room.close',{},{roomId:other.snapshot.id,expectedSeq:other.seq});
+  assert.equal(service.dispatch(guest,close,own.snapshot.id).error,'ROOM_SCOPE');
+});

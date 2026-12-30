@@ -366,6 +366,7 @@ test('un código de sala basta para entrar, y la identidad que concede no sirve 
   const other=(await f.create(owner,'Otra')).data;
   denied(await f.join(friend,other.inviteCode),'ROOM_SCOPE',403);
   denied(await f.snapshot(friend,other.snapshot.id),'ROOM_SCOPE',403);
+  assert.equal((await f.join(friend,'ZZZZZZZZZZ')).data.error,'ROOM_UNAVAILABLE');
   assert.equal((await f.join(friend,room.inviteCode)).data.accepted,true);
   denied(await f.send(friend,room.snapshot.id,'room.invite',{open:false}),'FORBIDDEN');
   const renewed=(await f.send(owner,room.snapshot.id,'room.invite',{open:true})).data;
