@@ -3,7 +3,7 @@ import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-se
 import {createRoomLobby} from './multiplayer-lobby.mjs';
 import {createInOverlay,onlineInOverlay} from '../exploration/combat-overlay.mjs';
 import {createOnlineLink} from '../exploration/online-link.mjs';
-import {hostSession,keepHost,forgetHost} from '../multiplayer/host-session.mjs';
+import {hostSession,settleHost,forgetSession} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
 
@@ -73,8 +73,8 @@ const sessionStore={save(record){
 }};
 function clearSession(){
   const old=readTab(), stored=readRemembered();
-  if (old && stored?.token===old.token) storage('localStorage')?.removeItem(REMEMBERED_KEY);
-  storage('sessionStorage')?.removeItem(SESSION_KEY);
+  const remembered=Boolean(old) && stored?.token===old.token;
+  forgetSession(storage('sessionStorage'),storage('localStorage'),{remembered});
 }
 
 function list(id,rows) {
@@ -230,11 +230,9 @@ async function entry(type){
     const creatingRoom=type==='room.create';
     const host=creatingRoom?hostSession(storage('sessionStorage'),base):null;
     if(host)await client.resume(host);
-    await client.send(creatingRoom?'room.createCampaign':type,creatingRoom?{name}:{name,inviteCode});
-    if(creatingRoom){
-      if(['UNAUTHORIZED','TOKEN_EXPIRED','ACCESS_DENIED'].includes(current?.error))forgetHost(storage('sessionStorage'));
-      else if(current?.hasRoom)keepHost(storage('sessionStorage'),readTab());
-    }
+    try{await client.send(creatingRoom?'room.createCampaign':type,creatingRoom?{name}:{name,inviteCode});}
+    // El rechazo de la credencial llega como excepción.
+    finally{if(creatingRoom)settleHost(storage('sessionStorage'),current,readTab());}
   }catch(error){note=current?.error?'':error.message;render();}
   finally{$('server-access-key').value='';}
 }

@@ -1,3 +1,5 @@
+import {REMEMBERED_KEY, SESSION_KEY} from './room-session.mjs';
+
 // Identidad del anfitrión en esta pestaña: evita volver a pedir la clave mientras siga vigente.
 const KEY = 'tq:online:host:v1';
 
@@ -20,4 +22,17 @@ export function keepHost(storage, record) {
 
 export function forgetHost(storage) {
   try { storage.removeItem(KEY); } catch { /* sin almacenamiento no hay nada guardado */ }
+}
+
+// Un reinicio del servidor invalida la identidad guardada: conservarla repetiría el rechazo.
+export function settleHost(storage, view, record) {
+  if (['UNAUTHORIZED', 'TOKEN_EXPIRED', 'ACCESS_DENIED'].includes(view?.error)) forgetHost(storage);
+  else if (view?.hasRoom) keepHost(storage, record);
+}
+
+// «Olvidar sesión»: el asiento de la pestaña, su copia recordada y la identidad de anfitrión.
+export function forgetSession(tabStorage, deviceStorage, {remembered}) {
+  if (remembered) deviceStorage?.removeItem(REMEMBERED_KEY);
+  tabStorage?.removeItem(SESSION_KEY);
+  forgetHost(tabStorage);
 }
