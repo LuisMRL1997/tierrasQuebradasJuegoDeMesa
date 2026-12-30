@@ -227,7 +227,9 @@ export function createWalker(map) {
     const samples = [];
     for (const point of crossings.sort((a, b) => a.along - b.along)) {
       const middle = (previous + point.along) / 2;
-      samples.push({ x: x + dx * middle, z: z + dz * middle }, point);
+      // Dos bordes cortados a la vez son una esquina: entre ellos no hay suelo que pisar.
+      if (point.along - previous > 1e-9) samples.push({ x: x + dx * middle, z: z + dz * middle });
+      samples.push({ ...point, touch: true });
       previous = point.along;
     }
     const last = (previous + 1) / 2;
@@ -235,6 +237,8 @@ export function createWalker(map) {
     // Cada desnivel se mide contra el tramo anterior, no contra el de partida: dos peldaños se suben.
     let level = terrainAt(map, x, z).elevation;
     return samples.every(sample => {
+      // Rozar un punto moja si es agua, pero ni sirve de peldaño ni cuenta como desnivel.
+      if (sample.touch) return passable(sample.x, sample.z);
       if (!passable(sample.x, sample.z, level)) return false;
       level = terrainAt(map, sample.x, sample.z).elevation;
       return true;

@@ -497,6 +497,22 @@ test('two consecutive stair steps are climbed in a single stride', () => {
   assert.ok(wall.move(low, 0.09, 0).x < 0.04);
 });
 
+test('touching the corner of a step does not help to climb the ledge behind it', () => {
+  const quarter = (x, z, elevation) => ({ type: 'stone', x, z, width: 2, depth: 2, elevation });
+  // El peldaño se declara el último: es el que manda en el vértice compartido.
+  const map = {
+    size: { width: 4, depth: 4 }, ground: 'stone', terrain: [quarter(1, 1, 0.6), quarter(-1, 1, 0.3)],
+    objects: [], npcs: [], colliders: []
+  };
+  const walker = createWalker(map);
+  const from = { x: -0.03, z: -0.03 };
+  assert.equal(clearLine(walker, from, { x: 0.03, z: 0.03 }), false);
+  assert.equal(walker.passableLine(from.x, from.z, 0.03, 0.03), false);
+  const moved = walker.move(from, 0.06, 0.06);
+  assert.equal(moved.y, 0);
+  assert.ok(moved.z < 0);
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);
