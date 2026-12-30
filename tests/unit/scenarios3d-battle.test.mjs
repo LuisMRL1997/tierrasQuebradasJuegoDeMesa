@@ -8,7 +8,7 @@ import {
   boardTransform, cellToWorld, combatDecor, combatIssues, describeBattle, regionOf, withVariant, worldToCell
 } from '../../js/scenarios3d/battle-region.mjs';
 import { createMapDocument } from '../../js/scenarios3d/document.mjs';
-import { loadCombatMap, loadRegistry, resolveScenario, validateRegistry } from '../../js/scenarios3d/combat-registry.mjs';
+import { loadRegistry, loadScenario, mapsFor, resolveScenario, validateRegistry } from '../../js/scenarios3d/registry.mjs';
 import { parseMap, serializeMap, validateMap } from '../../js/scenarios3d/schema.mjs';
 
 const fetcher = async url => ({ ok: true, text: async () => readFileSync(url, 'utf8') });
@@ -92,10 +92,10 @@ test('el contrato de batalla asigna casillas libres y conserva el regreso', () =
 
 test('los escenarios registrados son coherentes y coinciden con los muros de su capítulo', async () => {
   const registry = await loadRegistry(fetcher);
-  assert.equal(Object.keys(registry.scenarios).length, 4);
+  assert.equal(mapsFor(registry, 'combat').length, 6);
   for (const stage of MAPS.keys()) {
     const reference = resolveScenario(registry, 'auto', stage);
-    const map = await loadCombatMap(registry, reference.scenario, fetcher);
+    const map = await loadScenario(registry, reference.scenario, fetcher);
     assert.deepEqual(combatIssues(map), [], reference.scenario);
     if (reference.variant) assert.ok(map.combat.variants[reference.variant]);
     // El capítulo V reutiliza el interior del III con otra ambientación.
@@ -106,7 +106,9 @@ test('los escenarios registrados son coherentes y coinciden con los muros de su 
   assert.equal(resolveScenario(registry, 'generic', 0), null);
   assert.equal(resolveScenario(registry, 'auto', 0, 'desconocida'), null);
   assert.throws(() => validateRegistry({ version: 1, campaigns: { x: { encounters: { 0: { scenario: 'no' } } } } }));
-  assert.throws(() => validateRegistry({ version: 1, scenarios: { x: { label: 'X', file: '../x.json' } } }));
+  assert.throws(() => validateRegistry({
+    version: 1, categories: { a: 'A' }, maps: { x: { label: 'X', file: '../x.json', category: 'a', modes: ['combat'] } }
+  }), /file/);
 });
 
 test('la cámara conserva el encuadre inicial, gira, amplía y no sale del tablero', () => {

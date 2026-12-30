@@ -15,7 +15,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
 | [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
 | [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
-| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor y exploración. |
+| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor, prefabs, validador, guía para crear mapas y exploración. |
 | [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
 | [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
@@ -65,8 +65,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Visor, ficha JSON, rigs y piezas de criaturas 3D | `creature-viewer.html`, `js/creatures3d/`, `scripts/characters3d/build-creatures-assets.mjs`, `scripts/characters3d/{quadruped,rigs,components}/` | `tests/unit/creatures3d-schema.test.mjs`, `tests/integration/creatures3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
 | Fichas, piezas y rigs de monstruos y construcciones 3D | `js/monsters3d/`, `scripts/characters3d/build-monster-assets.mjs`, `scripts/characters3d/monsters/` | `tests/unit/monsters3d-catalog.test.mjs`, `tests/integration/monsters3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
 | Catálogo, reproducción de animaciones 3D y laboratorio | `animation-lab.html`, `js/animations3d/`, `css/animation-lab.css` | `tests/unit/animations3d-*.test.mjs`, `tests/e2e/animation_lab.py` |
-| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py` |
-| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,combat-registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat*` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
+| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py`, `tests/e2e/map_editor.py` |
+| Registrar mapas, prefabs y validación de escenarios (sin tocar código; validar con `node scripts/scenarios/validate.mjs`) | `assets/scenarios/{registry,prefabs}.json`, `js/scenarios3d/{registry,prefabs,validator}.mjs`, `scripts/scenarios/` | `tests/unit/scenarios3d-authoring.test.mjs` |
+| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat/` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |

@@ -385,6 +385,37 @@
    "x": 3.9,
    "z": -6.6,
    "id": "chest-1"
+  },
+  {
+   "type": "market_stall",
+   "x": -9,
+   "z": 1.2,
+   "id": "market-stall-1",
+   "group": "puesto-comercial-1",
+   "finishes": {
+    "cloth": "toldo_ocre"
+   }
+  },
+  {
+   "type": "crate",
+   "x": -7.6,
+   "z": 1.1,
+   "id": "crate-4",
+   "group": "puesto-comercial-1"
+  },
+  {
+   "type": "barrel",
+   "x": -10.35,
+   "z": 1.2,
+   "id": "barrel-4",
+   "group": "puesto-comercial-1"
+  },
+  {
+   "type": "street_lantern",
+   "x": -10.9,
+   "z": 0.6,
+   "id": "street-lantern-6",
+   "group": "puesto-comercial-1"
   }
  ],
  "spawns": [
@@ -504,5 +535,20 @@
   "fogColor": "#1a1210",
   "fogNear": 38,
   "fogFar": 68
- }
+ },
+ "materials": {
+  "toldo_ocre": {
+   "base": "cloth",
+   "color": "#b4762c"
+  }
+ },
+ "pois": [
+  {
+   "id": "mercader",
+   "x": -9,
+   "z": 0,
+   "kind": "merchant",
+   "label": "Puesto ambulante"
+  }
+ ]
 }

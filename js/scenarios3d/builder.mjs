@@ -32,10 +32,13 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
     return geometries.get(shape);
   }
 
-  function material(slot, tint, faded = false) {
-    const key = `${slot}:${tint ?? ''}:${faded}`;
+  // «finish» nombra un material propio del mapa: cambia la apariencia, nunca la colisión.
+  function material(slot, tint, faded = false, finish) {
+    const key = `${slot}:${tint ?? ''}:${faded}:${finish ?? ''}`;
     if (!cache.has(key)) {
-      const { color, opacity = 1, emissive, roughness, metalness } = materials[slot];
+      const custom = finish ? map.materials[finish] : null;
+      const { color, opacity = 1, emissive, roughness, metalness } = custom
+        ? { ...materials[custom.base], ...custom } : materials[slot];
       const clear = faded ? 0.18 : opacity;
       cache.set(key, new THREE.MeshStandardMaterial({
         color: tint ?? color, roughness, metalness, flatShading: true,
@@ -72,12 +75,13 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
     const scale = object.scale ?? 1;
     for (const part of entry.parts(object.size ?? entry.size)) {
       const tint = object.colors?.[part.material];
-      const mesh = new THREE.Mesh(geometry(part.shape), material(part.material, tint));
+      const finish = object.finishes?.[part.material];
+      const mesh = new THREE.Mesh(geometry(part.shape), material(part.material, tint, false, finish));
       mesh.scale.set(...part.size);
       mesh.position.set(...part.at);
       mesh.rotation.set(part.tilt ?? 0, part.turn ?? 0, part.roll ?? 0);
       mesh.userData.solidMaterial = mesh.material;
-      mesh.userData.fadedMaterial = material(part.material, tint, true);
+      mesh.userData.fadedMaterial = material(part.material, tint, true, finish);
       mesh.castShadow = part.material !== 'water';
       mesh.receiveShadow = true;
       group.add(mesh);
@@ -114,6 +118,7 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
       light.position.set(object.x, group.position.y + entry.light.height * (size[1] / entry.size[1]), object.z);
       lights.push(light);
       root.add(light);
+      group.userData.light = light;
     }
     if (object.occludes ?? entry.occludes) {
       group.updateMatrixWorld(true);

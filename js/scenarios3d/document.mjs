@@ -3,9 +3,21 @@ import { resolveEntry } from './collision.mjs';
 import { validateMap } from './schema.mjs';
 
 export const EDITABLE = Object.freeze([
-  'objects', 'terrain', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones'
+  'objects', 'terrain', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones', 'pois', 'connections'
 ]);
 const HISTORY = 80;
+const TURNABLE = ['objects', 'spawns', 'npcs', 'pois'];
+
+export const tidy = value => Math.round(value * 1000) / 1000 + 0;
+
+export function centreOf(items) {
+  const middle = axis => (Math.min(...items.map(item => item[axis])) + Math.max(...items.map(item => item[axis]))) / 2;
+  return { x: middle('x'), z: middle('z') };
+}
+
+// Las referencias son índices: tras un cambio solo siguen valiendo las que apuntan al mismo elemento.
+export const keptRefs = (before, after, refs) => refs.filter(({ key, index }) =>
+  before[key][index]?.id !== undefined && before[key][index].id === after[key][index]?.id);
 
 export function blankMap() {
   return validateMap({
@@ -76,6 +88,39 @@ export function createMapDocument(initial = blankMap()) {
         if (ref.key === 'interactions') {
           for (const npc of draft.npcs) if (npc.interaction === removed.id) delete npc.interaction;
         }
+      });
+    },
+    removeMany(refs) {
+      change(draft => {
+        const ordered = [...refs].sort((a, b) => b.index - a.index);
+        for (const { key, index } of ordered) {
+          const [removed] = draft[key].splice(index, 1);
+          if (key === 'interactions') {
+            for (const npc of draft.npcs) if (npc.interaction === removed.id) delete npc.interaction;
+          }
+        }
+      });
+    },
+    // Desplaza, gira o amplía varias piezas a la vez alrededor del centro del grupo, en un solo paso.
+    transform(refs, { dx = 0, dz = 0, turn = 0, factor = 1 }) {
+      change(draft => {
+        const items = refs.map(ref => locate(draft, ref));
+        const centre = centreOf(items);
+        const angle = turn * Math.PI / 180;
+        const floor = Math.min(...items.map(item => item.y ?? 0));
+        items.forEach((item, position) => {
+          const x = (item.x - centre.x) * factor;
+          const z = (item.z - centre.z) * factor;
+          item.x = tidy(centre.x + Math.cos(angle) * x + Math.sin(angle) * z + dx);
+          item.z = tidy(centre.z - Math.sin(angle) * x + Math.cos(angle) * z + dz);
+          if (turn && TURNABLE.includes(refs[position].key)) item.rotation = ((item.rotation ?? 0) + turn) % 360;
+          if (factor !== 1) {
+            item.scale = tidy((item.scale ?? 1) * factor);
+            const height = item.y ?? 0;
+            const raised = tidy(floor + (height - floor) * factor);
+            if (raised !== height) item.y = raised;
+          }
+        });
       });
     },
     duplicate(ref) {

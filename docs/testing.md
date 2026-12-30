@@ -21,6 +21,8 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Laboratorio de efectos 3D (arranca `servir.py`) | `python tests/e2e/vfx_lab.py`; [efectos](vfx-3d.md#pruebas) |
 | Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
 | Escenarios 3D, editor y exploración (arranca `servir.py`) | `python tests/e2e/scenarios_3d.py`; [pruebas](scenarios-3d.md#pruebas) |
+| Editor avanzado y escenarios demostrativos (arranca `servir.py`) | `python tests/e2e/map_editor.py` |
+| Validar escenarios sin navegador | `node scripts/scenarios/validate.mjs`; [detalle](scenarios-3d.md#validar) |
 | Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |

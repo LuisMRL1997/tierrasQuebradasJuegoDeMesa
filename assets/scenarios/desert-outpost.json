@@ -1,0 +1,375 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "type": "ruin_wall",
+      "x": -8.2,
+      "z": -5.5,
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "ruin-wall-1",
+      "group": "ruinas-arenisca-1"
+    },
+    {
+      "type": "ruin_wall",
+      "x": -5.6,
+      "z": -4.3,
+      "rotation": 90,
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "ruin-wall-2",
+      "group": "ruinas-arenisca-1"
+    },
+    {
+      "type": "column",
+      "x": -8.6,
+      "z": -3.7,
+      "size": [
+        0.5,
+        1.4,
+        0.5
+      ],
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "column-1",
+      "group": "ruinas-arenisca-1"
+    },
+    {
+      "type": "boulder",
+      "x": -6.8,
+      "z": -5.1,
+      "colors": {
+        "rock": "#a98555"
+      },
+      "id": "boulder-1",
+      "group": "ruinas-arenisca-1"
+    },
+    {
+      "type": "ruin_wall",
+      "x": 4.2,
+      "z": -6,
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "ruin-wall-3",
+      "group": "ruinas-arenisca-2",
+      "rotation": 180
+    },
+    {
+      "type": "ruin_wall",
+      "x": 1.6,
+      "z": -7.2,
+      "rotation": 270,
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "ruin-wall-4",
+      "group": "ruinas-arenisca-2"
+    },
+    {
+      "type": "column",
+      "x": 4.6,
+      "z": -7.8,
+      "size": [
+        0.5,
+        1.4,
+        0.5
+      ],
+      "colors": {
+        "stone": "#c49a62",
+        "darkStone": "#9c7648"
+      },
+      "id": "column-2",
+      "group": "ruinas-arenisca-2",
+      "rotation": 180
+    },
+    {
+      "type": "boulder",
+      "x": 2.8,
+      "z": -6.4,
+      "colors": {
+        "rock": "#a98555"
+      },
+      "id": "boulder-2",
+      "group": "ruinas-arenisca-2",
+      "rotation": 180
+    },
+    {
+      "type": "water_pool",
+      "x": 7,
+      "z": 2,
+      "id": "water-pool-1",
+      "group": "oasis-1"
+    },
+    {
+      "type": "palm",
+      "x": 5.3,
+      "z": 1.5,
+      "id": "palm-1",
+      "group": "oasis-1"
+    },
+    {
+      "type": "palm",
+      "x": 8.6,
+      "z": 2.7,
+      "scale": 0.85,
+      "id": "palm-2",
+      "group": "oasis-1"
+    },
+    {
+      "type": "bush",
+      "x": 8.4,
+      "z": 1.1,
+      "id": "bush-1",
+      "group": "oasis-1"
+    },
+    {
+      "type": "grass_tuft",
+      "x": 5.8,
+      "z": 3,
+      "id": "grass-tuft-1",
+      "group": "oasis-1"
+    },
+    {
+      "type": "market_stall",
+      "x": 4.5,
+      "z": 3.4,
+      "id": "market-stall-1",
+      "group": "puesto-comercial-1"
+    },
+    {
+      "type": "crate",
+      "x": 5.9,
+      "z": 3.3,
+      "id": "crate-1",
+      "group": "puesto-comercial-1"
+    },
+    {
+      "type": "barrel",
+      "x": 3.15,
+      "z": 3.4,
+      "id": "barrel-1",
+      "group": "puesto-comercial-1"
+    },
+    {
+      "type": "street_lantern",
+      "x": 2.6,
+      "z": 2.8,
+      "id": "street-lantern-1",
+      "group": "puesto-comercial-1"
+    },
+    {
+      "type": "cactus",
+      "x": -9,
+      "z": 1,
+      "id": "cactus-s1"
+    },
+    {
+      "type": "cactus",
+      "x": -2,
+      "z": -7,
+      "id": "cactus-s2",
+      "scale": 1.3
+    },
+    {
+      "type": "cactus",
+      "x": 9.5,
+      "z": 7.5,
+      "id": "cactus-s3"
+    },
+    {
+      "type": "cactus",
+      "x": 1,
+      "z": 7.8,
+      "id": "cactus-s4",
+      "scale": 0.8
+    },
+    {
+      "type": "cave_rock",
+      "x": 7.6,
+      "z": -6.6,
+      "id": "cave-rock-s5",
+      "colors": {
+        "darkStone": "#8a6a44",
+        "rock": "#a98555"
+      }
+    },
+    {
+      "type": "cave_rock",
+      "x": 9.8,
+      "z": -5.6,
+      "id": "cave-rock-s6",
+      "rotation": 90,
+      "colors": {
+        "darkStone": "#8a6a44",
+        "rock": "#a98555"
+      }
+    },
+    {
+      "type": "sand_patch",
+      "x": -3,
+      "z": 3,
+      "id": "sand-patch-s7"
+    },
+    {
+      "type": "boulder",
+      "x": -9.5,
+      "z": -7,
+      "id": "boulder-s8"
+    }
+  ],
+  "materials": {},
+  "id": "desert-outpost",
+  "name": "Ruinas del desierto",
+  "size": {
+    "width": 22,
+    "depth": 18
+  },
+  "ground": "sand",
+  "terrain": [
+    {
+      "type": "stone",
+      "x": -6,
+      "z": -4,
+      "width": 6,
+      "depth": 4,
+      "elevation": 0.3
+    },
+    {
+      "type": "dirt",
+      "x": 0,
+      "z": 6,
+      "width": 22,
+      "depth": 2
+    }
+  ],
+  "levels": [
+    {
+      "id": "suelo",
+      "name": "Suelo",
+      "elevation": 0
+    },
+    {
+      "id": "plataforma",
+      "name": "Plataforma",
+      "elevation": 0.3
+    }
+  ],
+  "connections": [
+    {
+      "id": "grada",
+      "kind": "ramp",
+      "from": "suelo",
+      "to": "plataforma",
+      "x": -6,
+      "z": -1.8
+    }
+  ],
+  "spawns": [
+    {
+      "id": "costa",
+      "x": -8,
+      "z": 6,
+      "rotation": 90
+    }
+  ],
+  "lighting": {
+    "time": "day",
+    "sky": "#e8c58c",
+    "ambient": "#ffe9c4",
+    "sun": "#fff0c8",
+    "sunIntensity": 2.2
+  },
+  "atmosphere": {
+    "effects": [
+      "ash"
+    ]
+  },
+  "transitions": [
+    {
+      "id": "a-la-costa",
+      "x": -10,
+      "z": 6,
+      "radius": 1,
+      "prompt": "Volver a la playa",
+      "target": "shipwreck-beach",
+      "spawn": "sendero"
+    }
+  ],
+  "pois": [
+    {
+      "id": "mercader",
+      "x": 5,
+      "z": 4.6,
+      "kind": "merchant",
+      "label": "Caravanera"
+    },
+    {
+      "id": "cueva",
+      "x": 8.5,
+      "z": -5.5,
+      "kind": "door",
+      "label": "Boca de la cueva"
+    },
+    {
+      "id": "emboscada",
+      "x": 0,
+      "z": 0,
+      "kind": "encounter",
+      "label": "Emboscada",
+      "radius": 3,
+      "ref": "emboscada-dunas"
+    }
+  ],
+  "combat": {
+    "region": {
+      "x": -3,
+      "z": -5,
+      "columns": 10,
+      "rows": 10
+    },
+    "encounter": "emboscada-dunas",
+    "obstacleKind": "boulder",
+    "spawns": [
+      {
+        "id": "ally-1",
+        "side": "ally",
+        "column": 2,
+        "row": 8
+      },
+      {
+        "id": "enemy-1",
+        "side": "enemy",
+        "column": 7,
+        "row": 1
+      }
+    ]
+  },
+  "combatRegions": [
+    {
+      "id": "oasis",
+      "name": "Junto al oasis",
+      "region": {
+        "x": 1,
+        "z": -2,
+        "columns": 10,
+        "rows": 10
+      },
+      "encounter": "alimanas-oasis"
+    }
+  ],
+  "models": {},
+  "colliders": [],
+  "npcs": [],
+  "interactions": [],
+  "combatZones": [],
+  "layers": []
+}

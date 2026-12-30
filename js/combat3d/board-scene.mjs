@@ -1,3 +1,4 @@
+import { loadRegistry, mapsFor } from '../scenarios3d/registry.mjs';
 import * as THREE from 'three';
 import { getArenaForStage } from '../data/miniatures.mjs';
 import { createAssetCache } from './asset-cache.mjs';
@@ -76,6 +77,7 @@ export function createCombatScene(viewport, onError) {
   let cut = '';
   const towards = new THREE.Vector3();
   const toolbar = createToolbar(viewport, storage, {
+    scenarios: async () => mapsFor(await loadRegistry(), 'combat').map(([id, entry]) => [id, entry.label]),
     scenario: () => lastView && sync(...lastView),
     grid: () => terrain.setGrid(toolbar.state.grid),
     camera: change => {

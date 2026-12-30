@@ -1,0 +1,302 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "type": "ship_hull",
+      "x": -5,
+      "z": -1.6,
+      "rotation": 25,
+      "id": "ship-hull-1",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "mast",
+      "x": -2.6,
+      "z": -2.4,
+      "id": "mast-1",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "planks",
+      "x": -7.1,
+      "z": -0.3,
+      "id": "planks-1",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "planks",
+      "x": -3.1,
+      "z": 0.2,
+      "rotation": 70,
+      "id": "planks-2",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "barrel",
+      "x": -7,
+      "z": -2.8,
+      "id": "barrel-1",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "crate",
+      "x": -2.7,
+      "z": -0.7,
+      "rotation": 20,
+      "id": "crate-1",
+      "group": "naufragio-1"
+    },
+    {
+      "type": "tree",
+      "x": -8,
+      "z": 6.5,
+      "id": "tree-1",
+      "group": "vegetacion-1"
+    },
+    {
+      "type": "bush",
+      "x": -6.8,
+      "z": 6.9,
+      "id": "bush-1",
+      "group": "vegetacion-1"
+    },
+    {
+      "type": "grass_tuft",
+      "x": -8.9,
+      "z": 7.2,
+      "id": "grass-tuft-1",
+      "group": "vegetacion-1"
+    },
+    {
+      "type": "flowers",
+      "x": -7.5,
+      "z": 7.6,
+      "id": "flowers-1",
+      "group": "vegetacion-1"
+    },
+    {
+      "type": "boulder",
+      "x": -9.2,
+      "z": 6,
+      "id": "boulder-1",
+      "group": "vegetacion-1"
+    },
+    {
+      "type": "tree",
+      "x": 7.5,
+      "z": 6.8,
+      "id": "tree-2",
+      "group": "vegetacion-2",
+      "rotation": 90
+    },
+    {
+      "type": "bush",
+      "x": 7.9,
+      "z": 5.6,
+      "id": "bush-2",
+      "group": "vegetacion-2",
+      "rotation": 90
+    },
+    {
+      "type": "grass_tuft",
+      "x": 8.2,
+      "z": 7.7,
+      "id": "grass-tuft-2",
+      "group": "vegetacion-2",
+      "rotation": 90
+    },
+    {
+      "type": "flowers",
+      "x": 8.6,
+      "z": 6.3,
+      "id": "flowers-2",
+      "group": "vegetacion-2",
+      "rotation": 90
+    },
+    {
+      "type": "boulder",
+      "x": 7,
+      "z": 8,
+      "id": "boulder-2",
+      "group": "vegetacion-2",
+      "rotation": 90
+    },
+    {
+      "type": "planks",
+      "x": 4.5,
+      "z": -3.4,
+      "id": "planks-s1",
+      "finishes": {
+        "wood": "madera_salada"
+      }
+    },
+    {
+      "type": "planks",
+      "x": -1.5,
+      "z": 3.2,
+      "id": "planks-s2",
+      "rotation": 40,
+      "finishes": {
+        "wood": "madera_salada"
+      }
+    },
+    {
+      "type": "chest",
+      "x": -1,
+      "z": -3.4,
+      "id": "chest-s3"
+    },
+    {
+      "type": "boulder",
+      "x": 8.5,
+      "z": -3.6,
+      "id": "boulder-s4"
+    },
+    {
+      "type": "boulder",
+      "x": 9.5,
+      "z": -2.4,
+      "id": "boulder-s5",
+      "scale": 0.7
+    },
+    {
+      "type": "palm",
+      "x": -9.5,
+      "z": 3,
+      "id": "palm-s6"
+    },
+    {
+      "type": "palm",
+      "x": 9.5,
+      "z": 1,
+      "id": "palm-s7"
+    }
+  ],
+  "materials": {
+    "madera_salada": {
+      "base": "wood",
+      "color": "#8d8272",
+      "roughness": 1
+    }
+  },
+  "id": "shipwreck-beach",
+  "name": "Playa del naufragio",
+  "size": {
+    "width": 22,
+    "depth": 18
+  },
+  "ground": "sand",
+  "terrain": [
+    {
+      "type": "water",
+      "x": 0,
+      "z": -7,
+      "width": 22,
+      "depth": 4
+    },
+    {
+      "type": "dirt",
+      "x": 0,
+      "z": -4.5,
+      "width": 22,
+      "depth": 1
+    },
+    {
+      "type": "grass",
+      "x": 0,
+      "z": 8,
+      "width": 22,
+      "depth": 2
+    }
+  ],
+  "spawns": [
+    {
+      "id": "sendero",
+      "x": 0,
+      "z": 6.5,
+      "rotation": 180
+    }
+  ],
+  "lighting": {
+    "time": "day"
+  },
+  "interactions": [
+    {
+      "id": "casco",
+      "x": -3.5,
+      "z": -0.4,
+      "radius": 1.6,
+      "prompt": "Registrar el casco",
+      "title": "Casco varado",
+      "text": "La sal ha borrado el nombre del barco."
+    }
+  ],
+  "transitions": [
+    {
+      "id": "al-desierto",
+      "x": 10,
+      "z": 4,
+      "radius": 1,
+      "prompt": "Seguir hacia las dunas",
+      "target": "desert-outpost",
+      "spawn": "costa"
+    }
+  ],
+  "pois": [
+    {
+      "id": "alijo",
+      "x": -8,
+      "z": 0,
+      "kind": "hidden",
+      "label": "Alijo enterrado"
+    },
+    {
+      "id": "cofre",
+      "x": -1,
+      "z": -2.6,
+      "kind": "chest",
+      "label": "Cofre del capitán"
+    },
+    {
+      "id": "saqueadores",
+      "x": 3,
+      "z": -1,
+      "kind": "enemy_spawn",
+      "label": "Saqueadores",
+      "ref": "saqueadores-playa"
+    }
+  ],
+  "combat": {
+    "region": {
+      "x": -3,
+      "z": -3,
+      "columns": 10,
+      "rows": 10
+    },
+    "encounter": "saqueadores-playa",
+    "obstacleKind": "boulder",
+    "spawns": [
+      {
+        "id": "ally-1",
+        "side": "ally",
+        "column": 4,
+        "row": 8
+      },
+      {
+        "id": "enemy-1",
+        "side": "enemy",
+        "column": 5,
+        "row": 1
+      }
+    ]
+  },
+  "models": {},
+  "atmosphere": {},
+  "colliders": [],
+  "npcs": [],
+  "combatZones": [],
+  "layers": [],
+  "levels": [],
+  "connections": [],
+  "combatRegions": []
+}

@@ -4,10 +4,13 @@ import test from 'node:test';
 
 import { catalog, footprintOf } from '../../js/scenarios3d/catalog/index.mjs';
 import { createWalker, terrainAt } from '../../js/scenarios3d/collision.mjs';
-import { BUILTIN_MAPS, loadMap } from '../../js/scenarios3d/maps.mjs';
+import { loadMap, mapsFor, validateRegistry } from '../../js/scenarios3d/registry.mjs';
 import { materials } from '../../js/scenarios3d/materials.mjs';
 import { parseMap, serializeMap } from '../../js/scenarios3d/schema.mjs';
 
+const source = file => readFileSync(new URL(`../../assets/scenarios/${file}`, import.meta.url), 'utf8');
+const registry = validateRegistry(JSON.parse(source('registry.json')));
+const explorable = mapsFor(registry, 'exploration').map(([id]) => id);
 const read = id => parseMap(readFileSync(new URL(`../../assets/scenarios/${id}.json`, import.meta.url), 'utf8'));
 
 // Inundación por una rejilla de 0,2 desde un punto de aparición, con el radio del jugador.
@@ -39,7 +42,7 @@ test('todos los recursos del catálogo generan piezas con materiales conocidos',
   }
 });
 
-for (const id of Object.keys(BUILTIN_MAPS)) {
+for (const id of explorable) {
   test(`${id}: ida y vuelta JSON, apariciones libres y todo alcanzable`, () => {
     const map = read(id);
     assert.equal(map.id, id);
@@ -57,7 +60,7 @@ for (const id of Object.keys(BUILTIN_MAPS)) {
 
   test(`${id}: las transiciones apuntan a mapas y apariciones existentes`, () => {
     for (const door of read(id).transitions.filter(item => item.target)) {
-      assert.ok(Object.hasOwn(BUILTIN_MAPS, door.target), door.id);
+      assert.ok(explorable.includes(door.target), door.id);
       assert.ok(read(door.target).spawns.some(spawn => spawn.id === door.spawn), door.id);
     }
   });
@@ -74,13 +77,14 @@ test('las zonas elevadas solo se alcanzan por desniveles suaves', () => {
   assert.equal(terrainAt(map, 2, 0).elevation, 1);
 });
 
-test('loadMap solo pide mapas incluidos y valida la respuesta', async () => {
+test('loadMap solo pide mapas registrados y valida la respuesta', async () => {
   const requests = [];
   const fetcher = async url => {
     requests.push(String(url));
-    return { ok: true, text: async () => serializeMap(read('cazal-streets')) };
+    const file = String(url).endsWith('registry.json') ? 'registry.json' : 'cazal-streets.json';
+    return { ok: true, text: async () => source(file) };
   };
   assert.equal((await loadMap('cazal-streets', fetcher)).id, 'cazal-streets');
   await assert.rejects(loadMap('otro', fetcher), /no está disponible/);
-  assert.equal(requests.length, 1);
+  assert.equal(requests.filter(url => !url.endsWith('registry.json')).length, 1);
 });
