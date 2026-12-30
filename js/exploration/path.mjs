@@ -1,5 +1,5 @@
 // Rutas sobre el suelo libre (A* en una rejilla fina) y separación entre figuras. Sin Three.js.
-import { terrainAt } from '../scenarios3d/collision.mjs';
+import { PLAYER_RADIUS, terrainAt } from '../scenarios3d/collision.mjs';
 
 const CELL = 0.4;
 export const SPACING = 0.6;
@@ -7,9 +7,24 @@ const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], 
 
 const elevation = (map, point) => terrainAt(map, point.x, point.z).elevation;
 
+// Recta sin un solo roce, comprobada en pasos más finos que los de la marcha: resbalar no cuenta.
 export function clearLine(walker, from, to) {
-  const moved = walker.move(from, to.x - from.x, to.z - from.z);
-  return Math.hypot(moved.x - to.x, moved.z - to.z) < 0.05;
+  const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.03));
+  const dx = (to.x - from.x) / steps;
+  const dz = (to.z - from.z) / steps;
+  let at = from;
+  for (let step = 1; step <= steps; step++) {
+    at = walker.move(at, dx, dz);
+    if (Math.hypot(at.x - from.x - dx * step, at.z - from.z - dz * step) > 1e-6) return false;
+  }
+  return true;
+}
+
+// Sin nada alrededor del tramo corto no hace falta recorrerlo, que es lo caro.
+function openLeg(walker, from, to, level) {
+  const half = Math.hypot(to.x - from.x, to.z - from.z) / 2;
+  return walker.free((from.x + to.x) / 2, (from.z + to.z) / 2, level, PLAYER_RADIUS + half)
+    || clearLine(walker, from, to);
 }
 
 function pop(queue) {
@@ -40,7 +55,8 @@ export function findPath(map, walker, from, goal) {
       const place = point(column, row);
       const cost = node.cost + Math.hypot(dx, dz) * CELL;
       const key = `${column},${row}`;
-      if (seen.get(key)?.cost <= cost || !walker.free(place.x, place.z, level)) continue;
+      if (seen.get(key)?.cost <= cost || !walker.free(place.x, place.z, level)
+        || !openLeg(walker, node.place, place, level)) continue;
       // En diagonal no se recortan esquinas.
       if (dx && dz && !(walker.free(point(column, node.row).x, point(column, node.row).z, level)
         && walker.free(point(node.column, row).x, point(node.column, row).z, level))) continue;
@@ -66,6 +82,11 @@ function smooth(walker, start, route) {
     from = route[i];
   }
   return result;
+}
+
+// Da por alcanzados los puntos de la ruta. Hay que llegar a cada uno: soltarlo antes recorta la esquina.
+export function advance(route, position) {
+  while (route.length && Math.hypot(route[0].x - position.x, route[0].z - position.z) < 0.001) route.shift();
 }
 
 // Hueco libre junto a un punto, sin pisar a nadie ni cambiar de altura si es posible.

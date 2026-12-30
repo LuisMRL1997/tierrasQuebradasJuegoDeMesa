@@ -1,7 +1,7 @@
 // Figuras del grupo: el personaje controlado obedece al jugador y los demás le siguen.
 import { terrainAt } from '../scenarios3d/collision.mjs';
 import { createActor } from '../scenarios3d/actors.mjs';
-import { clearLine, findPath, SPACING } from './path.mjs';
+import { advance, clearLine, findPath, SPACING } from './path.mjs';
 
 const FOLLOW_DISTANCE = 0.75;
 const SPEED_APART = 2;
@@ -23,9 +23,7 @@ export function createPartyActors(loader) {
       route = { goal: { x: goal.x, z: goal.z }, points: findPath(map, walker, from, goal) };
       routes.set(id, route);
     }
-    while (route.points.length > 1 && Math.hypot(route.points[0].x - from.x, route.points[0].z - from.z) < 0.15) {
-      route.points.shift();
-    }
+    advance(route.points, from);
     return route.points[0] ?? from;
   }
 
@@ -85,7 +83,7 @@ export function createPartyActors(loader) {
           const next = waypoint(map, walker, id, from, goal);
           const length = Math.hypot(next.x - from.x, next.z - from.z);
           const stride = Math.min(speed * dt, length, distance - FOLLOW_DISTANCE);
-          if (length > 0.01 && stride > 0.001) {
+          if (stride > 0) {
             this.walk(walker, id, (next.x - from.x) / length * stride, (next.z - from.z) / length * stride, distance > 2.5);
             moving = true;
           }

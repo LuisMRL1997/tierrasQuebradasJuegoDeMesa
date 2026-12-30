@@ -4,7 +4,7 @@ import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
-import { findPath, freeSpot, targetAt } from '../exploration/path.mjs';
+import { advance, findPath, freeSpot, targetAt } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
@@ -308,7 +308,7 @@ export function createExploration({
     const { x, z } = leader().root.position;
     // Un objeto macizo no se puede pisar: basta con estar a su alcance.
     const reached = approach && Math.hypot(approach.item.x - x, approach.item.z - z) <= approach.item.radius * 0.7;
-    while (route.length && Math.hypot(route[0].x - x, route[0].z - z) < 0.12) route.shift();
+    advance(route, { x, z });
     if (reached || !route.length) {
       arrive();
       return null;
@@ -316,7 +316,7 @@ export function createExploration({
     const distance = Math.hypot(route[0].x - x, route[0].z - z);
     return {
       x: (route[0].x - x) / distance, z: (route[0].z - z) / distance,
-      run: input.run || distance > 4 || route.length > 3, pace: 1
+      run: input.run || distance > 4 || route.length > 3, pace: 1, limit: distance
     };
   }
 
@@ -331,8 +331,10 @@ export function createExploration({
     const heading = !dialogue.open && !busy ? steer(input) : null;
     if (heading) {
       const speed = (heading.run ? SPEED.run : SPEED.walk) * heading.pace;
-      const moved = party.walk(walker, story.controlled, heading.x * speed * dt, heading.z * speed * dt, heading.run);
-      if (route.length && moved < speed * dt * 0.2) arrive();
+      // En una ruta no se pasa de largo del siguiente punto.
+      const stride = Math.min(speed * dt, heading.limit ?? Infinity);
+      const moved = party.walk(walker, story.controlled, heading.x * stride, heading.z * stride, heading.run);
+      if (route.length && moved < stride * 0.2) arrive();
       travelled += moved;
       if (travelled >= STRIDE) {
         travelled = 0;

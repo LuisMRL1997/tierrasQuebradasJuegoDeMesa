@@ -7,7 +7,7 @@ import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
 import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
 import { createEncounterRunner, prepareEncounter, settle } from '../../js/exploration/encounter.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
-import { clearLine, findPath, SPACING, targetAt } from '../../js/exploration/path.mjs';
+import { advance, clearLine, findPath, SPACING, targetAt } from '../../js/exploration/path.mjs';
 import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
   from '../../js/exploration/state.mjs';
 import { available, choose, discover, open, pass, visible } from '../../js/exploration/story.mjs';
@@ -323,6 +323,54 @@ test('a resumed fight that cannot open stays linked until the campaign resolves 
   assert.match(failed.message, /sigue pendiente.*sin marco/);
   pending = false;
   assert.equal((await call()).state.combat, null);
+});
+
+test('a route corner is kept until the next point is in sight, so the walk gets there', () => {
+  const map = {
+    size: { width: 12, depth: 12 }, ground: 'stone', terrain: [], objects: [], npcs: [],
+    colliders: [{ id: 'bloque', x: 0, z: 0, width: 2, depth: 2 }]
+  };
+  const walker = createWalker(map);
+  const corner = [{ x: -1.3, z: -1.3 }, { x: 1.3, z: -1.3 }];
+  const early = [...corner];
+  advance(early, { x: -1.3, z: -1.19 });
+  assert.equal(early.length, 2);
+  for (const dt of [1 / 60, 1 / 20]) {
+    const goal = { x: 3, z: 0.4 };
+    let at = { x: -3, z: -0.3 };
+    const route = findPath(map, walker, at, goal);
+    for (let frame = 0; frame < 600; frame++) {
+      advance(route, at);
+      if (!route.length) break;
+      const distance = Math.hypot(route[0].x - at.x, route[0].z - at.z);
+      const stride = Math.min(3.4 * dt, distance);
+      const next = walker.move(at, (route[0].x - at.x) / distance * stride, (route[0].z - at.z) / distance * stride);
+      assert.ok(Math.hypot(next.x - at.x, next.z - at.z) >= stride * 0.2, 'no se atasca en la esquina');
+      at = next;
+    }
+    assert.ok(Math.hypot(at.x - goal.x, at.z - goal.z) < 0.12);
+  }
+});
+
+test('every leg of a route can be walked, also past rotated obstacles', () => {
+  for (const [id, from, to] of [
+    ['shipwreck-beach', { x: 3.5, z: -1.4 }, { x: -8, z: -5 }],
+    ['desert-outpost', { x: -8, z: 5.5 }, { x: 2, z: -7.3 }]
+  ]) {
+    const map = validateMap(read(id));
+    const walker = createWalker(map);
+    const route = findPath(map, walker, from, to);
+    let at = from;
+    for (let frame = 0; frame < 600 && route.length; frame++) {
+      const distance = Math.hypot(route[0].x - at.x, route[0].z - at.z);
+      const stride = Math.min(0.17, distance);
+      const next = walker.move(at, (route[0].x - at.x) / distance * stride, (route[0].z - at.z) / distance * stride);
+      assert.ok(Math.hypot(next.x - at.x, next.z - at.z) >= stride * 0.2, `${id}: atascado`);
+      at = next;
+      advance(route, at);
+    }
+    assert.equal(route.length, 0, id);
+  }
 });
 
 test('click routes go around obstacles and never cross them', () => {
