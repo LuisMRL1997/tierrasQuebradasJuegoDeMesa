@@ -201,12 +201,16 @@ export function createWalker(map) {
   const halfW = map.size.width / 2;
   const halfD = map.size.depth / 2;
 
+  // Ni agua ni un desnivel que no se pueda subir o bajar.
+  function passable(x, z, fromElevation) {
+    const ground = terrainAt(map, x, z);
+    return ground.type !== 'water'
+      && (fromElevation === undefined || Math.abs(ground.elevation - fromElevation) <= MAX_STEP);
+  }
+
   function free(x, z, fromElevation, radius = PLAYER_RADIUS) {
     if (Math.abs(x) > halfW - radius || Math.abs(z) > halfD - radius) return false;
-    const ground = terrainAt(map, x, z);
-    if (ground.type === 'water') return false;
-    if (fromElevation !== undefined && Math.abs(ground.elevation - fromElevation) > MAX_STEP) return false;
-    return !solids.some(box => hits(box, x, z, radius));
+    return passable(x, z, fromElevation) && !solids.some(box => hits(box, x, z, radius));
   }
 
   // Avanza en pasos cortos y prueba cada eje por separado para deslizarse junto a las paredes.
@@ -216,7 +220,9 @@ export function createWalker(map) {
     for (let step = 0; step < steps; step++) {
       const elevation = terrainAt(map, x, z).elevation;
       // Primero en línea recta: probar un eje y luego otro se sale de ella y roza esquinas que no toca.
-      if (free(x + dx / steps, z + dz / steps, elevation)) {
+      // Con los dos lados cortados, la diagonal se colaría entre dos aguas o desniveles que se tocan.
+      if (free(x + dx / steps, z + dz / steps, elevation)
+        && (passable(x + dx / steps, z, elevation) || passable(x, z + dz / steps, elevation))) {
         x += dx / steps;
         z += dz / steps;
         continue;

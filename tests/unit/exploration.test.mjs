@@ -435,6 +435,27 @@ test('at 30 FPS the leader walks past the shipwreck hull without snagging on it'
   assert.equal(clearLine(walker, { x: -2.1279, z: -0.349 }, { x: -2.1279, z: -0.749 }), false);
 });
 
+test('two water zones that touch at a corner leave no way through', () => {
+  const water = (x, z) => ({ type: 'water', x, z, width: 2, depth: 2 });
+  const map = {
+    size: { width: 4, depth: 4 }, ground: 'stone', terrain: [water(1, -1), water(-1, 1)],
+    objects: [], npcs: [], colliders: []
+  };
+  const walker = createWalker(map);
+  for (const offset of [0, 0.01, -0.03]) {
+    const from = { x: -1, z: -1 + offset };
+    const goal = { x: 1, z: 1 };
+    let at = from;
+    for (let frame = 0; frame < 90; frame++) {
+      const distance = Math.hypot(goal.x - at.x, goal.z - at.z);
+      at = walker.move(at, (goal.x - at.x) / distance * 0.11, (goal.z - at.z) / distance * 0.11);
+      assert.ok(at.x < 0 && at.z < 0, `cruza con desvío ${offset}`);
+    }
+    assert.equal(clearLine(walker, from, goal), false);
+    assert.ok(findPath(map, walker, from, goal).every(point => point.x < 0 && point.z < 0));
+  }
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);
