@@ -96,6 +96,21 @@ test('los prefabs modulares se colocan en los cuatro giros y el mapa sigue siend
   }
 });
 
+// Casillas de 0,2 alcanzables a pie desde un punto.
+function reach(map, start) {
+  const walker = createWalker(map);
+  const queue = [[Math.round(start.x * 5), Math.round(start.z * 5)]];
+  const seen = new Set();
+  while (queue.length) {
+    const [column, row] = queue.pop();
+    const key = `${column},${row}`;
+    if (seen.has(key) || !walker.free(column / 5, row / 5)) continue;
+    seen.add(key);
+    queue.push([column + 1, row], [column - 1, row], [column, row + 1], [column, row - 1]);
+  }
+  return seen;
+}
+
 const DESTINATIONS = {
   alcantarillado: [[0, -7], [8, 4], [-8, 4], [0, 0]],
   'cueva-natural': [[0, 6], [0, 0], [0, -7], [-3, -9]],
@@ -105,17 +120,7 @@ const DESTINATIONS = {
 for (const [id, targets] of Object.entries(DESTINATIONS)) {
   test(`${id}: desde la entrada se llega a todas sus zonas`, () => {
     const map = parseMap(asset(`${id}.json`));
-    const walker = createWalker(map);
-    const [spawn] = map.spawns;
-    const queue = [[Math.round(spawn.x * 5), Math.round(spawn.z * 5)]];
-    const seen = new Set();
-    while (queue.length) {
-      const [column, row] = queue.pop();
-      const key = `${column},${row}`;
-      if (seen.has(key) || !walker.free(column / 5, row / 5)) continue;
-      seen.add(key);
-      queue.push([column + 1, row], [column - 1, row], [column, row + 1], [column, row - 1]);
-    }
+    const seen = reach(map, map.spawns[0]);
     for (const [x, z] of targets) assert.ok(seen.has(`${x * 5},${Math.round(z * 5)}`), `${x}, ${z}`);
   });
 }
@@ -148,4 +153,17 @@ test('con varios tipos elegidos, la variante se aplica a la pieza que muestra el
   select.value = 'abierta';
   select.change();
   assert.deepEqual(map.objects.map(object => object.options?.gate), [undefined, 'abierta', undefined, 'abierta']);
+});
+
+test('en cada módulo de alcantarilla la rejilla central se alcanza desde las pasarelas', () => {
+  for (const id of TILES.filter(name => /recta|curva|bifurcacion|cruce/.test(name))) {
+    const map = { ...blankMap(), size: { width: 12, depth: 12 } };
+    placePrefab(map, library.find(item => item.id === id), { x: 0, z: 0 });
+    assert.ok(reach(validateMap(map), { x: 1.2, z: 1.2 }).has('0,0'), id);
+  }
+});
+
+test('la rejilla del cruce del mapa de demostración se alcanza desde la entrada', () => {
+  const map = parseMap(asset('alcantarillado.json'));
+  assert.ok(reach(map, map.spawns[0]).has('0,20'));
 });
