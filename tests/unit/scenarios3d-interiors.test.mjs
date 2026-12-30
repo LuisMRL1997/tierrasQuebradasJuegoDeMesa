@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import { catalog, footprintOf, lightOf } from '../../js/scenarios3d/catalog/index.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
+import { createVariantsPanel } from '../../js/scenarios3d/editor-variants.mjs';
 import { blankMap } from '../../js/scenarios3d/document.mjs';
 import { materials } from '../../js/scenarios3d/materials.mjs';
 import { placePrefab, validatePrefabs } from '../../js/scenarios3d/prefabs.mjs';
@@ -125,4 +126,26 @@ test('los animales y habitantes de la biblioteca pueden colocarse como PNJ', () 
     validateMap({ ...blankMap(), npcs: [{ id: 'pnj', name: 'PNJ', preset, x: 0, z: 0 }] });
   }
   assert.ok(!NPC_PRESETS.includes('lobo_gris'));
+});
+
+test('con varios tipos elegidos, la variante se aplica a la pieza que muestra el inspector', t => {
+  const inputs = [];
+  globalThis.document = { createElement: () => {
+    const node = { append() {}, addEventListener(_, handler) { node.change = handler; } };
+    inputs.push(node);
+    return node;
+  } };
+  globalThis.Option = class {};
+  t.after(() => { delete globalThis.document; delete globalThis.Option; });
+  const map = mapWith({ type: 'muro' }, { type: 'reja' }, { type: 'muro' }, { type: 'reja' });
+  const refs = [0, 1, 3].map(index => ({ key: 'objects', index }));
+  const panel = createVariantsPanel({
+    doc: { change: mutate => mutate(map) }, commit: run => run(), selection: { refs },
+    $: () => ({ replaceChildren() {} })
+  });
+  panel.render(catalog.reja, map.objects[3]);
+  const select = inputs.find(node => node.id === 'variant-gate');
+  select.value = 'abierta';
+  select.change();
+  assert.deepEqual(map.objects.map(object => object.options?.gate), [undefined, 'abierta', undefined, 'abierta']);
 });

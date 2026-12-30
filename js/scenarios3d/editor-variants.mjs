@@ -2,7 +2,8 @@
 export function createVariantsPanel({ doc, commit, selection, $ }) {
   function choose(name, value) {
     commit(() => doc.change(map => {
-      const type = map.objects[selection.refs[0].index].type;
+      // El inspector muestra la última pieza elegida.
+      const type = map.objects[selection.refs.at(-1).index].type;
       for (const { index } of selection.refs.filter(ref => ref.key === 'objects')) {
         const object = map.objects[index];
         if (object.type === type) object.options = { ...object.options, [name]: value };
