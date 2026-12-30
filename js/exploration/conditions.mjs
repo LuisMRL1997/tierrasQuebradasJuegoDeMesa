@@ -3,7 +3,8 @@ const ID = '[a-z0-9]+(?:[_-][a-z0-9]+)*';
 export const QUEST_STATUS = Object.freeze(['accepted', 'done']);
 const STATUS = QUEST_STATUS.join('|');
 export const CONDITION = new RegExp(`^!?(?:(?:flag|item|encounter):${ID}|quest:${ID}:(?:${STATUS}))$`);
-export const EFFECT = new RegExp(`^(?:(?:set|give|unlock):${ID}|quest:${ID}:(?:${STATUS}))$`);
+// «unlock» admite el identificador de la transición o «mapa/transicion».
+export const EFFECT = new RegExp(`^(?:(?:set|give):${ID}|unlock:${ID}(?:/${ID})?|quest:${ID}:(?:${STATUS}))$`);
 
 function holds(state, condition) {
   const negated = condition.startsWith('!');

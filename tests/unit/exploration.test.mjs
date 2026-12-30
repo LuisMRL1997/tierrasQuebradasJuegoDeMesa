@@ -151,6 +151,17 @@ test('story references to unknown encounters and dialogue lines are rejected', (
   assert.throws(() => validateMap(office));
 });
 
+test('maps may unlock a transition of another map, and only unlock takes a slash', () => {
+  const office = read('albrecht-office');
+  const [option] = office.interactions.find(item => item.nodes).nodes[0].options;
+  option.effects = ['unlock:cazal-streets/fabrica', 'unlock:fabrica'];
+  assert.doesNotThrow(() => validateMap(office));
+  for (const effect of ['unlock:a/', 'unlock:/b', 'unlock:a/b/c', 'set:a/b', 'give:a/b']) {
+    option.effects = [effect];
+    assert.throws(() => validateMap(office), effect);
+  }
+});
+
 test('events carry their detail to subscribers', () => {
   const bus = createEventBus(new EventTarget());
   const heard = [];
