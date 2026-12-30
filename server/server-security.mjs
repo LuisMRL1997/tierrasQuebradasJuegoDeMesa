@@ -4,7 +4,7 @@ import {HttpError} from './request-limits.mjs';
 
 export const DEFAULT_ORIGINS=['http://127.0.0.1:8000','http://localhost:8000'];
 const accessPattern=/^[A-Za-z0-9_-]{32,128}$/;
-const modes=new Set(['local','lan','private']);
+const modes=new Set(['local','lan','private','render']);
 const hash=value=>createHash('sha256').update(value).digest();
 
 // Node puede representar una IPv4 como IPv6 mapeada; normalizar esa forma.
@@ -46,14 +46,15 @@ export function securityFromEnv(env=process.env) {
 }
 
 export function createServerSecurity({mode='local',allowedOrigins=DEFAULT_ORIGINS,
-  trustedProxies=[],accessKey}={}) {
-  if (!modes.has(mode)) throw new TypeError('TQ_SERVER_MODE debe ser local, lan o private');
-  const secure=mode==='private';
+  trustedProxies=[],accessKey,renderEdge=false}={}) {
+  if (!modes.has(mode)) throw new TypeError('TQ_SERVER_MODE debe ser local, lan, private o render');
+  const secure=mode==='private'||mode==='render';
+  if ((mode==='render')!==renderEdge) throw new TypeError('Frontera Render no validada');
   const origins=originList(allowedOrigins,secure);
   if (!Array.isArray(trustedProxies)||trustedProxies.length>32||
-      trustedProxies.some(value=>!normalizeIP(value))||(!secure&&trustedProxies.length))
+      trustedProxies.some(value=>!normalizeIP(value))||(mode!=='private'&&trustedProxies.length))
     throw new TypeError('Lista de proxies explícitos inválida');
-  if (secure&&!trustedProxies.length) throw new TypeError('Modo privado requiere un proxy HTTPS de confianza');
+  if (mode==='private'&&!trustedProxies.length) throw new TypeError('Modo privado requiere un proxy HTTPS de confianza');
   if ((secure||accessKey!==undefined) && (typeof accessKey!=='string'||!accessPattern.test(accessKey)))
     throw new TypeError('Configure una clave de acceso aleatoria de 32 a 128 caracteres');
   if (mode==='lan'&&accessKey!==undefined) throw new TypeError('No enviar la clave privada por HTTP de LAN');
@@ -63,6 +64,7 @@ export function createServerSecurity({mode='local',allowedOrigins=DEFAULT_ORIGIN
   function validateHost(host) {
     if (typeof host!=='string'||(!isLoopback(host)&&!normalizeIP(host)))
       throw new TypeError('Dirección de escucha inválida');
+    if (mode==='render'&&host!=='0.0.0.0') throw new TypeError('Render requiere escucha 0.0.0.0');
     if (mode==='local'&&!isLoopback(host))
       throw new TypeError('Modo local solo escucha en loopback; configure LAN o privado explícitamente');
     if (mode==='lan'&&!isLoopback(host)&&!(/^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host)))
@@ -70,6 +72,9 @@ export function createServerSecurity({mode='local',allowedOrigins=DEFAULT_ORIGIN
   }
 
   function clientIP(req) {
+    // Render Free no admite ingreso privado al puerto y redirige HTTP a HTTPS.
+    // No confiar siquiera en una supuesta cabecera real: cuota común conservadora.
+    if (mode==='render') return 'render-edge';
     const peer=normalizeIP(req.socket.remoteAddress);
     if (!secure) return peer??'unknown'; // jamás usar cabeceras enviadas directamente
     if (!proxies.has(peer)||req.headers['x-forwarded-proto']!=='https')
@@ -93,7 +98,7 @@ export function createServerSecurity({mode='local',allowedOrigins=DEFAULT_ORIGIN
       throw new HttpError(403,'ACCESS_DENIED');
   }
 
-  return Object.freeze({mode,origins,validateHost,clientIP,authorizeGuest});
+  return Object.freeze({mode,secure,origins,validateHost,clientIP,authorizeGuest});
 }
 
 export function requestUrl(req) {

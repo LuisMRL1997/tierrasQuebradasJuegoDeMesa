@@ -9,6 +9,7 @@ import {createDurableRoomService} from './durable-room-service.mjs';
 import {createServerSecurity,DEFAULT_ORIGINS,requestUrl} from './server-security.mjs';
 import {createServerTelemetry} from './server-telemetry.mjs';
 import {createServerLifecycle} from './server-lifecycle.mjs';
+import {createWriterLease} from './writer-lease.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
@@ -68,7 +69,7 @@ function preflight(req,res,url) {
 export function createMultiplayerServer({
   now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
-  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey,
+  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey, renderEdge=false,
   telemetry=createServerTelemetry(), shutdownTimeoutMs=30000
 } = {}) {
   const config = {...DEFAULT_LIMITS,...limits};
@@ -77,7 +78,12 @@ export function createMultiplayerServer({
   }
   if (config.maxGuests>1024 || config.bodyTimeoutMs>10000)
     throw new RangeError('Límite de servidor inválido');
-  const security=createServerSecurity({mode,allowedOrigins,trustedProxies,accessKey});
+  const security=createServerSecurity({mode,allowedOrigins,trustedProxies,accessKey,renderEdge});
+  if ((mode==='render')!==(roomPersistence?.leased===true))
+    throw new TypeError('El perfil Render exige registro con escritor exclusivo');
+  if (roomPersistence?.leased && roomPersistence.guestRepository &&
+      roomPersistence.guestRepository!==roomPersistence.repository)
+    throw new TypeError('Render exige un mismo escritor para salas e invitados');
   const origins=security.origins;
   const options = {...roomOptions,now,invitationTtlMs,
     maxRooms:config.maxRooms,maxReceipts:config.maxReceipts};
@@ -94,7 +100,7 @@ export function createMultiplayerServer({
     ...guestOptions,repository:guestRepository,onUnavailable:persistenceUnavailable
   });
   const guests=durableGuests || createGuestRegistry(guestOptions);
-  const persistenceReady=()=> (!durable||durable.ready())&&(!durableGuests||durableGuests.ready());
+  const persistenceReady=()=> (!lease||lease.ready())&&(!durable||durable.ready())&&(!durableGuests||durableGuests.ready());
   const limitGlobal = createRateLimiter({now,limit:config.globalRequestsPerMinute});
   const limitGlobalGuests = createRateLimiter({now,limit:config.globalGuestRequestsPerMinute});
   const limitIP = createRateLimiter({now,limit:config.requestsPerMinute});
@@ -102,6 +108,13 @@ export function createMultiplayerServer({
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
+
+  const lease=roomPersistence?.leased?createWriterLease({repository:roomPersistence.repository,
+    clock:roomPersistence.leaseClock,wallClock:roomPersistence.leaseWallClock,
+    onUnavailable:()=>{telemetry.lifecycle('writer_lease_unavailable');persistenceUnavailable();},
+    onAcquired:()=>telemetry.lifecycle('writer_lease_acquired'),
+    onReleaseFailure:()=>telemetry.lifecycle('writer_lease_release_failed')
+  }):undefined;
 
   function persistenceUnavailable() {
     telemetry.lifecycle('persistence_unavailable');
@@ -129,7 +142,7 @@ export function createMultiplayerServer({
     res.setHeader('Referrer-Policy','no-referrer');
     if (!checkOrigin(req,res,origins)) return reject(res,403,'ORIGIN_FORBIDDEN');
     const ip=security.clientIP(req);
-    if (mode==='private') res.setHeader('Strict-Transport-Security','max-age=31536000');
+    if (security.secure) res.setHeader('Strict-Transport-Security','max-age=31536000');
     if (!limitIP(ip)) return rateLimited(res);
     const url=requestUrl(req);
     if (req.method==='GET' && healthRoutes.has(url.pathname) && !url.search) {
@@ -226,13 +239,16 @@ export function createMultiplayerServer({
   const lifecycle=createServerLifecycle({
     server,validateHost:security.validateHost,timeoutMs:shutdownTimeoutMs,telemetry,
     initialize:async()=>{
+      if (lease) await lease.initialize();
       if (durable) await durable.initialize();
       if (durableGuests) await durableGuests.initialize();
+      if (!persistenceReady()) throw new HttpError(503,'PERSISTENCE_UNAVAILABLE');
     },
     closeStreams:events.close,
     drainPersistence:async()=>{
       await durable?.drain();
       await durableGuests?.drain();
+      await lease?.close();
     }
   });
 

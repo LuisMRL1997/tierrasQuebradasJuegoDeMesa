@@ -251,3 +251,7 @@ hasta caducar; el token nunca se devuelve sin confirmación.
 
 El servidor Node ejecuta las reglas. Supabase es el almacén, no un sustituto
 del servidor ni una API pública de escritura de partidas.
+
+## Contención de escritor en Render (10.6C)
+
+Los registros con prefijo render- quedan reservados a las nuevas RPC con permiso temporal y bloqueo transaccional del propietario. Las RPC antiguas conservan los demás IDs, pero no pueden leer/escribir un registro reservado. Restaurar siempre el build exacto o migrar de forma explícita. Ver [despliegue y migración nueva](multiplayer-deployment.md); no aplicar a un proyecto remoto antes de validar CI SQL y dry-run.

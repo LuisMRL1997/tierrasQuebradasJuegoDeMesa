@@ -176,3 +176,7 @@ progresión, tienda e inventario, persistencia compartida, renovación y
 revocación de credenciales, reconexión tras reinicio, gestión de jugadores
 ausentes y despliegue seguro. Las instantáneas contienen el estado PvE
 compartido de 10.2; para PvP deberán diseñarse proyecciones específicas.
+
+### Despliegue 10.6C
+
+Perfil Render Free, con admisión privada e identidades persistentes bajo un lease exclusivo en Supabase. Se conservan las rutas y el contrato HTTP/SSE; el frontend no recibe credenciales de almacenamiento. Ver [guía de despliegue y smoke](multiplayer-deployment.md).
