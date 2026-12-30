@@ -103,6 +103,8 @@ async function start(api) {
       resolve();
     };
     unsubscribe = api.subscribe(apply);
+    // La suscripción vive en la página contenedora y no debe sobrevivir a una recarga.
+    window.addEventListener('pagehide', () => unsubscribe(), { once: true });
   });
 }
 

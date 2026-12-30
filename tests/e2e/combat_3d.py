@@ -298,6 +298,24 @@ def check_cdn_failure(page, game):
     enter_archive(page)
     page.click("#resume")
     start_3d(page)
+    check_overlay_retry(page, pattern)
+
+
+def check_overlay_retry(page, pattern):
+    # El combate sobre el explorador vive en un iframe: al recargarse debe volver a arrancar.
+    page.goto(f"{URL}/explore.html")
+    page.route(pattern, lambda route: route.abort())
+    page.evaluate("""async () => {
+        const { fightInOverlay } = await import('/js/exploration/combat-overlay.mjs');
+        const { SaveRepository } = await import('/js/storage/saves.mjs');
+        const [{ id }] = new SaveRepository(localStorage).list();
+        fightInOverlay(document.body, { slot: id, resume: true, scenario: '', map: { name: 'Prueba' } });
+    }""")
+    frame = page.frame_locator("iframe.combat-frame")
+    expect(frame.locator(".combat3d-status")).to_contain_text("«Reintentar» recarga la página", timeout=30000)
+    page.unroute(pattern)
+    frame.get_by_role("button", name="Reintentar", exact=True).click()
+    expect(frame.locator(ACTIVE_3D)).to_be_visible(timeout=30000)
 
 
 if __name__ == "__main__":
