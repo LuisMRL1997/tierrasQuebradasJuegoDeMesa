@@ -133,3 +133,14 @@ test('cargar un mapa sin región no hereda la del anterior', () => {
   doc.undo();
   assert.equal(doc.map.combat.obstacles.length, 1);
 });
+
+test('el decorado plano queda por debajo de los resaltados', () => {
+  const map = validateMap(base({ objects: [
+    { id: 'alfombra', type: 'rug', x: 0, z: 0, scale: 2 }, { id: 'tierra', type: 'dirt_patch', x: 1, z: 1 },
+    { id: 'hierba', type: 'grass_tuft', x: 2, z: 2 }
+  ] }));
+  const [rug, dirt, grass] = composeBattle(map, []).map.objects;
+  assert.ok(Math.abs(rug.y + 2 * 0.063 - 0.008) < 1e-9);
+  assert.ok(Math.abs(dirt.y + 0.05 - 0.008) < 1e-9);
+  assert.equal(grass.y, undefined);
+});
