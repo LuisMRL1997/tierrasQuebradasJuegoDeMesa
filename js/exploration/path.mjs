@@ -9,6 +9,7 @@ const elevation = (map, point) => terrainAt(map, point.x, point.z).elevation;
 
 // Recta sin un solo roce, comprobada en pasos más finos que los de la marcha: resbalar no cuenta.
 export function clearLine(walker, from, to) {
+  if (!walker.unobstructed(from, to)) return false;
   const steps = Math.max(1, Math.ceil(Math.hypot(to.x - from.x, to.z - from.z) / 0.03));
   const dx = (to.x - from.x) / steps;
   const dz = (to.z - from.z) / steps;
@@ -78,12 +79,14 @@ export function findPath(map, walker, from, goal) {
   return smooth(walker, start, route);
 }
 
-// Salta los puntos intermedios que se ven en línea recta.
+// Desde cada giro salta al punto más lejano que se ve en línea recta.
 function smooth(walker, start, route) {
   const result = [];
   let from = start;
   for (let i = 0; i < route.length; i++) {
-    if (i + 1 < route.length && clearLine(walker, from, route[i + 1])) continue;
+    let next = route.length - 1;
+    while (next > i && !clearLine(walker, from, route[next])) next--;
+    i = next;
     result.push(route[i]);
     from = route[i];
   }

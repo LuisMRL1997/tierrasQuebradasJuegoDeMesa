@@ -50,6 +50,36 @@ export function hits(box, x, z, radius) {
   return Math.hypot(localX - nearX, localZ - nearZ) < radius;
 }
 
+// ¿Pasa el tramo a menos de radius de la caja? Exacto: un muestreo puede saltarse el pico de una esquina.
+function sweeps(box, from, to, radius) {
+  const cos = Math.cos(box.angle);
+  const sin = Math.sin(box.angle);
+  const local = ({ x, z }) => [cos * (x - box.x) - sin * (z - box.z), sin * (x - box.x) + cos * (z - box.z)];
+  const a = local(from);
+  const b = local(to);
+  const half = [box.halfW, box.halfD];
+  const delta = [b[0] - a[0], b[1] - a[1]];
+  let near = 0;
+  let far = 1;
+  for (let axis = 0; axis < 2; axis++) {
+    if (delta[axis]) {
+      const first = (-half[axis] - a[axis]) / delta[axis];
+      const second = (half[axis] - a[axis]) / delta[axis];
+      near = Math.max(near, Math.min(first, second));
+      far = Math.min(far, Math.max(first, second));
+    } else if (Math.abs(a[axis]) > half[axis]) far = -1;
+  }
+  if (near <= far || hits(box, from.x, from.z, radius) || hits(box, to.x, to.z, radius)) return true;
+  // Si no la cruza ni empieza o acaba junto a ella, lo más cercano es una de sus esquinas.
+  const length = delta[0] ** 2 + delta[1] ** 2;
+  return length > 0 && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([sideX, sideZ]) => {
+    const x = sideX * half[0];
+    const z = sideZ * half[1];
+    const along = Math.max(0, Math.min(1, ((x - a[0]) * delta[0] + (z - a[1]) * delta[1]) / length));
+    return Math.hypot(a[0] + delta[0] * along - x, a[1] + delta[1] * along - z) < radius;
+  });
+}
+
 // El último terreno declarado en un punto es el que manda.
 export function terrainAt(map, x, z) {
   const rect = map.terrain[terrainIndexAt(map, x, z)];
@@ -185,11 +215,20 @@ export function createWalker(map) {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
     for (let step = 0; step < steps; step++) {
       const elevation = terrainAt(map, x, z).elevation;
+      // Primero en línea recta: probar un eje y luego otro se sale de ella y roza esquinas que no toca.
+      if (free(x + dx / steps, z + dz / steps, elevation)) {
+        x += dx / steps;
+        z += dz / steps;
+        continue;
+      }
       if (free(x + dx / steps, z, elevation)) x += dx / steps;
       if (free(x, z + dz / steps, terrainAt(map, x, z).elevation)) z += dz / steps;
     }
     return { x, z, y: terrainAt(map, x, z).elevation };
   }
+
+  // Ningún bulto roza la recta. El terreno no cuenta.
+  const unobstructed = (from, to) => !solids.some(box => sweeps(box, from, to, PLAYER_RADIUS));
 
   // El punto libre más cercano, buscando en anillos; null si no hay ninguno.
   function nearestFree(x, z, fromElevation) {
@@ -204,7 +243,7 @@ export function createWalker(map) {
     return null;
   }
 
-  return { free, move, nearestFree, solids };
+  return { free, move, nearestFree, unobstructed, solids };
 }
 
 export function nearestTrigger(map, { x, z }) {

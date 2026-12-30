@@ -409,6 +409,32 @@ test('a route does not stop at a nearby point whose last leg to the goal is bloc
   }, from);
 });
 
+test('at 30 FPS the leader walks past the shipwreck hull without snagging on it', () => {
+  const map = validateMap(read('shipwreck-beach'));
+  const walker = createWalker(map);
+  for (const [from, goal] of [
+    [{ x: -7.35, z: 0.58 }, { x: 0.51, z: -4.82 }],
+    [{ x: -6.65, z: 0.71 }, { x: 0.53, z: -3.6 }],
+    [{ x: -8.528, z: 6.051 }, { x: -0.801, z: -4.663 }]
+  ]) {
+    const route = findPath(map, walker, from, goal);
+    let at = from;
+    for (let frame = 0; frame < 900; frame++) {
+      advance(route, at);
+      if (!route.length) break;
+      const distance = Math.hypot(route[0].x - at.x, route[0].z - at.z);
+      const speed = distance > 4 || route.length > 3 ? 3.4 : 1.8;
+      const stride = Math.min(speed / 30, distance);
+      const next = walker.move(at, (route[0].x - at.x) / distance * stride, (route[0].z - at.z) / distance * stride);
+      assert.ok(Math.hypot(next.x - at.x, next.z - at.z) >= stride * 0.2, 'no se engancha');
+      at = next;
+    }
+    assert.ok(Math.hypot(at.x - goal.x, at.z - goal.z) < 0.01);
+  }
+  // Un pico de la caja que un muestreo de la recta se salta.
+  assert.equal(clearLine(walker, { x: -2.1279, z: -0.349 }, { x: -2.1279, z: -0.749 }), false);
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);
