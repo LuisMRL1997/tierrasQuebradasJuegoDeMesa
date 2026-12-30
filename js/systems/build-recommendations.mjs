@@ -8,11 +8,11 @@ const STATUS_ORDER = Object.keys(BUILD_STATUSES);
 const MUTUAL = ['synergies', 'incompatibleWith'];
 
 export function createBuildRecommendations({ rules, rank, attribute, weaponFamily, weaponHands,
-  maxRank, prerequisite, nameOf, requiredLevel = rules.requiredLevel, conflict = () => undefined }) {
+  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, conflict = () => undefined }) {
   const owns = (player, kind, key) =>
     kind === 'skill' ? rank(player, key) > 0 : (player.talents ?? []).includes(key);
   const build = {
-    rank, attribute, weaponFamily, weaponHands,
+    rank, attribute, weaponFamily, weaponHands, relicKeys,
     countCategory: (player, category) => ['skill', 'talent'].reduce((total, kind) =>
       total + rules.keys(kind).filter(key =>
         rules.categories(kind, key).includes(category) && owns(player, kind, key)).length, 0)

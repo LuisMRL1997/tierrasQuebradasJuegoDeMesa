@@ -110,3 +110,14 @@ test('la técnica gratuita de una escuela respeta el nivel de su primer rango', 
   hero.level = 3;
   assert.equal(game.rank(hero, 'waterlash'), 1);
 });
+
+test('las condiciones de reliquia reconocen la instancia equipada', () => {
+  const metadata = {skills: {strike: {synergies: [{when: {relic: ['beggarCore']}}]}}};
+  const game = createCombatSession({progressionMetadata: metadata});
+  game.state = {party: [], relicInventory: [{id: 'r1', key: 'beggarCore'}]};
+  const status = relics => game.buildProgression
+    .evaluate(barbarian({gear: {armor: 1, relics}}), 'skill', 'strike').status;
+  assert.equal(status(['r1']), 'recommended');
+  assert.equal(status(['r2']), 'neutral');
+  assert.equal(status([]), 'neutral');
+});

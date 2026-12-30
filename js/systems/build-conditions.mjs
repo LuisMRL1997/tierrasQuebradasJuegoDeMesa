@@ -15,7 +15,11 @@ const PREDICATES = {
   weaponHands: (value, player, build) => build.weaponHands(player.weapon) === value,
   armor: (value, player) => listIncludes(value, player.gear?.armor),
   offhand: (value, player) => listIncludes(value, player.offhand ?? 'none'),
-  relic: (value, player) => value.some(key => (player.gear?.relics ?? []).includes(key)),
+  // El equipo guarda instancias del inventario; la condición nombra claves del catálogo.
+  relic: (value, player, build) => {
+    const equipped = build.relicKeys?.(player) ?? player.gear?.relics ?? [];
+    return value.some(key => equipped.includes(key));
+  },
   all: (value, player, build) => value.every(item => matchesCondition(item, player, build)),
   any: (value, player, build) => value.some(item => matchesCondition(item, player, build)),
   not: (value, player, build) => !matchesCondition(value, player, build)

@@ -7,14 +7,14 @@ import { createCreationRequirements } from './creation-requirements.mjs';
 
 export function createBuildProgression({ rules, skills, talents, classSkills, classTalents, remaining,
   hasLearned, initialTalent, canWeapon, skillPool, rank, wisdomFree, attribute, weaponFamily,
-  weaponHands, maxRank, requiredSkillLevel, isUlt }) {
+  weaponHands, relicKeys, maxRank, requiredSkillLevel, isUlt }) {
   const nameOf = (kind, key) => (kind === 'skill' ? skills : talents)[key]?.[0] ?? key;
   const requirements = createCreationRequirements({
     rules, remaining, hasLearned, initialTalent, canWeapon, classSkills, rank, wisdomFree,
     skillName: key => nameOf('skill', key)
   });
   const recommendations = createBuildRecommendations({
-    rules, rank, attribute, weaponFamily, weaponHands, maxRank, nameOf,
+    rules, rank, attribute, weaponFamily, weaponHands, relicKeys, maxRank, nameOf,
     requiredLevel: (kind, key, next) => (kind === 'skill' && requiredSkillLevel
       ? requiredSkillLevel(key, next) : rules.requiredLevel(kind, key, next)),
     prerequisite: (kind, key) => {

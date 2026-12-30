@@ -445,6 +445,7 @@ const buildProgression=createBuildProgression({
  canWeapon,weaponFamily,maxRank:maxSkill26,isUlt,requiredSkillLevel:requiredLevel,
  attribute:(p,i)=>effectiveAttr(p,i),
  weaponHands:i=>WEAP[i]?.[3],
+ relicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),
  classTalents:p=>CLASS_TALENTS[p.cls]??[],
  classSkills:p=>p.cls==='conjurador'
    ?[...CJ_COMMON,...Object.values(CJ_SPEC).map(s=>s.skill),...FIRE_SKILLS,...AIR_SKILLS,...WATER_SKILLS,
