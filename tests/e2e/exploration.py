@@ -83,9 +83,18 @@ def streets(page):
     page.click("#rotate-right")
     assert state(page)["yaw"] > 0
     page.click("#rotate-left")
+    # Tab sigue recorriendo los controles; C cambia de personaje.
+    page.focus("#rotate-left")
+    page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement.id") == "rotate-right"
+    assert story(page)["controlled"] == "p1"
     page.evaluate("() => document.activeElement.blur()")
     page.keyboard.press("Tab")
+    assert page.evaluate("() => document.activeElement !== document.body")
+    assert story(page)["controlled"] == "p1"
+    page.keyboard.press("KeyC")
     assert story(page)["controlled"] == "p2"
+    page.evaluate("() => document.activeElement.blur()")
     place(page, -5.5, -0.8, "obrera")
     page.keyboard.press("KeyE")
     page.locator("#dialog").get_by_role("button", name="Buscamos a un niño.").click()

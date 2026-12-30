@@ -215,10 +215,7 @@ export function createExploration({
     if (!active || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
     if (event.code === 'KeyQ') rotate(-1);
     if (event.code === 'KeyR') rotate(1);
-    if (event.code === 'Tab' && members.length > 1 && !dialogue.open && !fighting && event.target === document.body) {
-      event.preventDefault();
-      switchMember();
-    }
+    if (event.code === 'KeyC' && !event.altKey && members.length > 1 && !dialogue.open && !fighting) switchMember();
   };
   window.addEventListener('keydown', keys);
 
