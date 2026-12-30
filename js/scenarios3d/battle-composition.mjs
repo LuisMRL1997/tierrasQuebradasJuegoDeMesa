@@ -3,10 +3,11 @@ import { cellToWorld, combatDecor, regionOf } from './battle-region.mjs';
 import { footprintOf, catalog } from './catalog/index.mjs';
 
 // Techos y cubiertas taparían el tablero entero.
-const OVERHEAD = new Set(['ceiling', 'roof']);
+const OVERHEAD = new Set(['ceiling', 'roof', 'techo', 'techo_roca']);
 
 function fitScale(entry, cell) {
-  const footprint = footprintOf(entry, entry.size);
+  const own = footprintOf(entry, entry.size);
+  const footprint = own.length ? own : [[0, 0, entry.size[0], entry.size[2]]];
   const span = Math.max(...footprint.map(([x, z, width, depth]) => 2 * Math.max(Math.abs(x) + width / 2,
     Math.abs(z) + depth / 2)));
   return Math.max(0.1, Math.min(1, 0.85 * cell / span, 1.3 * cell / entry.size[1]));
@@ -15,8 +16,10 @@ function fitScale(entry, cell) {
 // Alfombras y parches se rebajan a ras de suelo para no tapar casillas, rejilla ni aros.
 function sink(object) {
   const entry = catalog[object.type];
-  if (!entry?.parts || object.y || (object.solid ?? entry.solid)) return object;
-  const top = Math.max(...entry.parts(object.size ?? entry.size).map(part => part.at[1] + part.size[1] / 2));
+  if (!entry?.parts || object.y) return object;
+  const size = object.size ?? entry.size;
+  if ((object.solid ?? entry.solid) && footprintOf(entry, size, object.options).length) return object;
+  const top = Math.max(...entry.parts(size, object.options).map(part => part.at[1] + part.size[1] / 2));
   return top > 0.1 ? object : { ...object, y: 0.008 - top * (object.scale ?? 1) };
 }
 

@@ -1,6 +1,9 @@
 // Editor de mapas: toda modificación pasa por el documento, que valida y permite deshacer.
 import * as THREE from 'three';
-import { catalog } from './catalog/index.mjs';
+import { catalog, footprintOf } from './catalog/index.mjs';
+import { createVariantsPanel } from './editor-variants.mjs';
+import { creaturePresets } from '../creatures3d/presets.mjs';
+import { monsterPresets } from '../monsters3d/presets.mjs';
 import { copyItems, pasteItems } from './clipboard.mjs';
 import { surfacePoint, terrainAt, terrainIndexAt } from './collision.mjs';
 import { blankMap, createMapDocument, keptRefs } from './document.mjs';
@@ -45,6 +48,7 @@ const storage = window.localStorage;
 const layers = createLayersPanel({ doc, commit, selection, $ });
 const library = createLibraryPanel({ doc, selection, attempt, download, storage, $ });
 const finishes = createMaterialsPanel({ doc, commit, selection, $ });
+const variants = createVariantsPanel({ doc, commit, selection, $ });
 const files = createFilesPanel({ doc, view, commit, attempt, storage, clearSelection: () => select([]), $ });
 
 const option = (value, label = value) => new Option(label, value);
@@ -154,13 +158,16 @@ function inspector() {
   $('object-fields').hidden = !isObject;
   if (isObject) {
     doc.sizeOf(item).forEach((value, index) => { $(`size-${index}`).value = value; });
-    $('solid').checked = item.solid ?? catalog[item.type]?.solid ?? true;
+    const entry = catalog[item.type];
+    const blocks = !entry || (entry.solid && footprintOf(entry, doc.sizeOf(item), item.options).length > 0);
+    $('solid').checked = item.solid ?? blocks;
     $('occludes').checked = item.occludes ?? catalog[item.type]?.occludes ?? false;
-    const used = [...new Set(catalog[item.type]?.parts(doc.sizeOf(item)).map(part => part.material) ?? [])];
+    const used = [...new Set(entry?.parts(doc.sizeOf(item), item.options).map(part => part.material) ?? [])];
     const slot = used.includes($('material').value) ? $('material').value : used[0];
     $('material').replaceChildren(...used.map(name => option(name)));
     $('material').value = slot ?? '';
     $('color').value = item.colors?.[slot] ?? materials[slot]?.color ?? '#ffffff';
+    variants.render(entry, item);
   }
   finishes.render();
 }
@@ -391,7 +398,8 @@ $('connection-kind').append(...CONNECTIONS.map(labelled));
 $('terrain-type').append(...TERRAINS.map(labelled));
 $('ground').append(...TERRAINS.map(labelled));
 $('time').append(...TIMES.map(labelled));
-$('npc-preset').append(...NPC_PRESETS.map(labelled));
+$('npc-preset').append(...NPC_PRESETS.map(id =>
+  option(id, (creaturePresets[id] ?? monsterPresets[id])?.name ?? LABELS[id] ?? id)));
 $('weather').append(...WEATHER.map(name => {
   const label = document.createElement('label');
   const input = Object.assign(document.createElement('input'), { type: 'checkbox', id: `weather-${name}` });

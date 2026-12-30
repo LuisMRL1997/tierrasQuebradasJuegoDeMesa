@@ -7,13 +7,21 @@ export const cylinder = (size, at, material, extra) => part('cylinder', size, at
 export const cone = (size, at, material, extra) => part('cone', size, at, material, extra);
 export const rock = (size, at, material, extra) => part('rock', size, at, material, extra);
 
+// «variants» declara ajustes elegibles por pieza; el primer valor de cada uno es el predeterminado.
 export function resource(label, category, size, parts, options = {}) {
-  const { solid = true, occludes = false, footprint, light } = options;
+  const { solid = true, occludes = false, footprint, light, variants } = options;
+  const chosen = given => Object.fromEntries(Object.entries(variants ?? {})
+    .map(([name, { values }]) => [name, given?.[name] ?? Object.keys(values)[0]]));
+  const resolve = build => build && ((dimensions, given) => build(dimensions, chosen(given)));
   return Object.freeze({
-    label, category, size: Object.freeze(size), parts, solid, occludes,
-    ...(footprint && { footprint }), ...(light && { light })
+    label, category, size: Object.freeze(size), parts: resolve(parts), solid, occludes,
+    ...(footprint && { footprint: resolve(footprint) }),
+    ...(light && { light: typeof light === 'function' ? given => light(chosen(given)) : light }),
+    ...(variants && { variants: Object.freeze(variants) })
   });
 }
+
+export const variant = (label, values) => Object.freeze({ label, values: Object.freeze(values) });
 
 export const range = count => Array.from({ length: count }, (_, index) => index);
 // Cuatro patas bajo un tablero.

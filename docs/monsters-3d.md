@@ -52,6 +52,14 @@ Una **ficha** combina una anatomía base, piezas rígidas y una paleta. No hay u
 - **Asociar con una entidad:** la ficha se elige por el `id` de la miniatura que resuelve `resolveMiniature`. Una entidad nueva necesita su miniatura y una ficha con el mismo `id`.
 - **Exportar a otro proyecto:** cada GLB de `assets/characters3d/monsters/` es glTF 2.0 independiente. Cada nodo `to_<articulación>` de una pieza se emparenta a la articulación de ese nombre; la paleta y la ficha JSON describen el montaje.
 
+## Pueblos y habitantes
+
+El grupo `folk` reúne variantes modulares del cuerpo humanoide: `duende`, `duende_mujer`, `enano`, `enana`, `hada`, `hada_varon`, `hombre_rata`, `mujer_rata`, `indigente` e `indigente_mujer`. Cuerpo, complexión, colores y ropa se editan en la ficha `character` y la paleta.
+
+- **Reutilizado:** cuerpos masculino y femenino, esqueleto, animaciones, pelo, barba, ropa, calzado, cinturón, guantes, materiales y la pieza `claws`.
+- **Incorporado** ([folk-parts.mjs](../scripts/characters3d/monsters/folk-parts.mjs)): orejas puntiagudas y de duende, nariz de duende, alas de hada, cabeza y cola de rata, remiendos, jirones y gorro de lana.
+- **Limitaciones:** duendes y enanos se obtienen con tamaño, anchura, cabeza, torso y manos; no acortan las piernas porque los pies dejarían de apoyar. Las alas y colas son rígidas, sin aleteo ni balanceo propios. Las piezas rígidas pueden atravesar ropa voluminosa o el suelo en algunas poses. No son razas jugables ni están en el editor de escenarios.
+
 ## En combate
 
 `js/combat3d/unit-mapper.mjs` asigna la ficha. Los arquetipos toman en la ropa el color de la clase enemiga. El exotraje, la torreta de hombro y el robot de reparación se acoplan al héroe sin sustituirlo. Las figuras se escalan para caber en su casilla lógica. La oveja polimorfada y las entidades sin ficha siguen como **Provisional**.

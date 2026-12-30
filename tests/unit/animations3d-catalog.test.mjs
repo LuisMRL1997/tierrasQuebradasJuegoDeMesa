@@ -17,7 +17,7 @@ const humanoidIds = {
 };
 const additions = {
   quadruped: ["stun", "dodge"], avian: ["walk", "hit", "death"], arthropod: ["run"],
-  hydra: ["attack_breath"], dragon: ["roar"],
+  hydra: ["attack_breath"], dragon: ["roar"], rodent: [], serpent: [], cobra: [],
 };
 
 function decodeRig(asset) {
@@ -50,6 +50,7 @@ test("las intenciones comunes delegan en la anatomía y no inventan vuelo para l
   const attacks = {
     humanoid: "attack_melee", quadruped: "quadruped_attack_bite", avian: "avian_attack",
     arthropod: "arthropod_attack", hydra: "hydra_attack_head_1", dragon: "dragon_attack_bite",
+    rodent: "rodent_attack", serpent: "serpent_attack", cobra: "cobra_attack",
   };
   for (const [anatomy, attack] of Object.entries(attacks)) {
     assert.equal(resolveIntent(anatomy, "attack_melee"), attack);

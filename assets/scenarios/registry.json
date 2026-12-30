@@ -5,7 +5,9 @@
     "academia": "Academia",
     "costa": "Costa",
     "desierto": "Desierto",
-    "naturaleza": "Naturaleza"
+    "naturaleza": "Naturaleza",
+    "subsuelo": "Subsuelo",
+    "viviendas": "Viviendas"
   },
   "ambiences": {
     "atardecer": {
@@ -25,6 +27,10 @@
     "academy-classroom": { "label": "Aula de la academia", "file": "academy-classroom.json", "category": "academia", "modes": ["exploration"] },
     "shipwreck-beach": { "label": "Playa del naufragio", "file": "shipwreck-beach.json", "category": "costa", "modes": ["exploration", "combat"] },
     "desert-outpost": { "label": "Ruinas del desierto", "file": "desert-outpost.json", "category": "desierto", "modes": ["exploration", "combat"] },
+    "alcantarillado": { "label": "Red de alcantarillado", "file": "alcantarillado.json", "category": "subsuelo", "modes": ["exploration"] },
+    "cueva-natural": { "label": "Cueva natural", "file": "cueva-natural.json", "category": "subsuelo", "modes": ["exploration"] },
+    "vivienda": { "label": "Vivienda de varias habitaciones", "file": "vivienda.json", "category": "viviendas", "modes": ["exploration"] },
+    "asentamiento-improvisado": { "label": "Asentamiento improvisado", "file": "asentamiento-improvisado.json", "category": "viviendas", "modes": ["exploration"] },
     "calle-cazal": { "label": "Calle de Cazal", "file": "combat/calle-cazal.json", "category": "cazal", "modes": ["combat"] },
     "fundicion-cazal": { "label": "Fundición de Cazal", "file": "combat/fundicion-cazal.json", "category": "cazal", "modes": ["combat"] },
     "interior": { "label": "Interior", "file": "combat/interior.json", "category": "cazal", "modes": ["combat"] },

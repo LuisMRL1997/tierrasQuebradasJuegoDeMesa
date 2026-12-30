@@ -1,6 +1,7 @@
 // Convierte un mapa validado en objetos Three.js. Comparte geometrías y materiales y los libera juntos.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { lightOf } from './catalog/index.mjs';
 import { groundCells, objectBox, terrainAt } from './collision.mjs';
 import { materials } from './materials.mjs';
 
@@ -73,7 +74,7 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
 
   function procedural(group, entry, object) {
     const scale = object.scale ?? 1;
-    for (const part of entry.parts(object.size ?? entry.size)) {
+    for (const part of entry.parts(object.size ?? entry.size, object.options)) {
       const tint = object.colors?.[part.material];
       const finish = object.finishes?.[part.material];
       const mesh = new THREE.Mesh(geometry(part.shape), material(part.material, tint, false, finish));
@@ -113,9 +114,10 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
     else procedural(group, entry, object);
     root.add(group);
     objects[index] = group;
-    if (entry.light && object.light !== false && lights.length < MAX_LIGHTS) {
-      const light = new THREE.PointLight(entry.light.color, entry.light.intensity, entry.light.distance, 1.6);
-      light.position.set(object.x, group.position.y + entry.light.height * (size[1] / entry.size[1]), object.z);
+    const glow = lightOf(entry, object.options);
+    if (glow && object.light !== false && lights.length < MAX_LIGHTS) {
+      const light = new THREE.PointLight(glow.color, glow.intensity, glow.distance, 1.6);
+      light.position.set(object.x, group.position.y + glow.height * (size[1] / entry.size[1]), object.z);
       lights.push(light);
       root.add(light);
       group.userData.light = light;

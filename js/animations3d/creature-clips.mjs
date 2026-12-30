@@ -4,6 +4,9 @@ const anatomyPoses = {
   arthropod: { body: "thorax", neck: "antenna_l", head: "head" },
   hydra: { body: "body_2", neck: "neck_1a", head: "head_1" },
   dragon: { body: "chest", neck: "neck_1", head: "head" },
+  rodent: { body: "chest", neck: "neck", head: "head" },
+  serpent: { body: "front_2", neck: "front_4", head: "head" },
+  cobra: { body: "front_2", neck: "front_3", head: "head" },
 };
 
 function stun({ body, neck, head }) {
@@ -22,6 +25,9 @@ const evasiveLimbs = {
   arthropod: { leg_l_1a: [0, -19, 14], leg_r_1a: [0, 32, -13], leg_l_3b: [0, 0, -18], leg_r_3b: [0, 0, 23] },
   hydra: { tail_1: [0, -38, 0], tail_2: [0, -24, 0], neck_2a: [0, -18, -11], neck_3a: [0, -18, 11] },
   dragon: { upper_fl: -31, upper_bl: -18, lower_fr: 23, tail_1: [0, -29, 0], wing_l_1: [0, 0, 21] },
+  rodent: { tail_1: [0, -31, 0], tail_2: [0, -22, 0] },
+  serpent: { back_1: [0, -24, 0], back_3: [0, 31, 0], front_1: [0, 22, 0] },
+  cobra: { back_1: [0, -24, 0], back_3: [0, 31, 0] },
 };
 
 function dodge({ body, head }, limbs) {

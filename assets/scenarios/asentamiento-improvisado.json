@@ -1,0 +1,254 @@
+{
+ "version": 1,
+ "id": "asentamiento-improvisado",
+ "name": "Asentamiento de viviendas improvisadas",
+ "size": {
+  "width": 24,
+  "depth": 20
+ },
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": 0,
+   "z": 8.5
+  }
+ ],
+ "ground": "dirt",
+ "models": {},
+ "lighting": {
+  "time": "day"
+ },
+ "atmosphere": {
+  "effects": []
+ },
+ "materials": {},
+ "terrain": [],
+ "objects": [
+  {
+   "id": "pieza-1",
+   "type": "choza_hojalata",
+   "x": -7,
+   "z": -6
+  },
+  {
+   "id": "pieza-2",
+   "type": "choza_hojalata",
+   "x": -3,
+   "z": -6.5,
+   "options": {
+    "condition": "desgastada"
+   }
+  },
+  {
+   "id": "pieza-3",
+   "type": "choza_madera",
+   "x": 1.2,
+   "z": -6.3,
+   "options": {
+    "condition": "desgastada"
+   }
+  },
+  {
+   "id": "pieza-4",
+   "type": "cabana_rustica",
+   "x": 6,
+   "z": -6
+  },
+  {
+   "id": "pieza-5",
+   "type": "refugio_madera",
+   "x": -8,
+   "z": -1,
+   "rotation": 90
+  },
+  {
+   "id": "pieza-6",
+   "type": "refugio_madera",
+   "x": 7.5,
+   "z": -1,
+   "rotation": -90,
+   "options": {
+    "condition": "ruinosa"
+   }
+  },
+  {
+   "id": "pieza-7",
+   "type": "choza_hojalata",
+   "x": -7,
+   "z": 4.5,
+   "rotation": 90,
+   "options": {
+    "condition": "ruinosa"
+   }
+  },
+  {
+   "id": "pieza-8",
+   "type": "choza_madera",
+   "x": 6,
+   "z": 2,
+   "rotation": -90,
+   "options": {
+    "condition": "ruinosa"
+   }
+  },
+  {
+   "id": "pieza-9",
+   "type": "fogata",
+   "x": 0,
+   "z": 0
+  },
+  {
+   "id": "pieza-10",
+   "type": "contenedor_basura",
+   "x": 10,
+   "z": -4,
+   "rotation": -90,
+   "options": {
+    "lid": "abierto"
+   }
+  },
+  {
+   "id": "pieza-11",
+   "type": "papelera",
+   "x": -2.5,
+   "z": -3.5,
+   "options": {
+    "model": "cubo"
+   }
+  },
+  {
+   "id": "pieza-12",
+   "type": "carrito_supermercado",
+   "x": -3.8,
+   "z": 2
+  },
+  {
+   "id": "pieza-13",
+   "type": "carretilla",
+   "x": 3.2,
+   "z": -3,
+   "options": {
+    "load": "arena"
+   }
+  },
+  {
+   "id": "pieza-14",
+   "type": "automovil",
+   "x": -9,
+   "z": 8,
+   "rotation": 70,
+   "options": {
+    "condition": "oxidado"
+   }
+  },
+  {
+   "id": "pieza-15",
+   "type": "letrero_senal",
+   "x": 2.2,
+   "z": 8,
+   "options": {
+    "model": "flecha"
+   }
+  },
+  {
+   "id": "pieza-16",
+   "type": "buzon_vivienda",
+   "x": -4.6,
+   "z": -4
+  },
+  {
+   "id": "pieza-17",
+   "type": "alcantarilla",
+   "x": 3.5,
+   "z": 6.5
+  },
+  {
+   "id": "pieza-18",
+   "type": "arbol_muerto",
+   "x": 10,
+   "z": 8
+  },
+  {
+   "id": "pieza-19",
+   "type": "arbol_muerto",
+   "x": -10,
+   "z": -8,
+   "options": {
+    "shape": "partido"
+   }
+  },
+  {
+   "id": "pieza-20",
+   "type": "flor_marchita",
+   "x": -1.8,
+   "z": 5
+  },
+  {
+   "id": "pieza-21",
+   "type": "flowers",
+   "x": 4.5,
+   "z": -3.8,
+   "options": {
+    "color": "amarillo"
+   }
+  },
+  {
+   "id": "pieza-22",
+   "type": "dirt_patch",
+   "x": 0,
+   "z": 3
+  }
+ ],
+ "colliders": [],
+ "npcs": [
+  {
+   "id": "indigente",
+   "name": "Vecino",
+   "preset": "indigente",
+   "x": -1.2,
+   "z": 1,
+   "rotation": 0
+  },
+  {
+   "id": "vecina",
+   "name": "Vecina",
+   "preset": "indigente_mujer",
+   "x": 1.4,
+   "z": -0.6,
+   "rotation": -90
+  },
+  {
+   "id": "duende",
+   "name": "Duende",
+   "preset": "duende",
+   "x": 3,
+   "z": 4,
+   "rotation": 0
+  },
+  {
+   "id": "caballo",
+   "name": "Caballo",
+   "preset": "caballo_pinto",
+   "x": 8,
+   "z": 5,
+   "rotation": -90
+  },
+  {
+   "id": "rata",
+   "name": "Rata",
+   "preset": "rata_negra",
+   "x": -5,
+   "z": 3,
+   "rotation": 0
+  }
+ ],
+ "interactions": [],
+ "transitions": [],
+ "combatZones": [],
+ "layers": [],
+ "levels": [],
+ "connections": [],
+ "pois": [],
+ "combatRegions": [],
+ "encounters": []
+}

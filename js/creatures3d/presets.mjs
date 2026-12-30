@@ -73,6 +73,50 @@ const examples = [
     coatColor: "#525B89", secondaryColor: "#A49AC7", horns: "dragon_horns",
     plates: "dragon_plates", crest: "dragon_crest", elemental: "storm_arcs", elementalColor: "#B69BFF",
   },
+  {
+    id: "caballo_castano", name: "Caballo castaño", species: "equine_horse", coatColor: "#8A4B28", secondaryColor: "#2B1A12",
+    eyeColor: "#4A2F1C", ears: "equine", tail: "horse_tail", crest: "horse_mane",
+  },
+  {
+    id: "caballo_negro", name: "Caballo negro", species: "equine_horse", coatColor: "#26211F", secondaryColor: "#100D0C",
+    eyeColor: "#4A2F1C", ears: "equine", tail: "horse_tail", crest: "horse_mane",
+  },
+  {
+    id: "caballo_blanco", name: "Caballo tordo blanco", species: "equine_horse", coatColor: "#D9D5CC", secondaryColor: "#9A9690", pattern: "spotted",
+    eyeColor: "#4A2F1C", ears: "equine", tail: "horse_tail", crest: "horse_mane",
+  },
+  {
+    id: "caballo_palomino", name: "Caballo palomino", species: "equine_horse", coatColor: "#C99A55", secondaryColor: "#EFE4C8",
+    eyeColor: "#4A2F1C", ears: "equine", tail: "horse_tail", crest: "horse_mane",
+  },
+  {
+    id: "caballo_pinto", name: "Caballo pinto", species: "equine_horse", coatColor: "#EDE6DA", secondaryColor: "#5A3520", pattern: "spotted",
+    eyeColor: "#4A2F1C", ears: "equine", tail: "horse_tail", crest: "horse_mane", build: "heavy",
+  },
+  {
+    id: "rata_parda", name: "Rata parda", species: "rat", coatColor: "#6B5A4C", secondaryColor: "#B9A58F",
+    eyeColor: "#2A0F0C",
+  },
+  {
+    id: "rata_negra", name: "Rata negra", species: "rat", coatColor: "#35302D", secondaryColor: "#6D625A",
+    eyeColor: "#B02A1E",
+  },
+  {
+    id: "raton_gris", name: "Ratón gris", species: "mouse", coatColor: "#9A928A", secondaryColor: "#E6DED4",
+    eyeColor: "#1C0E0C",
+  },
+  {
+    id: "serpiente_verde", name: "Serpiente de pradera", species: "snake", coatColor: "#66743A",
+    secondaryColor: "#2F361C", pattern: "scaled", eyeColor: "#D9B23C",
+  },
+  {
+    id: "serpiente_coral", name: "Serpiente coral", species: "snake", coatColor: "#A93A2A",
+    secondaryColor: "#1B1614", pattern: "striped", eyeColor: "#E0C36A",
+  },
+  {
+    id: "cobra_dorada", name: "Cobra", species: "king_cobra", coatColor: "#8D7238",
+    secondaryColor: "#3A2A16", pattern: "scaled", eyeColor: "#E5A21E",
+  },
 ];
 
 export const creaturePresets = Object.freeze(Object.fromEntries(examples.map(input =>

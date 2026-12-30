@@ -127,10 +127,50 @@ function leg(profile, m, { id, front, x, z, y, bend, base }, hoof) {
   return [limb, foot, ...toes];
 }
 
+// El caballo comparte rig y clips: solo cambia la malla, con el cuello y la cabeza más altos.
+export const equineHeadOffset = Object.freeze([0, 0.22, -0.02]);
+profiles.equine_horse = {
+  rump: [0.29, 0.31], waist: [0.25, 0.27], chest: [0.29, 0.36], crest: 0.03,
+  cheek: [0.150, 0.165], brow: [0.128, 0.140], muzzle: [0.086, 0.098, 1.56],
+  chin: [0.068, 0.045], leg: 1.05, foot: [0.092, 0.118], eye: [0.130, 1.47, 1.11],
+};
+
+function equineTorso({ rump, waist, chest }, m) {
+  return loft(m.coat, [
+    [0, 1.09, -0.95, rump[0] * 0.45, rump[1] * 0.6, "pelvis"],
+    [0, 1.12, -0.77, ...rump, "pelvis"],
+    [0, 1.12, -0.50, ...rump, ["pelvis", "spine", 0.22]],
+    [0, 1.09, -0.16, ...waist, ["pelvis", "spine", 0.85]],
+    [0, 1.10, 0.20, chest[0] * 0.94, chest[1] * 0.92, ["spine", "chest", 0.55]],
+    [0, 1.15, 0.50, ...chest, "chest"],
+    [0, 1.24, 0.68, 0.205, 0.29, ["chest", "neck", 0.3]],
+    [0, 1.42, 0.82, 0.130, 0.215, ["chest", "neck", 0.8]],
+    [0, 1.57, 0.91, 0.108, 0.170, ["neck", "head", 0.45]],
+    [0, 1.64, 0.98, 0.100, 0.130, "head"],
+  ], { sides: 20, faceMaterial: (row, angle) => Math.sin(angle) < -0.8 ? m.markings : m.coat });
+}
+
+// Sube la cabeza hasta el cuello equino e inclina el hocico hacia el suelo alrededor de la nuca.
+function equineSkull(surface) {
+  const pivot = [0, 1.45, 1.02];
+  const [cos, sin] = [Math.cos(0.5), Math.sin(0.5)];
+  const turn = ([x, y, z]) => [x, y * cos - z * sin, y * sin + z * cos];
+  const vectors = values => values.flatMap((_, index) => index % 3 ? [] : [values.slice(index, index + 3)]);
+  return {
+    ...surface,
+    positions: vectors(surface.positions).flatMap(point => turn(point.map((value, axis) => value - pivot[axis]))
+      .map((value, axis) => value + pivot[axis] + equineHeadOffset[axis])),
+    normals: vectors(surface.normals).flatMap(turn),
+  };
+}
+
 export function bodySurfaces(id, materials) {
   const profile = profiles[id];
+  const horse = id === "equine_horse";
+  const skull = head(profile, materials);
   return [
-    torso(profile, materials), ...head(profile, materials),
-    ...limbs.flatMap(limb => leg(profile, materials, limb, id === "ungulate_deer")),
+    ...(horse ? [equineTorso(profile, materials), ...skull.flat().map(equineSkull)]
+      : [torso(profile, materials), ...skull]),
+    ...limbs.flatMap(limb => leg(profile, materials, limb, horse || id === "ungulate_deer")),
   ];
 }

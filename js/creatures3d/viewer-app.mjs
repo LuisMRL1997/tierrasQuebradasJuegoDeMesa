@@ -157,7 +157,7 @@ export async function startViewer() {
     }
   }
 
-  const exampleForSpecies = Object.fromEntries(Object.values(creaturePresets).filter(example => !["lobo_hielo", "oso_tierra"].includes(example.id))
+  const exampleForSpecies = Object.fromEntries(Object.values(creaturePresets).reverse()
     .map(example => [example.species, example]));
   function showSpecies(value) {
     const example = exampleForSpecies[value];

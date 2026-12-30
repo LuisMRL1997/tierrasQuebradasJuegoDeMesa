@@ -164,6 +164,9 @@ const creatureDurations = {
   arthropod: { idle: 2.2, walk: 0.86, attack: 0.78, hit: 0.5, death: 1.24 },
   hydra: { idle: 3.1, walk: 1.44, attack_head_1: 1.02, attack_head_2: 1.02, attack_head_3: 1.02, hit: 0.52, death: 1.85 },
   dragon: { idle: 2.7, takeoff: 1.38, fly: 1.18, land: 1.44, walk: 1.19, attack_bite: 0.9, attack_breath: 1.56, hit: 0.55, death: 1.5 },
+  rodent: { idle: 2.1, walk: 0.62, attack: 0.66, hit: 0.48, death: 1.2 },
+  serpent: { idle: 3, walk: 1.5, attack: 0.9, hit: 0.55, death: 1.6 },
+  cobra: { idle: 3, walk: 1.6, attack: 1, hit: 0.55, death: 1.6 },
 };
 const creatureAttacks = {
   quadruped: { attack_bite: 0.48, attack_claw: 0.57 },
@@ -171,13 +174,20 @@ const creatureAttacks = {
   arthropod: { attack: 0.50 },
   hydra: { attack_head_1: 0.54, attack_head_2: 0.54, attack_head_3: 0.54, attack_breath: 0.52 },
   dragon: { attack_bite: 0.50, attack_breath: 0.55 },
+  rodent: { attack: 0.50 },
+  serpent: { attack: 0.50 },
+  cobra: { attack: 0.50 },
 };
-const creatureHead = { quadruped: "socket_jaw", avian: "socket_beak", hydra: "socket_head_1", dragon: "socket_jaw" };
+const creatureHead = { quadruped: "socket_jaw", avian: "socket_beak", hydra: "socket_head_1", dragon: "socket_jaw",
+  rodent: "socket_jaw", serpent: "socket_jaw", cobra: "socket_jaw" };
 const creatureIntents = {
   quadruped: { attack_melee: "attack_bite", attack_heavy: "attack_claw" },
   avian: { move_fast: "fly", attack_melee: "attack", attack_heavy: "attack" },
   arthropod: { attack_melee: "attack", attack_heavy: "attack" },
   hydra: { attack_melee: "attack_head_1", attack_heavy: "attack_head_2", attack_ranged: "attack_breath" },
+  rodent: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
+  serpent: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
+  cobra: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
   dragon: { move_fast: "fly", attack_melee: "attack_bite", attack_heavy: "attack_bite", attack_ranged: "attack_breath", roar: "roar" },
 };
 const creatureAdditions = {
@@ -186,6 +196,9 @@ const creatureAdditions = {
   arthropod: { run: ["Correr", 0.53] },
   hydra: { run: ["Deslizarse rápido", 0.79], attack_breath: ["Ataque de aliento", 1.45] },
   dragon: { roar: ["Rugir", 1.32] },
+  rodent: {},
+  serpent: {},
+  cobra: {},
 };
 
 for (const [anatomy, rig] of Object.entries(rigCatalog)) {
