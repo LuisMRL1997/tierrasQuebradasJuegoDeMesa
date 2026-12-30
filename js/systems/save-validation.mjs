@@ -27,6 +27,12 @@ const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Objec
   && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
     && ['relic', 'book'].includes(item.category) && typeof item.key === 'string')));
 
+// Composiciones ya sorteadas de encuentros explorados; las partidas anteriores no las tienen.
+const validRosters = rosters => rosters === undefined || (isRecord(rosters) && Object.keys(rosters).length <= 64 &&
+  Object.values(rosters).every(list => Array.isArray(list) && list.length <= 16 && list.every(enemy =>
+    isRecord(enemy) && typeof enemy.id === 'string' && typeof enemy.name === 'string' && enemy.name.length <= 120 &&
+    !/[<>]/.test(enemy.name) && Number.isFinite(enemy.hp) && Number.isFinite(enemy.max) && enemy.max > 0)));
+
 export function validTimeline51(x){
  if(x.timeline51==null)return true;
  if(!Array.isArray(x.timeline51)||!Array.isArray(x.order)||!Array.isArray(x.enemies))return false;
@@ -83,6 +89,7 @@ export function createSaveValidation(context, deps) {
     if (x.gold !== undefined && !integer(x.gold)) return false;
     if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
     if (!validSpoils(x.spoils) || !x.party.every(unit => validCounts(unit?.books))) return false;
+    if (!validRosters(x.encounterRosters)) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
         !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||
