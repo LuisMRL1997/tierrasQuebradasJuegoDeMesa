@@ -12,6 +12,11 @@ const statusLabels={
   offline:'Sin conexión',unavailable:'Sesión no disponible',closed:'Sala cerrada'
 };
 const errors={
+  ACCESS_DENIED:'La clave privada del servidor no es válida o falta. Introdúcela para acceder.',
+  HTTPS_REQUIRED:'La clave privada y el servidor de Internet requieren HTTPS.',
+  INVALID_PROXY:'El servidor no pudo comprobar su proxy HTTPS.',
+  ORIGIN_FORBIDDEN:'Este servidor no permite conectarse desde esta página.',
+  REQUEST_TIMEOUT:'La petición tardó demasiado. Comprueba la conexión e inténtalo de nuevo.',
   SESSION_STORAGE_FAILED:'No se pudo guardar la sesión en esta pestaña. Reintenta el mismo comando después de habilitar el almacenamiento.',
   TOKEN_EXPIRED:'La credencial ha caducado. Se necesita una sesión nueva.',
   PERSISTENCE_UNAVAILABLE:'El almacenamiento del servidor no está disponible. Conserva tu sesión y vuelve a intentar más tarde.',
@@ -116,7 +121,7 @@ function render() {
   $('session-notice').textContent=rememberFailure?'No se actualizó la sesión recordada de este dispositivo; se conserva en esta pestaña.':
     v.saved?'La sesión se conserva al recargar esta pestaña.':'Puedes recuperar esta sesión al recargar la pestaña si el almacenamiento está disponible.';
   $('remember-session').checked=remember;
-  for(const id of ['create-room','join-room','server-url','player-name','invite-input']) disabled(id,entryLocked);
+  for(const id of ['create-room','join-room','server-url','player-name','invite-input','server-access-key']) disabled(id,entryLocked);
   if(!s)return;
   $('room-heading').textContent={lobby:'Sala de espera',active:'Partida compartida',failed:'Sala interrumpida',closed:'Sala cerrada'}[s.status];
   $('room-revision').textContent='Revisión '+s.seq+' · '+s.members.length+'/4 jugadores';
@@ -186,7 +191,12 @@ function update(view){
 function resetClient(base){
   unsubscribe?.();client?.dispose();clearSelection();initializedRoom=null;
   clientBase=base;
-  client=createRoomClient({baseUrl:base,sessionStore});
+  client=createRoomClient({baseUrl:base,sessionStore,getAccessKey:()=>{
+    const field=$('server-access-key');
+    const key=field.value.trim();
+    field.value='';
+    return key;
+  }});
   unsubscribe=client.subscribe(update);
 }
 async function entry(type){
@@ -204,6 +214,7 @@ async function entry(type){
     }
     await client.send(type,type==='room.create'?{name}:{name,inviteCode});
   }catch(error){note=current?.error?'':error.message;render();}
+  finally{$('server-access-key').value='';}
 }
 async function dispatch(type,payload={},seq=current?.snapshot?.seq){
   try{note='';await client.send(type,payload,seq);}

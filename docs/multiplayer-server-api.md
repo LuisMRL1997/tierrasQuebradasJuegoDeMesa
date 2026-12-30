@@ -36,16 +36,20 @@ Configuración mediante variables de entorno:
 | --- | --- | --- |
 | `TQ_SERVER_PORT` | `8080` | Puerto de escucha del backend. |
 | `TQ_SERVER_HOST` | `127.0.0.1` | Dirección de escucha. Loopback por defecto. |
-| `TQ_ALLOWED_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Orígenes HTTP exactos del frontend, separados por comas. |
+| `TQ_ALLOWED_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Orígenes exactos del frontend, separados por comas (HTTPS obligatorio en privado). |
+| `TQ_SERVER_MODE` | `local` | local (loopback), lan (IPv4 privada), private (proxy HTTPS de confianza). |
+| `TQ_TRUSTED_PROXIES` | vacío | Solo privado: IP(s) concretas del proxy inmediato, separadas por comas. |
+| `TQ_SERVER_ACCESS_KEY` | vacío | Clave de alta del servidor; obligatoria en modo privado, nunca en el frontend estático. |
 
-No exponer el proceso HTTP directamente a Internet. Un alojamiento público
-requerirá HTTPS, proxy apropiado para SSE, configuración de origen, políticas
-de cuentas, memoria/caducidad, privacidad y operación. Un frontend HTTPS no
-debe conectarse al backend HTTP remoto sin TLS.
+No exponer el proceso HTTP directamente a Internet. La Fase 10.6A
+introduce los perfiles explícitos y el control de entrada descritos en
+[multiplayer-security.md](multiplayer-security.md). Todavía falta configurar
+y comprobar un proxy TLS real, la operación y el despliegue. Un frontend
+HTTPS no debe conectarse al backend HTTP remoto sin TLS.
 
 ## Identidad de invitado
 
-`POST /api/v1/guests`, cuerpo JSON exacto `{}`, devuelve HTTP 201 con
+`POST /api/v1/guests`, cuerpo JSON exacto `{}` en modo sin clave o `{"accessKey":"…"}` cuando se exige clave de alta, devuelve HTTP 201 con
 `{protocol:1,token,expiresAt}`. El token bearer es aleatorio, de 256 bits,
 y el registro guarda su huella SHA-256, no el token en claro. La identidad
 privada es distinta del token y del identificador público de miembro.
@@ -141,11 +145,14 @@ añadir un encabezado Authorization). No implementar autenticación por query.
 | Solicitudes por IP y minuto | 360 |
 | Altas de invitado por IP y minuto | 12 |
 | Solicitudes protegidas por invitado y minuto | 180 |
+| Solicitudes globales por minuto (excepto salud) | 1200 |
+| Intentos globales de alta por minuto | 24 |
+| Tiempo máximo de lectura de cuerpo JSON | 5 segundos |
+| Longitud máxima de URL | 2048 caracteres |
 | Cuerpo JSON recibido | 32.768 bytes |
 | Cabeceras HTTP | 8192 bytes |
 
-El servicio usa el socket remoto para limitar IP y no confía en encabezados
-de proxy que el cliente pueda inventar. Las ventanas son fijas de un minuto;
+El servicio usa el socket remoto para limitar IP por defecto. Solo el modo privado acepta cabeceras de un proxy inmediato expresamente autorizado que las sobrescribe. Las ventanas son fijas de un minuto;
 no se expulsan claves activas para admitir nuevas IP. Los límites de proceso
 son deliberadamente conservadores: al alcanzarlos se rechazan comandos nuevos
 sin olvidar recibos anteriores ni reejecutar acciones. Las salas y recibos

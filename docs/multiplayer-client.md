@@ -41,6 +41,7 @@ confianza (LAN o VPN), puede escuchar en la dirección IPv4 de esa interfaz:
 
 ```powershell
 # Sustituir por la dirección PRIVADA real de la interfaz del anfitrión.
+$env:TQ_SERVER_MODE = "lan"
 $env:TQ_SERVER_HOST = "192.168.1.50"
 node server/start.mjs
 ```
@@ -85,10 +86,13 @@ la IA, los daños y el azar siguen estando en el servidor.
   Una confirmación perdida bloquea comandos nuevos: se puede reintentar
   exactamente la misma intención y el servidor deduplica su identificador.
   Un snapshot viejo no reemplaza uno nuevo, aunque llegue como ack.
-- La credencial vive en memoria JavaScript, no en la URL o el almacenamiento.
-  Recargar o cerrar la pestaña pierde la sesión del invitado. El servidor
-  tampoco conserva partidas después de reiniciar. No hay recuperación
-  durable, sustitución de jugadores ausentes ni cuentas aún.
+- Desde 10.5D se conserva la credencial y el comando pendiente en
+  sessionStorage, con opción explícita de recordar sesión en un dispositivo
+  confiable. El modo Supabase permite recuperar tras reiniciar. Véase
+  [persistencia](multiplayer-persistence.md). Desde 10.6A, una prueba privada
+  exige una clave de alta adicional que se introduce en el formulario,
+  solo se usa al crear la identidad de invitado y no se guarda en la sesión.
+  No es la invitación a una sala ni una cuenta de Supabase.
 - El conjunto inicial de acciones es el de 10.1: mover, golpe, carga,
   descansar, reparar, recoger y arrojar piedras, curar, bola de fuego y
   choque espectral. Una acción no disponible presenta cero destinos.

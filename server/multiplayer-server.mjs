@@ -6,17 +6,18 @@ import {createDurableGuestRegistry} from './durable-guest-registry.mjs';
 import {createRateLimiter,HttpError,readJson} from './request-limits.mjs';
 import {createRoomEvents} from './room-events.mjs';
 import {createDurableRoomService} from './durable-room-service.mjs';
+import {createServerSecurity,DEFAULT_ORIGINS,requestUrl} from './server-security.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
   requestsPerMinute:360,guestRequestsPerMinute:12,guestCommandsPerMinute:180,
-  maxConnections:128
+  maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
 });
-const DEFAULT_ORIGINS = ['http://127.0.0.1:8000','http://localhost:8000'];
 const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events))?$/;
 
 function json(res,status,body) {
   if (res.destroyed || res.writableEnded) return;
+  if (status>=400 && res.req && !res.req.complete) res.setHeader('Connection','close');
   const data = JSON.stringify(body);
   res.writeHead(status,{
     'Content-Type':'application/json; charset=utf-8',
@@ -43,11 +44,14 @@ function checkOrigin(req,res,origins) {
   return true;
 }
 
-function preflight(req,res) {
+function preflight(req,res,url) {
   const method = req.headers['access-control-request-method'];
   const headers = (req.headers['access-control-request-headers'] ?? '').split(',')
     .map(header=>header.trim().toLowerCase()).filter(Boolean);
-  if (!['GET','POST'].includes(method) || headers.some(header=>!['authorization','content-type'].includes(header))) {
+  const validRoute=method==='POST'
+    ? ['/api/v1/guests','/api/v1/commands'].includes(url.pathname)&&!url.search
+    : method==='GET' && (url.pathname==='/health'||roomRoute.test(url.pathname));
+  if (!req.headers.origin || !validRoute || headers.some(header=>!['authorization','content-type'].includes(header))) {
     return reject(res,400,'INVALID_REQUEST');
   }
   res.writeHead(204,{
@@ -61,13 +65,16 @@ function preflight(req,res) {
 export function createMultiplayerServer({
   now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
-  heartbeatMs, roomPersistence
+  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey
 } = {}) {
   const config = {...DEFAULT_LIMITS,...limits};
   for (const value of [...Object.values(config),guestTtlMs,invitationTtlMs]) {
     if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError('Límite de servidor inválido');
   }
-  const origins = new Set(allowedOrigins);
+  if (config.maxGuests>1024 || config.bodyTimeoutMs>10000)
+    throw new RangeError('Límite de servidor inválido');
+  const security=createServerSecurity({mode,allowedOrigins,trustedProxies,accessKey});
+  const origins=security.origins;
   const options = {...roomOptions,now,invitationTtlMs,
     maxRooms:config.maxRooms,maxReceipts:config.maxReceipts};
   const durable = roomPersistence && createDurableRoomService({
@@ -84,6 +91,8 @@ export function createMultiplayerServer({
   });
   const guests=durableGuests || createGuestRegistry(guestOptions);
   const persistenceReady=()=> (!durable||durable.ready())&&(!durableGuests||durableGuests.ready());
+  const limitGlobal = createRateLimiter({now,limit:config.globalRequestsPerMinute});
+  const limitGlobalGuests = createRateLimiter({now,limit:config.globalGuestRequestsPerMinute});
   const limitIP = createRateLimiter({now,limit:config.requestsPerMinute});
   const limitGuestCreation = createRateLimiter({now,limit:config.guestRequestsPerMinute});
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
@@ -92,11 +101,17 @@ export function createMultiplayerServer({
 
   function withRoom(identity,method,args,complete) {
     const authorize = () => {
+      if (!persistenceReady()) throw new HttpError(503,'PERSISTENCE_UNAVAILABLE');
       if (now()>=identity.expiresAt) throw new HttpError(401,'UNAUTHORIZED');
     };
-    if (durable) return durable.run(method,args,complete,authorize);
+    const confirmed=result=>{
+      // El registro de identidades también puede quedar incierto durante el commit de sala.
+      if (!persistenceReady()) throw new HttpError(503,'PERSISTENCE_UNAVAILABLE');
+      return complete(result);
+    };
+    if (durable) return durable.run(method,args,confirmed,authorize);
     authorize();
-    return complete(rooms[method](...args));
+    return confirmed(rooms[method](...args));
   }
 
   async function handle(req,res) {
@@ -104,24 +119,25 @@ export function createMultiplayerServer({
     res.setHeader('X-Content-Type-Options','nosniff');
     res.setHeader('Referrer-Policy','no-referrer');
     if (!checkOrigin(req,res,origins)) return reject(res,403,'ORIGIN_FORBIDDEN');
-    // No confiar en X-Forwarded-For proporcionado por clientes.
-    const ip = req.socket.remoteAddress ?? 'unknown';
+    const ip=security.clientIP(req);
+    if (mode==='private') res.setHeader('Strict-Transport-Security','max-age=31536000');
     if (!limitIP(ip)) return rateLimited(res);
-    const url = new URL(req.url,'http://localhost');
-    if (req.method==='OPTIONS') return preflight(req,res);
+    const url=requestUrl(req);
     if (req.method==='GET' && url.pathname==='/health' && !url.search) {
       if (!persistenceReady()) return json(res,503,{ok:false,protocol:1,error:'PERSISTENCE_UNAVAILABLE'});
       return json(res,200,{ok:true,protocol:1});
     }
+    if (!limitGlobal('all')) return rateLimited(res);
+    if (req.method==='OPTIONS') return preflight(req,res,url);
     if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
     if (req.method==='POST' && url.pathname==='/api/v1/guests') {
       if (url.search) return reject(res,400,'INVALID_REQUEST');
-      if (!limitGuestCreation(ip)) return rateLimited(res);
-      const body = await readJson(req);
-      if (!body || Array.isArray(body) || typeof body!=='object' || Object.keys(body).length) {
-        return reject(res,400,'INVALID_REQUEST');
-      }
-      const guest = await guests.issue();
+      if (!limitGuestCreation(ip)||!limitGlobalGuests('all')) return rateLimited(res);
+      const body=await readJson(req,undefined,config.bodyTimeoutMs);
+      security.authorizeGuest(body);
+      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
+      const guest=await guests.issue();
+      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
       return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
     }
 
@@ -134,7 +150,7 @@ export function createMultiplayerServer({
 
     if (commandRoute) {
       if (req.method!=='POST' || url.search) return reject(res,400,'INVALID_REQUEST');
-      const body = await readJson(req);
+      const body = await readJson(req,undefined,config.bodyTimeoutMs);
       // La credencial podría caducar mientras llega un cuerpo lento.
       if (now()>=identity.expiresAt) return reject(res,401,'UNAUTHORIZED');
       return withRoom(identity,'dispatch',[identity.subject,body],result=>{
@@ -192,6 +208,7 @@ export function createMultiplayerServer({
   server.on('close',events.close);
 
   async function listen({port=8080,host='127.0.0.1'}={}) {
+    security.validateHost(host);
     if (durable) await durable.initialize();
     if (durableGuests) await durableGuests.initialize();
     return new Promise((resolve,reject)=>{

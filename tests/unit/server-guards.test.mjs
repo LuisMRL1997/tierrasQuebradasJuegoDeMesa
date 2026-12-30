@@ -55,3 +55,24 @@ test('un envío grande puede drenar; un cliente lento no acumula instantáneas i
     assert.equal(body.length,2);
   } finally {events.close();}
 });
+
+test('un stream bloqueado se libera aunque no cambie la sala y el servicio cerrado no admite más',async()=>{
+  let now=0;
+  const rooms={snapshot:()=>({accepted:true,seq:1,snapshot:{seq:1,status:'active'}})};
+  const events=createRoomEvents({rooms,now:()=>now,maxStreams:1,maxStreamsPerGuest:1,
+    heartbeatMs:5,maxBlockedMs:10});
+  const response=Object.assign(new EventEmitter(),{
+    writeHead(){},flushHeaders(){},write(){return false;},
+    destroy(){this.destroyed=true;this.emit('close');},end(){this.writableEnded=true;this.emit('close');}
+  });
+  const identity={subject:'a',expiresAt:100};
+  try {
+    assert.equal(events.subscribe(identity,'r',response),true);
+    now=11;
+    const until=Date.now()+1000;
+    while(!response.destroyed&&Date.now()<until)await new Promise(r=>setTimeout(r,5));
+    assert.equal(response.destroyed,true);
+    events.close();
+    assert.equal(events.subscribe(identity,'r',response),false);
+  } finally {events.close();}
+});

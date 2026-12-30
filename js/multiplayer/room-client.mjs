@@ -17,7 +17,7 @@ const validSnapshot = data => data?.accepted===true && validToken(data.snapshot?
 
 export function createRoomClient({
   baseUrl, fetch:request = globalThis.fetch.bind(globalThis),
-  makeId = secureId, retryDelay=1000, sessionStore, now=Date.now
+  makeId = secureId, retryDelay=1000, sessionStore, now=Date.now, getAccessKey=()=>''
 }) {
   const base = normalizeServerUrl(baseUrl);
   const lifecycle = new AbortController();
@@ -65,7 +65,7 @@ export function createRoomClient({
     const data=await response.json();
     if (!response.ok) {
       const code=typeof data.error==='string'?data.error:'HTTP_'+response.status;
-      if (response.status===401 || response.status===403) unavailable(code);
+      if (path!=='/api/v1/guests' && (response.status===401 || response.status===403)) unavailable(code);
       throw Object.assign(new Error(code),{httpError:code});
     }
     return data;
@@ -208,7 +208,15 @@ export function createRoomClient({
   }
   async function ensureGuest() {
     if (token) return;
-    const guest=await json('/api/v1/guests',{});
+    const accessKey=getAccessKey();
+    if (accessKey) {
+      const url=new URL(base);
+      if (url.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(url.hostname))
+        throw Object.assign(new Error('HTTPS_REQUIRED'),{httpError:'HTTPS_REQUIRED'});
+      if (typeof accessKey!=='string'||!/^[A-Za-z0-9_-]{32,128}$/.test(accessKey))
+        throw Object.assign(new Error('ACCESS_DENIED'),{httpError:'ACCESS_DENIED'});
+    }
+    const guest=await json('/api/v1/guests',accessKey?{accessKey}:{});
     if (guest.protocol!==PROTOCOL_VERSION || typeof guest.token!=='string' || !guest.token) throw new Error('INVALID_GUEST');
     token=guest.token;expiresAt=guest.expiresAt;
   }

@@ -15,7 +15,7 @@ def start_backend(origin):
     script = """
 import {createMultiplayerServer} from './server/multiplayer-server.mjs';
 const app = createMultiplayerServer({
-  allowedOrigins:[process.argv[1]],roomOptions:{makeSeed:()=>7}
+  allowedOrigins:[process.argv[1]],accessKey:'K'.repeat(43),roomOptions:{makeSeed:()=>7}
 });
 const address=await app.listen({port:0});
 console.log('http://127.0.0.1:'+address.port);
@@ -52,11 +52,17 @@ def run(browser, origin, backend):
             page.locator("#server-url").fill(backend)
         a.locator("#player-name").fill("Luis <prueba>")
         a.locator("#create-room").click()
+        expect(a.locator("#online-message")).to_contain_text("clave privada")
+        a.locator("#server-access-key").fill("K" * 43)
+        a.locator("#create-room").click()
         expect(a.locator("#connection")).to_have_text("Sincronizado")
         expect(a.locator("#invite-code")).to_be_visible()
+        assert a.locator("#server-access-key").input_value() == ""
+        assert a.evaluate("""() => !Object.values(sessionStorage).some(v => v.includes('K'.repeat(43)))""")
         code = a.locator("#invite-code").input_value()
         assert code
         b.locator("#player-name").fill("John")
+        b.locator("#server-access-key").fill("K" * 43)
         b.locator("#invite-input").fill(code)
         b.locator("#join-room").click()
         expect(b.locator("#connection")).to_have_text("Sincronizado")

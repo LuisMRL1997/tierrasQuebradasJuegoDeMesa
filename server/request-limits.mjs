@@ -29,7 +29,9 @@ export class HttpError extends Error {
 }
 
 // Se limita el tamaño recibido, no solamente el objeto tras parsear el JSON.
-export function readJson(req, maxBytes = MAX_BODY_BYTES) {
+export function readJson(req, maxBytes = MAX_BODY_BYTES, timeoutMs = 5000) {
+  if (req.headers['content-encoding']!==undefined && req.headers['content-encoding']!=='identity')
+    return Promise.reject(new HttpError(415,'UNSUPPORTED_MEDIA_TYPE'));
   if (!/^application\/json(?:\s*;\s*charset\s*=\s*utf-8)?$/i.test(req.headers['content-type'] ?? '')) {
     return Promise.reject(new HttpError(415,'UNSUPPORTED_MEDIA_TYPE'));
   }
@@ -41,6 +43,7 @@ export function readJson(req, maxBytes = MAX_BODY_BYTES) {
     let size = 0;
     let settled = false;
     const cleanup = () => {
+      clearTimeout(timer);
       req.off('data',onData);
       req.off('end',onEnd);
       req.off('error',onError);
@@ -73,6 +76,8 @@ export function readJson(req, maxBytes = MAX_BODY_BYTES) {
     function onError() {
       finish(new HttpError(400,'INVALID_REQUEST'));
     }
+    const timer=setTimeout(()=>finish(new HttpError(408,'REQUEST_TIMEOUT')),timeoutMs);
+    timer.unref();
     req.on('data',onData);
     req.once('end',onEnd);
     req.once('error',onError);
