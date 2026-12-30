@@ -20,7 +20,9 @@ def start_backend(origin):
     script = """
 import {createMultiplayerServer} from './server/multiplayer-server.mjs';
 const app = createMultiplayerServer({
-  allowedOrigins:[process.argv[1]],accessKey:'K'.repeat(43),roomOptions:{makeSeed:()=>'semilla1'}
+  allowedOrigins:[process.argv[1]],accessKey:'K'.repeat(43),roomOptions:{makeSeed:()=>'semilla1'},
+  // El bot prueba órdenes hasta dar con una legal: supera con creces el ritmo de una persona.
+  limits:{requestsPerMinute:100000,globalRequestsPerMinute:100000,guestCommandsPerMinute:100000}
 });
 const address=await app.listen({port:0});
 console.log('http://127.0.0.1:'+address.port);
@@ -171,7 +173,8 @@ def battle(pages):
             if played:
                 break
         pages[0].wait_for_timeout(100)
-    raise AssertionError("El combate no terminó")
+    banners = [fight.locator("#turn-status").inner_text() for fight in map(combat_or_none, pages) if fight]
+    raise AssertionError(f"El combate no terminó: {banners}")
 
 
 PLAY_TURN = """async () => {
