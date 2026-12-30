@@ -282,7 +282,7 @@ export function renderSkillsStep({
 }) {
   const repertoireHtml = skillData.repertoireHtml || '';
   if (!skillData.cards.length) {
-    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>`;
+    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>${repertoireHtml}`;
   }
   const filters = [
     ['all', `Todas (${skillData.cards.length})`],
