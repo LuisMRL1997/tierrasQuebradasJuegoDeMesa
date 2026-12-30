@@ -299,6 +299,18 @@ online completa.
 No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.
 
+### Campaña compartida (9E.2)
+
+`room.createCampaign` crea una sesión autoritativa
+(`js/engine/campaign-command-session.mjs`) que reutiliza el motor de combate,
+la exploración, los mapas y el reparto del modo individual:
+`campaign-exploration.mjs` valida posiciones y alcance y
+`campaign-manage.mjs`, compras, descanso, fichas y votos. El checkpoint guarda
+el estado confirmado. En el navegador, `online-{explore,combat,manage}.html`
+montan las vistas habituales sobre el estado recibido: el motor local solo
+responde consultas y cada acción es una orden al servidor. Las posiciones en
+vivo viajan aparte y no se guardan.
+
 ### Resonancia innata del Hechicero
 
 `js/systems/ether-innate-resonance.mjs` registra los impactos enemigos que

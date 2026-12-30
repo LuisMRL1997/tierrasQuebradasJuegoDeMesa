@@ -374,3 +374,27 @@ test('un código de sala basta para entrar, y la identidad que concede no sirve 
   const closed=(await f.send(owner,room.snapshot.id,'room.invite',{open:false})).data;
   denied(await f.request('/api/v1/guests',{body:{inviteCode:closed.inviteCode}}),'INVITE_EXPIRED',403);
 });
+
+test('la posición en vivo la publica solo quien controla un héroe y no se guarda',async t=> {
+  const {request,guest,dispatch,send,subscribe,command,snapshot}=await fixture(t);
+  const owner=await guest();
+  const stranger=await guest();
+  const created=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data;
+  const id=created.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=(token,body)=>request('/api/v1/rooms/'+id+'/presence',{token,body});
+  assert.equal((await publish(owner,pose)).data.error,'INVALID_ROOM_PHASE');
+  await send(owner,id,'party.setHero',{hero:hero('Ada')});
+  await send(owner,id,'room.ready',{ready:true});
+  await send(owner,id,'room.start');
+  const stream=await subscribe(owner,id);
+  t.after(()=>stream.close());
+  const before=(await snapshot(owner,id)).data;
+  assert.equal((await publish(owner,pose)).data.accepted,true);
+  let event=await stream.next();
+  while(event && !event.presence) event=await stream.next();
+  assert.deepEqual(event.presence,{heroId:'p0',...pose});
+  assert.equal((await publish(owner,{...pose,hero:'p1'})).status,400);
+  assert.equal((await publish(stranger,pose)).data.accepted,false);
+  assert.deepEqual((await snapshot(owner,id)).data,before);
+});

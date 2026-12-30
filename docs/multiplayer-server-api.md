@@ -197,7 +197,16 @@ El perfil railway conserva las mismas rutas y contrato, con dominio propio y com
 - `room.createCampaign {name}` crea una sala de campaña; `room.create` sigue creando la sala de combate anterior.
 - `game.campaign {actorId, intent}` solo admite el héroe asignado al jugador. Intenciones:
   `move {x,z,rotation}`, `interact {x,z,rotation,target}`, `choose {option}` (`-1` cierra la conversación),
-  `act {action,target,choices}`, `select {action,choices}` y `endTurn {}`.
+  `act {action,target,choices}`, `select {action,choices}`, `item {kind,key}`, `conjItem {kind,key}`,
+  `endTurn {}` y `manage {op,args}`.
+- `manage` cambia solo lo del héroe propio; los argumentos son textos. Operaciones: `skill [clave,±1]`,
+  `talent [clave]`, `attribute [índice]`, `offhand [valor]`, `equip [ranura,valor]`, `equipRelic`/`unequipRelic [id]`,
+  `book [clave]`, `giveItem [clave,a]`, `giveRelic [id,a]`, `buy [item|armor,clave]`, `buyBag`/`buyRelic [clave]`,
+  `rest []`, `lootVote [botín,a]` y `traitVote [rasgo]`. Comprar y descansar exigen estar junto al lugar.
+- Las monedas se reparten en partes iguales al entrar (`wallets`, el resto se descarta). Cada objeto se adjudica
+  cuando todos han votado; el rasgo de grupo, igual. Los empates se sortean en el servidor.
+- `POST /api/v1/rooms/:id/presence {scenario,x,z,rotation,moving}` difunde la posición en vivo como
+  `room.presence`. No se guarda ni cambia la secuencia; tiene su propia cuota por identidad, además del límite por IP.
 - El servidor valida posiciones, alcance, accesos, turnos y casillas. El azar, los encuentros y las recompensas son suyos.
 - El checkpoint de una campaña guarda el estado confirmado y el número de tiradas consumidas, no el historial de
   órdenes. Cada sala recuerda sus 64 últimos recibos; una orden antigua repetida responde `STALE_SEQ`.
