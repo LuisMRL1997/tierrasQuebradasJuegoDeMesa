@@ -231,3 +231,6 @@ export const abilities = {
     "Golpea y debilita al enemigo."
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

@@ -1,5 +1,10 @@
 // Repertorio, adquisición y coste de habilidades del personaje.
-export function createCharacterLearning(context) {
+// Habilidades que solo pueden aprenderse después de otra.
+export const SKILL_PREREQUISITES = Object.freeze({
+  enTime: 'pulse', scratch: 'tiger', radDrainingSeeds: 'radGrass', radTempt: 'expiation'
+});
+
+export function createCharacterLearning(context, rules) {
   const hasTalent=(p,k)=>(p.talents||[]).includes(k);
   const isUlt=k=>context.ULT.includes(k);
 
@@ -48,12 +53,17 @@ export function createCharacterLearning(context) {
     ).some(k=>rank(p,k)>0);
   }
 
+  // Nivel exigido por un rango: el del catálogo, sin rebajar el propio de las definitivas.
+  const requiredLevel=(k,n=1)=>Math.max(
+    rules?.requiredLevel('skill',k,n)??1,
+    isUlt(k)?((context.BA25.includes(k)||context.EN37.includes(k))?10:5):1
+  );
   const maxSkill26=k=>isUlt(k)||['invokedragon','radPrayer','radDrainingSeeds'].includes(k)?1:5;
   function canRank(p,k) {
-    return (k!=='enTime'||rank(p,'pulse')>0)&&skillPool(p).includes(k)&&rank(p,k)<maxSkill26(k)&&
-      (!isUlt(k)||p.level>=((context.BA25.includes(k)||context.EN37.includes(k))?10:5)&&
-      !context.ULT.some(u=>rank(p,u)))&&(k!=='scratch'||rank(p,'tiger')>0)&&
-      (k!=='radDrainingSeeds'||rank(p,'radGrass')>0)&&(k!=='radTempt'||rank(p,'expiation')>0);
+    const needed=SKILL_PREREQUISITES[k];
+    return (!needed||rank(p,needed)>0)&&skillPool(p).includes(k)&&rank(p,k)<maxSkill26(k)&&
+      (p.level??1)>=requiredLevel(k,rank(p,k)+1)&&
+      (!isUlt(k)||!context.ULT.some(u=>rank(p,u)));
   }
 
   function trimWisdom(p) {
@@ -88,5 +98,5 @@ export function createCharacterLearning(context) {
     return base>0?base+Number(r>=3)+Number(r>=5):0;
   }
 
-  return {hasTalent,isUlt,skillPool,rank,skillCost,wisdomUsed,wisdomFree,hasLearned,maxSkill26,canRank,trimWisdom,rankedFVCost};
+  return {hasTalent,isUlt,skillPool,rank,skillCost,wisdomUsed,wisdomFree,hasLearned,maxSkill26,requiredLevel,canRank,trimWisdom,rankedFVCost};
 }

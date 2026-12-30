@@ -325,3 +325,6 @@ export const TECH32_EXCLUDED_IDS = [
 export const tech32 = Object.fromEntries(
   TECH32_IDS.map(key => [key, abilities[key]])
 );
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

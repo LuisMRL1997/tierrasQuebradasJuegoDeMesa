@@ -124,6 +124,10 @@ export function filterSkillItems(items, filterKey) {
   if (!filterKey || filterKey === 'all') {
     return items;
   }
+  const byBuild = filterByBuild(items, filterKey);
+  if (byBuild) {
+    return byBuild;
+  }
   if (filterKey === 'learned') {
     return items.filter(item => item.learned);
   }
@@ -145,6 +149,10 @@ export function filterSkillItems(items, filterKey) {
 export function filterTalentItems(items, filterKey) {
   if (!filterKey || filterKey === 'all') {
     return items;
+  }
+  const byBuild = filterByBuild(items, filterKey);
+  if (byBuild) {
+    return byBuild;
   }
   if (filterKey === 'learned') {
     return items.filter(item => item.learned);
@@ -204,6 +212,25 @@ export function parseAttributesHtml(html) {
   return { badgeText, remaining, rows };
 }
 
+function parseBuild(card) {
+  return {
+    build: card.dataset?.build || 'neutral',
+    categories: card.dataset?.categories?.split(' ').filter(Boolean) ?? [],
+    notesHtml: card.querySelector('.build-notes')?.outerHTML || ''
+  };
+}
+
+// Filtros propios de la clasificación; `null` deja decidir al resto de filtros.
+function filterByBuild(items, filterKey) {
+  if (filterKey === 'recommended' || filterKey === 'discarded') {
+    return items.filter(item => item.build === filterKey);
+  }
+  if (filterKey.startsWith('category:')) {
+    return items.filter(item => item.categories?.includes(filterKey.slice('category:'.length)));
+  }
+  return null;
+}
+
 export function parseSkillsHtml(html) {
   const tpl = document.createElement('template');
   tpl.innerHTML = html;
@@ -216,10 +243,13 @@ export function parseSkillsHtml(html) {
     const actions = [...card.querySelectorAll('[data-wisdom]')].map(btn => btn.outerHTML).join('');
     const canLearn = Boolean(card.querySelector('[data-wisdom]:not([disabled])'));
     const learned = card.classList.contains('learned');
-    return { name, badge, tag, desc, status, actions, canLearn, learned };
+    return { name, badge, tag, desc, status, actions, canLearn, learned, ...parseBuild(card) };
   });
+  const repertoire = tpl.content.querySelector('.build-repertoire');
+  const repertoireHtml = repertoire?.outerHTML || '';
+  repertoire?.remove();
   const emptyNotice = !cards.length ? tpl.content.textContent.trim() : '';
-  return { cards, emptyNotice };
+  return { cards, emptyNotice, repertoireHtml };
 }
 
 export function parseTalentsHtml(html) {
@@ -238,6 +268,7 @@ export function parseTalentsHtml(html) {
       ranks: notes.slice(1),
       learned,
       canChoose,
+      ...parseBuild(card),
       buttonHtml: btn ? btn.outerHTML : ''
     };
   });

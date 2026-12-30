@@ -94,3 +94,6 @@ export const commonAbilities = {
 
 const select = keys => Object.fromEntries(keys.map(key => [key, commonAbilities[key]]));
 export const commonActions = select(["rest","throwKnife","repair","throwStone","throwShuriken","throwDisc","throwTomahawk","collectStones"]);
+
+// Metadatos de progresión de las habilidades comunes (docs/progression-metadata.md).
+export const skillMetadata = {};

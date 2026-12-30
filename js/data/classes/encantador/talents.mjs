@@ -428,3 +428,6 @@ export const groups = {
     "enSteel2"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

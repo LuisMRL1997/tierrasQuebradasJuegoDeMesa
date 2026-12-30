@@ -23,11 +23,12 @@ function memoryStorage() {
 }
 
 function toSheet(hero, personalized) {
-  const { name, cls, portrait, weapon, attrs, learned, talents, offhand = 'none', appearance3d } = hero;
+  const { name, cls, portrait, weapon, attrs, learned, talents, offhand = 'none', appearance3d, discarded } = hero;
   return structuredClone({
     name: name.trim(), cls, portrait, weapon, attrs, learned, talents, offhand,
     armor: hero.gear?.armor ?? 1,
-    ...(personalized && appearance3d && { appearance3d })
+    ...(personalized && appearance3d && { appearance3d }),
+    ...(discarded && { discarded })
   });
 }
 

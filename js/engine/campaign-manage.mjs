@@ -9,7 +9,7 @@ import { chooseTraitOption } from '../systems/traits.mjs';
 
 // Argumentos de cada operación; todos son textos cortos.
 const OPERATIONS = Object.freeze({
-  skill: 2, talent: 1, attribute: 1, offhand: 1, equip: 2, equipRelic: 1, unequipRelic: 1,
+  skill: 2, talent: 1, discard: 2, attribute: 1, offhand: 1, equip: 2, equipRelic: 1, unequipRelic: 1,
   book: 1, giveItem: 2, giveRelic: 2, buy: 2, buyBag: 1, buyRelic: 1, rest: 0, lootVote: 2, traitVote: 1
 });
 
@@ -47,6 +47,7 @@ export function createCampaignManage({ domain, random, near }) {
     skill: (game, hero, key, delta) => ['1', '-1'].includes(delta) && domain.skillPool(hero).includes(key) &&
       domain.characterOperations.changeSkill(hero, key, delta, false),
     talent: (game, hero, key) => domain.characterOperations.changeTalent(hero, key, false),
+    discard: (game, hero, kind, key) => domain.characterOperations.changeDiscard(hero, kind, key),
     attribute: (game, hero, index) => /^\d$/.test(index) && domain.allocateUpgradePoint(hero, Number(index), () => {}),
     offhand: (game, hero, value) => (domain.characterOperations.changeOffhand(hero, value), true),
     equip: (game, hero, slot, value) => ['weapon', 'armor', 'offhand'].includes(slot) &&
