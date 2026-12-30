@@ -31,10 +31,14 @@ const validCell = target => hasFields(target, ['x', 'y']) &&
   [target.x, target.y].every(n => Number.isInteger(n) && n >= 0 && n < 10);
 const scalar = value => value === null || typeof value === 'boolean' || Number.isFinite(value) ||
   (typeof value === 'string' && value.length <= 64);
+// La barra manda siempre la dirección elegida, un paso hacia una de las ocho casillas vecinas.
+const validDirection = value => Array.isArray(value) && value.length === 2 &&
+  value.every(step => [-1, 0, 1].includes(step)) && value.some(step => step !== 0);
 const validChoice = value => scalar(value) || (isRecord(value) && Object.keys(value).length <= 4 &&
   Object.values(value).every(scalar));
 const validChoices = choices => isRecord(choices) &&
-  Object.entries(choices).every(([key, value]) => COMBAT_CHOICES.includes(key) && validChoice(value));
+  Object.entries(choices).every(([key, value]) => COMBAT_CHOICES.includes(key) &&
+    (key === 'acDirection' ? validDirection(value) : validChoice(value)));
 
 export function createCampaignCommandSession({ random, randomSeed, maps, restored = null } = {}) {
   const values = new Map();
