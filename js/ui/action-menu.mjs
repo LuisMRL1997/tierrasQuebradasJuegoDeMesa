@@ -31,8 +31,8 @@ export function renderActionMenu({ path, page, entries, confirm, selected, cance
   return `<div class="am" data-menu-path="${path}">
     <div class="am-head">
       <h2 id="battleActionsTitle">${MENU_TITLES[path]}</h2>
-      <label class="am-confirm"><input type="checkbox" data-menu-confirm ${confirm ? 'checked' : ''}> Confirmar acciones</label>
       ${cancellable ? '<button type="button" class="am-cancel" data-menu-cancel aria-label="Cancelar (Esc)" title="Cancelar (Esc)">✕</button>' : ''}
+      <label class="am-confirm"><input type="checkbox" data-menu-confirm ${confirm ? 'checked' : ''}> Confirmar acciones</label>
     </div>
     ${selected ? `<p class="am-selected" role="status">${escapeHtml(selected)}: elige un objetivo en el tablero.</p>` : ''}
     <div class="am-grid">${view.visible.map(renderCard).join('') || '<p class="bp-empty">No hay nada en esta sección.</p>'}</div>

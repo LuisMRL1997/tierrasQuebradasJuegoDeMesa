@@ -275,10 +275,26 @@ def turns(pages, fights):
         expect(fight.locator(".combat3d-labels > *").first).to_be_attached(timeout=60000)
         assert fight.evaluate(DRAWS, None) == 0
     assert fights[1].evaluate(DRAWS, "Acercar") > 0
+    action_menu(pages, fights, actor)
     before = fights[actor].evaluate("() => window.tqOnlineCombat.snapshot()")
     fights[actor].locator("[data-confirm-end]").click()
     fights[actor].wait_for_function(
         f"() => JSON.stringify(window.tqOnlineCombat.snapshot()) !== {json.dumps(json.dumps(before, ensure_ascii=False, separators=(',', ':')))}")
+
+
+def action_menu(pages, fights, actor):
+    """Los atajos funcionan en cada ventana y la preferencia de confirmar es de cada participante."""
+    menu = fights[actor]
+    title = menu.locator("#battleActionsTitle")
+    menu.locator("body").press("1")
+    expect(title).to_have_text("Habilidades")
+    menu.locator("body").press("Escape")
+    expect(title).to_have_text("Acciones")
+    menu.locator("[data-menu-confirm]").uncheck()
+    menu.wait_for_function("() => JSON.stringify(window.tqOnlineCombat.snapshot()).includes('\"confirm\":false')")
+    expect(menu.locator("[data-menu-confirm]")).not_to_be_checked()
+    expect(fights[(actor + 1) % len(fights)].locator("[data-menu-confirm]")).to_be_checked()
+    shot(pages[actor], f"mp-menu-{len(pages)}")
 
 
 def warehouse(pages):

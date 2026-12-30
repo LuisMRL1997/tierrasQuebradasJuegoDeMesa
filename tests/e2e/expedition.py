@@ -231,6 +231,88 @@ def check_action_menu(page):
     page.keyboard.press("Escape")
     assert title.inner_text() == "Acciones"
     assert page.locator("[data-menu-confirm]").is_checked()
+    check_menu_pages_and_favorites(page)
+
+
+def check_menu_pages_and_favorites(page):
+    title = page.locator("#battleActionsTitle")
+    position = page.locator(".am-pager span")
+    star = page.locator('[data-menu-star="0"]')
+    page.keyboard.press("2")
+    page.keyboard.press("3")
+    assert position.inner_text() == "1 / 2"
+    assert page.locator('[data-menu-page="-1"]').is_disabled()
+    page.keyboard.press("d")
+    assert position.inner_text() == "2 / 2"
+    screenshot(page, "menu-paginacion")
+    page.keyboard.press("ArrowLeft")
+    assert position.inner_text() == "1 / 2"
+    page.locator('[data-menu-page="1"]').click()
+    assert position.inner_text() == "2 / 2"
+    page.keyboard.press("a")
+    page.keyboard.press("Escape")
+    page.keyboard.press("1")
+    page.keyboard.press("2")
+    name = page.locator('[data-menu-option="0"] strong').inner_text()
+    page.locator('[data-menu-option="0"]').focus()
+    page.keyboard.press("f")
+    assert star.get_attribute("aria-pressed") == "true"
+    screenshot(page, "menu-favorita")
+    page.keyboard.press("Escape")
+    page.keyboard.press("1")
+    page.keyboard.press("1")
+    assert title.inner_text() == "Favoritas"
+    assert page.locator('[data-menu-option="0"] strong').inner_text() == name
+    assert page.locator("[data-menu-option]").count() == 1
+    screenshot(page, "menu-habilidades-favoritas")
+    star.click()
+    page.keyboard.press("Escape")
+
+
+def check_touch_menu(browser, url, fixture):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    enter_archive(page)
+    page.locator('input[type=file]').set_input_files({
+        "name": "Menú táctil.json", "mimeType": "application/json", "buffer": json.dumps(fixture).encode()
+    })
+    page.wait_for_selector(".board")
+
+    def stored_hero():
+        return page.evaluate("""() => {
+          const game = Object.keys(localStorage).filter(key => key.startsWith('tq:campaign:'))
+            .map(key => JSON.parse(localStorage[key]).game)[0];
+          return game.party.find(hero => hero.id === game.order[game.active]);
+        }""")
+
+    def tap(selector):
+        control = page.locator(selector).first
+        control.scroll_into_view_if_needed()
+        control.tap()
+
+    title = page.locator("#battleActionsTitle")
+    tap('[data-menu-option="1"]')
+    tap('[data-menu-option="2"]')
+    assert title.inner_text() == "Armas arrojadizas"
+    tap('[data-menu-page="1"]')
+    assert page.locator(".am-pager span").inner_text() == "2 / 2"
+    screenshot(page, "movil-arrojadizas")
+    box = page.locator('[data-menu-page="-1"]').bounding_box()
+    assert box["y"] + box["height"] <= 844, box
+    tap("[data-menu-cancel]")
+    assert title.inner_text() == "Acciones"
+    tap("[data-menu-confirm]")
+    assert stored_hero()["combatPrefs"]["confirm"] is False
+    screenshot(page, "movil-sin-confirmar")
+    actions = stored_hero()["actions"]
+    tap(".tile.attack")
+    assert page.locator("#battleConfirm").count() == 0
+    assert stored_hero()["actions"] < actions
+    assert not errors, errors
+    context.close()
 
 
 def reach(page, selector):
@@ -431,7 +513,10 @@ def run(page, url):
     assert free_fixture is not None, "La prueba necesita una casilla libre junto al héroe"
     page.emulate_media(reduced_motion="reduce")
     try:
+        for hero in free_fixture["party"]:
+            hero["inventory"].update(shuriken=1, disc=1, tomahawk=1)
         check_free_combat(page, free_fixture)
+        check_touch_menu(page.context.browser, url, free_fixture)
     finally:
         page.emulate_media(reduced_motion="no-preference")
     return_to_archive(page)
