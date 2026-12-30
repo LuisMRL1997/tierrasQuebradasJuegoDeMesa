@@ -275,3 +275,18 @@ test('un prefab con materiales o modelos inválidos sin usar se rechaza', () => 
   assert.throws(() => validatePrefabs(prefab({ materials: { roto: { base: 'no-existe' } } })), /roto/);
   assert.throws(() => validatePrefabs(prefab({ models: { roto: { url: 'https://x/a.glb', size: [1, 1, 1] } } })), /roto/);
 });
+
+test('el nombre alternativo de un material no supera el largo de un identificador', () => {
+  for (const name of ['a'.repeat(64), `${'a'.repeat(61)}-bb`]) {
+    const source = createMapDocument(base({
+      materials: { [name]: { base: 'wood', color: '#6e2f1f' } },
+      objects: [{ id: 'a', type: 'chair', x: 0, z: 0, finishes: { wood: name } }]
+    })).map;
+    const target = createMapDocument(base({ materials: { [name]: { base: 'wood' } } }));
+    const clip = copyItems(source, [{ key: 'objects', index: 0 }]);
+    target.change(draft => pasteItems(draft, clip, { x: 0, z: 0 }));
+    const chosen = target.map.objects[0].finishes.wood;
+    assert.notEqual(chosen, name);
+    assert.equal(target.map.materials[chosen].color, '#6e2f1f');
+  }
+});
