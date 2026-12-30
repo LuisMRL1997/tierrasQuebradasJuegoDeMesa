@@ -27,7 +27,7 @@ confianza global. El acceso HTTP directo se rechaza; el proceso interno
 debe permanecer aislado del tráfico público (firewall/red privada o
 loopback). Un proxy mal configurado o un host interno comprometido
 invalidaría esta protección. Health en privado también pasa por el
-proxy; la supervisión operativa se definirá en 10.6B.
+proxy; las rutas de salud y la supervisión están en [10.6B](multiplayer-operations.md).
 
 La comprobación de cabeceras no cifra por sí misma el tráfico. El entorno
 real deberá configurar HTTPS, certificados, aislamiento de la red, proxy
@@ -108,4 +108,4 @@ publicado. No usar servir.py como servidor público.
   continuar con la correcta, más recarga y combate preexistentes.
 - Queda fuera de esta fase: cuenta vinculada a Supabase Auth, revocación
   individual, limpieza de registros históricos, configuración de hosting y
-  TLS real, observabilidad, prueba con teléfonos y redes diferentes.
+  TLS real y prueba con teléfonos y redes diferentes. La observabilidad se documenta en [10.6B](multiplayer-operations.md).

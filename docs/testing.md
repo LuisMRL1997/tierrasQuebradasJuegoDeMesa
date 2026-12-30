@@ -146,3 +146,8 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 - `node --test tests/unit/server-security.test.mjs tests/unit/server-guards.test.mjs tests/unit/room-session.test.mjs tests/integration/multiplayer-server.test.mjs`: perfiles, proxy, CORS, admisión, límites y cuerpo lento. Las pruebas emplean loopback y claves ficticias, no certificados ni proveedores reales.
 - `python tests/e2e/static_preview.py`: protección de archivos locales y recursos públicos, sin Playwright.
 - `python tests/e2e/multiplayer.py`: clave de alta en el navegador, acceso rechazado y corrección, recarga y partida cooperativa.
+
+### Preparación operativa 10.6B
+
+- `node --test tests/unit/server-operations.test.mjs tests/integration/server-operations.test.mjs`: preflight, probes con proxy, telemetría acotada, privacidad, fallo durable, cierre SSE/ACK y plazo de drenaje. No requiere una instancia real de Supabase.
+- `node server/start.mjs --check-config`: valida opciones locales sin abrir un puerto ni enviar RPC. Ver [operación](multiplayer-operations.md) para probar readiness/liveness y el cierre en el despliegue futuro.

@@ -410,3 +410,7 @@ El almacenamiento transaccional privado ya tiene implementación opt-in para el 
 ### Avance 10.6A
 
 Perfiles explícitos de red, control de alta para prueba privada, validación de proxy, límites globales y de lectura, y protección de archivos ocultos en el servidor estático de desarrollo. [Contrato y límites de seguridad](multiplayer-security.md). Pendientes TLS real, operación, despliegue y validación en distintas redes.
+
+### Avance 10.6B
+
+Preflight de configuración, rutas de liveness/readiness, logs estructurados acotados, métricas agregadas privadas y drenaje de handlers/colas al apagar. [Preparación operativa](multiplayer-operations.md). Pendientes 10.6C (alojamiento, proxy TLS y migraciones de prueba) y 10.6D (redes y jugadores reales).

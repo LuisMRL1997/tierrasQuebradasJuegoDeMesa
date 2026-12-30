@@ -34,7 +34,7 @@ Configuración mediante variables de entorno:
 
 | Variable | Por defecto | Uso |
 | --- | --- | --- |
-| `TQ_SERVER_PORT` | `8080` | Puerto de escucha del backend. |
+| `TQ_SERVER_PORT` | `PORT` o `8080` | Puerto de escucha del backend. |
 | `TQ_SERVER_HOST` | `127.0.0.1` | Dirección de escucha. Loopback por defecto. |
 | `TQ_ALLOWED_ORIGINS` | `http://127.0.0.1:8000,http://localhost:8000` | Orígenes exactos del frontend, separados por comas (HTTPS obligatorio en privado). |
 | `TQ_SERVER_MODE` | `local` | local (loopback), lan (IPv4 privada), private (proxy HTTPS de confianza). |
@@ -43,8 +43,8 @@ Configuración mediante variables de entorno:
 
 No exponer el proceso HTTP directamente a Internet. La Fase 10.6A
 introduce los perfiles explícitos y el control de entrada descritos en
-[multiplayer-security.md](multiplayer-security.md). Todavía falta configurar
-y comprobar un proxy TLS real, la operación y el despliegue. Un frontend
+[multiplayer-security.md](multiplayer-security.md). La [preparación operativa 10.6B](multiplayer-operations.md) ya dispone de preflight, probes, logs y apagado controlado. Todavía falta configurar
+y comprobar un proxy TLS real y el despliegue. Un frontend
 HTTPS no debe conectarse al backend HTTP remoto sin TLS.
 
 ## Identidad de invitado
@@ -65,7 +65,9 @@ No es una cuenta de usuario ni verifica la identidad civil.
 
 | Método y ruta | Semántica |
 | --- | --- |
-| GET `/health` | Salud del proceso y versión del protocolo, sin credenciales. |
+| GET `/health` | Alias de readiness y versión del protocolo, sin credenciales. |
+| GET `/health/ready` | Disponibilidad según el estado conocido de los registros; 503 en caso de bloqueo o drenaje. |
+| GET `/health/live` | El proceso responde HTTP, independiente de la persistencia. |
 | POST `/api/v1/guests` | Emitir credencial temporal. |
 | POST `/api/v1/commands` | Recibir el sobre de comando definido en 10.2. |
 | GET `/api/v1/rooms/:roomId` | Consultar la instantánea vigente de una sala propia. |

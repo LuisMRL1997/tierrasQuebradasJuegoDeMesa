@@ -359,3 +359,7 @@ El registro de invitados se confirma de forma privada antes de entregar el token
 ### Límites de red y acceso privado (10.6A)
 
 `server/server-security.mjs` concentra perfiles de escucha, orígenes, clave de alta y confianza explícita del proxy. El servidor HTTP añade presupuesto global, validación de ruta y cuerpo, y no abre streams si un registro persistente está incierto. El cliente conserva el contrato anterior de invitado; la clave de acceso no forma parte del estado guardado. `servir.py` no permite servir archivos ocultos ni salir de su raíz por enlaces simbólicos. Véase [multiplayer-security.md](multiplayer-security.md).
+
+### Operación y cierre controlado (10.6B)
+
+`server/server-operation-config.mjs` valida configuración sin conectar ni iniciar HTTP; `server/server-telemetry.mjs` mantiene contadores de cardinalidad fija y logs con campos acotados; `server/server-lifecycle.mjs` controla la vida del servidor y drena handlers y colas durables con plazo explícito. `/health` conserva su contrato de readiness, separado de `/health/live`. El proceso único escritor conserva la autoridad; ningún dato de operación se incorpora al estado del juego. Ver [operación](multiplayer-operations.md).

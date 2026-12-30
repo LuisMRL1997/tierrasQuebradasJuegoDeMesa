@@ -44,5 +44,5 @@ export function createDurableGuestRegistry({repository,now,ttlMs,maxGuests,onUna
     return task;
   }
   return Object.freeze({initialize:()=>startup??=restore(),ready,issue,
-    authenticate:header=>ready()?registry.authenticate(header):null,drain:()=>tail});
+    authenticate:header=>ready()?registry.authenticate(header):null,drain:()=>tail,pendingCount:()=>pending});
 }
