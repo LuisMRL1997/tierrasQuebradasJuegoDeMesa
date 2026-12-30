@@ -19,7 +19,7 @@ Todos son opcionales.
 | Campo | En | Valor | Efecto |
 | --- | --- | --- | --- |
 | `categories` | ambos | lista de categorías | Organiza, filtra y, en habilidades, decide la pestaña «Ofensivas» del combate. |
-| `levels` | habilidades | nivel por rango, p. ej. `[1, 3, 5]` | **Requisito real.** Un rango sin valor exige nivel 1. |
+| `levels` | habilidades | nivel por rango, p. ej. `[1, 3, 5]` | **Requisito real.** Un rango sin valor exige nivel 1. La técnica gratuita de una escuela del Zahorí también espera al nivel de su primer rango. |
 | `level` | talentos | entero ≥ 1 | **Requisito real.** Cada rango es una clave (`baStrength2`) con su propio `level`. |
 | `synergies` | ambos | lista de reglas | Recomendado. |
 | `affinity` | ambos | lista de reglas | Recomendado si alguna se cumple; **Poco compatible** si hay reglas y ninguna se cumple. |

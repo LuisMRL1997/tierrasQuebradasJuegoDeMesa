@@ -101,3 +101,12 @@ test('otra escuela no permite saltarse la ofensiva inicial del Zahorí', () => {
   assert.ok(codes(game, zahori('fire', {conjbread: 1})).includes('INITIAL_OFFENSE'));
   assert.ok(!codes(game, zahori('fire', {immolate: 1})).includes('INITIAL_OFFENSE'));
 });
+
+test('la técnica gratuita de una escuela respeta el nivel de su primer rango', () => {
+  const game = createCombatSession({progressionMetadata: {skills: {waterlash: {levels: [3]}}}});
+  const hero = barbarian({cls: 'conjurador', talents: ['water'], learned: {}});
+  assert.equal(game.rank(hero, 'waterlash'), 0);
+  assert.equal(game.canRank(hero, 'waterlash'), false);
+  hero.level = 3;
+  assert.equal(game.rank(hero, 'waterlash'), 1);
+});

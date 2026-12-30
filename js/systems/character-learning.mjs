@@ -32,8 +32,12 @@ export function createCharacterLearning(context, rules) {
     if(p.cls==='conjurador'&&typeof k==='string'&&k.startsWith('familiar_')){
       return (0,context.specs)(p).includes(k.slice(9))?p.learned?.summon||0:0;
     }
-    return p.learned?.[k]||(p.cls==='conjurador'&&(0,context.freeElement)(p,k)?1:0);
+    return p.learned?.[k]||freeRank(p,k);
   }
+
+  // La técnica gratuita de una escuela espera al nivel que exija su primer rango.
+  const freeRank=(p,k)=>
+    p.cls==='conjurador'&&(0,context.freeElement)(p,k)&&(p.level??1)>=requiredLevel(k)?1:0;
 
   const skillCost=(p,k)=>isUlt(k)?3:rank(p,k)+1;
   function wisdomUsed(p) {
