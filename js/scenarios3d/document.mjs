@@ -116,7 +116,9 @@ export function createMapDocument(initial = blankMap()) {
           if (turn && TURNABLE.includes(refs[position].key)) item.rotation = ((item.rotation ?? 0) + turn) % 360;
           if (factor !== 1) {
             item.scale = tidy((item.scale ?? 1) * factor);
-            if (item.y !== undefined) item.y = tidy(floor + (item.y - floor) * factor);
+            const height = item.y ?? 0;
+            const raised = tidy(floor + (height - floor) * factor);
+            if (raised !== height) item.y = raised;
           }
         });
       });

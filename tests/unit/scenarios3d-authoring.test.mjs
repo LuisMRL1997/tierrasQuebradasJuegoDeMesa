@@ -263,3 +263,9 @@ test('abrir un mapa registrado aplica su ambientación', async () => {
   const fetcher = async url => ({ ok: true, text: async () => JSON.stringify(files[url.pathname.split('/').pop()]) });
   assert.equal((await loadMap('claro', fetcher)).lighting.sky, sky);
 });
+
+test('al escalar un grupo también se mueven las piezas sin altura explícita', () => {
+  const doc = createMapDocument(base({ objects: [{ ...chairs()[0], y: -1 }, chairs()[1]] }));
+  doc.transform(refs, { factor: 2 });
+  assert.deepEqual(doc.map.objects.map(item => item.y), [-1, 1]);
+});
