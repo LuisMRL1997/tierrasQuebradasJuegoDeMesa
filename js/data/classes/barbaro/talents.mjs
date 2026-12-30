@@ -93,19 +93,19 @@ export const talents = {
   ],
   "baScavenge3": [
     "Rebuscar III",
-    "Cada recolección da 5 piedras, 5 cuchillos y 2 shurikens. Conservas la acción física adicional de la primera recolección."
+    "Con tu primer cuchillo de Rebuscar de cada combate recibes además 5 cuchillos y 2 shurikens."
   ],
   "baScavenge4": [
     "Rebuscar IV",
-    "Cada recolección da 5 piedras, 5 cuchillos, 3 shurikens y 1 tomahawk (+8 de daño, alcance movimiento +1). Conservas la acción física adicional de la primera recolección."
+    "Con tu primer cuchillo de Rebuscar de cada combate recibes además 5 cuchillos, 3 shurikens y 1 tomahawk (+8 de daño, alcance movimiento +1)."
   ],
   "baScavenge2": [
     "Rebuscar II",
-    "Cada recolección da 10 piedras y 2 cuchillos. Conservas la acción física adicional de la primera recolección de cada combate."
+    "Con tu primer cuchillo de Rebuscar de cada combate recibes además 2 cuchillos."
   ],
   "baScavenge": [
     "Rebuscar I",
-    "Recoges 7 piedras en lugar de 5. La primera vez por combate ganas una acción física durante ese turno."
+    "Al inicio de cada turno consigues 1 cuchillo arrojadizo. La primera vez por combate ganas además una acción física durante ese turno."
   ],
   "baIra": [
     "Ira I",
