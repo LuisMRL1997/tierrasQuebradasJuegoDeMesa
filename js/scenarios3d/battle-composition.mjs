@@ -3,7 +3,7 @@ import { cellToWorld, combatDecor, regionOf } from './battle-region.mjs';
 import { footprintOf, catalog } from './catalog/index.mjs';
 
 // Techos y cubiertas taparían el tablero entero.
-const OVERHEAD = new Set(['ceiling', 'roof']);
+const OVERHEAD = new Set(['ceiling', 'roof', 'techo', 'techo_roca']);
 
 function fitScale(entry, cell) {
   const own = footprintOf(entry, entry.size);

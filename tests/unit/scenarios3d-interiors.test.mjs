@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { catalog, footprintOf, lightOf } from '../../js/scenarios3d/catalog/index.mjs';
+import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
 import { createVariantsPanel } from '../../js/scenarios3d/editor-variants.mjs';
 import { blankMap } from '../../js/scenarios3d/document.mjs';
@@ -166,4 +167,10 @@ test('en cada módulo de alcantarilla la rejilla central se alcanza desde las pa
 test('la rejilla del cruce del mapa de demostración se alcanza desde la entrada', () => {
   const map = parseMap(asset('alcantarillado.json'));
   assert.ok(reach(map, map.spawns[0]).has('0,20'));
+});
+
+test('los techos modulares no se dibujan sobre el tablero de combate', () => {
+  const map = mapWith({ type: 'techo' }, { type: 'techo_roca' }, { type: 'suelo' });
+  map.combat = { region: { x: -4, z: -4, columns: 8, rows: 8, cell: 1 } };
+  assert.deepEqual(composeBattle(map, []).map.objects.map(object => object.type), ['suelo']);
 });
