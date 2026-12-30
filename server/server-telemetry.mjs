@@ -111,7 +111,7 @@ export function createServerTelemetry({level='summary',write=()=>{},clock=()=>pe
   function lifecycle(event,{port,mode,persistent,reason}={}) {
     if (!events.has(event)) return;
     if (event==='startup_ready' && Number.isInteger(port) && port>0 && port<=65535 &&
-        ['local','lan','private','render'].includes(mode)) {
+        ['local','lan','private','render','railway'].includes(mode)) {
       emit(event,{port,mode,persistent:persistent===true});
     } else if (event==='startup_failed' &&
         ['EADDRINUSE','EACCES','EADDRNOTAVAIL','PERSISTENCE_UNAVAILABLE'].includes(reason)) {

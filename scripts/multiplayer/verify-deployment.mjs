@@ -2,11 +2,11 @@ import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 
-function exactOrigin(raw,render=false) {
+function exactOrigin(raw,provider=false) {
   const url=new URL(raw);
   if (url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||
       url.search||url.hash||raw!==url.origin||
-      (render&&(!url.hostname.endsWith('.onrender.com')||url.port)))
+      (provider&&(!/^[a-z0-9][a-z0-9-]*\.(?:onrender\.com|up\.railway\.app)$/.test(url.hostname)||url.port)))
     throw new Error('Origen HTTPS inválido');
   return url.origin;
 }
@@ -119,7 +119,7 @@ export async function verifyDeployment({serverOrigin,frontendOrigin,accessKey,ss
 if (process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url) {
   const [serverOrigin,frontendOrigin,option,...extra]=process.argv.slice(2);
   if (!serverOrigin||!frontendOrigin||(option!==undefined&&option!=='--sse')||extra.length) {
-    console.error('Uso: node scripts/multiplayer/verify-deployment.mjs <origen Render> <origen frontend> [--sse]');
+    console.error('Uso: node scripts/multiplayer/verify-deployment.mjs <origen Render o Railway> <origen frontend> [--sse]');
     process.exitCode=1;
   } else {
     try {

@@ -180,3 +180,5 @@ compartido de 10.2; para PvP deberán diseñarse proyecciones específicas.
 ### Despliegue 10.6C
 
 Perfil Render Free, con admisión privada e identidades persistentes bajo un lease exclusivo en Supabase. Se conservan las rutas y el contrato HTTP/SSE; el frontend no recibe credenciales de almacenamiento. Ver [guía de despliegue y smoke](multiplayer-deployment.md).
+
+El perfil railway conserva las mismas rutas y contrato, con dominio propio y comprobación de HTTPS. Ver [Railway](multiplayer-railway.md).

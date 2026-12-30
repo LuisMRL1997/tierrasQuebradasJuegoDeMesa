@@ -157,3 +157,5 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 - `node --test tests/unit/render-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs`: validación del perfil, cuota compartida sin XFF, RPC de lease simuladas, restauración de otro proceso, expiración, SSE y verificación remota simulada.
 - `supabase test db --local`: incluye `supabase/tests/multiplayer_writer_lease_test.sql` (permiso, CAS, transferencia y vencimiento). Requiere PostgreSQL local/CI; no usar la base real.
 - Tras fusionar, validar SQL, migrar la base de pruebas y crear el Web Service Free, ejecutar el script documentado en [despliegue](multiplayer-deployment.md) con sus orígenes reales. No considéralo verificado por las pruebas Node simuladas.
+
+- Railway: node --test tests/unit/railway-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs. Edge simulado con servidor HTTP/SSE real; verificar Docker y edge remotos antes de compartir. No requiere SQL nuevo.

@@ -367,3 +367,5 @@ El registro de invitados se confirma de forma privada antes de entregar el token
 ### Despliegue remoto privado (10.6C)
 
 El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.
+
+El perfil Railway se valida en server/railway-config.mjs, reutiliza el lease de 10.6C, permanece separado de Render y no cambia los datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Ver [Railway](multiplayer-railway.md).

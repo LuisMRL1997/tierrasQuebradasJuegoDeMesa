@@ -183,3 +183,5 @@ No sustituyen la prueba de SQL/TLS y recuperación con el hosting real.
 ## Despliegue 10.6C
 
 El [perfil Render Free](multiplayer-deployment.md) constituye una frontera de red específica y mantiene un lease de escritor en ambas colas durables. La readiness incorpora su último estado conocido y vencimiento; la renovación real de ese lease también comprueba Supabase periódicamente mientras el proceso está activo. Los eventos writer_lease_acquired, writer_lease_unavailable y writer_lease_release_failed no contienen identidad del propietario.
+
+Railway puede mantener el proceso activo por las renovaciones del lease y consumir crédito; retirar el despliegue entre pruebas. Su perfil exige mismo build y parada previa, descritos en [la guía](multiplayer-railway.md).

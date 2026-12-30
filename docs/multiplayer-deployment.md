@@ -256,3 +256,7 @@ entre procesos, expiración, SSE y smoke con respuestas HTTP simuladas.
 Las pruebas SQL requieren PostgreSQL/Supabase y prueban permisos, CAS,
 expiración y reemplazo. La ejecución sobre un proveedor real es obligatoria
 antes de compartir el servidor con jugadores.
+
+## Alternativa sin tarjeta: Railway
+
+Ver [perfil Railway y procedimiento](multiplayer-railway.md). Reutiliza el lease existente sin nuevas migraciones.

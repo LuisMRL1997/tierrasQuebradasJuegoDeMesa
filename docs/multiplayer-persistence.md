@@ -255,3 +255,5 @@ del servidor ni una API pública de escritura de partidas.
 ## Contención de escritor en Render (10.6C)
 
 Los registros con prefijo render- quedan reservados a las nuevas RPC con permiso temporal y bloqueo transaccional del propietario. Las RPC antiguas conservan los demás IDs, pero no pueden leer/escribir un registro reservado. Restaurar siempre el build exacto o migrar de forma explícita. Ver [despliegue y migración nueva](multiplayer-deployment.md); no aplicar a un proyecto remoto antes de validar CI SQL y dry-run.
+
+Railway emplea el namespace protegido existente con prefijo render-railway- y las mismas RPC. No requiere migraciones adicionales; no compartir store entre proveedores. Ver [Railway](multiplayer-railway.md).

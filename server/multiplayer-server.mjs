@@ -69,7 +69,7 @@ function preflight(req,res,url) {
 export function createMultiplayerServer({
   now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
-  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey, renderEdge=false,
+  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey, renderEdge=false, railwayEdge=false, railwayDomain,
   telemetry=createServerTelemetry(), shutdownTimeoutMs=30000
 } = {}) {
   const config = {...DEFAULT_LIMITS,...limits};
@@ -78,12 +78,12 @@ export function createMultiplayerServer({
   }
   if (config.maxGuests>1024 || config.bodyTimeoutMs>10000)
     throw new RangeError('Límite de servidor inválido');
-  const security=createServerSecurity({mode,allowedOrigins,trustedProxies,accessKey,renderEdge});
-  if ((mode==='render')!==(roomPersistence?.leased===true))
-    throw new TypeError('El perfil Render exige registro con escritor exclusivo');
+  const security=createServerSecurity({mode,allowedOrigins,trustedProxies,accessKey,renderEdge,railwayEdge,railwayDomain});
+  if ((mode==='render'||mode==='railway')!==(roomPersistence?.leased===true))
+    throw new TypeError('El perfil remoto exige registro con escritor exclusivo');
   if (roomPersistence?.leased && roomPersistence.guestRepository &&
       roomPersistence.guestRepository!==roomPersistence.repository)
-    throw new TypeError('Render exige un mismo escritor para salas e invitados');
+    throw new TypeError('El despliegue exige un mismo escritor para salas e invitados');
   const origins=security.origins;
   const options = {...roomOptions,now,invitationTtlMs,
     maxRooms:config.maxRooms,maxReceipts:config.maxReceipts};
