@@ -165,6 +165,23 @@ test('exploration combats keep the wear and resting restores it', () => {
   assert.throws(() => createCampaignRules().rest({ ...game, phase: 'battle' }));
 });
 
+test('armour broken in an earlier fight stays broken until the group rests', () => {
+  const { domain, game } = session();
+  domain.newEncounter();
+  const [unit] = game.party;
+  assert.ok(unit.armor > 0 && unit.armorDur > 0);
+  const vitals = game.party.map(({ hp, fv, armorDur }) => ({ hp, fv, armorDur }));
+  vitals[0].armorDur = 0;
+  domain.newEncounter({ vitals });
+  assert.deepEqual([unit.armor, unit.armorDur, unit.armorBroken], [0, 0, true]);
+  assert.ok(game.party[1].armor > 0 && !game.party[1].armorBroken);
+  game.phase = 'victory';
+  const rested = createCampaignRules().rest(game);
+  domain.newEncounter();
+  assert.ok(rested.party[0].armorDur > 0);
+  assert.ok(game.party[0].armor > 0 && !game.party[0].armorBroken);
+});
+
 test('spoils survive saving and reloading without being granted twice', () => {
   const { game, goldBefore } = victory();
   const storage = memory();
