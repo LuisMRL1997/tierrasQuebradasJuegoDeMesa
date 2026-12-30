@@ -114,7 +114,7 @@ export function createCombatScene(viewport, onError) {
     if (!scenery.current) return;
     const points = [...actors.units.values()].map(({ root }) => [root.position.x, 0.5, root.position.z]);
     for (const tile of tiles.values()) points.push([tile.x, 0.1, tile.y]);
-    const key = JSON.stringify([view3d.version, scenery.current.id, points]);
+    const key = JSON.stringify([view3d.version, scenery.current.revision, points]);
     if (key === cut) return;
     cut = key;
     viewport.dataset.cutaway = scenery.cutaway(points, camera.getWorldDirection(towards).negate());
@@ -218,7 +218,7 @@ export function createCombatScene(viewport, onError) {
       if (closed || request !== syncs) return;
       const themed = scenery.current;
       viewport.dataset.scenario = themed?.id ?? 'generic';
-      const key = JSON.stringify([arena.id, themed?.id, projected.map(tile => [tile.key, tile.wall])]);
+      const key = JSON.stringify([arena.id, themed?.revision, projected.map(tile => [tile.key, tile.wall])]);
       tiles = new Map(projected.map(tile => [tile.key, tile]));
       if (key !== terrainKey) {
         terrain.setBoard(projected, arena, nextBounds, { themed: Boolean(themed), props: themed?.props });

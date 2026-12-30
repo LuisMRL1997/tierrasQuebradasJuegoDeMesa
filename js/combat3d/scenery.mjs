@@ -87,7 +87,7 @@ export function createScenery(scene) {
             return next.objects[index];
           });
           nextCurrent = {
-            id: reference.scenario, map, pickable, props: new Set(composed.tiles.values()),
+            id: reference.scenario, revision: request, map, pickable, props: new Set(composed.tiles.values()),
             transform: boardTransform(region),
             lighting: { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting }
           };

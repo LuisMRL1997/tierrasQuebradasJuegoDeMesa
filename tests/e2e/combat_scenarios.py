@@ -125,8 +125,22 @@ def combat(page, errors):
     page.get_by_role("button", name="Vista general").click()
     expect(page.locator(VIEWPORT)).to_have_attribute("data-camera", "0:1.00")
 
+    # El capítulo V comparte mapa con «Interior»: cambiar de ambientación rehace luz y atenuación.
+    chapter = json.loads(json.dumps(base))
+    chapter.update(stage=4, walls=walls_of(page, 4))
+    page.locator(MODE).select_option("classic")
+    import_encounter(page, chapter, "Escenario pozo")
+    start_3d(page)
+    for choice in ["auto", "interior", "auto"]:
+        page.locator(VIEWPORT).evaluate("viewport => { viewport.dataset.cutaway = ''; }")
+        page.locator(SCENARIO).select_option(choice)
+        page.wait_for_function("+document.querySelector('.combat3d-viewport').dataset.cutaway > 0")
+    page.locator(MODE).select_option("classic")
+    import_encounter(page, {**base, "stage": 3, "walls": walls_of(page, 3)}, "Escenario final")
+    start_3d(page)
+
     # Mover y atacar dentro del escenario usa las reglas de siempre.
-    title = "Escenario fundicion-cazal"
+    title = "Escenario final"
     page.locator(SCENARIO).select_option("auto")
     destination = point(page.locator(".tile.move:not(.wall)").first)
     pick(page, *destination)
