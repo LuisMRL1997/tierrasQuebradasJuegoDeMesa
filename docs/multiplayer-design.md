@@ -323,6 +323,7 @@ snapshot canónico completo si se introduce información privada.
    idempotentes, checkpoints/versiones, reconnect por `afterSeq`, failover
    controlado y migración/compatibilidad. Añadir fallos simulados entre
    mutación, commit y broadcast.
+   **10.5A/B implementadas:** [recuperación privada de motor y salas](multiplayer-persistence.md), con semilla, versión, secuencia, membresías, invitaciones y recibos verificables. Quedan la persistencia SQL transaccional, la identidad recuperable y la reconexión.
 6. **Endurecer y observar.** TLS/WSS, validación de origen y auth, límites de
    payload/ritmo, logs con `roomId/seq/commandId` sin secretos, métricas de
    latencia/rechazo y procedimientos de respaldo. Probar concurrencia y abuso.
@@ -401,3 +402,7 @@ servicios; cuotas y precios se deben verificar de nuevo al implementar:
 - [Socket.IO: garantías de entrega](https://socket.io/docs/v4/delivery-guarantees/), [rooms](https://socket.io/docs/v4/rooms/) y [middlewares de autenticación](https://socket.io/docs/v4/middlewares/).
 - [Supabase Realtime](https://supabase.com/docs/guides/realtime), [autorización con RLS](https://supabase.com/docs/guides/realtime/authorization) y [precios de Realtime](https://supabase.com/docs/guides/realtime/pricing).
 - [Firebase Realtime Database](https://firebase.google.com/docs/database), [reglas de seguridad](https://firebase.google.com/docs/database/security) y [precios](https://firebase.google.com/pricing).
+
+### Avance 10.5C
+
+El almacenamiento transaccional privado ya tiene implementación opt-in para el servidor. 10.5D añade identidad invitada recuperable y reconexión tras recargar/reiniciar, incluido reintento idempotente del comando pendiente. Quedan despliegue y pruebas con varios dispositivos. Ver [multiplayer-persistence.md](multiplayer-persistence.md).

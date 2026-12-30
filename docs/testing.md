@@ -61,6 +61,12 @@ estado en dos clientes y reconexión al proceso vivo. No accede a Internet ni
 requiere Chromium. Se incluye automáticamente en las dos suites de módulos.
 Arranque y contrato: [docs/multiplayer-server-api.md](multiplayer-server-api.md).
 
+## Recuperación de partidas (10.5A/B)
+
+`node --test tests/integration/game-checkpoint.test.mjs` comprueba la reconstrucción en otra instancia y otro proceso Node, la continuación determinista, integridad, límites y la proyección privada en una sala de tres jugadores. No utiliza Supabase.
+
+`node --test tests/integration/room-checkpoint.test.mjs` verifica la recuperación de salas y recibos JSON, lobby y combate con tres miembros, permisos, caducidad, cierres, fallos parciales, límites, incompatibilidad, corrupción y reconstrucción en otro proceso. No sustituye las futuras pruebas de credenciales, transacciones y reinicio del servidor HTTP.
+
 ## Determinismo y equivalencia
 
 - Inyectar `platform.random` (función) o `platform.randomSeed` (semilla numérica o textual) hace reproducible una sesión; sin ninguna de las dos, se delega dinámicamente en `Math.random`.
@@ -122,3 +128,14 @@ Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 ## Al informar de una entrega
 
 Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.
+
+### Persistencia multijugador 10.5C
+
+- `node --test tests/integration/durable-room-service.test.mjs tests/unit/supabase-room-repository.test.mjs`: orden commit/ACK/SSE, CAS, recuperación, límites, configuración privada y errores de transporte.
+- En una instancia local de Supabase con las migraciones aplicadas, `supabase test db --local` ejecuta también `supabase/tests/multiplayer_registry_test.sql` (privilegios RPC y revisión transaccional). No usar la base de producción.
+
+### Identidad y reconexión 10.5D
+
+- `node --test tests/integration/multiplayer-reconnection.test.mjs tests/unit/room-session.test.mjs`: reinicio del servidor y clientes, expiración, ACK perdido y almacenamiento previo al envío.
+- `python tests/e2e/multiplayer.py`: incluye recarga de anfitrión en lobby e invitado en combate.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_guests_test.sql` (RPC privadas, validación y CAS). Aplicar todas las migraciones a un entorno local/de pruebas.

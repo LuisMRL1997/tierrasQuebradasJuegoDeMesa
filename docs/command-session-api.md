@@ -95,3 +95,5 @@ respeta el bloqueo de talentos pendientes ya existente. Se conserva el
 juego individual y no se cambian los nombres de sus modos ni la interfaz.
 
 Las pruebas de integración están en `tests/integration/command-session.test.mjs`.
+
+10.5A incorpora un [adaptador privado de recuperación](multiplayer-persistence.md) que usa este contrato para reconstruir una sesión. No altera la API de 10.1 ni expone la semilla al cliente.

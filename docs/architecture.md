@@ -2,6 +2,8 @@
 
 Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
+La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
+
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
@@ -344,3 +346,11 @@ La marca transitoria `evSuppressStructureCharge` se comparte mediante
 `session-state.mjs` entre daño y efectos periódicos, sin persistirse.
 Los guardados anteriores sin cargas siguen siendo válidos. Véase
 [Hechicero](classes/hechicero-art.md).
+
+### Persistencia multijugador opt-in (10.5C)
+
+El servidor compone 10.5B con un repositorio privado de checkpoint completo y revisión CAS en Supabase. Una cola serializa lecturas y comandos hasta confirmar el estado y los recibos; después se publican ACK/SSE. Los errores de persistencia cierran el servicio sin volver automáticamente a memoria. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Identidad multijugador (10.5D)
+
+El registro de invitados se confirma de forma privada antes de entregar el token. Se recupera junto a las salas en el arranque; el cliente conserva una credencial por pestaña y un sobre pendiente exacto, reconstruye la vista mediante snapshot y SSE y no recupera autoridad desde almacenamiento local. Ver [multiplayer-persistence.md](multiplayer-persistence.md).

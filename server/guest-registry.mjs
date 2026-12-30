@@ -4,8 +4,22 @@ const digest = token => createHash('sha256').update(token).digest('hex');
 
 // El token es una credencial bearer; el identificador de dominio nunca viene
 // del cliente. El registro conserva solo la huella de la credencial.
-export function createGuestRegistry({now = Date.now, ttlMs, maxGuests}) {
+export function createGuestRegistry({now = Date.now, ttlMs, maxGuests, records=[]}) {
   const identities = new Map();
+  const subjects=new Set(), hashes=new Set();
+  if (!Array.isArray(records) || records.length>1024) throw new Error('Registro de invitados inválido');
+  for (const record of records) {
+    const {hash,subject,expiresAt}=record??{};
+    if (Object.keys(record??{}).length!==3 || typeof hash!=='string' || !/^[0-9a-f]{64}$/.test(hash) ||
+        typeof subject!=='string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(subject) ||
+        !Number.isSafeInteger(expiresAt) || expiresAt<=0 || hashes.has(hash)||subjects.has(subject))
+      throw new Error('Registro de invitados inválido');
+    subjects.add(subject);hashes.add(hash);
+    if (expiresAt>now()) identities.set(hash,{subject,expiresAt});
+  }
+  if (identities.size>maxGuests) throw new Error('Capacidad de invitados incompatible');
+  const checkpoint=()=>[...identities].filter(([,guest])=>guest.expiresAt>now())
+    .map(([hash,guest])=>({hash,...guest}));
 
   function issue() {
     const time = now();
@@ -33,5 +47,5 @@ export function createGuestRegistry({now = Date.now, ttlMs, maxGuests}) {
     return guest;
   }
 
-  return Object.freeze({issue,authenticate});
+  return Object.freeze({issue,authenticate,checkpoint});
 }
