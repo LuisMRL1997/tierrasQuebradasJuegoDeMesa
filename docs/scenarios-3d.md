@@ -38,6 +38,9 @@ Reutiliza `createCharacterAssembler`, los presets de personajes, `AnimationPlayb
 
 | Categoría | Identificadores |
 | --- | --- |
+| Construcción modular | `muro`, `suelo`, `techo` |
+| Alcantarillado | `canal_aguas`, `rejilla_paso`, `tuberia`, `reja`, `escalera_mano` |
+| Cuevas | `pared_roca`, `boca_cueva`, `suelo_roca`, `techo_roca`, `estalagmita`, `estalactita`, `roca_suelta`, `cristales`, `charco` |
 | Vehículos | `automovil`, `motocicleta`, `camion`, `carroza`, `carretilla`, `carrito_supermercado` |
 | Mobiliario urbano | `contenedor_basura`, `papelera`, `buzon_publico`, `buzon_vivienda`, `letrero_senal`, `fogata`, `alcantarilla` |
 | Arquitectura | `casa_ladrillo`, `casa_arenisca`, `casa_madera`, `choza_madera`, `choza_hojalata`, `refugio_madera`, `cabana_rustica`, `floor_wood`, `floor_stone`, `wall`, `corner`, `column`, `door`, `window`, `stairs`, `railing`, `ceiling`, `roof`, `building` |
@@ -68,12 +71,47 @@ Algunos recursos declaran ajustes propios. En el editor aparecen como selectores
 | `arbol_muerto` | `shape`: `ramificado`, `partido`, `tocon` |
 | `flowers` | `color`: `rosa`, `rojo`, `amarillo`, `azul`, `blanco`, `violeta`, `mixto` |
 | `flor_marchita` | `state`: `marchitas`, `muertas` |
+| `muro` | `material`: `ladrillo`, `piedra`, `hormigon`, `arenisca`, `madera`, `chapa`, `rustico`; `state`: `habitada`, `deteriorada`, `abandonada`; `opening`: `ninguno`, `puerta` (se cruza), `ventana` |
+| `suelo`, `techo` | `material` y `state`, como `muro` |
+| `canal_aguas` | `water`: `aguas` (corta el paso), `seco`, `inundado` (vadeable) |
+| `tuberia` | `form`: `recta`, `codo`, `desague` |
+| `reja` | `gate`: `cerrada`, `abierta` |
+| `pared_roca`, `suelo_roca`, `techo_roca`, `estalagmita`, `estalactita` | `tone`: `gris`, `ocre`, `oscura` |
+| `boca_cueva` | `opening`: `media`, `pequena`, `grande`; `tone` |
+| `roca_suelta` | `shape`: `canto`, `guijarros` (se pisan), `penasco`; `tone` |
+| `cristales` | `form`: `racimo`, `veta`, `geoda`; `color`: `azul`, `violeta`, `verde` (dan luz de ese color) |
+| `charco` | `form`: `charco`, `corriente` |
 
 ```json
 { "id": "tiro", "type": "carroza", "x": 0, "z": 0, "options": { "horses": "4", "coat": "negro" } }
 ```
 
-**Reutilizado:** `tree` y `flowers` se amplían con variantes (su aspecto por defecto no cambia), y los nuevos recursos usan las mismas primitivas, materiales, colisiones y huellas. **Limitaciones:** son decorado estático (no se conducen, montan ni animan); las casas no tienen interior; los caballos de la carroza son figuras propias de primitivas, no el modelo animado de la Forja; los letreros no llevan texto; la alcantarilla abierta dibuja la boca sobre el suelo, sin excavarlo.
+**Reutilizado:** `tree` y `flowers` se amplían con variantes (su aspecto por defecto no cambia), y los nuevos recursos usan las mismas primitivas, materiales, colisiones y huellas. **Limitaciones:** son decorado estático (no se conducen, montan ni animan); las casas exteriores no tienen interior (se construye con `muro`, `suelo` y `techo`); los caballos de la carroza son figuras propias de primitivas, no el modelo animado de la Forja; los letreros no llevan texto; la alcantarilla abierta dibuja la boca sobre el suelo, sin excavarlo.
+
+### Interiores, alcantarillado y cuevas
+
+Se montan con piezas sueltas o con los prefabs de `prefabs.json`:
+
+- `alcantarilla-recta`, `-curva`, `-bifurcacion`, `-cruce` (módulos de 4 × 4 que se giran) y `alcantarilla-camara` (8 × 8). Al unirlos, las pasarelas quedan a los lados del canal y se cruza por la rejilla central.
+- `cueva-tunel-estrecho`, `cueva-tunel-amplio` y `cueva-caverna` (10 × 10); las entradas se hacen con `boca_cueva`.
+- `habitacion-modular` y `pasillo-modular`. El material y el estado se cambian pieza a pieza.
+
+Muros, paredes rocosas, techos y estalactitas ocultan lo que tapan con el mismo desvanecido que el resto del escenario. Iluminan los cristales, las fogatas y las luces que ya existían; un mapa admite 14 luces.
+
+Mapas de demostración (solo exploración): `alcantarillado`, `cueva-natural`, `vivienda` y `asentamiento-improvisado`.
+
+**Animales y habitantes:** caballos, ratas, ratones, serpientes, la cobra y los pueblos de la Forja (duendes, enanos, hadas, gente rata e indigentes) se colocan como PNJ desde el selector del editor o en `npcs` del JSON.
+
+**Reutilizado:** primitivas, huellas, desvanecido, luces, prefabs, exploración y los ensambladores de la Forja; `column`, `bed`, `table` y demás mobiliario en los mapas.
+
+**Limitaciones:**
+
+- Las alturas son planas: no hay desniveles, pasos elevados ni escaleras que suban; la escalera vertical es decorado y no cambia de mapa.
+- Las cuevas y alcantarillas no excavan el suelo: canales y charcos se dibujan sobre él.
+- Los techos son piezas opcionales; los mapas de demostración no los usan, para ver el interior.
+- El editor marca los PNJ con un indicador; el modelo se ve al explorar, en reposo, sin moverse ni combatir.
+- Un PNJ ocupa lo mismo sea cual sea su tamaño: un caballo se atraviesa en parte.
+- Los muros en estado `abandonada` se rompen por arriba, pero siguen cortando el paso.
 
 ### Añadir recursos gráficos
 

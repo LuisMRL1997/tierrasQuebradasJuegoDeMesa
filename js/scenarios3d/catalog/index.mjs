@@ -3,12 +3,15 @@ import { industrial } from './industrial.mjs';
 import { interior } from './interior.mjs';
 import { nature } from './nature.mjs';
 import { setting } from './setting.mjs';
+import { caves } from './caves.mjs';
+import { construction } from './construction.mjs';
 import { dwellings } from './dwellings.mjs';
 import { furniture } from './furniture.mjs';
 import { vehicles } from './vehicles.mjs';
 
 export const catalog = Object.freeze({ ...architecture, ...interior, ...industrial, ...nature, ...setting,
-  ...vehicles, ...dwellings, ...furniture });
+  ...vehicles, ...dwellings, ...furniture,
+  ...construction, ...caves });
 
 export const categories = () => [...new Set(Object.values(catalog).map(entry => entry.category))];
 

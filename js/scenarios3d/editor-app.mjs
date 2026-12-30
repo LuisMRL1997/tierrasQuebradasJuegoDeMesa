@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { catalog, footprintOf } from './catalog/index.mjs';
 import { createVariantsPanel } from './editor-variants.mjs';
+import { creaturePresets } from '../creatures3d/presets.mjs';
+import { monsterPresets } from '../monsters3d/presets.mjs';
 import { copyItems, pasteItems } from './clipboard.mjs';
 import { surfacePoint, terrainAt, terrainIndexAt } from './collision.mjs';
 import { blankMap, createMapDocument, keptRefs } from './document.mjs';
@@ -396,7 +398,8 @@ $('connection-kind').append(...CONNECTIONS.map(labelled));
 $('terrain-type').append(...TERRAINS.map(labelled));
 $('ground').append(...TERRAINS.map(labelled));
 $('time').append(...TIMES.map(labelled));
-$('npc-preset').append(...NPC_PRESETS.map(labelled));
+$('npc-preset').append(...NPC_PRESETS.map(id =>
+  option(id, (creaturePresets[id] ?? monsterPresets[id])?.name ?? LABELS[id] ?? id)));
 $('weather').append(...WEATHER.map(name => {
   const label = document.createElement('label');
   const input = Object.assign(document.createElement('input'), { type: 'checkbox', id: `weather-${name}` });

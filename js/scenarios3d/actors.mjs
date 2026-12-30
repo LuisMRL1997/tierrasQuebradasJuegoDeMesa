@@ -3,8 +3,13 @@ import * as THREE from 'three';
 import { AnimationPlaybackController } from '../animations3d/playback-controller.mjs';
 import { createCharacterAssembler } from '../characters3d/assembler.mjs';
 import { characterPresets } from '../characters3d/presets.mjs';
+import { creaturePresets } from '../creatures3d/presets.mjs';
+import { createBestiaryAssembler } from '../monsters3d/bestiary-assembler.mjs';
+import { monsterPresets } from '../monsters3d/presets.mjs';
 
 export const ACTOR_HEIGHT = 1;
+// Alto sin escalar de un humanoide: animales y pueblos conservan su proporción respecto a él.
+const HUMANOID_HEIGHT = 1.8;
 
 // El héroe lleva un aro y una luz propia para no perderse en los rincones oscuros.
 function highlight(root) {
@@ -24,12 +29,16 @@ function highlight(root) {
 }
 
 export async function createActor(preset, loader, { hero = false } = {}) {
-  const assembler = await createCharacterAssembler({ loader });
+  const bestiary = typeof preset === 'string' ? creaturePresets[preset] ?? monsterPresets[preset] : null;
+  const assembler = await (bestiary ? createBestiaryAssembler : createCharacterAssembler)({ loader });
   // Admite el nombre de un preset o la ficha completa del personaje.
-  await assembler.apply(typeof preset === 'string' ? characterPresets[preset] : preset);
+  await assembler.apply(bestiary ?? (typeof preset === 'string' ? characterPresets[preset] : preset));
   const { model } = assembler;
-  const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
-  model.scale.multiplyScalar(ACTOR_HEIGHT / size.y);
+  if (bestiary) model.scale.multiplyScalar(ACTOR_HEIGHT / HUMANOID_HEIGHT);
+  else {
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    model.scale.multiplyScalar(ACTOR_HEIGHT / size.y);
+  }
   model.traverse(node => { if (node.isMesh) node.castShadow = true; });
   const root = new THREE.Group();
   root.add(model);

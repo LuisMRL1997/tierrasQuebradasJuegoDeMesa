@@ -2,12 +2,18 @@
 import { catalog } from './catalog/index.mjs';
 import { CONDITION, EFFECT } from '../exploration/conditions.mjs';
 import { materials } from './materials.mjs';
+import { creaturePresets } from '../creatures3d/presets.mjs';
+import { monsterPresets } from '../monsters3d/presets.mjs';
 
 export const MAP_VERSION = 1;
 export const WEATHER = Object.freeze(['smoke', 'fog', 'rain', 'ash']);
 export const TIMES = Object.freeze(['day', 'night', 'interior']);
 export const TERRAINS = Object.freeze(['wood', 'stone', 'cobble', 'pavement', 'dirt', 'sand', 'grass', 'water']);
-export const NPC_PRESETS = Object.freeze(['herrero_cazal', 'exploradora_alba', 'alveric']);
+// Personajes, animales y habitantes que pueden colocarse como PNJ de decorado.
+export const NPC_PRESETS = Object.freeze(['herrero_cazal', 'exploradora_alba', 'alveric',
+  ...Object.values(creaturePresets).filter(item => ['equine_horse', 'rat', 'mouse', 'snake', 'king_cobra'].includes(item.species))
+    .map(item => item.id),
+  ...Object.values(monsterPresets).filter(item => item.group === 'folk').map(item => item.id)]);
 
 const ID = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;
 const COLOR = /^#[0-9a-f]{6}$/i;

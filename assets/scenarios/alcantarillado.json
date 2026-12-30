@@ -1,0 +1,876 @@
+{
+ "version": 1,
+ "id": "alcantarillado",
+ "name": "Red de alcantarillado",
+ "size": {
+  "width": 24,
+  "depth": 24
+ },
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": -1.2,
+   "z": 9
+  }
+ ],
+ "ground": "stone",
+ "models": {},
+ "lighting": {
+  "time": "interior",
+  "ambientIntensity": 2.2
+ },
+ "atmosphere": {},
+ "materials": {},
+ "terrain": [],
+ "objects": [
+  {
+   "type": "suelo",
+   "x": 0,
+   "z": 8,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-1",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "rejilla_paso",
+   "x": 0,
+   "z": 8,
+   "id": "rejilla-paso-1",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": 6.7,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-1",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": 9.3,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-2",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "muro",
+   "x": 1.875,
+   "z": 8,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-1",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "muro",
+   "x": -1.875,
+   "z": 8,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-2",
+   "group": "alcantarilla-recta-1"
+  },
+  {
+   "type": "suelo",
+   "x": 0,
+   "z": 4,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-2",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "rejilla_paso",
+   "x": 0,
+   "z": 4,
+   "id": "rejilla-paso-2",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": 2.7,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-3",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": 5.3,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-4",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 1.3,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "rotation": 90,
+   "id": "canal-aguas-5",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": -1.3,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "rotation": 90,
+   "id": "canal-aguas-6",
+   "group": "alcantarilla-cruce-1"
+  },
+  {
+   "type": "suelo",
+   "x": 4,
+   "z": 4,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-3",
+   "group": "alcantarilla-recta-2",
+   "rotation": 90
+  },
+  {
+   "type": "rejilla_paso",
+   "x": 4,
+   "z": 4,
+   "id": "rejilla-paso-3",
+   "group": "alcantarilla-recta-2",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": 2.7,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-7",
+   "group": "alcantarilla-recta-2",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": 5.3,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-8",
+   "group": "alcantarilla-recta-2",
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 4,
+   "z": 2.125,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 180,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-3",
+   "group": "alcantarilla-recta-2"
+  },
+  {
+   "type": "muro",
+   "x": 4,
+   "z": 5.875,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 180,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-4",
+   "group": "alcantarilla-recta-2"
+  },
+  {
+   "type": "suelo",
+   "x": 8,
+   "z": 4,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-4",
+   "group": "alcantarilla-curva-1",
+   "rotation": 180
+  },
+  {
+   "type": "rejilla_paso",
+   "x": 8,
+   "z": 4,
+   "id": "rejilla-paso-4",
+   "group": "alcantarilla-curva-1",
+   "rotation": 180
+  },
+  {
+   "type": "canal_aguas",
+   "x": 8,
+   "z": 2.7,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-9",
+   "group": "alcantarilla-curva-1",
+   "rotation": 180
+  },
+  {
+   "type": "canal_aguas",
+   "x": 6.7,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "rotation": 270,
+   "id": "canal-aguas-10",
+   "group": "alcantarilla-curva-1"
+  },
+  {
+   "type": "muro",
+   "x": 8,
+   "z": 5.875,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-5",
+   "group": "alcantarilla-curva-1",
+   "rotation": 180
+  },
+  {
+   "type": "muro",
+   "x": 9.875,
+   "z": 4,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 270,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-6",
+   "group": "alcantarilla-curva-1"
+  },
+  {
+   "type": "suelo",
+   "x": -4,
+   "z": 4,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-5",
+   "group": "alcantarilla-recta-3",
+   "rotation": 90
+  },
+  {
+   "type": "rejilla_paso",
+   "x": -4,
+   "z": 4,
+   "id": "rejilla-paso-5",
+   "group": "alcantarilla-recta-3",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": -5.3,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-11",
+   "group": "alcantarilla-recta-3",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": -2.7,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-12",
+   "group": "alcantarilla-recta-3",
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -4,
+   "z": 2.125,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 180,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-7",
+   "group": "alcantarilla-recta-3"
+  },
+  {
+   "type": "muro",
+   "x": -4,
+   "z": 5.875,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 180,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-8",
+   "group": "alcantarilla-recta-3"
+  },
+  {
+   "type": "suelo",
+   "x": -8,
+   "z": 4,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-6",
+   "group": "alcantarilla-bifurcacion-1",
+   "rotation": 90
+  },
+  {
+   "type": "rejilla_paso",
+   "x": -8,
+   "z": 4,
+   "id": "rejilla-paso-6",
+   "group": "alcantarilla-bifurcacion-1",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": -6.7,
+   "z": 4,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-13",
+   "group": "alcantarilla-bifurcacion-1",
+   "rotation": 90
+  },
+  {
+   "type": "canal_aguas",
+   "x": -8,
+   "z": 2.7,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "rotation": 180,
+   "id": "canal-aguas-14",
+   "group": "alcantarilla-bifurcacion-1"
+  },
+  {
+   "type": "canal_aguas",
+   "x": -8,
+   "z": 5.3,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "rotation": 180,
+   "id": "canal-aguas-15",
+   "group": "alcantarilla-bifurcacion-1"
+  },
+  {
+   "type": "muro",
+   "x": -9.875,
+   "z": 4,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-9",
+   "group": "alcantarilla-bifurcacion-1",
+   "rotation": 90
+  },
+  {
+   "type": "suelo",
+   "x": 0,
+   "z": 0,
+   "size": [
+    4,
+    0.03,
+    4
+   ],
+   "options": {
+    "material": "hormigon"
+   },
+   "id": "suelo-7",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "rejilla_paso",
+   "x": 0,
+   "z": 0,
+   "id": "rejilla-paso-7",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": -1.3,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-16",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "canal_aguas",
+   "x": 0,
+   "z": 1.3,
+   "size": [
+    1.2,
+    0.08,
+    1.4
+   ],
+   "id": "canal-aguas-17",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "muro",
+   "x": 1.875,
+   "z": 0,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-10",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "muro",
+   "x": -1.875,
+   "z": 0,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "ladrillo"
+   },
+   "id": "muro-11",
+   "group": "alcantarilla-recta-4"
+  },
+  {
+   "type": "suelo",
+   "x": 0,
+   "z": -6,
+   "size": [
+    8,
+    0.03,
+    8
+   ],
+   "options": {
+    "material": "piedra"
+   },
+   "id": "suelo-8",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": 0,
+   "z": -9.875,
+   "size": [
+    8,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-12",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": 3.875,
+   "z": -8.002,
+   "size": [
+    3.995,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-13",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": 3.875,
+   "z": -3.997,
+   "size": [
+    3.995,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-14",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": -3.875,
+   "z": -8.002,
+   "size": [
+    3.995,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-15",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": -3.875,
+   "z": -3.997,
+   "size": [
+    3.995,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-16",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": -3,
+   "z": -2.125,
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-17",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "muro",
+   "x": 3,
+   "z": -2.125,
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "piedra"
+   },
+   "id": "muro-18",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "column",
+   "x": -2,
+   "z": -7.5,
+   "id": "column-1",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "column",
+   "x": 2,
+   "z": -7.5,
+   "id": "column-2",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "escalera_mano",
+   "x": 0,
+   "z": -9.65,
+   "id": "escalera-mano-1",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "tuberia",
+   "x": -2.5,
+   "z": -9.6,
+   "id": "tuberia-1",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "tuberia",
+   "x": 2.5,
+   "z": -9.55,
+   "options": {
+    "form": "desague"
+   },
+   "id": "tuberia-2",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "type": "charco",
+   "x": 2,
+   "z": -4.5,
+   "id": "charco-1",
+   "group": "alcantarilla-camara-1"
+  },
+  {
+   "id": "pieza-1",
+   "type": "muro",
+   "x": 0,
+   "z": 10.1,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "id": "pieza-2",
+   "type": "muro",
+   "x": -8,
+   "z": 0,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "piedra"
+   }
+  },
+  {
+   "id": "pieza-3",
+   "type": "reja",
+   "x": -8,
+   "z": 6,
+   "size": [
+    4,
+    2,
+    0.1
+   ]
+  },
+  {
+   "id": "pieza-4",
+   "type": "muro",
+   "x": 8,
+   "z": 6.1,
+   "size": [
+    4,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "hormigon"
+   }
+  },
+  {
+   "id": "pieza-5",
+   "type": "suelo",
+   "x": -8,
+   "z": 7,
+   "size": [
+    4,
+    0.03,
+    2
+   ],
+   "options": {
+    "material": "hormigon"
+   }
+  },
+  {
+   "id": "pieza-6",
+   "type": "charco",
+   "x": -8,
+   "z": 4.4,
+   "size": [
+    3,
+    0.04,
+    2.4
+   ]
+  },
+  {
+   "id": "pieza-7",
+   "type": "tuberia",
+   "x": 4,
+   "z": 2.4
+  },
+  {
+   "id": "pieza-8",
+   "type": "tuberia",
+   "x": -4,
+   "z": 2.4,
+   "options": {
+    "form": "codo"
+   }
+  },
+  {
+   "id": "pieza-9",
+   "type": "fogata",
+   "x": 2.8,
+   "z": -8
+  }
+ ],
+ "colliders": [],
+ "npcs": [
+  {
+   "id": "rata",
+   "name": "Rata",
+   "preset": "rata_parda",
+   "x": 0.9,
+   "z": 6,
+   "rotation": 0
+  },
+  {
+   "id": "hombre",
+   "name": "Habitante del subsuelo",
+   "preset": "hombre_rata",
+   "x": -1.2,
+   "z": -6,
+   "rotation": 0
+  }
+ ],
+ "interactions": [],
+ "transitions": [],
+ "combatZones": [],
+ "layers": [],
+ "levels": [],
+ "connections": [],
+ "pois": [],
+ "combatRegions": [],
+ "encounters": []
+}

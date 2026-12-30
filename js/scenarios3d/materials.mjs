@@ -50,5 +50,10 @@ export const materials = Object.freeze({
   petalBlue: material('#4a6fc4'),
   petalWhite: material('#e8e4da'),
   petalViolet: material('#8a54b0'),
-  wilted: material('#7d6238', 0.95, 0)
+  wilted: material('#7d6238', 0.95, 0),
+  concrete: material('#8c8a85', 0.95, 0),
+  sewage: material('#4f5a2c', 0.3, 0.1, { opacity: 0.88 }),
+  crystalBlue: material('#6fc2ff', 0.2, 0.1, { emissive: '#1c5c99' }),
+  crystalViolet: material('#b58aff', 0.2, 0.1, { emissive: '#4a2390' }),
+  crystalGreen: material('#7ff0b8', 0.2, 0.1, { emissive: '#177a52' })
 });
