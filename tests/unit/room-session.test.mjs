@@ -104,3 +104,41 @@ test('la recuperación inicial no reintenta una credencial revocada',async t=>{
   assert.equal(client.view().connection,'unavailable');
   assert.equal(calls,1);
 });
+
+test('la clave privada se envía solo al emitir el invitado y nunca al guardado',async t=>{
+  const key='K'.repeat(43),calls=[];
+  let saved;
+  const client=createRoomClient({baseUrl:record.baseUrl,now:()=>1000,
+    getAccessKey:()=>key,makeId:()=> 'command',sessionStore:{save:value=>{saved=value;}},
+    fetch:async(url,opt)=>{
+      calls.push({url,opt});
+      if(url.endsWith('/guests'))return Response.json({protocol:1,token:record.token,expiresAt:2000});
+      if(url.endsWith('/commands'))return Response.json({accepted:true,commandId:'command',seq:1,
+        memberId:'member',snapshot:{id:'room',seq:1,status:'closed',members:[{id:'member'}]}});
+      throw Error('unexpected fetch');
+    }});
+  t.after(()=>client.dispose());
+  await client.send('room.create',{name:'Ada'});
+  assert.deepEqual(JSON.parse(calls[0].opt.body),{accessKey:key});
+  assert.equal(JSON.stringify(calls[1].opt).includes(key),false);
+  assert.equal(JSON.stringify(saved).includes(key),false);
+  assert.equal(JSON.stringify(client.view()).includes(key),false);
+});
+
+test('la clave privada nunca viaja a HTTP remoto y se puede corregir una entrada denegada',async t=>{
+  const key='K'.repeat(43);
+  let calls=0;
+  const remote=createRoomClient({baseUrl:'http://192.168.1.2:8080',getAccessKey:()=>key,
+    fetch:async()=>{calls++;}});
+  t.after(()=>remote.dispose());
+  await assert.rejects(remote.send('room.create',{name:'Ada'}),/HTTPS_REQUIRED/);
+  assert.equal(calls,0);
+  const local=createRoomClient({baseUrl:record.baseUrl,getAccessKey:()=>key,
+    fetch:async()=>{calls++;return Response.json({accepted:false,error:'ACCESS_DENIED'},{status:403});}});
+  t.after(()=>local.dispose());
+  await assert.rejects(local.send('room.create',{name:'Ada'}),/ACCESS_DENIED/);
+  assert.equal(local.view().connection,'idle');
+  assert.equal(local.view().pending,false);
+  await assert.rejects(local.send('room.create',{name:'Ada'}),/ACCESS_DENIED/);
+  assert.equal(calls,2);
+});

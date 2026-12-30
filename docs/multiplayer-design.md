@@ -406,3 +406,7 @@ servicios; cuotas y precios se deben verificar de nuevo al implementar:
 ### Avance 10.5C
 
 El almacenamiento transaccional privado ya tiene implementación opt-in para el servidor. 10.5D añade identidad invitada recuperable y reconexión tras recargar/reiniciar, incluido reintento idempotente del comando pendiente. Quedan despliegue y pruebas con varios dispositivos. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Avance 10.6A
+
+Perfiles explícitos de red, control de alta para prueba privada, validación de proxy, límites globales y de lectura, y protección de archivos ocultos en el servidor estático de desarrollo. [Contrato y límites de seguridad](multiplayer-security.md). Pendientes TLS real, operación, despliegue y validación en distintas redes.

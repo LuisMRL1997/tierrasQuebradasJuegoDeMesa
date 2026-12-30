@@ -354,3 +354,7 @@ El servidor compone 10.5B con un repositorio privado de checkpoint completo y re
 ### Identidad multijugador (10.5D)
 
 El registro de invitados se confirma de forma privada antes de entregar el token. Se recupera junto a las salas en el arranque; el cliente conserva una credencial por pestaña y un sobre pendiente exacto, reconstruye la vista mediante snapshot y SSE y no recupera autoridad desde almacenamiento local. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Límites de red y acceso privado (10.6A)
+
+`server/server-security.mjs` concentra perfiles de escucha, orígenes, clave de alta y confianza explícita del proxy. El servidor HTTP añade presupuesto global, validación de ruta y cuerpo, y no abre streams si un registro persistente está incierto. El cliente conserva el contrato anterior de invitado; la clave de acceso no forma parte del estado guardado. `servir.py` no permite servir archivos ocultos ni salir de su raíz por enlaces simbólicos. Véase [multiplayer-security.md](multiplayer-security.md).

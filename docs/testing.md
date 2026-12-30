@@ -139,3 +139,9 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 - `node --test tests/integration/multiplayer-reconnection.test.mjs tests/unit/room-session.test.mjs`: reinicio del servidor y clientes, expiración, ACK perdido y almacenamiento previo al envío.
 - `python tests/e2e/multiplayer.py`: incluye recarga de anfitrión en lobby e invitado en combate.
 - `supabase test db --local`: incluye `supabase/tests/multiplayer_guests_test.sql` (RPC privadas, validación y CAS). Aplicar todas las migraciones a un entorno local/de pruebas.
+
+### Seguridad de red 10.6A
+
+- `node --test tests/unit/server-security.test.mjs tests/unit/server-guards.test.mjs tests/unit/room-session.test.mjs tests/integration/multiplayer-server.test.mjs`: perfiles, proxy, CORS, admisión, límites y cuerpo lento. Las pruebas emplean loopback y claves ficticias, no certificados ni proveedores reales.
+- `python tests/e2e/static_preview.py`: protección de archivos locales y recursos públicos, sin Playwright.
+- `python tests/e2e/multiplayer.py`: clave de alta en el navegador, acceso rechazado y corrección, recarga y partida cooperativa.
