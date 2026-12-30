@@ -114,3 +114,14 @@ test('tras ganar en la calle, el grupo entra en el edificio y combate en el mism
   assert.equal(r.game().exploration.scenario, 'cazal-warehouse');
   assert.equal(r.game().exploration.combat.encounter, 'banda-almacen');
 });
+
+test('cada jugador descarta y recupera en su propia ficha', () => {
+  const {room} = victory();
+  const discarded = () => room.game().party[0].discarded?.skills ?? [];
+  assert.equal(room.manage(1, 'discard', 'skill', 'charge').accepted, true);
+  assert.deepEqual(discarded(), ['charge']);
+  assert.equal(room.manage(1, 'discard', 'skill', 'charge').accepted, true);
+  assert.deepEqual(discarded(), []);
+  assert.equal(room.manage(1, 'discard', 'skill', 'noexiste').error, 'ILLEGAL_ACTION');
+  assert.equal(room.manage(1, 'discard', 'otro', 'charge').error, 'ILLEGAL_ACTION');
+});

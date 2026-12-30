@@ -47,6 +47,33 @@ def fit_control(page, selector, frame="#window"):
     return control
 
 
+def check_build_discard(page):
+    # Descartar y recuperar no toca lo aprendido; el repertorio completo sigue consultable.
+    learned = page.locator(".choice-card.is-learned").count()
+    card = page.locator('.choice-card[data-build="discarded"]')
+    page.locator(".choice-card [data-discard]").first.click()
+    # Lo descartado pasa al final del repertorio; su filtro lo reúne.
+    page.locator('[data-skill-filter="discarded"]').click()
+    assert card.count() == 1 and page.locator(".choice-card").count() == 1
+    assert card.evaluate("element => getComputedStyle(element).borderTopColor") == "rgb(125, 125, 125)"
+    screenshot(page, "creador-descartada")
+    card.locator("[data-discard]").click()
+    assert card.count() == 0
+    page.locator('[data-skill-filter="all"]').click()
+    assert page.locator(".choice-card.is-learned").count() == learned
+    repertoire = page.locator(".build-repertoire")
+    repertoire.locator("summary").click()
+    repertoire.locator("[data-discard]").first.click()
+    assert repertoire.get_attribute("open") is not None
+    assert repertoire.locator('.build-entry[data-build="discarded"]').count() == 1
+    repertoire.locator('.build-entry[data-build="discarded"]').scroll_into_view_if_needed()
+    fit(page)
+    screenshot(page, "creador-repertorio")
+    repertoire.locator('.build-entry[data-build="discarded"] [data-discard]').click()
+    assert repertoire.locator('.build-entry[data-build="discarded"]').count() == 0
+    repertoire.locator("summary").click()
+
+
 def screenshot(page, name):
     folder = os.environ.get("TQ_E2E_ARTIFACTS")
     if folder:
@@ -332,6 +359,18 @@ def reach(page, selector):
     raise AssertionError(f"Control not reachable: {selector}")
 
 
+def check_camp_repertoire(page):
+    page.locator(".nav48 nav button", has_text="Habilidades").click()
+    reach(page, ".build-repertoire summary").click()
+    reach(page, ".build-repertoire [data-discard]").click()
+    discarded = '.build-repertoire .build-entry[data-build="discarded"]'
+    assert page.locator(".build-repertoire").first.get_attribute("open") is not None
+    reach(page, discarded)
+    screenshot(page, "refugio-repertorio-390")
+    reach(page, f"{discarded} [data-discard]").click()
+    assert page.locator(discarded).count() == 0
+
+
 def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
@@ -414,6 +453,7 @@ def run(page, url):
     assert sheet_size(page) == card_size
     forward.click()
     page.locator("[data-wisdom]:enabled").first.click()
+    check_build_discard(page)
     forward.click()
     page.locator("[data-talent]").first.click()
     forward.click()
@@ -427,6 +467,8 @@ def run(page, url):
         page.select_option("select[aria-label='Sección del refugio']",section)
         fit(page)
         assert page.locator("#campbody").is_visible()
+    page.select_option("select[aria-label='Sección del refugio']", "party")
+    check_camp_repertoire(page)
     check_camp_purchases(page)
     page.get_by_role("button",name="Misión",exact=True).click()
     reach(page, "#go").click()
