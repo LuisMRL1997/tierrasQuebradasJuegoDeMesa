@@ -29,19 +29,45 @@ test('la banda del almacén cabe en el tablero con grupos de uno a cuatro', () =
   }
 });
 
-test('un encuentro reintentado conserva la composición que se sorteó', () => {
+function session(randomSeed) {
   let ports;
-  createGameSession({ getStorage: () => ({ getItem: () => null, setItem() {} }), confirm: () => false }, options => {
+  createGameSession({ randomSeed, getStorage: () => ({ getItem: () => null, setItem() {} }), confirm: () => false }, options => {
     ports = options;
     return { mount() {}, render() {} };
   });
   const { sessionState, domain } = ports;
   sessionState.draft = DEMO_HEROES.map(hero => createCommandCharacter({ ...hero }, domain));
   domain.start();
-  const request = () => domain.newEncounter({ key: 'banda-almacen', foe: 'Delincuente', party: [], enemies: [], walls: [] });
+  const request = (party = [], enemies = [], walls = []) =>
+    domain.newEncounter({ key: 'banda-almacen', foe: 'Delincuente', party, enemies, walls });
+  return { state: () => sessionState.state, request };
+}
+
+const roster = state => state.enemies.map(enemy => [enemy.name, enemy.enemyClass, enemy.enemyLevel, enemy.max]);
+
+test('un encuentro reintentado conserva la composición que se sorteó', () => {
+  const { state, request } = session(1);
   request();
-  const first = sessionState.state.enemies.map(enemy => [enemy.name, enemy.enemyClass, enemy.enemyLevel, enemy.max]);
-  assert.ok(first.every(([name]) => name.startsWith('Delincuente ')));
+  const first = roster(state());
+  assert.ok(state().enemies.filter(enemy => !enemy.owner57).every(enemy => enemy.name.startsWith('Delincuente ')));
   request();
-  assert.deepEqual(sessionState.state.enemies.map(enemy => [enemy.name, enemy.enemyClass, enemy.enemyLevel, enemy.max]), first);
+  assert.deepEqual(roster(state()), first);
+});
+
+test('al reintentar, una mascota enemiga no se queda dentro de un muro del nuevo despliegue', () => {
+  let conjurers = 0;
+  for (let seed = 1; seed <= 100; seed += 1) {
+    const { state, request } = session(seed);
+    request();
+    const pet = state().enemies.find(enemy => enemy.owner57);
+    if (!pet) continue;
+    conjurers += 1;
+    const before = roster(state());
+    const wall = [pet.x, pet.y];
+    request([], [], [wall]);
+    assert.deepEqual(roster(state()), before);
+    const inside = state().enemies.filter(enemy => enemy.hp > 0 && enemy.x === wall[0] && enemy.y === wall[1]);
+    assert.deepEqual(inside.map(enemy => enemy.name), [], `semilla ${seed}`);
+  }
+  assert.ok(conjurers, 'ninguna semilla genera un conjurador');
 });

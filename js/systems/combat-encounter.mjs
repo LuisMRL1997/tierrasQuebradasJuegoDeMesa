@@ -41,21 +41,26 @@ export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, 
       if(e.enemyClass!=='conjurador')continue;
       const [school,name]=specs57[e.archetype];
       e.school57=school;
-      const options=[];
-      for(let y=0;y<10;y++){
-        for(let x=0;x<10;x++){
-          if((0,context.free)(x,y))options.push({x,y});
-        }
-      }
-      options.sort((a,b)=>(0,context.distance)(e,a)-(0,context.distance)(e,b)||b.x-a.x);
-      if(!options.length)continue;
+      const cell=petCell(context,e);
+      if(!cell)continue;
       const hp=1+Math.ceil(e.level/2);
-      state.enemies.push({...options[0],id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
+      state.enemies.push({...cell,id:'ePet'+e.id,owner57:e.id,pet57:e.archetype,name:name+' · '+school,
         hp,max:hp,dmg:1+Math.floor(e.level/2),range:1,armor:0,armorDur:0,maxFV:0,fv:0,agility:e.agility,
         maxActions:1,mobility50:2,stun:0,root:0,corrupt:0,aberration:true,magicalSummon:true});
     }
   }
   return {assignEnemies50,learnEnemySkills,init57,roll51,order51,summon53};
+}
+
+// Casilla libre más cercana al conjurador.
+function petCell(context,owner) {
+  const options=[];
+  for(let y=0;y<10;y++){
+    for(let x=0;x<10;x++){
+      if((0,context.free)(x,y))options.push({x,y});
+    }
+  }
+  return options.sort((a,b)=>(0,context.distance)(owner,a)-(0,context.distance)(owner,b)||b.x-a.x)[0]??null;
 }
 
 // Los nombres persistidos de los estados se preservan exactamente.
@@ -198,6 +203,12 @@ export function createEncounterSystem(context,{
       for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
       init57();
       if(deployment?.key)(state.encounterRosters??={})[deployment.key]=structuredClone(state.enemies);
+    } else {
+      // Las mascotas no tienen casilla de despliegue: se colocan de nuevo junto a su dueño.
+      for(const pet of state.enemies.filter(e=>e.owner57)){
+        pet.x=pet.y=-1;
+        Object.assign(pet,petCell(context,state.enemies.find(e=>e.id===pet.owner57)));
+      }
     }
     order51();
     state.active=0;
