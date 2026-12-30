@@ -39,7 +39,7 @@ async function start(api) {
   };
   const useConjItem = key => order({ kind: 'conjItem', key });
   // Elegir una habilidad solo cambia la vista; las que se ejecutan al elegirlas van al servidor.
-  const immediate = new Set(['repair', 'rest', 'collectStones']);
+  const immediate = new Set(['repair', 'rest']);
   let chooseLocal;
   const selectBattleAction = key => {
     if (immediate.has(key)) return order({ kind: 'select', action: key, choices: choices() });

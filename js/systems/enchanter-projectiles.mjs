@@ -1,4 +1,6 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
+import { stoneRound } from './ammunition.mjs';
+
 export function createEnchanterProjectiles(context) {
   function isShot33(k){
     return ['pulse','enIntense','enCharged'].includes(k)
@@ -14,7 +16,7 @@ export function createEnchanterProjectiles(context) {
   }
   function ammoReady33(p,k){
     if((0,context.free37)(p,k))return false;
-    return (k==='pulse'||k==='enIntense')&&(0,context.echoRank)(p,'enAlt')>=(k==='pulse'?1:2)&&!p.altUsed33?.[k]&&!p.auraSpent&&!(0,context.geniusFree)(p,k)&&!p.empower&&p.inventory?.[k==='pulse'?'stone':'knife']>0
+    return (k==='pulse'||k==='enIntense')&&(0,context.echoRank)(p,'enAlt')>=(k==='pulse'?1:2)&&!p.altUsed33?.[k]&&!p.auraSpent&&!(0,context.geniusFree)(p,k)&&!p.empower&&(k==='pulse'||p.inventory?.knife>0)
   }
   function useAmmo33(p,k){
     return !!p.ammoChoice33?.[k]&&(0,context.ammoReady33)(p,k)
@@ -163,12 +165,12 @@ export function createEnchanterProjectiles(context) {
   }
   function fire35(p){
     const unit=p?.enShoulder;
-    if(!(0,context.alive)(p)||!unit?.rounds32.length)return false;
+    if(!(0,context.alive)(p)||!unit)return false;
     const owner=context.state.party.find(a=>a.id===unit.owner);
     if(!owner)return false;
     const target=context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,p)<=(0,context.reach35)(unit.n)).sort((a,b)=>(0,context.distance)(a,p)-(0,context.distance)(b,p)||a.hp-b.hp)[0];
     if(!target)return false;
-    const shot=unit.rounds32.shift(),v=(0,context.turret58)(owner,target,shot.power+(0,context.bonus35)(unit.n));
+    const shot=unit.rounds32.shift()??stoneRound(),v=(0,context.turret58)(owner,target,shot.power+(0,context.bonus35)(unit.n));
     (0,context.log)('Torreta de hombro de '+p.name+' · '+shot.name+' inflige '+v+' a '+target.name);
     return true
   }

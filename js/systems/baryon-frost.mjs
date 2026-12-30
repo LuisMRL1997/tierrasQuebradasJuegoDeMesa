@@ -1,4 +1,5 @@
 // Reglas de Barión: Frío, Enfriamiento, munición arrojadiza y control.
+import { ammoCount, consumeAmmo } from './ammunition.mjs';
 export const FROST_AMMO = [
   'throwStone',
   'throwKnife',
@@ -13,9 +14,7 @@ export const FROST_CONE_RANGE = 3;
 
 export function createBaryonFrost(context) {
   function frostAmmoCount(p, k) {
-    return k === 'throwConj'
-      ? (p.conjured?.conjknives?.length || 0)
-      : (p.inventory?.[context.THROW_SKILLS[k]] || 0);
+    return ammoCount(p, k);
   }
 
   function frostAmmoOptions(p) {
@@ -29,8 +28,7 @@ export function createBaryonFrost(context) {
   }
 
   function frostAmmoConsume(p, k) {
-    if (k === 'throwConj') p.conjured.conjknives.shift();
-    else p.inventory[context.THROW_SKILLS[k]]--;
+    consumeAmmo(p, k);
   }
 
   function frostChillApply(t, turns = 1) {

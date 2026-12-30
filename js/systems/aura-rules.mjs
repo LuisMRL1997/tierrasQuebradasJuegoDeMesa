@@ -1,15 +1,13 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
+import { grantTurnKnife } from './turn-knife.mjs';
+
 export function createAuraRules(context) {
   function usesAura(p){
     return p.cls==='barbaro'||p.cls==='encantador'
   }
   function collect36(p){
-    if(!(0,context.alive)(p)||p.cls!=='encantador'||context.state.phase!=='battle')return;
-    const stones=3*(0,context.echoRank)(p,'enCollector');
-    if(!stones)return;
-    p.inventory??={};
-    p.inventory.stone=(p.inventory.stone||0)+stones;
-    (0,context.log)(p.name+' · Recolector deposita '+stones+' piedras. Total: '+p.inventory.stone+'.')
+    if(!(0,context.alive)(p)||context.state.phase!=='battle')return;
+    grantTurnKnife(context,p);
   }
   const allowAuraSkill = function(p,k){
     if(p&&(0,context.usesAura)(p)&&(0,context.skillPool)(p).includes(k)){

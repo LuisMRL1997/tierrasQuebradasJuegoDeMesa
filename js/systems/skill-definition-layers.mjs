@@ -1,4 +1,5 @@
 // Definiciones y textos comunes. Las capas consultan la sesión al ejecutarse.
+import { ammoCount, ammoCountLabel } from './ammunition.mjs';
 export function createSkillDefinitionLayers(context) {
   function base(p,k) {
     const {S,WEAP,getStats}=context;
@@ -72,19 +73,13 @@ export function createSkillDefinitionLayers(context) {
 
   function ammunitionDefinition(delegate) {
     return function(p,k) {
-      const {S,THROW_SKILLS,physicalFor,scavenger,gatheredAmmo,ammoRange,ammoDamage}=context;
-      if(k==='collectStones'){
-        const d=[...S[k]];
-        if(scavenger(p))d[4]='Recoge '+gatheredAmmo(p).label+' por 1 acción.'+(!p.baScavenged?' Rebuscar concede una acción física adicional este turno.':'');
-        d[4]+=(physicalFor(p,k)?' Usa 1 acción física.':' Puede usar una acción física.');
-        return d;
-      }
+      const {S,THROW_SKILLS,physicalFor,ammoRange,ammoDamage}=context;
       if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){
         const item=THROW_SKILLS[k];
-        const count=k==='throwConj'?(p.conjured?.conjknives?.length||0):(p.inventory?.[item]||0);
+        const count=ammoCount(p,k);
         const actual=k==='throwKnife'&&!count&&p.conjured?.conjknives?.length?'throwConj':k;
         return [k==='throwConj'?'Lanzar cuchillo conjurado':S[k][0],'enemy',ammoRange(p,actual),0,
-          `${ammoDamage(p,actual)} daño · ${count||(actual==='throwConj'?p.conjured?.conjknives?.length||0:0)} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`];
+          `${ammoDamage(p,actual)} daño · ${ammoCountLabel(count||ammoCount(p,actual))} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`];
       }
       return delegate(p,k);
     };

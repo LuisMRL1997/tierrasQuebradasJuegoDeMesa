@@ -74,7 +74,7 @@ const deviceStates=[
 const combatTalentStates=[
   'guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus',
   'baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed',
-  'baPendingAction','baOpening','baCleaveHits','baCounterUsed','geniusUsed','baScavenged',
+  'baPendingAction','baOpening','baCleaveHits','baCounterUsed','geniusUsed','baScavenged','turnKnife',
   'baIraPoints','baFurySpent','baFuryBoost','baIraCrit','baFrenzyState','baRageDamage',
   'baIraReactiveUsed','baFrenzyIraBonusUsed','baFrenzyProvoked','baFinishers','baReady','baGuard',
   'baTarget','baCry','baInactive','auraSpent','digs','burrow','digCritReady'

@@ -1,13 +1,14 @@
 // Proyecta el tablero táctico sin resolver acciones ni calcular su validez.
 export function renderCombatTiles(p, selected, {
   at, valid, wall, face29, C, border50, portrait, icon50,
-  painCount, clawCount, greatClawCount, herbalBreaksAt, esc, detail50, attack57, grassFields=[]
+  painCount, clawCount, greatClawCount, herbalBreaksAt, esc, detail50, attack57, grassFields=[], attackSkill
 }) {
   let tiles = '';
   for (let y = 0; y < 10; y++) {
     for (let x = 0; x < 10; x++) {
       const t = at(x, y);
       const v = valid(p, selected, x, y);
+      const attack = !v && selected === 'move' ? attackSkill?.(p, x, y) : null;
       const isWall = wall(x, y);
       const grass=!isWall&&grassFields.some(f=>Math.max(Math.abs(f.x-x),Math.abs(f.y-y))<=f.radius);
       const face = t ? face29(t) : null;
@@ -17,9 +18,9 @@ export function renderCombatTiles(p, selected, {
       }<b>${t.hp}</b>${
         t.id.startsWith('e')&&(painCount(t)||t.fury||clawCount(t)||greatClawCount(t))?`<em class="effect-chip">${t.fury?'! ':''}${painCount(t)?'✦'+painCount(t):''}${clawCount(t)?' ⚔'+clawCount(t):''}${greatClawCount(t)?' ✴'+greatClawCount(t):''}</em>`:''
       }</span>` : '';
-      tiles += `<button class="tile ${isWall?'wall':''}${grass?' rad-grass':''} ${v?(selected==='move'?'move':'target'):''} ${t===p?'current':''} ${
+      tiles += `<button class="tile ${isWall?'wall':''}${grass?' rad-grass':''} ${v?(selected==='move'?'move':'target'):''}${attack?'target attack':''} ${t===p?'current':''} ${
         v&&['move','bird'].includes(selected)&&herbalBreaksAt(p,x,y)?'herb-break':''
-      }" data-x="${x}" data-y="${y}" title="${
+      }" data-x="${x}" data-y="${y}"${attack?` data-attack="${attack}"`:''} title="${
         v&&['move','bird'].includes(selected)&&herbalBreaksAt(p,x,y)?'La Herbal se marchitará · ':''
       }${grass?'Campo de hierba · ':''}${esc(
         t?t.name+detail50(t)+(face!==t?' · apariencia de '+face.name:'')+' · '+t.hp+' PS'+(t.id.startsWith('e')?' · daño '+attack57(t)+' · alcance '+(t.range||1)+(painCount(t)?' · Sufrimiento '+painCount(t):'')+(t.fury?' · Furia: próximo ataque contra su bando':'')+(clawCount(t)?' · Arañazo ×'+clawCount(t):'')+(greatClawCount(t)?' · Zarpazo ×'+greatClawCount(t):''):''):((x+1)+','+(y+1))

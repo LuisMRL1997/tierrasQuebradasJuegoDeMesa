@@ -181,7 +181,6 @@ export const C = {
       "acVoid",
       "acSing",
       "acDrain",
-      "acGather",
       "acVolley",
       "acExtract",
       "acEmbed",

@@ -101,7 +101,7 @@ test('la reserva física consume las marcas de Berserker sin duplicar acciones',
   assert.equal(fury, 1);
   actions.grantPhysical(p, 2);
   p.evFrozenTurn = true;
-  assert.equal(actions.spendPhysical(p, 'collectStones'), false);
+  assert.equal(actions.spendPhysical(p, 'throwStone'), false);
   actions.clearPhysical(p);
   assert.equal(p.physical59, 0);
   assert.equal(Object.hasOwn(p, 'berserk59'), false);

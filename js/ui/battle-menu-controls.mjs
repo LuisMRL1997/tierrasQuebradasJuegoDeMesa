@@ -4,7 +4,7 @@ export function actionMenu(previous, context) {
   let menu = null;
   const groupFor = k => {
     if ((0,context.normalThrow)(k) || k === "gel") return 2;
-    return ["move","hit","rest","repair","collectStones","enEject"].includes(k) ? 0 : 1;
+    return ["move","hit","rest","repair","enEject"].includes(k) ? 0 : 1;
   };
   return function(){
  previous();

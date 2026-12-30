@@ -28,7 +28,7 @@ const rules = [
   'BA25', 'new26', 'barbarianSkills', 'EN37', 'areas58', 'AC_MELEE',
 ];
 const readable = [
-  'gatheredAmmo', 'repairAllowed', 'repairAction', 'collectStones', 'restAction',
+  'repairAllowed', 'repairAction', 'restAction',
   'acAmmo', 'acDirection', 'evWallAxis', 'state',
 ];
 const writable = [

@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const EXPECTED_ACTION_EQUIVALENCE = {
   entries:37,randomCalls:26,
-  stateHash:'134e06caf5dc2350c66efd2cc10e437749205b2efc88e0ab44bed9af57c3d661',
+  stateHash:'cae5275fc23e2269453f4bf117c11f6c5792dd965657dd5fa6076333e77607ba',
   randomHash:'6413eeff220b172971c357e90850772f3b58edd94b6dbfc23e2a32b819c86675',
-  saveHash:'5e20a136b192460b215e3056bddc25e77f7233ee6d0c7aad3270ab7f69eef33e'
+  saveHash:'986e03f56c1a5ac1b6004e57965aebd3ca73cd18bd1211a83a14ad46590b72fa'
 };
 import {createGame, startApp} from '../../js/game.mjs';
 
@@ -241,9 +241,9 @@ test('equivalencia 5.2: combate de bárbaro y encantador', () => {
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
     assert.deepEqual(result,{
       entries:97,randomCalls:32,
-      stateHash:'8bf26b9d293d9700314ea82cd5935ebf0b1b0fa6b7a5430b88f9a9f12ebf3828',
+      stateHash:'8b638aaeebe8351d2fe030100e6e722d87c6fff0d26b84d2e844342c08babe35',
       randomHash:'e4383f00feae2d8729f34775aecbe32f2a0620719fb93c84f7479c0024410ca3',
-      saveHash:'e4a115a8fc13710a52aa03c4869cf11b0730837c23f36146814f95c373a5c2c4'
+      saveHash:'ae0fa5c9ae9e697c8b25089dbdb5e02e68f782eb70d9e1720b09f65bc4614279'
     });
     assert.ok(acted.includes('pulse'));
   } finally {Math.random=originalRandom}
@@ -326,9 +326,9 @@ test('equivalencia 5.3: combate de Radiancia con Poder del sacrificio', () => {
     assert.deepEqual(result,{
       // La nueva sanación y el poder por PS faltantes cambian la trayectoria del combate.
       entries:89,randomCalls:29,
-      stateHash:'2cc25c5b112b82266cecdfd0e0f4a3af2476c71fdae740b305d69b0276aef6c4',
+      stateHash:'49afd00c126c0e0c798e54be518bbbd27023ef2f6231e818d5d96cf101d0698b',
       randomHash:'fe8a779ea1f9503d98194cb2b3021c72b5e51ca6b76cb75838ff282cad272c13',
-      saveHash:'3f635f3490912194470869daf16d6a2ba76fa184db7138cdbc27c13b39ac42f0'
+      saveHash:'160ec00e76f1ad317dd57bbc8ae8cecbfef76c57559171d6f52015fa696b5ec3'
     });
   } finally {Math.random=originalRandom}
 });
@@ -338,51 +338,51 @@ const baryonReference={
   "fire": {
     "entries": 17,
     "randomCalls": 22,
-    "stateHash": "5044a45127adcbcac74c4b888406d857d125903f575ce068aa9a0266d52cea1b",
+    "stateHash": "6a17ab6122689881c39f7ec5f7b894fc95434e77d6b12c9a678e4b82d7344ddd",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "f2e65c6b6e9954534f0401a9571dc68e55d4f5cc4ef1522430c48a38dd79c7dc"
+    "saveHash": "9846b3116b8dad778751e2f6d8ea6b44b9483784a45716e73d871d664ea4f504"
   },
   "air": {
     "entries": 28,
     "randomCalls": 26,
-    "stateHash": "b5cdd30f3759d738e0f76dade239458b4ea60c4834138cfff0dcee585265e505",
+    "stateHash": "816fe1e4bc85195cb1a40e9f1c2ac8579c0496583c360bf48e9237e66b17ca56",
     "randomHash": "2f4ce3cbd1410c2ee55537414a56e1b9be1ac436daf9f1f3f9e2117b66ee44b5",
-    "saveHash": "79a76a09260f59741f1ad25a3b1265d6a4432ec047acaeb80ffb7729d3bf1605"
+    "saveHash": "7cc6f6d67a6dab04022b58444c86d518cf3dd117943b84232854dce092323941"
   },
   "water": {
     "entries": 50,
     "randomCalls": 21,
-    "stateHash": "77115843d95d98fa09801223cbda3952da273cd54cbb00361a99ca91d39b2e82",
+    "stateHash": "73132831ce8ec01c13cce2371a5b718dbba27304a4f30915fd943fb6a0682d8b",
     "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "66847cbfc87cd6f732fccff4b88d753ead649ee7d7bfa4bbd84a582341225476"
+    "saveHash": "a4644815c85858e9d2245a2a02f5a9f6aea72864f64f623bd50bde6c0a81e4c1"
   },
   "earth": {
     "entries": 53,
     "randomCalls": 22,
-    "stateHash": "edd8e8347dc2ac1fbd8e5e7e2a86ab12526f4ae1b88d1283966b532ff6774ab1",
+    "stateHash": "fc45d12b4ed3e8b83e09183f8fe7b3117b8b93f2c6fd8cfe5c0f15ac89ebe9af",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "37b2409ca92dffb51cc46f3563c5c6feef84f4de1273255082c9a331ac8c266b"
+    "saveHash": "bd94cec3c30c7e956dd9e178fac84f3ebf8dd298aa9953ce546658086da619f0"
   },
   "wild": {
     "entries": 44,
     "randomCalls": 21,
-    "stateHash": "e7fafbd61b3e417a040177faecfb05705c02ed5f19651796a00d9f638d132904",
+    "stateHash": "64c3229349c31a02d1b246a2f0841d6dda8caac385c9549aea59033bb9790566",
     "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "3a0c02186aab3220e63c7dedc52fb3a0638f38ec5cbc1916b0955de853cfb1d2"
+    "saveHash": "3b1ddbe7193d09e8b54a090605d2fb0186a4c84750a61865c78bafa57911ec4b"
   },
   "normality": {
     "entries": 51,
     "randomCalls": 22,
-    "stateHash": "a5206ebfdb48f15016156eaf62bc43278248d8b544a69014f95b001e95a55705",
+    "stateHash": "290da9baeb2843d88f9126b2fa0cf78e45a1b882d0b9dd47574f522b38b1cca7",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "7c3523106482a2a21e1841cdba1e5301a2217636eabd6694a7b3ebdca0a16687"
+    "saveHash": "e2a7a541e61704f9851949438bf821b1c93b323c188a55114750c5dc5fd139fd"
   },
   "distortion": {
     "entries": 42,
     "randomCalls": 21,
-    "stateHash": "4fdd37c4cc34d9ceb0b431e67846a4d029d3cab3719d5131dbf30f12875ebd14",
+    "stateHash": "c4166641318b359c7070038326ace37768094658e78809b5c736cc59bbb593d4",
     "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "54b6ca17fd7b75fa988b790f5b42b4de2f75b4c3d03c7187e870ccd5a3daba47"
+    "saveHash": "eab541623da3ae0e4a8ebac81d09cf251b92edebaaba7da496c67999054f6549"
   }
 };
 const baryonSchools=[
@@ -474,23 +474,23 @@ const etherReference={
   "evshield": {
     "entries": 57,
     "randomCalls": 31,
-    "stateHash": "6ba92f899e3f54aa88be598912f6b360d5ea8a8e79a5559e7dbc69dd54234e25",
+    "stateHash": "32a0bb9e2bdccc0c85a0d766a6970a7bfcbeb274e49573348d14e46a8d1327bc",
     "randomHash": "9a9b6414cfd2036f65ad4711997cefc9c97c9a07bbede70674fa1814a49fbcb7",
-    "saveHash": "2ae62ef052c3bcbe810a7b45376f7456cf95bf68c6b294c801d29e45ade0277b"
+    "saveHash": "c39850b38e4affcf36d9c58c9ee8624496ee70362ddb64701b5583d25770d89f"
   },
   "evcrystal": {
     "entries": 37,
     "randomCalls": 30,
-    "stateHash": "6f3ff0c166703e2394ce2b8934b6c988bd8ec13fdf749053b0602cbdc09f5240",
+    "stateHash": "d23d54f3bc75d59610eefd47131a68aedd8a08f819fd2f3096ef15726081a051",
     "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
-    "saveHash": "ea2dab5f1c7d20a98b5d300fe786bb11091c5a03a8e7c48ef1983686facfce29"
+    "saveHash": "63eb6e20a1246cd452af2fd203cbf8a11eb4d859a5c4130e789f810e19e3a3d7"
   },
   "evshock": {
     "entries": 15,
     "randomCalls": 18,
-    "stateHash": "5d4c95579b55312e1b0446aa5e706865c897f22a4829c8cadbc069e583c65a78",
+    "stateHash": "1b7e763e09c4367cc040656e400ff6239f9b310b1513459dfd0385851d76ca15",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "4bb97191e2e72914f43637768e8d3a44bb28026a59df8306b6ad9b734cc14c52"
+    "saveHash": "f81392a1d51937e6358130e7b2447a5538a9b4bbe6189afa6de2e471ad98aa2c"
   }
 };
 for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'],['evshock','evOssuary']]){
@@ -581,40 +581,33 @@ const arcaneReference={
   "acDis": {
     "entries": 18,
     "randomCalls": 18,
-    "stateHash": "a32354a2c2ffa9b4919c1acf3a656fca41f0c82ff735e549ad92387fdcfa3eb9",
+    "stateHash": "a24741bed2e22abbb2e68b461d36d7baa30de2eb448a96cb27a2195564c65d9a",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "6a5b2dec6901a6534ce936668da8e3418dc2b70b884c8bf5f10220541dfda998"
+    "saveHash": "3312898c19e62f561c8b1714494213c73cf61e6f627536ac60ca60a53e223a74"
   },
   "acVoid": {
     "entries": 24,
     "randomCalls": 18,
-    "stateHash": "6f31c58346384341fb17bb1abcd9060f34dfc0f45af6c33325bab457b8079200",
+    "stateHash": "ce9e835917ac82f23284863301305b6861efb49daed8c73509f47b82cd2952a3",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "3dcd0e59ffc17470aaddc5e1fe249944b85d2753d2c095761ba6d1414d1a03a1"
-  },
-  "acGather": {
-    "entries": 28,
-    "randomCalls": 16,
-    "stateHash": "da6329633275b7b4c2dfda57572e149206d3213fd018f9e844b03e389f736b2f",
-    "randomHash": "756bb1a584ee69ad53cbc9326a3b62237d3cca77cd2fbec64bec3eabf004ad82",
-    "saveHash": "dabe90718c8868205620ff145fc53fc6e5abf8bad5346a67e427f8926e5714ca"
+    "saveHash": "0f23c29e9139486d36a7e35b26990b760ef721135bca1735a72e6f2d8f526cf8"
   },
   "acTeleport": {
     "entries": 30,
     "randomCalls": 18,
-    "stateHash": "4c7ceac5a1aaf61fd0ad9bbd1bed3b5ca5c3c9e276faa23069499f45d668bfd6",
+    "stateHash": "ebb1d1fee10062ed3d4472321004786b555ed882fd72b0e426977cbe5d8944e2",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "d26f4b82960b81b7b7b033976e4cef8b7bd673ae4dd65336a4da5ad167f8890c"
+    "saveHash": "62725aee993ccaca01acb0143677c96d2a5830dce1a764104c299782988fd682"
   },
   "acClone": {
     "entries": 35,
     "randomCalls": 18,
-    "stateHash": "c738260ee175ca8e471222581b46fea405680fd1abaee0bb1f74e80eb91447a2",
+    "stateHash": "5af3e78bdcb53b80fe89c9d5231f12fa8993668baa311c82e21d7a060dcd9387",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "058c983f44c611a2b97700dc973c15abb161a342878a8bd4e857c8b03cd7e4ab"
+    "saveHash": "7a2f95c0237ad0c637229fc1142acd2fe5d471cc3bf1db99ee4c9f363bb98ec1"
   }
 };
-for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acGather','acCarve'],['acTeleport','acJump'],['acClone','acMirage']]){
+for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acTeleport','acJump'],['acClone','acMirage']]){
   test('equivalencia 5.6: Arcano '+skill,()=>{
     const f=fixture(),originalRandom=Math.random;
     let seed=682441;
@@ -695,11 +688,11 @@ const echoReference={
     "saveHash": "fe5467ffff0720f4bc9779a18cee76753180d647880417f4be337bd50b22877e"
   },
   "ecoAdapt": {
-    "entries": 47,
-    "randomCalls": 29,
-    "stateHash": "a364bb73e84e82b0027d3e03642d357d7a506d5c935cd6061b0eba8f0319ac9a",
-    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
-    "saveHash": "c0ceb6fac387dbc0ba21fad9ad55e6289a65c8deb82098908886633adf0159dc"
+    "entries": 34,
+    "randomCalls": 28,
+    "stateHash": "dec719870b430f3a5c75a3966f5dd6b6a56bb3e47785eb949011ba495c8f88da",
+    "randomHash": "8722e127b9e92120f039272bfc928ed2718085807063ae1d454af9629303eb19",
+    "saveHash": "41e77153b8749c3ca6ffb046957d6d7e16e431e853b40277f96abbc803f54226"
   },
   "ecoUsurp": {
     "entries": 46,
@@ -731,7 +724,7 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
       if(talent==='ecoAdapt'){
         f.creator.add();
         Object.assign(f.creator.party[1],{name:'Ada',cls:'arcanista',weapon:0,
-          attrs:[0,0,0,0,2,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+          attrs:[0,0,0,0,2,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
       }
       f.creator.refresh();
       for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
@@ -745,7 +738,7 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
         const dist=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
         const nearest=c=>Math.min(...enemies.map(e=>dist(c,e)));
         let action=false;
-        for(const key of (p.cls==='mistico'?[...(p.ecoSelfActive||p.copyAlly||p.copyEnemy?[]:[skill]),'acStar','echoBlow',talent==='ecoAdapt'?'acGather':'acDis','move','hit','rest']:['acStar','acGather','move','hit','rest'])){
+        for(const key of (p.cls==='mistico'?[...(p.ecoSelfActive||p.copyAlly||p.copyEnemy?[]:[skill]),'acStar','echoBlow','acDis','move','hit','rest']:['acStar','acDis','move','hit','rest'])){
           if(key==='rest'&&p.fv>=4)continue;
           if(!game.selectAction(key)){
             trace.push([key,false]);
@@ -781,7 +774,7 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
       const result={entries:trace.length,randomCalls:rolls.length,
         stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
       assert.deepEqual(result,echoReference[talent]);
-      if(talent==='ecoAdapt')assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key==='acGather'));
+      if(talent==='ecoAdapt')assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key==='acDis'));
       if(talent==='ecoUsurp')assert.ok(acted.some(([cls,key])=>cls==='mistico'&&key==='echoBlow'));
     }finally{Math.random=originalRandom}
   });
@@ -809,7 +802,7 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       attrs:[0,0,2,0,0,3,0,0,0,0],learned:{link:1},talents:['ecoAdapt']});
     f.creator.add();
     Object.assign(f.creator.party[2],{name:'Luz',cls:'arcanista',weapon:0,
-      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
     f.creator.refresh();
     for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
     f.creator.start();
@@ -835,9 +828,9 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
     assert.deepEqual(result,{
       entries:12,randomCalls:40,
-      stateHash:'de92c7e566de7f1a511b0d7dc8ff21fc7e59457909c111eae29b503993c7363c',
+      stateHash:'45e921eb6240c5b0083ef0ed55f4b90a5c4370f39e0508755f2ff3b5e9605957',
       randomHash:'1fbf329d994e08aa0e500e75888fdf787a523c2cd2c58063ce67f419e197b63a',
-      saveHash:'3d54bb0de8a5c68a2e58361af6ae338b022a373732347fe16adac08b47bbed28',
+      saveHash:'434d4e03c8cfb7a7d588447a13493afee5a417565b5d13af3f942e418bc733d2',
       actorHash:'0b691e8cd0e48009c67f6960cf266ab671e240d2895b3fefc58621be31a9d050'
     });
   }finally{Math.random=originalRandom}
@@ -862,7 +855,7 @@ test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
       attrs:[0,0,1,0,4,0,0,0,0,0],learned:{charge:1},talents:['baIra']});
     f.creator.add();
     Object.assign(f.creator.party[1],{name:'Luz',cls:'arcanista',weapon:0,
-      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acGather:1},talents:['acCarve']});
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
     f.creator.refresh();
     for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
     f.creator.start();
@@ -893,9 +886,9 @@ test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
     assert.deepEqual(result,{
       entries:10,randomCalls:162,
-      stateHash:'e3f011db2da9aa3e15af269a7560ac8789cf7fc2d81449a3255fddb68c94e7b4',
+      stateHash:'d991fe190575da0beee08b10aba396e2d4749b54685638209ba02c231260dca6',
       randomHash:'0fb7fa0b2bca376fdd29dce8e69f731fa60beffd385956e073cd32d162eeb507',
-      saveHash:'2712a73d4e74b5779866108d1700c0df3f6fe78541eb424e511759af7a92bb4e',
+      saveHash:'ee465ebd53efc3cc71a6b4b94e46104097db2f4882489463c25180f7ead4bd28',
       actorHash:'4c31bddca97b0d95a32c97bcfb6fefdc2b84d31a4264f360e293113443903a3d'
     });
   }finally{Math.random=originalRandom}

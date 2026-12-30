@@ -21,8 +21,6 @@ function initialSessionState() {
     repairAllowed: undefined,
     repairAction: undefined,
     restAction: undefined,
-    collectStones: undefined,
-    gatheredAmmo: undefined,
     wildChoice: null,
     wildSupplyChoice: null,
     wildEnemyPhase: false,
@@ -60,8 +58,8 @@ function initialSessionState() {
 
 const contextFields = {
   combat: [
-    'state', 'selected', 'repairAllowed', 'repairAction', 'restAction', 'collectStones',
-    'gatheredAmmo', 'wildChoice', 'wildSupplyChoice', 'wildEnemyPhase', 'wildPeriodic',
+    'state', 'selected', 'repairAllowed', 'repairAction', 'restAction',
+    'wildChoice', 'wildSupplyChoice', 'wildEnemyPhase', 'wildPeriodic',
     'wildPoisonKiller', 'normChoice', 'normTarget', 'normContext', 'evPeriodic',
     'evAttackShieldOwner', 'evImpact', 'evWallAxis', 'acAmmo', 'acDirection', 'acAlly', 'acOmni',
     'acRawVision', 'ecoCtx', 'echoAttacker', 'echoMagic', 'echoRealTarget', 'echoMatch',

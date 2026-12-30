@@ -272,7 +272,7 @@ export class BattleView {
         continue;
       }
       const action = b.querySelector('strong')?.textContent || b.textContent.trim();
-      if (['rest', 'repair', 'collectStones'].includes(b.dataset.skill) || b.matches('[data-item]:not([data-item=gel])')) {
+      if (['rest', 'repair'].includes(b.dataset.skill) || b.matches('[data-item]:not([data-item=gel])')) {
         b.onclick = ev => {
           showInlineConfirm({
             title: action,
