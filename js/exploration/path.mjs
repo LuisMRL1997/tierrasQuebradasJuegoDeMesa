@@ -79,6 +79,13 @@ export function findPath(map, walker, from, goal) {
   return smooth(walker, start, route);
 }
 
+// ¿Se llega andando? Separa un destino libre pero cerrado de uno al que hay camino.
+export function reachable(map, walker, from, goal) {
+  const start = walker.free(from.x, from.z) ? from : walker.nearestFree(from.x, from.z) ?? from;
+  const end = findPath(map, walker, start, goal).at(-1) ?? start;
+  return Math.hypot(end.x - goal.x, end.z - goal.z) < 0.05;
+}
+
 // Desde cada giro salta al punto más lejano que se ve en línea recta.
 function smooth(walker, start, route) {
   const result = [];

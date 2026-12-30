@@ -3,7 +3,7 @@ import { collectSpoils } from '../campaign/spoils.mjs';
 import { beginEncounterCombat } from '../exploration/begin-combat.mjs';
 import { battleOutcome, checkEncounter } from '../exploration/campaign.mjs';
 import { prepareEncounter, settle } from '../exploration/encounter.mjs';
-import { freeSpot } from '../exploration/path.mjs';
+import { freeSpot, reachable } from '../exploration/path.mjs';
 import { beginCombat, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, open, pass, visible } from '../exploration/story.mjs';
 import { createWalker, terrainAt } from '../scenarios3d/collision.mjs';
@@ -41,7 +41,10 @@ export function createCampaignExploration({ maps, domain }) {
   function place(game, participantId, { x, z, rotation }) {
     const map = mapOf(game.exploration.scenario);
     if (![x, z, rotation].every(Number.isFinite)) return 'INVALID_TARGET';
-    if (!createWalker(map).free(x, z, terrainAt(map, x, z).elevation)) return 'INVALID_TARGET';
+    const walker = createWalker(map);
+    const from = game.exploration.participants.find(entry => entry.id === participantId);
+    if (!walker.free(x, z, terrainAt(map, x, z).elevation)
+      || !reachable(map, walker, from, { x, z })) return 'INVALID_TARGET';
     game.exploration = move(game.exploration, participantId, { x, z, rotation });
     game.exploration = discover(game.exploration, map, { x, z }).state;
     return null;
