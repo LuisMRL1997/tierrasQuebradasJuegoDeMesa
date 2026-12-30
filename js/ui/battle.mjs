@@ -1,5 +1,7 @@
 import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
 import { describe } from '../combat/playback.mjs';
+import { confirmsActions } from '../systems/combat-preferences.mjs';
+import { ActionMenu } from './action-menu.mjs';
 import { enhanceBattleBoard } from './battle-board.mjs';
 import { BattleRepresentation } from './battle-representation.mjs';
 import {
@@ -26,6 +28,7 @@ export class BattleView {
   constructor(shell, recorder) {
     this.shell = shell;
     this.recorder = recorder;
+    this.menu = new ActionMenu(shell.root.ownerDocument || shell.root);
     this.representation = new BattleRepresentation(shell.root);
     this.reset();
   }
@@ -39,7 +42,7 @@ export class BattleView {
     this.layout = null;
     this.turnActorKey = null;
     this.turnEvents = [];
-    this.supportOpen = false;
+    this.menu?.reset();
     this.recorder.clear();
   }
 
@@ -222,7 +225,7 @@ export class BattleView {
     draw();
   }
 
-  show({ state, p, stats, skill, currentSkill, refresh, at, valid, exportSave }) {
+  show({ state, p, stats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
     const root = this.shell.root;
     const $ = s => root.querySelector(s);
     const board = $('.board');
@@ -238,7 +241,7 @@ export class BattleView {
     if (this.turnActorKey !== actorKey) {
       this.turnActorKey = actorKey;
       this.turnEvents = [];
-      this.supportOpen = false;
+      this.menu.reset();
       this.zone = sectorAt(p.x, p.y);
     }
 
@@ -259,11 +262,15 @@ export class BattleView {
       const fn = end.onclick;
       end.onclick = () => {
         this.tab = 'Tablero';
-        run('Fin de turno', () => fn.call(end));
+        run('Finalizar turno', () => fn.call(end));
       };
     }
 
-    const showInlineConfirm = createInlineConfirmation({ root, board, center, document });
+    const confirm = confirmsActions(actions.preferenceHero());
+    // Sin confirmaciones, elegir objetivo o acción la ejecuta: el motor sigue validando.
+    const showInlineConfirm = confirm
+      ? createInlineConfirmation({ root, board, center, document })
+      : ({ onConfirm }) => onConfirm();
 
     const rightButtons = [...right.querySelectorAll('button')];
     for (const b of rightButtons) {
@@ -291,15 +298,12 @@ export class BattleView {
       }
     }
 
-    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run });
+    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run, skillDef: actions.skillDef });
 
     const classified = classifyCombatButtons(rightButtons, currentSkill);
     const order = nextInOrder(state, p);
 
     const isAiming = currentSkill !== 'move';
-    const moveCount = classified.moveBtn && !classified.moveBtn.disabled
-      ? [...board.children].filter(tile => valid(p, 'move', +tile.dataset.x, +tile.dataset.y)).length
-      : 0;
     const targetTiles = [...board.querySelectorAll('.target')];
     const targetCoords = isAiming ? targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y })) : [];
     const nearestTarget = findNearestTarget(p, state.enemies, targetCoords);
@@ -314,6 +318,34 @@ export class BattleView {
     center.before(header, stageWrap);
     stageWrap.append(center, sideWrap);
 
+    const buttons = [classified.moveBtn, ...classified.combat, ...classified.support].filter(Boolean);
+    // Cada entrada del menú pulsa el botón original o usa el objeto a través de la sesión.
+    const runEntry = entry => {
+      if (entry.kind === 'skill') {
+        rightButtons[buttons.find(button => button.skillKey === entry.key).idx].click();
+        return;
+      }
+      const use = () => actions[entry.kind === 'item' ? 'itemUse' : 'useConjItem'](entry.key);
+      if (entry.key === 'gel') run(entry.title, use);
+      else {
+        showInlineConfirm({
+          title: entry.title,
+          copy: `${p.name} · ${p.hp}/${stats.hp} PS · ${p.fv} FV. ¿Aplicar esta acción?`,
+          onCancel: () => refresh(),
+          onConfirm: () => run(entry.title, use)
+        });
+      }
+    };
+    const mountMenu = () => this.menu.mount(sideWrap.querySelector('[data-action-menu]'), {
+      catalog: { actor: p, buttons, ...actions.catalog },
+      confirm,
+      selected: isAiming ? skill?.[0] : '',
+      pending: () => Boolean(root.querySelector('#battleConfirm')),
+      run: runEntry,
+      cancel: () => actions.cancel(),
+      preference: change => actions.preference(change)
+    });
+
     const renderActionChrome = () => {
       board.classList.toggle('is-aiming', isAiming);
       if (isAiming && nearestTarget) {
@@ -323,18 +355,12 @@ export class BattleView {
       header.innerHTML = renderTurnHeader({ actor: p, stats, ...order });
       sideWrap.innerHTML = renderUnifiedActionPanel({
         actor: p,
-        moveBtn: classified.moveBtn,
-        combatButtons: classified.combat,
-        supportButtons: classified.support,
-        supportOpen: this.supportOpen,
         turnEvents: this.turnEvents,
-        moveCount,
         nearestTarget,
         canAim: isAiming,
         canEndTurn: Boolean(end && !end.disabled)
       });
-      const support = sideWrap.querySelector('.bp-support');
-      support.ontoggle = () => { this.supportOpen = support.open; };
+      mountMenu();
 
       sideWrap.querySelectorAll('[data-aim-tile]').forEach(btn => {
         btn.onclick = () => {
@@ -345,17 +371,6 @@ export class BattleView {
             draw();
           }
           tile?.click();
-        };
-      });
-      sideWrap.querySelectorAll('[data-proxy-btn]').forEach(btn => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.proxyBtn);
-          const realBtn = rightButtons[idx];
-          if (realBtn && !realBtn.disabled) {
-            const focused = document.activeElement === btn;
-            realBtn.click();
-            if (focused && !btn.isConnected) root.querySelector(`[data-proxy-btn="${idx}"]`)?.focus({ preventScroll: true });
-          }
         };
       });
       const confirmEnd = sideWrap.querySelector('[data-confirm-end]');
@@ -418,7 +433,7 @@ export class BattleView {
           ...['Tablero', 'Cartas', 'Grupo', 'Historial'].map(t => [t, () => { this.tab = t; draw(); }, t === tab]),
           ...(small && tab === 'Tablero' ? [[`Sector ${z + 1}/4`, () => { this.zone = (z + 1) % 4; draw(); }]] : []),
           ...(tab === 'Grupo' ? [['Exportar', exportSave]] : []),
-          ...(tab === 'Tablero' ? [] : [['Fin de turno', () => { if (end && !end.disabled) end.click(); }]])
+          ...(tab === 'Tablero' ? [] : [['Finalizar turno', () => { if (end && !end.disabled) end.click(); }]])
         ]
       );
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;

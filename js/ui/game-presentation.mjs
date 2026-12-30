@@ -48,7 +48,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     acStarReady, adaptationFree, airLimit, allocate, allUnits, canWeapon, challenged, chaosRisk,
     chosenHead, clawCount, defaultWeapon, distCount, distExtra, earthBearReduction, earthGuard,
     echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
-    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
+    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse, itemEffect, preferenceHero, combatPreference,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
@@ -201,6 +201,9 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get isUlt(){return isUlt},
    get ITEMS(){return ITEMS},
    get itemUse(){return itemUse},
+   get itemEffect(){return itemEffect},
+   get preferenceHero(){return preferenceHero},
+   get combatPreference(){return combatPreference},
    get load(){return load},
    get MAPS(){return MAPS},
    get mode(){return sessionState.mode}, set mode(value){sessionState.mode=value},
@@ -250,7 +253,9 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   const renderView=createViewRenderer(battleRenderer,()=>({
    $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
    selected:sessionState.selected,current,canUseBeggarCore,
-   getStats,skillDef,render:domain.render,at,valid,exportSave
+   getStats,skillDef,render:domain.render,at,valid,exportSave,
+   ITEMS,CJ_ITEMS:viewContext.CJ_ITEMS,itemAllowed:viewContext.itemAllowed,
+   itemEffect,itemUse,useConjItem,selectBattleAction,preferenceHero,combatPreference
   }));
   const makeApprentice=()=>({name:'Aprendiz',cls:'barbaro',portrait:1,level:1,weapon:0,attrs:zeroAttrs(),learned:{},talents:[]});
   const sessionPresentation=createSessionPresentation({

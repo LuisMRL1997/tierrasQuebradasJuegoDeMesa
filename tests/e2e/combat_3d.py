@@ -204,7 +204,7 @@ def run(page):
     moved = snapshot(page, title)
     assert (moved["party"][0]["x"], moved["party"][0]["y"]) == destination
 
-    page.get_by_role("button", name="Fin de turno", exact=True).click()
+    page.get_by_role("button", name="Finalizar turno", exact=True).click()
     expect(page.locator("#battlePlayback")).to_be_visible()
     skip(page)
     assert snapshot(page, title)["round"] > moved["round"]
@@ -221,7 +221,6 @@ def run(page):
     target.update(x=close[0], y=close[1], hp=1)
     import_encounter(page, moved, strike)
     start_3d(page)
-    page.locator('[data-action-card="hit"]').click()
     pick(page, *close, unit=True)
     page.get_by_role("button", name="Confirmar", exact=True).click()
     expect(page.locator(f'[data-unit="{enemy["id"]}"]')).to_have_attribute("data-animation", "death")
@@ -243,7 +242,6 @@ def run(page):
     page.locator(MODE).select_option("3d")
     expect(page.locator(".combat3d-status")).to_contain_text("Se conserva el tablero clásico")
     assert snapshot(page, "Prueba clásica")["phase"] == "battle"
-    page.locator('[data-action-card="hit"]').click()
     page.locator(f'.tile[data-x="{close[0]}"][data-y="{close[1]}"]').click()
     page.get_by_role("button", name="Confirmar", exact=True).click()
     skip(page)

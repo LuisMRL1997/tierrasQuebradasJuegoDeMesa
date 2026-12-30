@@ -35,7 +35,7 @@ const previews = {
 
 const tutorial = [
   ['Crea tu expedición', 'Elige una clase, un retrato y un nombre. Reparte atributos, aprende una habilidad, elige un talento y revisa el equipo. Puedes reunir hasta cuatro héroes.'],
-  ['Acciones libres en tu turno', 'Pulsa Mover y elige una casilla dorada del tablero. Elige un ataque y apunta a una casilla roja. Confirma la acción en el panel. Puedes alternar movimiento y ataques mientras te queden acciones; cuando termines, pulsa Fin de turno.'],
+  ['Acciones libres en tu turno', 'Pulsa una casilla dorada para moverte o un enemigo para atacarlo: golpeas si tu arma llega y, si no, lanzas tu mejor munición. El menú (teclas 1 a 4) reúne habilidades, consumibles, descanso y reparación; Esc cancela. Cuando termines, pulsa Finalizar turno.'],
   ['Recursos: PS, FV y energía de clase', 'Los puntos de salud (PS) indican cuánto daño puedes resistir. La fuerza de voluntad (FV) alimenta las técnicas de clase. Consulta su coste y las advertencias antes de gastar o forzar tu energía.'],
   ['Refugio y progresión', 'Entre encuentros, vuelve al refugio para ajustar el equipo, gastar puntos de mejora, comprar objetos o revisar el diario antes de seguir.']
 ];

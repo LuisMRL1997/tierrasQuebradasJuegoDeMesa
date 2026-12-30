@@ -89,7 +89,7 @@ def check_home(page):
         fit_control(page, '[data-home="archive"]')
         fit(page)
     page.locator(".home-tutorial summary").filter(has_text="Acciones libres en tu turno").click()
-    assert page.get_by_text("Pulsa Mover", exact=False).is_visible()
+    assert page.get_by_text("Pulsa una casilla dorada", exact=False).is_visible()
     screenshot(page, "tutorial")
     page.get_by_role("button", name="Abrir Manual completo").click()
     assert page.locator(".rules").is_visible()
@@ -189,19 +189,14 @@ def check_free_combat(page, fixture):
     })
     page.wait_for_selector(".board")
     before = active_hero()
-    page.locator('[data-action-card="hit"]').click()
-    assert page.locator(".board.is-aiming").count() == 1
-    target = page.locator("button[data-aim-tile]")
-    target.click()
+    check_action_menu(page)
+    page.locator(".tile.attack").first.click()
     assert page.locator(".bp-panel #battleConfirm").is_visible()
     page.get_by_role("button", name="Confirmar", exact=True).click()
     if page.locator("#battlePlayback").is_visible():
         page.get_by_role("button", name="Omitir", exact=True).click()
     after_hit = active_hero()
     assert after_hit["actions"] + after_hit.get("physical59", 0) < before["actions"] + before.get("physical59", 0)
-    move = page.get_by_role("button", name="Mover", exact=True)
-    move.click()
-    assert move.get_attribute("aria-pressed") == "true"
     assert page.locator(".board.is-aiming").count() == 0
     assert page.locator(".tile.move").count() > 0
     destination = page.locator(".tile.move").first
@@ -214,6 +209,28 @@ def check_free_combat(page, fixture):
     assert [moved["x"], moved["y"]] == [x, y]
     assert page.locator(".bp-summary").count() == 1
     screenshot(page, "combate-ataque-antes-de-mover")
+
+
+def check_action_menu(page):
+    title = page.locator("#battleActionsTitle")
+    cancel = page.locator("[data-menu-cancel]")
+    assert page.locator("[data-menu-option]").count() == 4
+    assert cancel.count() == 0
+    screenshot(page, "menu-principal")
+    page.keyboard.press("1")
+    assert title.inner_text() == "Habilidades"
+    page.keyboard.press("2")
+    assert title.inner_text() == "Ofensivas"
+    cancel.click()
+    assert title.inner_text() == "Acciones"
+    page.keyboard.press("2")
+    page.keyboard.press("3")
+    assert title.inner_text() == "Armas arrojadizas"
+    assert page.locator(".am-card__next").count() == 1
+    screenshot(page, "menu-arrojadizas")
+    page.keyboard.press("Escape")
+    assert title.inner_text() == "Acciones"
+    assert page.locator("[data-menu-confirm]").is_checked()
 
 
 def reach(page, selector):
@@ -239,7 +256,7 @@ def compare_playback(page, fixture):
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
         page.evaluate("()=>{let seed=21;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}")
-        page.get_by_role("button",name="Fin de turno",exact=True).click()
+        page.get_by_role("button",name="Finalizar turno",exact=True).click()
         if mode=="automático":
             page.clock.run_for(90000)
         elif mode=="manual":
@@ -343,12 +360,10 @@ def run(page, url):
         page.set_viewport_size({"width":width,"height":height})
         page.wait_for_timeout(80)
         fit(page)
-        for selector in [".bp-movement button", "[data-confirm-end]", "[data-open-history]"]:
+        for selector in ["[data-confirm-end]", "[data-open-history]"]:
             fit_control(page, selector)
-        fit_control(page, ".bp-cards button", ".bp-panel__body")
-        fit_control(page, ".bp-support summary", ".bp-panel__body").click()
-        assert page.locator(".bp-support").get_attribute("open") is not None
-        page.locator(".bp-support summary").click()
+        for slot in range(4):
+            fit_control(page, f'[data-menu-option="{slot}"]', ".bp-panel__body")
         screenshot(page, f"combate-{width}x{height}")
         reach(page, ".tile.current:not([hidden])") if page.locator(".tile.current:not([hidden])").count() else reach(page,".tile:not([hidden])")
     battle_fixture=page.evaluate("""()=>JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
@@ -370,7 +385,7 @@ def run(page, url):
         hero["actions"] = max(hero["actions"], 2)
     else:
         free_fixture = None
-    page.get_by_role("button", name="Fin de turno", exact=True).click()
+    page.get_by_role("button", name="Finalizar turno", exact=True).click()
     page.get_by_role("button", name="Pausar", exact=True).click()
     assert not page.locator("#duel").is_visible()
     stored = page.evaluate("JSON.stringify(localStorage)")

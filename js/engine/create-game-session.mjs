@@ -45,6 +45,7 @@ import { TAL, TALENT_GROUPS } from '../data/talents.mjs';
 import { REL } from '../data/relics.mjs';
 import { ITEMS } from '../data/items.mjs';
 import { createBasicAttack } from '../systems/combat-basic-attack.mjs';
+import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { THROW_ITEMS, THROW_SKILLS, AMMO_BAGS } from '../data/throwables.mjs';
 import { WEAPON_ATTRS } from '../data/weapons.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
@@ -529,6 +530,12 @@ function selectBattleAction(key){
 
 function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return sessionState.state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
 function itemUse(k){return personalActions.itemUse(k)}
+function itemEffect(p,k,conj){
+ if(conj){const a=p.conjured?.[k]||[];return CJ_ITEMS[k].kind==='fv'?'+'+(restValue(p)+a[0]+1)+' FV':'+'+a[0]+' PS'}
+ const effect=k==='water'||k==='incense'?'+'+(restValue(p)+2)+' FV':'+4 PS';
+ return effect+(k==='potion'||k==='incense'?' · sin gastar acción':'')}
+function preferenceHero(){return current()}
+function combatPreference(change){if(changeCombatPreference(preferenceHero(),change)){save();render()}}
 function bagLevel(p,k){return campOperations.bagLevel(p,k)}
 
 function canUseSkill(p,k){return combatActions.canUseBaseSkill({isUlt,BA25,EN37,rank,activeHerbal,state:sessionState.state,alive},p,k)}
@@ -921,7 +928,7 @@ const presentation=createPresentation({
     acStarReady, adaptationFree, airLimit, allocate, allUnits, canWeapon, challenged, chaosRisk,
     chosenHead, clawCount, defaultWeapon, distCount, distExtra, earthBearReduction, earthGuard,
     echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
-    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
+    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse, itemEffect, preferenceHero, combatPreference, basicAttack, CJ_ITEMS, itemAllowed,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
@@ -945,6 +952,7 @@ const context={
   get state(){return sessionState.state}, get mode(){return sessionState.mode},
   get selected(){return sessionState.selected}, get creating(){return sessionState.creating},
   startApp, current, alive, skillDef, selectBattleAction,
+  get basicAttack(){return basicAttack},
   valid:(...args)=>valid(...args), canUseSkill:(...args)=>canUseSkill(...args),
   render:()=>render(), save:()=>save(), act:(x,y)=>act(x,y), endTurn:()=>endTurn()
 };
