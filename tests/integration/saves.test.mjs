@@ -19,3 +19,12 @@ test('la biblioteca migra una vez y guarda dos campañas de forma independiente'
   r.remove('test');assert.equal(r.list().some(c=>c.id==='test'),false);
   assert.equal(s.getItem('tq-cazal-v5'),original,'borrar una campaña nunca borra el guardado v5 original');
 });
+test('el archivo recibe la apariencia y el equipo guardados sin reescribir la partida',()=>{
+  const s=new Storage(),r=new SaveRepository(s);
+  const look={weapon:'hacha',offhand:'escudo',gear:{armor:3},appearance3d:{skin:'#8d5a3b'}};
+  r.write('a',{...fixture,party:[{...fixture.party[0],...look}]},'Grupo');
+  const stored=s.getItem('tq:campaign:a');
+  const [member]=r.list()[0].group;
+  assert.deepEqual({weapon:member.weapon,offhand:member.offhand,gear:member.gear,appearance3d:member.appearance3d},look);
+  assert.equal(member.name,'Ada');assert.equal(s.getItem('tq:campaign:a'),stored);
+});
