@@ -10,6 +10,7 @@ import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
 import { ambushSpring, steering } from '../exploration/shared-control.mjs';
+import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
 import { createActor } from './actors.mjs';
@@ -73,10 +74,12 @@ export function createExploration({
 
   const remember = () => commit(present().reduce((next, id) => move(next, id, party.pose(id)), story));
 
-  const close = () => dialogue.hide();
+  const talks = createTalkDismissal(dialogue, remote);
+  const close = () => talks.hide();
+  const dismiss = () => talks.dismiss();
 
   function show(title, text) {
-    dialogue.show(title, text);
+    talks.notice(title, text);
   }
 
   function clearActors() {
@@ -220,7 +223,7 @@ export function createExploration({
 
   async function interact() {
     if (!active || busy || paused()) return;
-    if (dialogue.open) return remote ? remote.choose(-1) : close();
+    if (dialogue.open) return dismiss();
     if (!trigger) return;
     if (!able) {
       ui.status.textContent = 'Tu héroe está caído: necesita que el grupo descanse.';
@@ -258,7 +261,7 @@ export function createExploration({
   async function attend(kind) {
     if (busy || !map) return;
     halt();
-    close();
+    dismiss();
     busy = true;
     try {
       await service(kind);
@@ -284,7 +287,7 @@ export function createExploration({
   const controls = createControls(window, ui.stick, interact);
   ui.action.addEventListener('click', interact);
   const closeButton = ui.dialog.querySelector(':scope > button');
-  closeButton.addEventListener('click', close);
+  closeButton.addEventListener('click', dismiss);
   const act = createActions({
     rotateLeft: () => rotate(-1),
     rotateRight: () => rotate(1),
@@ -292,7 +295,7 @@ export function createExploration({
     openCharacters: () => !busy && openCharacters()
   });
   const keys = event => {
-    if (event.key === 'Escape') close();
+    if (event.key === 'Escape') dismiss();
     if (!active || paused() || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
     if (!event.altKey) act(KEY_BINDINGS[event.code]);
   };
@@ -459,9 +462,9 @@ export function createExploration({
   }
 
   function talkRemote(page, kind) {
-    if (!page) return close();
+    if (!page) return talks.end();
     const offer = service && SERVICES[kind];
-    dialogue.show(page.title, page.text, offer ? [...page.options, { text: offer, service: kind }] : page.options,
+    talks.show(page.title, page.text, offer ? [...page.options, { text: offer, service: kind }] : page.options,
       option => (option.service ? attend(option.service) : remote.choose(page.options.indexOf(option))));
   }
 
@@ -517,7 +520,7 @@ export function createExploration({
       party.dispose();
       loader.dispose();
       ui.action.removeEventListener('click', interact);
-      closeButton.removeEventListener('click', close);
+      closeButton.removeEventListener('click', dismiss);
     }
   };
 }
