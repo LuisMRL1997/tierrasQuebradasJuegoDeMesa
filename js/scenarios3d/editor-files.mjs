@@ -1,7 +1,7 @@
 // Abrir, registrar, guardar borradores, importar, exportar y validar mapas.
 import { blankMap } from './document.mjs';
 import { createDraftStore } from './drafts.mjs';
-import { loadRegistry, loadScenario, mapsFor } from './registry.mjs';
+import { dressMap, loadRegistry, loadScenario, mapsFor } from './registry.mjs';
 import { parseMap, serializeMap } from './schema.mjs';
 import { inspectMap } from './validator.mjs';
 
@@ -68,7 +68,11 @@ export function createFilesPanel({ doc, view, commit, attempt, clearSelection, s
         const id = $('builtin').value;
         if (!id) return;
         try {
-          replace(await loadScenario(registry, id));
+          const { variant, ambience } = registry.maps[id];
+          replace(dressMap(registry, await loadScenario(registry, id), { scenario: id }));
+          if (variant || ambience) {
+            $('status').textContent = 'Ambientación del registro aplicada: al exportar quedará guardada en el mapa.';
+          }
         } catch (error) {
           $('status').textContent = error.message;
         }

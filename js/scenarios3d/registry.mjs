@@ -72,7 +72,10 @@ export async function loadScenario(registry, id, fetcher = fetch) {
   return parseMap(await read(registry.maps[id].file, fetcher));
 }
 
-export const loadMap = async (id, fetcher = fetch) => loadScenario(await loadRegistry(fetcher), id, fetcher);
+export async function loadMap(id, fetcher = fetch) {
+  const registry = await loadRegistry(fetcher);
+  return dressMap(registry, await loadScenario(registry, id, fetcher), { scenario: id });
+}
 
 // Variante y ambientación que pide la referencia o, en su defecto, la entrada del mapa.
 export function dressMap(registry, map, { scenario, variant, ambience }) {

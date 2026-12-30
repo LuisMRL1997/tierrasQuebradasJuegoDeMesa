@@ -12,7 +12,7 @@ import { createMapDocument, keptRefs } from '../../js/scenarios3d/document.mjs';
 import { createDraftStore } from '../../js/scenarios3d/drafts.mjs';
 import { addEntry, isEditable, isHidden, removeLayer, removeLevel } from '../../js/scenarios3d/layers.mjs';
 import { capturePrefab, placePrefab, resolvePrefab, validatePrefabs } from '../../js/scenarios3d/prefabs.mjs';
-import { dressMap, validateRegistry } from '../../js/scenarios3d/registry.mjs';
+import { dressMap, validateRegistry, loadMap } from '../../js/scenarios3d/registry.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 import { inspectCatalogue, inspectMap } from '../../js/scenarios3d/validator.mjs';
 
@@ -251,4 +251,15 @@ test('copiar o colocar un prefab no cambia el material ni el modelo de las pieza
   assert.equal(map.materials['caoba-2'].color, '#6e2f1f');
   assert.equal(map.models['estatua-2'].url, 'assets/a.glb');
   assert.equal(map.materials.caoba.color, '#000000');
+});
+
+test('abrir un mapa registrado aplica su ambientación', async () => {
+  const sky = '#c9785a';
+  const registry = {
+    version: 1, categories: { c: 'C' }, ambiences: { tarde: { label: 'Tarde', lighting: { sky } } },
+    maps: { claro: { label: 'Claro', file: 'claro.json', category: 'c', modes: ['exploration'], ambience: 'tarde' } }
+  };
+  const files = { 'registry.json': registry, 'claro.json': base() };
+  const fetcher = async url => ({ ok: true, text: async () => JSON.stringify(files[url.pathname.split('/').pop()]) });
+  assert.equal((await loadMap('claro', fetcher)).lighting.sky, sky);
 });

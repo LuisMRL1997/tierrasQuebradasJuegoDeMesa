@@ -1,4 +1,5 @@
 """Editor avanzado y escenarios demostrativos. Python + Playwright Chromium; arranca servir.py."""
+import json
 import os
 import subprocess
 import sys
@@ -216,6 +217,21 @@ def explorer(page):
         shot(page, f"explorar-{name}")
 
 
+def registered_ambience(page):
+    def with_ambience(route):
+        registry = route.fetch().json()
+        registry["maps"]["cazal-streets"]["ambience"] = "atardecer"
+        route.fulfill(json=registry)
+
+    page.route("**/registry.json", with_ambience)
+    page.goto(f"{BASE}/map-editor.html")
+    page.wait_for_function("() => document.querySelectorAll('#builtin option').length > 5", timeout=60000)
+    page.select_option("#builtin", "cazal-streets")
+    expect(page.locator("#status")).to_contain_text("al exportar quedará guardada")
+    page.click("#export")
+    assert json.loads(page.input_value("#json-map"))["lighting"]["sky"] == "#c9785a"
+
+
 def narrow(browser, errors):
     for width, height, name in ((390, 780, "vertical"), (780, 390, "horizontal")):
         page = browser.new_page(viewport={"width": width, "height": height})
@@ -244,7 +260,7 @@ def main():
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                  args=["--enable-unsafe-swiftshader"])
             errors = []
-            for flow in (editor, explorer):
+            for flow in (editor, explorer, registered_ambience):
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 watch(page, errors)
                 flow(page)
