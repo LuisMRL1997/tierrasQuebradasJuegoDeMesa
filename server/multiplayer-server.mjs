@@ -66,8 +66,11 @@ function preflight(req,res,url) {
   res.end();
 }
 
+const isInviteRequest = body => body!==null && typeof body==='object' &&
+  Object.keys(body).length===1 && validToken(body.inviteCode);
+
 export function createMultiplayerServer({
-  now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
+  now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 2*60*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
   heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey, renderEdge=false, railwayEdge=false, railwayDomain,
   telemetry=createServerTelemetry(), shutdownTimeoutMs=30000
@@ -136,6 +139,22 @@ export function createMultiplayerServer({
     return confirmed(rooms[method](...args));
   }
 
+  async function issueGuest(res,scope) {
+    if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
+    const guest=await guests.issue(scope);
+    if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
+    return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
+  }
+
+  async function withinScope(identity,body) {
+    if (body?.type==='room.create') return false;
+    if (body?.type!=='room.join') return body?.roomId===identity.scope;
+    const code=body.payload?.inviteCode;
+    if (!validToken(code)) return false;
+    // Un reenvío tras completarse o cerrarse la sala lo resuelve el recibo del servicio.
+    return withRoom(identity,'invitation',[code],result=>!result.accepted || result.roomId===identity.scope);
+  }
+
   async function handle(req,res) {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -160,11 +179,13 @@ export function createMultiplayerServer({
       if (!limitGuestCreation(ip)||!limitGlobalGuests('all')) return rateLimited(res);
       const body=await readJson(req,undefined,config.bodyTimeoutMs);
       if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
-      security.authorizeGuest(body);
-      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
-      const guest=await guests.issue();
-      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
-      return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
+      if (!isInviteRequest(body)) {
+        security.authorizeGuest(body);
+        return issueGuest(res);
+      }
+      // Sin clave global: un código vigente crea una identidad limitada a su sala.
+      return withRoom({expiresAt:Infinity},'invitation',[body.inviteCode],result=>result.accepted
+        ? issueGuest(res,result.roomId) : reject(res,403,result.error));
     }
 
     const route = roomRoute.exec(url.pathname);
@@ -180,6 +201,7 @@ export function createMultiplayerServer({
       if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
       // La credencial podría caducar mientras llega un cuerpo lento.
       if (now()>=identity.expiresAt) return reject(res,401,'UNAUTHORIZED');
+      if (identity.scope && !await withinScope(identity,body)) return reject(res,403,'ROOM_SCOPE');
       return withRoom(identity,'dispatch',[identity.subject,body],result=>{
         telemetry.commandResult(result.accepted,result.error==='ROOM_FAILED');
         const roomId = result.snapshot?.id ?? body?.roomId;
@@ -189,6 +211,7 @@ export function createMultiplayerServer({
     }
 
     const [,roomId,operation] = route;
+    if (identity.scope && roomId!==identity.scope) return reject(res,403,'ROOM_SCOPE');
     if (req.method!=='GET') return reject(res,400,'INVALID_REQUEST');
     if (operation==='targets') {
       const pairs = [...url.searchParams];

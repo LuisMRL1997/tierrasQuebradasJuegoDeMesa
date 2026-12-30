@@ -352,3 +352,25 @@ test('el cuerpo lento se corta sin procesarlo, y el proceso sigue saludable', {t
   assert.equal((await f.request('/health')).status,200);
   denied(await f.request('/api/v1/guests',{body:{},headers:{'Content-Encoding':'gzip'}}),'UNSUPPORTED_MEDIA_TYPE',415);
 });
+
+test('un código de sala basta para entrar, y la identidad que concede no sirve para nada más', async t=>{
+  const f=await fixture(t,{mode:'local',accessKey:'k'.repeat(40)});
+  const byKey=await f.request('/api/v1/guests',{body:{accessKey:'k'.repeat(40)}});
+  const owner=byKey.data.token;
+  const room=(await f.create(owner)).data;
+  assert.match(room.inviteCode,/^[0-9A-HJKMNP-TV-Z]{10}$/);
+  denied(await f.request('/api/v1/guests',{body:{}}),'ACCESS_DENIED',403);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:'0000000000'}}),'ROOM_UNAVAILABLE',403);
+  const friend=(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}})).data.token;
+  denied(await f.create(friend),'ROOM_SCOPE',403);
+  const other=(await f.create(owner,'Otra')).data;
+  denied(await f.join(friend,other.inviteCode),'ROOM_SCOPE',403);
+  denied(await f.snapshot(friend,other.snapshot.id),'ROOM_SCOPE',403);
+  assert.equal((await f.join(friend,room.inviteCode)).data.accepted,true);
+  denied(await f.send(friend,room.snapshot.id,'room.invite',{open:false}),'FORBIDDEN');
+  const renewed=(await f.send(owner,room.snapshot.id,'room.invite',{open:true})).data;
+  assert.notEqual(renewed.inviteCode,room.inviteCode);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}}),'ROOM_UNAVAILABLE',403);
+  const closed=(await f.send(owner,room.snapshot.id,'room.invite',{open:false})).data;
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:closed.inviteCode}}),'INVITE_EXPIRED',403);
+});

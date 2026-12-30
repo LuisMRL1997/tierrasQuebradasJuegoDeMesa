@@ -5,7 +5,11 @@ import {isEntryCommand, MAX_MEMBERS, parseRoomCommand, validSubject, validToken}
 
 // Identidades generadas por el servicio, no por el mensaje del jugador.
 // El gateway entrega el subject autenticado como argumento separado.
-const secureId = () => globalThis.crypto.randomUUID();
+// Diez símbolos sin ambiguos (I, L, O, U): 50 bits, dictables entre amigos.
+const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+const inviteCode = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(10)),
+  byte => CODE_ALPHABET[byte % 32]).join('');
+const secureId = kind => kind === 'invite' ? inviteCode() : globalThis.crypto.randomUUID();
 
 export function createRoomService({
   makeId = secureId,
@@ -86,14 +90,28 @@ export function createRoomService({
     return accept(commandId,room,{memberId,inviteCode});
   }
 
-  function join(subject,{commandId,payload}) {
-    const invitation = invitations.get(payload.inviteCode);
-    if (!invitation || now()>=invitation.expiresAt) return reject(commandId,'ROOM_UNAVAILABLE');
+  // Comprueba un código sin consumirlo ni revelar nada a quien no lo tiene.
+  function invitedRoom(code) {
+    const invitation = invitations.get(code);
+    if (!invitation) return {error:'ROOM_UNAVAILABLE'};
+    if (now()>=invitation.expiresAt) return {error:'INVITE_EXPIRED'};
     const room = rooms.get(invitation.roomId)?.room;
-    if (!room || room.status==='closed' || room.status==='failed') return reject(commandId,'ROOM_UNAVAILABLE');
-    if (room.status!=='lobby') return reject(commandId,'INVALID_ROOM_PHASE');
+    if (!room || room.status==='closed' || room.status==='failed') return {error:'ROOM_CLOSED'};
+    if (room.status!=='lobby') return {error:'INVALID_ROOM_PHASE'};
+    if (room.size>=MAX_MEMBERS) return {error:'ROOM_FULL'};
+    return {room,roomId:invitation.roomId};
+  }
+
+  function invitation(code) {
+    const {roomId,error} = invitedRoom(code);
+    return error ? {accepted:false,error} : {accepted:true,roomId};
+  }
+
+  function join(subject,{commandId,payload}) {
+    const {room,error:closed} = invitedRoom(payload.inviteCode);
+    // El comando conserva su contrato; el detalle solo se da al pedir la identidad por código.
+    if (closed) return reject(commandId,['INVITE_EXPIRED','ROOM_CLOSED'].includes(closed) ? 'ROOM_UNAVAILABLE' : closed);
     if (room.hasMember(subject)) return reject(commandId,'ALREADY_MEMBER');
-    if (room.size>=MAX_MEMBERS) return reject(commandId,'ROOM_FULL');
     const memberId = uniqueId('member',id=>room.hasUsedMemberId(id));
     const error = room.join(newMember(subject,payload.name,memberId));
     return error ? reject(commandId,error) : accept(commandId,room,{memberId});
@@ -112,6 +130,15 @@ export function createRoomService({
       response = reject(command.commandId,'SERVICE_FAILED');
     }
     return remember(receipts,subject,command,fingerprint,response);
+  }
+
+  // Un código por sala: renovar invalida el anterior y cerrar lo deja caducado.
+  function reissue(roomId,open) {
+    const [previous] = [...invitations].find(([,invite])=>invite.roomId===roomId);
+    const code = open ? uniqueId('invite',value=>invitations.has(value)) : previous;
+    invitations.delete(previous);
+    invitations.set(code,{roomId,expiresAt:open ? now()+invitationTtlMs : now()});
+    return code;
   }
 
   function scoped(subject,command,fingerprint) {
@@ -133,7 +160,8 @@ export function createRoomService({
       response = reject(command.commandId,'STALE_SEQ',room.seq);
     } else {
       const error = room.execute(subject,command);
-      response = error ? reject(command.commandId,error,room.seq) : accept(command.commandId,room);
+      response = error ? reject(command.commandId,error,room.seq) : accept(command.commandId,room,
+        command.type==='room.invite' ? {inviteCode:reissue(command.roomId,command.payload.open)} : {});
     }
     return remember(receipts,subject,command,fingerprint,response);
   }
@@ -182,5 +210,5 @@ export function createRoomService({
     }
   }
 
-  return Object.freeze({dispatch,snapshot,legalTargets,...(checkpointable ? {checkpoint} : {})});
+  return Object.freeze({dispatch,snapshot,legalTargets,invitation,...(checkpointable ? {checkpoint} : {})});
 }

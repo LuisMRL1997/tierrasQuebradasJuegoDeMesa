@@ -111,6 +111,11 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
       return null;
     }
     if (status==='failed') return 'ROOM_FAILED';
+    if (type==='room.invite') {
+      if (member.id!==ownerMemberId) return 'FORBIDDEN';
+      seq++;
+      return null;
+    }
 
     let error = null;
     try {

@@ -10,6 +10,7 @@ const payloadFields = Object.freeze({
   'room.join':['name','inviteCode'],
   'room.leave':[],
   'room.close':[],
+  'room.invite':['open'],
   'party.setHero':['hero'],
   'room.ready':['ready'],
   'room.start':[],
@@ -94,6 +95,7 @@ export function parseRoomCommand(input) {
   const {type,payload} = command;
   if (entry && !validName(payload.name)) return reject('INVALID_COMMAND');
   if (type==='room.join' && !validToken(payload.inviteCode)) return reject('INVALID_COMMAND');
+  if (type==='room.invite' && typeof payload.open!=='boolean') return reject('INVALID_COMMAND');
   if (type==='room.ready' && typeof payload.ready!=='boolean') return reject('INVALID_COMMAND');
   if (type==='party.setHero' && !isRecord(payload.hero)) return reject('INVALID_COMMAND');
   if (['game.action','game.endTurn'].includes(type) && !validToken(payload.actorId)) return reject('INVALID_COMMAND');

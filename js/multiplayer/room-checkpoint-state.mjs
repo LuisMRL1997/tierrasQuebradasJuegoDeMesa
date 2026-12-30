@@ -72,7 +72,8 @@ function receiptMap(items,{subject,room,roomId,rooms,add}) {
     const response = receipt.response;
     if (!isRecord(response) || response.commandId!==commandId || typeof response.accepted!=='boolean') invalid();
     if (response.accepted) {
-      const extra = room ? [] : parsed.command.type==='room.create'?['memberId','inviteCode']:['memberId'];
+      const extra = room ? (parsed.command.type==='room.invite'?['inviteCode']:[]) :
+        parsed.command.type==='room.create'?['memberId','inviteCode']:['memberId'];
       if (!hasFields(response,['commandId','accepted','seq','snapshot',...extra]) ||
         !count(response.seq) || response.seq<1 || !isRecord(response.snapshot) ||
         response.snapshot.seq!==response.seq) invalid();
