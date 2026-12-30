@@ -24,6 +24,23 @@ test('el servidor no admite saltar a un hueco libre al que no se puede llegar an
   assert.equal(exploration.place(game, 'p1', {x: cell.x, z: cell.z + 1.2, rotation: 0}), null);
 });
 
+test('el servidor admite un paseo continuo que se cuela por huecos más estrechos que la rejilla', () => {
+  const exploration = createCampaignExploration({maps: scenarioMaps()});
+  const walks = [
+    [{x: 4.412, z: -3.194}, {x: 5.614, z: -2.598}],
+    [{x: 4.263, z: -3.79}, {x: 5.643, z: -2.558}],
+    [{x: 2.453, z: -1.679}, {x: 5.648, z: -2.647}],
+    [{x: -0.501, z: -0.121}, {x: 5.649, z: -2.644}]
+  ];
+  for (const [from, to] of walks.flatMap(walk => [walk, [walk[1], walk[0]]])) {
+    const game = {party: [{name: 'Ada'}]};
+    exploration.create(game);
+    game.exploration = {...game.exploration, scenario: 'cazal-warehouse',
+      participants: [{...game.exploration.participants[0], ...from}]};
+    assert.equal(exploration.place(game, 'p1', {...to, rotation: 0}), null, JSON.stringify({from, to}));
+  }
+});
+
 test('el combate cooperativo admite la dirección que la barra envía aunque la acción no la use', () => {
   let id = 0;
   const service = createRoomService({createSession: createMemorySession(), makeId: kind => `${kind}${++id}`,
