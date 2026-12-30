@@ -1,13 +1,13 @@
 # Forja de criaturas 3D — Fase 4A
 
-Laboratorio de representación, separado del combate, las fichas jugables y las clases. Conserva los cuadrúpedos de la fase 2 y amplía la Forja a cinco familias anatómicas: cuadrúpedos, aves, artrópodos, hidras y dragones. Una animación de ataque no otorga habilidades ni modifica el juego.
+Laboratorio de representación, separado del combate, las fichas jugables y las clases. Conserva los cuadrúpedos de la fase 2 y amplía la Forja a ocho familias anatómicas: cuadrúpedos, aves, artrópodos, hidras, dragones, roedores, serpientes y cobras. Una animación de ataque no otorga habilidades ni modifica el juego.
 
 La Forja también muestra los [monstruos y construcciones de la fase 4B](monsters-3d.md).
 
 ## Abrir y usar la Forja
 
 1. Desde la raíz ejecuta `python servir.py`. Abre [la Forja de criaturas](http://127.0.0.1:8000/creature-viewer.html) en un navegador con WebGL 2 y acceso a jsDelivr. Se puede alternar entre las dos Forjas desde sus cabeceras. En GitHub Pages abre `creature-viewer.html` dentro de la ruta del repositorio.
-2. Elige una familia para filtrar especies, o aplica uno de los 15 ejemplos directamente. Al cambiar de especie se parte de su ejemplo base. Ajusta el tamaño, la complexión, las piezas y los colores. En las hidras puedes cambiar el número de cabezas. Para quitar un efecto sin cambiar de cuerpo, selecciona **Sin pieza** en **Efecto elemental**.
+2. Elige una familia para filtrar especies, o aplica uno de los 26 ejemplos directamente. Al cambiar de especie se parte de su ejemplo base. Ajusta el tamaño, la complexión, las piezas y los colores. En las hidras puedes cambiar el número de cabezas. Para quitar un efecto sin cambiar de cuerpo, selecciona **Sin pieza** en **Efecto elemental**.
 3. Arrastra para orbitar y usa la rueda o pellizca para acercar. La cámara comienza en isométrica; también hay vistas cercana, frontal, lateral y trasera. Elige un clip, ponlo en pausa o muestra el esqueleto. **Despegar**, **Aterrizar**, **Caída** y **Muerte** se detienen en su pose final y se pueden repetir.
 4. En **Ficha JSON**, aplica texto pegado o importa un archivo `.json`. Una ficha inválida no reemplaza la criatura activa. Copia o descarga la ficha aplicada.
 
@@ -59,17 +59,30 @@ Cada pieza opcional admite `none` (predeterminado). Los efectos existen para tod
 
 | Familia | Especies | Clips |
 | --- | --- | --- |
-| Cuadrúpedos | `canine_wolf`, `feline_tiger`, `ursid_bear`, `ungulate_deer`, `feline_lion`, `canine_fox`, `feline_lynx` | `idle`, `walk`, `run`, `attack_bite`, `attack_claw`, `hit`, `death` |
+| Cuadrúpedos | `canine_wolf`, `feline_tiger`, `ursid_bear`, `ungulate_deer`, `feline_lion`, `canine_fox`, `feline_lynx`, `equine_horse` | `idle`, `walk`, `run`, `attack_bite`, `attack_claw`, `hit`, `death` |
 | Aves | `avian_falcon` | `idle`, `takeoff`, `fly`, `land`, `attack`, `fall` |
 | Artrópodos | `arthropod_beetle` | `idle`, `walk`, `attack`, `hit`, `death` |
 | Hidras | `hydra_water`, `hydra_head` | `idle`, `walk`, `attack_head_1` a `attack_head_3`, `hit`, `death` |
 | Dragones | `dragon_neutral`, `dragon_tempest` | `idle`, `walk`, `takeoff`, `fly`, `land`, `attack_bite`, `attack_breath`, `hit`, `death` |
+| Roedores | `rat`, `mouse` | `idle`, `walk`, `attack`, `hit`, `death` |
+| Serpientes | `snake` | `idle`, `walk` (reptado), `attack`, `hit`, `death` |
+| Cobras | `king_cobra` | `idle`, `walk`, `attack`, `hit`, `death` |
 
 - El rig cuadrúpedo de 26 huesos usa cinemática inversa para las patas. Los otros rigs editables están en [rigs/](../scripts/characters3d/rigs/): el aviar tiene dos mitades de pico, alas de tres articulaciones y dos patas; el artrópodo tiene ocho cadenas de pata, de las que el escarabajo usa seis; el dragón tiene cuatro patas, alas de tres articulaciones y cuatro segmentos de cola.
 - La hidra tiene cinco cadenas independientes de cuello, cabeza y mandíbula. El ensamblador monta las cadenas 1 a `headCount` de un único activo reutilizable. La cabeza independiente utiliza el mismo activo sobre una base cervical sin torso ni cola. El visor solo ofrece ataques de cabezas montadas; hay clips de ataque para las tres primeras cadenas.
 - Dragón neutral y Dragón de Tempestad comparten cuerpo y rig. La afinidad del segundo se puede cambiar por ficha con `elemental`, `elementalColor`, `coatColor`, `secondaryColor` y piezas opcionales. El clip de aliento anima el cuello y la mandíbula, no incluye un efecto definitivo de aliento.
 - Cada familia publica sus clips en `assets/characters3d/<familia>/skeleton.glb`. Las piezas se deforman con pesos en los huesos apropiados; los nodos `socket_*` son referencias sin pesos. El eje frontal es +Z y el suelo está en Y=0.
 - El ensamblador guarda una instancia de esqueleto por familia y verifica matrices de enlace antes de montar piezas. Cambiar de rig sustituye el ayudante y reinicia el clip en reposo. Los cambios dentro de una familia conservan el clip si sigue disponible. Escala, tamaño y complexión afectan al rig y las piezas juntos.
+
+### Animales de la biblioteca
+
+| Incorporado | Reutilizado |
+| --- | --- |
+| Caballo: cuerpo, orejas, cola y crin equinas; cinco pelajes como fichas (`coatColor`, `secondaryColor`, `pattern`) | Rig, clips, materiales y patas del cuadrúpedo |
+| Rata y ratón: rig de roedor compartido ([rodent.mjs](../scripts/characters3d/rigs/rodent.mjs)); cabeza, orejas, cola y proporciones distintas | Generador `defineRig`, materiales, ojos y tintes |
+| Serpiente y cobra: columna segmentada compartida ([serpent.mjs](../scripts/characters3d/rigs/serpent.mjs)); la cobra usa postura erguida y capucha | Generador `defineRig`, materiales y patrones |
+
+Limitaciones: el caballo comparte los ataques `attack_bite` y `attack_claw` y la marcha del cuadrúpedo (no hay coz ni galope propios). Las familias nuevas no admiten piezas opcionales salvo el efecto elemental. Son recursos visuales: no hay monturas ni reglas de juego, y el editor de escenarios aún no los coloca.
 
 ### Añadir contenido
 

@@ -8,6 +8,9 @@ export const families = Object.freeze({
   arthropod: "Artrópodos",
   hydra: "Hidras",
   dragon: "Dragones",
+  rodent: "Roedores",
+  serpent: "Serpientes",
+  cobra: "Cobras",
 });
 
 function entries(folder, definitions, family = "quadruped") {
@@ -37,6 +40,10 @@ export const species = Object.freeze({
     ["dragon_neutral", "Dragón neutral", scale(1, 1, 1)],
     ["dragon_tempest", "Dragón de Tempestad", { ...scale(1, 1, 1), asset: `${base}/dragon/bodies/dragon_neutral.glb` }],
   ], "dragon"),
+  ...entries("bodies", [["equine_horse", "Caballo", scale(1.08, 1.16, 1.1)]]),
+  ...entries("bodies", [["rat", "Rata", scale(0.34, 0.34, 0.34)], ["mouse", "Ratón", scale(0.19, 0.19, 0.19)]], "rodent"),
+  ...entries("bodies", [["snake", "Serpiente", scale(0.6, 0.6, 0.6)]], "serpent"),
+  ...entries("bodies", [["king_cobra", "Cobra", scale(0.72, 0.72, 0.72)]], "cobra"),
 });
 
 export const elementalLabels = Object.freeze({
@@ -49,9 +56,9 @@ export const elementalLabels = Object.freeze({
 });
 
 export const parts = Object.freeze({
-  ears: entries("ears", [["pointed", "Puntiagudas"], ["rounded", "Redondeadas"], ["long_deer", "Largas"], ["tufted", "Con penacho"]]),
+  ears: entries("ears", [["pointed", "Puntiagudas"], ["rounded", "Redondeadas"], ["long_deer", "Largas"], ["tufted", "Con penacho"], ["equine", "Equinas"]]),
   tail: Object.freeze({
-    ...entries("tails", [["bushy", "Tupida"], ["long_feline", "Felina larga"], ["short_stub", "Corta"], ["spiked", "Espinada"], ["lion_tuft", "Borla leonina"]]),
+    ...entries("tails", [["bushy", "Tupida"], ["long_feline", "Felina larga"], ["short_stub", "Corta"], ["spiked", "Espinada"], ["lion_tuft", "Borla leonina"], ["horse_tail", "Cola equina"]]),
     ...entries("tails", [["falcon_fan", "Abanico de plumas"]], "avian"),
   }),
   antlers: entries("antlers", [["stag_classic", "Clásica"], ["royal_branching", "Real ramificada"]]),
@@ -63,7 +70,7 @@ export const parts = Object.freeze({
   }),
   accessory: entries("accessories", [["leather_collar", "Collar de cuero"], ["runic_harness", "Arnés rúnico"], ["saddle_cloth", "Gualdrapa"]]),
   crest: Object.freeze({
-    ...entries("crest", [["mane", "Melena"]]),
+    ...entries("crest", [["mane", "Melena"], ["horse_mane", "Crin equina"]]),
     ...entries("crest", [["falcon_crest", "Penacho de halcón"]], "avian"),
     ...entries("crest", [["dragon_crest", "Cresta dracónica"]], "dragon"),
   }),
@@ -125,6 +132,9 @@ const rigClips = {
   arthropod: ["idle", "walk", "attack", "hit", "death"],
   hydra: ["idle", "walk", "attack_head_1", "attack_head_2", "attack_head_3", "hit", "death"],
   dragon: ["idle", "takeoff", "fly", "land", "walk", "attack_bite", "attack_breath", "hit", "death"],
+  rodent: ["idle", "walk", "attack", "hit", "death"],
+  serpent: ["idle", "walk", "attack", "hit", "death"],
+  cobra: ["idle", "walk", "attack", "hit", "death"],
 };
 
 export const rigCatalog = Object.freeze(Object.fromEntries(Object.entries(rigClips).map(([family, names]) => [

@@ -108,3 +108,17 @@ test("el almacén de presets valida lo leído y conserva las variantes con otro 
   data.set(presetStorageKey, "{");
   assert.deepEqual(store.list(), []);
 });
+
+test("los pueblos de la biblioteca son variantes modulares sin proporciones que despeguen los pies", () => {
+  const folk = Object.values(monsterPresets).filter(preset => preset.group === "folk");
+  assert.deepEqual(folk.map(({ id }) => id), ["duende", "duende_mujer", "enano", "enana", "hada", "hada_varon",
+    "hombre_rata", "mujer_rata", "indigente", "indigente_mujer"]);
+  for (const preset of folk) {
+    assert.equal(preset.base, "humanoid", preset.id);
+    assert.equal(preset.proportions?.legs, undefined, preset.id);
+  }
+  assert.ok(["hada", "hada_varon"].every(id => monsterPresets[id].parts.includes("fairy_wings")));
+  assert.ok(["hombre_rata", "mujer_rata"].every(id => monsterPresets[id].parts.includes("rat_head")));
+  assert.ok(["indigente", "indigente_mujer"].every(id => monsterPresets[id].parts.includes("patches")));
+  assert.equal(monsterPresets.mujer_rata.character.body, "humanoid_female");
+});
