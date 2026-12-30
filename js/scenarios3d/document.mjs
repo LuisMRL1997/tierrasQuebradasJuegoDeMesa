@@ -6,6 +6,7 @@ export const EDITABLE = Object.freeze([
   'objects', 'terrain', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones', 'pois', 'connections'
 ]);
 const HISTORY = 80;
+const TURNABLE = ['objects', 'spawns', 'npcs', 'pois'];
 
 export const tidy = value => Math.round(value * 1000) / 1000 || 0;
 
@@ -106,14 +107,14 @@ export function createMapDocument(initial = blankMap()) {
         const items = refs.map(ref => locate(draft, ref));
         const centre = centreOf(items);
         const angle = turn * Math.PI / 180;
-        for (const item of items) {
+        items.forEach((item, position) => {
           const x = (item.x - centre.x) * factor;
           const z = (item.z - centre.z) * factor;
           item.x = tidy(centre.x + Math.cos(angle) * x + Math.sin(angle) * z + dx);
           item.z = tidy(centre.z - Math.sin(angle) * x + Math.cos(angle) * z + dz);
-          if (turn) item.rotation = ((item.rotation ?? 0) + turn) % 360;
+          if (turn && TURNABLE.includes(refs[position].key)) item.rotation = ((item.rotation ?? 0) + turn) % 360;
           if (factor !== 1) item.scale = tidy((item.scale ?? 1) * factor);
-        }
+        });
       });
     },
     duplicate(ref) {

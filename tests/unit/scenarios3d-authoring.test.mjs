@@ -209,3 +209,13 @@ test('deshacer un borrado no deja seleccionadas otras piezas', () => {
   doc.transform(refs, { dx: 1 });
   assert.deepEqual(keptRefs(still, doc.map, refs), refs);
 });
+
+test('una selección con marcadores sin orientación gira sin romper el formato', () => {
+  const doc = createMapDocument(base({
+    objects: chairs(), interactions: [{ id: 'i', x: 2, z: 0, radius: 1, prompt: 'Ver', title: 'T', text: 'x' }]
+  }));
+  doc.transform([refs[0], { key: 'interactions', index: 0 }], { turn: 90 });
+  assert.equal(doc.map.objects[0].rotation, 90);
+  assert.equal(doc.map.interactions[0].rotation, undefined);
+  assert.deepEqual([doc.map.interactions[0].x, doc.map.interactions[0].z], [1, -1]);
+});
