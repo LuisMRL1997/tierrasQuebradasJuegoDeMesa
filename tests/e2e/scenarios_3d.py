@@ -73,7 +73,7 @@ def explore(page):
 
     place(page, 1.4, -0.9, "hablar-alveric")
     page.keyboard.press("KeyE")
-    expect(page.locator("#dialog")).to_contain_text("Ha desaparecido un niño")
+    expect(page.locator("#dialog")).to_contain_text("un niño ha sido secuestrado")
     page.wait_for_timeout(800)
     shot(page, "npc-interaction")
     page.keyboard.press("Escape")

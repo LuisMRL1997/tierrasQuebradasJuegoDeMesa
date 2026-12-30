@@ -165,7 +165,7 @@ def office(page):
     place(page, 1.4, -0.9, "hablar-alveric")
     page.keyboard.press("KeyE")
     dialog = page.locator("#dialog")
-    expect(dialog).to_contain_text("desaparecido un niño")
+    expect(dialog).to_contain_text("un niño ha sido secuestrado")
     shot(page, "02-oficina-dialogo")
     dialog.get_by_role("button", name="Aceptamos el encargo.").click()
     assert story(page)["quests"] == {"nino-desaparecido": "accepted"}

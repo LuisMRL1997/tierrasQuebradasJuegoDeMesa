@@ -467,8 +467,8 @@
   {
    "id": "sereno",
    "name": "Sereno",
-   "x": 2,
-   "z": 2.2,
+   "x": 8.5,
+   "z": 2.4,
    "rotation": 180,
    "preset": "herrero_cazal",
    "interaction": "sereno"
@@ -607,8 +607,8 @@
   },
   {
    "id": "sereno",
-   "x": 2,
-   "z": 2,
+   "x": 8.5,
+   "z": 2.2,
    "radius": 1.2,
    "prompt": "Hablar con el sereno",
    "title": "Sereno",
