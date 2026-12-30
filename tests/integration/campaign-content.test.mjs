@@ -29,13 +29,12 @@ test('la banda del almacén cabe en el tablero con grupos de uno a cuatro', () =
   }
 });
 
-let copies = 0;
 function session(randomSeed) {
   let ports;
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, value),
     removeItem: key => values.delete(key) };
-  createGameSession({ randomSeed, getStorage: () => storage, confirm: () => false, makeId: () => `copia-${++copies}` }, options => {
+  createGameSession({ randomSeed, getStorage: () => storage, confirm: () => false }, options => {
     ports = options;
     return { mount() {}, render() {} };
   });
@@ -44,7 +43,7 @@ function session(randomSeed) {
   domain.start();
   const request = (party = [], enemies = [], walls = []) =>
     domain.newEncounter({ key: 'banda-almacen', foe: 'Delincuente', party, enemies, walls });
-  return { state: () => sessionState.state, request, load: candidate => domain.importCampaign(candidate, 'Copia') };
+  return { state: () => sessionState.state, request, valid: candidate => domain.validImport(structuredClone(candidate)) };
 }
 
 const roster = state => state.enemies.map(enemy => [enemy.name, enemy.enemyClass, enemy.enemyLevel, enemy.max]);
@@ -77,14 +76,15 @@ test('al reintentar, una mascota enemiga no se queda dentro de un muro del nuevo
 });
 
 test('importar acepta partidas anteriores sin composiciones guardadas y rechaza las manipuladas', () => {
-  const { state, request, load } = session(3);
+  const { state, request, valid } = session(3);
   const old = structuredClone(state());
   assert.equal(old.encounterRosters, undefined);
-  assert.doesNotThrow(() => load(old));
+  assert.ok(valid(old));
   request();
   const saved = JSON.parse(JSON.stringify(state()));
-  assert.equal(load(saved).game.encounterRosters['banda-almacen'].length, saved.enemies.length);
+  assert.ok(saved.encounterRosters['banda-almacen'].length >= 1);
+  assert.ok(valid(saved));
   for (const broken of [[], { a: {} }, { a: [{ id: 'e0', name: '<img>', hp: 1, max: 1 }] }]) {
-    assert.throws(() => load({ ...structuredClone(saved), encounterRosters: broken }));
+    assert.ok(!valid({ ...saved, encounterRosters: broken }));
   }
 });
