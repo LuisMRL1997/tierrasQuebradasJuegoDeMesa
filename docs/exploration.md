@@ -1,4 +1,4 @@
-# Exploración libre y combate sobre el mismo escenario (fase 9D)
+# Exploración libre y combate sobre el mismo escenario
 
 `explore.html` permite recorrer en tiempo real los escenarios registrados, hablar, investigar y combatir sin cambiar de mapa. Crear contenido consiste en editar JSON; no hace falta tocar el motor. El formato base de los mapas está en [scenarios-3d.md](scenarios-3d.md).
 
@@ -10,7 +10,9 @@
 | `js/exploration/{conditions,story}.mjs` | Condiciones, efectos, diálogos, descubrimientos y accesos. |
 | `js/exploration/{deployment,encounter}.mjs` | Posiciones continuas a casillas y secuencia del encuentro. |
 | `js/exploration/{combat-overlay,combat-host}.mjs`, `explore-combat.html` | Motor y vista de combate existentes, superpuestos al explorador. |
-| `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, marcadores, cuadrícula y diálogo. |
+| `js/exploration/{campaign,adventure-store}.mjs` | Reglas de avance, desenlace y bajas leídas de la campaña; guardado de la exploración. |
+| `js/exploration/{path,pointer}.mjs` | Rutas, sitios libres y gestos sobre el escenario. |
+| `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, seguimiento, marcadores, cuadrícula y diálogo. |
 | `js/exploration/events.mjs` | Contrato de sonido y ambientación. |
 | `js/scenarios3d/{exploration,explore-app}.mjs` | Bucle, controles, cámara y página. |
 
@@ -108,7 +110,7 @@ Añadir `"hidden": true` a una interacción. Se revela cuando un personaje se ac
 
 ### Conversión a casillas
 
-`planDeployment` es determinista y no usa azar: cada participante va a la casilla libre más cercana a su posición (`describeBattle`), dejando al menos 4 pasos hasta los enemigos. Los enemigos usan los `spawns` de bando `enemy` de la región o las posiciones por defecto. Si algo no se cumple, se muestra el motivo y la exploración no cambia. Al terminar, todos vuelven al punto donde estaban; solo la victoria marca el encuentro como superado.
+`planDeployment` es determinista y no usa azar: cada participante va a la casilla libre más cercana a su posición (`describeBattle`), dejando al menos 4 pasos hasta los enemigos. Los enemigos usan los `spawns` de bando `enemy` de la región o las posiciones por defecto. Si algo no se cumple, se muestra el motivo y la exploración no cambia. Tras vencer, cada superviviente queda en el punto libre más cercano a su última casilla, sin pisar a otro; tras una derrota el grupo vuelve a donde estaba. Solo la victoria marca el encuentro como superado.
 
 El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar antes que el grupo.
 
@@ -123,9 +125,25 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 
 `albrecht-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
 
+## Movimiento
+
+- Pulsar el suelo traza una ruta que rodea los obstáculos. Pulsar cerca de un objeto, persona o puerta, además, lo usa al llegar.
+- Los acompañantes siguen en fila, rodean obstáculos y se separan si se pisan.
+- En táctil, la palanca regula la velocidad (a fondo, correr), un toque fija destino y dos dedos acercan o alejan.
+
+## Campaña y combate
+
+El combate iniciado al explorar **es** un combate de la campaña local: usa el motor y sus reglas de vida, recursos, consumibles, experiencia y recompensas, y guarda en el mismo registro `tq:campaign:<id>`.
+
+- `encounters[].stage` debe ser el capítulo pendiente de la campaña. Si ya se superó (también desde el refugio), el encuentro se anota como hecho sin repetir recompensas; si aún no toca, no empieza.
+- Con talentos sin asignar hay que repartirlos en el refugio (`index.html`), como para avanzar desde él.
+- Los caídos no se mueven ni se controlan hasta el siguiente encuentro, que restablece al grupo según las reglas del motor.
+- Recargar o salir durante un combate no lo deshace: se retoma al volver a `explore.html` o se termina desde el refugio.
+- El grupo de demostración crea la campaña «Expedición de demostración» en su primer combate.
+
 ## Estado, guardado y multijugador
 
-El estado (`version: 1`) es JSON plano y se guarda por grupo en `localStorage['tq:exploration:v1:<grupo>']` (`adventure-store.mjs`); `tq:exploration:v1` recuerda el último grupo. Cambiar de grupo no borra el progreso de los demás. No toca las campañas guardadas ni Supabase. Los grupos de campañas guardadas se leen para usar su apariencia y equipo; el combate trabaja sobre una copia en memoria, sin recompensas, experiencia ni daño persistente.
+El estado (`version: 1`) es JSON plano: posiciones, escenarios visitados (`visited`), interacciones, objetos, puertas, encuentros y combate en curso. Se guarda en `game.exploration` del registro de la campaña, en la misma escritura que las consecuencias del combate (`adventure-store.mjs`). Mientras la demostración no tiene campaña, usa `localStorage['tq:exploration:v1:demo']`; las claves por grupo de la fase 9D se leen y pasan al registro al guardar. `tq:exploration:v1` recuerda el último grupo. La importación valida el campo, que es opcional. «Reiniciar» conserva la campaña real y borra entera la de demostración. No toca Supabase.
 
 Para una futura integración con el servidor autoritativo, las operaciones son puras y por participante: `join`, `leave`, `setConnected` (conserva la posición), `control`, `move` (posición y orientación), `travel` (el grupo cambia a la vez), `beginCombat` (participan los conectados) y `endCombat`. La presentación solo lee ese estado. No hay sincronización de red todavía.
 
@@ -137,7 +155,9 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 
 - El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.
 - El rótulo y la plantilla de enemigos provienen del capítulo `stage`; el rótulo se oculta.
-- El clic en el suelo avanza en línea recta, sin búsqueda de rutas.
+- Las rutas son una aproximación sobre una rejilla de 0,4; no hay saltos ni cambios de planta con ruta.
+- No hay uso de consumibles ni inventario al explorar: se gestionan en combate y en el refugio.
+- Dos pestañas abiertas sobre la misma campaña pueden sobrescribirse.
 - Narrativa, comercio, misiones completas, sonido y red quedan para fases posteriores.
 - Falta probar en un móvil físico.
 

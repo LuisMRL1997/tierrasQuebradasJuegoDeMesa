@@ -27,8 +27,15 @@ export function createControls(window, stick, onInteract) {
     const z = (event.clientY - box.top) / box.height * 2 - 1;
     const length = Math.max(1, Math.hypot(x, z));
     touch = [x / length, z / length];
+    // El centro de la palanca acompaña al dedo.
+    stick.style.setProperty('--knob-x', `${touch[0] * 30}%`);
+    stick.style.setProperty('--knob-y', `${touch[1] * 30}%`);
   };
-  const release = () => { touch = null; };
+  const release = () => {
+    touch = null;
+    stick.style.removeProperty('--knob-x');
+    stick.style.removeProperty('--knob-y');
+  };
   window.addEventListener('keydown', down);
   window.addEventListener('keyup', up);
   window.addEventListener('blur', blur);
@@ -40,7 +47,12 @@ export function createControls(window, stick, onInteract) {
     read() {
       if (touch) {
         const strength = Math.hypot(...touch);
-        return { x: touch[0], z: touch[1], run: strength > 0.85, moving: strength > 0.15 };
+        // Empujar poco permite avanzar despacio; a fondo, correr.
+        const pace = Math.min(1, Math.max(0.35, strength / 0.7));
+        return {
+          x: touch[0] / (strength || 1), z: touch[1] / (strength || 1),
+          run: strength > 0.85, moving: strength > 0.15, pace
+        };
       }
       let x = 0;
       let z = 0;

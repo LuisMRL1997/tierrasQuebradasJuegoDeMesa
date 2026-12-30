@@ -2,11 +2,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCommandCharacter } from '../../js/engine/command-character.mjs';
 import { DEMO_HEROES } from '../../js/exploration/party-members.mjs';
+import { createState } from '../../js/exploration/state.mjs';
 import { createGameSession } from '../../js/engine/create-game-session.mjs';
+import { SaveRepository } from '../../js/storage/saves.mjs';
 
-function started() {
+function started(storage = { getItem: () => null, setItem() {} }) {
   let ports;
-  createGameSession({ getStorage: () => ({ getItem: () => null, setItem() {} }), confirm: () => false }, options => {
+  createGameSession({ getStorage: () => storage, confirm: () => false }, options => {
     ports = options;
     return { mount() {}, render() {} };
   });
@@ -14,7 +16,7 @@ function started() {
   sessionState.draft = DEMO_HEROES.map(hero => createCommandCharacter({ ...hero }, domain));
   assert.ok(sessionState.draft.every(Boolean), 'el grupo de demostración cumple las reglas de creación');
   domain.start();
-  return { newEncounter: deployment => domain.newEncounter(deployment), get state() { return sessionState.state; } };
+  return { domain, sessionState, newEncounter: deployment => domain.newEncounter(deployment), get state() { return sessionState.state; } };
 }
 
 test('newEncounter accepts walls and start cells chosen by the explored scenario', () => {
@@ -36,4 +38,21 @@ test('newEncounter without a deployment keeps the chapter layout', () => {
   const session = started();
   session.newEncounter();
   assert.ok(session.state.walls.length > 1);
+});
+
+test('the classic mode keeps the exploration stored inside a campaign', () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const repository = new SaveRepository(storage);
+  const exploration = createState('cazal-streets');
+  const session = started(storage);
+  const { state, domain, sessionState } = session;
+  sessionState.desktop = { repo: repository };
+  repository.write('real', { ...state, exploration }, 'Mi campaña');
+  const opened = domain.openCampaign('real');
+  assert.deepEqual(opened.exploration, exploration);
 });

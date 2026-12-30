@@ -1,5 +1,6 @@
 // Grupos disponibles para explorar: uno de demostración y los de las campañas guardadas.
 import { mergeAppearanceWithGear, sanitizeAppearance } from '../characters3d/appearance-contract.mjs';
+import { DEMO_CAMPAIGN } from './campaign.mjs';
 import { MAX_PARTICIPANTS } from './state.mjs';
 
 const hero = (name, cls, attribute, learned, talent) => ({
@@ -22,18 +23,24 @@ const figure = (unit, index) => ({
   config: mergeAppearanceWithGear(sanitizeAppearance(unit.appearance3d, unit.cls), unit, unit.name)
 });
 
-export const demoGroup = () => ({
-  id: 'demo', label: 'Grupo de demostración',
-  party: { heroes: DEMO_HEROES }, members: DEMO_HEROES.map(figure)
-});
+export function demoGroup(repository = null) {
+  let heroes = DEMO_HEROES;
+  try {
+    heroes = repository.read(DEMO_CAMPAIGN).party;
+  } catch {
+    // Todavía no ha habido ningún combate de demostración.
+  }
+  return { id: 'demo', label: 'Grupo de demostración', heroes: DEMO_HEROES, members: heroes.map(figure) };
+}
 
 export function campaignGroups(repository) {
   try {
     return repository.list().flatMap(cover => {
+      if (cover.id === DEMO_CAMPAIGN) return [];
       try {
         const state = repository.read(cover.id);
         if (!state.party?.length || state.party.length > MAX_PARTICIPANTS) return [];
-        return [{ id: cover.id, label: cover.title, party: { state }, members: state.party.map(figure) }];
+        return [{ id: cover.id, label: cover.title, members: state.party.map(figure) }];
       } catch {
         return [];
       }

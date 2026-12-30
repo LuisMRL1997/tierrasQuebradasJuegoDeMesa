@@ -6,7 +6,7 @@ export const STORAGE_KEY = 'tq:exploration:v1';
 export function createState(scenario, participants = []) {
   const empty = {
     version: EXPLORATION_VERSION, scenario, participants: [], controlled: null, flags: [], items: [],
-    unlocked: [], used: [], quests: {}, encounters: [], discovered: [], combat: null
+    unlocked: [], used: [], quests: {}, encounters: [], discovered: [], visited: [], combat: null
   };
   return participants.reduce(join, empty);
 }
@@ -40,7 +40,8 @@ export const move = (state, id, { x, z, rotation }) =>
 
 // El grupo cambia de escenario a la vez.
 export function travel(state, scenario, positions) {
-  return { ...positions.reduce((next, { id, ...place }) => move(next, id, place), state), scenario };
+  const visited = state.visited.includes(scenario) ? state.visited : [...state.visited, scenario];
+  return { ...positions.reduce((next, { id, ...place }) => move(next, id, place), state), scenario, visited };
 }
 
 export function beginCombat(state, encounter, participants) {
@@ -70,6 +71,7 @@ export function parseState(text) {
     && state.participants.every(isPlace)
     && (state.combat === null || (typeof state.combat?.encounter === 'string'
       && Array.isArray(state.combat.returnTo) && state.combat.returnTo.every(isPlace)));
-  if (!valid) throw new Error('El estado de exploración guardado no es válido.');
-  return state;
+  if (!valid || !isList(state.visited ?? [])) throw new Error('El estado de exploración guardado no es válido.');
+  // Los guardados anteriores no anotaban los escenarios visitados.
+  return { ...state, visited: state.visited ?? [state.scenario] };
 }
