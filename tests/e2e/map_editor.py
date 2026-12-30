@@ -153,6 +153,10 @@ def editor(page):
     page.click("#new")
     expect(page.locator("#validation li")).to_have_count(0)
     page.wait_for_function("() => window.scenarioEditor.doc.map.objects.length === 0")
+    asked = []
+    page.once("dialog", lambda dialog: (asked.append(dialog.message), dialog.dismiss()))
+    page.click("#draft-save")
+    assert asked and "mapa-nuevo" in asked[0], asked
     page.select_option("#draft-list", "mapa-nuevo")
     page.click("#draft-open")
     page.wait_for_function("() => window.scenarioEditor.doc.map.objects.length === 8")

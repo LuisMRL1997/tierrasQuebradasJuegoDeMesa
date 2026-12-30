@@ -16,8 +16,11 @@ export function download(name, text) {
 export function createFilesPanel({ doc, view, commit, attempt, clearSelection, storage, $ }) {
   const drafts = createDraftStore(storage);
   let registry = null;
+  // Borrador que este mapa puede sobrescribir sin preguntar: el último que abrió o guardó.
+  let ownDraft = null;
 
   function replace(map) {
+    ownDraft = null;
     commit(() => {
       doc.load(map);
       clearSelection();
@@ -86,6 +89,7 @@ export function createFilesPanel({ doc, view, commit, attempt, clearSelection, s
       });
       const importText = text => commit(() => {
         doc.load(parseMap(text));
+        ownDraft = null;
         clearSelection();
       });
       $('import').addEventListener('click', () => importText($('json-map').value));
@@ -95,17 +99,23 @@ export function createFilesPanel({ doc, view, commit, attempt, clearSelection, s
         $('file').value = '';
       });
       $('draft-save').addEventListener('click', () => {
+        const { id } = doc.map;
+        if (id !== ownDraft && attempt(() => drafts.list())?.includes(id)
+          && !window.confirm(`Ya hay un borrador «${id}». ¿Sobrescribirlo?`)) return;
         const saved = attempt(() => {
           drafts.save(doc.map);
           return true;
         });
         if (!saved) return;
+        ownDraft = id;
         renderDrafts(doc.map.id);
         $('status').textContent = `Borrador «${doc.map.id}» guardado en este dispositivo.`;
       });
       $('draft-open').addEventListener('click', () => {
         const map = attempt(() => drafts.load($('draft-list').value));
-        if (map) replace(map);
+        if (!map) return;
+        replace(map);
+        ownDraft = map.id;
       });
       $('draft-delete').addEventListener('click', () => {
         attempt(() => drafts.remove($('draft-list').value));
