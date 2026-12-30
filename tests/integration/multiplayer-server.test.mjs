@@ -399,3 +399,15 @@ test('la posición en vivo la publica solo quien controla un héroe y no se guar
   assert.equal((await publish(stranger,pose)).data.accepted,false);
   assert.deepEqual((await snapshot(owner,id)).data,before);
 });
+
+test('la posición en vivo no gasta el cupo de órdenes de quienes comparten dirección',async t=>{
+  const {request,guest,command,dispatch}=await fixture(t,{limits:{requestsPerMinute:4,globalRequestsPerMinute:4,
+    presenceRequestsPerMinute:6}});
+  const owner=await guest();
+  const id=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=()=>request('/api/v1/rooms/'+id+'/presence',{token:owner,body:pose});
+  for (let i=0;i<6;i++) assert.equal((await publish()).status,200);
+  assert.equal((await publish()).status,429);
+  assert.equal((await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).status,200);
+});

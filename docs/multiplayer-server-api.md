@@ -148,6 +148,8 @@ añadir un encabezado Authorization). No implementar autenticación por query.
 | Altas de invitado por IP y minuto | 12 |
 | Solicitudes protegidas por invitado y minuto | 180 |
 | Solicitudes globales por minuto (excepto salud) | 1200 |
+| Posiciones en vivo por IP y minuto (cupo aparte) | 1800 |
+| Posiciones en vivo globales por minuto (cupo aparte) | 6000 |
 | Intentos globales de alta por minuto | 24 |
 | Tiempo máximo de lectura de cuerpo JSON | 5 segundos |
 | Longitud máxima de URL | 2048 caracteres |
@@ -206,7 +208,7 @@ El perfil railway conserva las mismas rutas y contrato, con dominio propio y com
 - Las monedas se reparten en partes iguales al entrar (`wallets`, el resto se descarta). Cada objeto se adjudica
   cuando todos han votado; el rasgo de grupo, igual. Los empates se sortean en el servidor.
 - `POST /api/v1/rooms/:id/presence {scenario,x,z,rotation,moving}` difunde la posición en vivo como
-  `room.presence`. No se guarda ni cambia la secuencia; tiene su propia cuota por identidad, además del límite por IP.
+  `room.presence`. No se guarda ni cambia la secuencia; tiene sus propias cuotas por identidad, por IP y globales: no consume las de las órdenes.
 - El servidor valida posiciones, alcance, accesos, turnos y casillas. El azar, los encuentros y las recompensas son suyos.
 - El checkpoint de una campaña guarda el estado confirmado y el número de tiradas consumidas, no el historial de
   órdenes. Cada sala recuerda sus 64 últimos recibos; una orden antigua repetida responde `STALE_SEQ`.

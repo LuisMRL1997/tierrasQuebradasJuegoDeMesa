@@ -15,9 +15,10 @@ import {createMemorySession} from './session-factory.mjs';
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
   requestsPerMinute:360,guestRequestsPerMinute:12,guestCommandsPerMinute:180,
-  presencePerMinute:900,maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
+  presencePerMinute:900,presenceRequestsPerMinute:1800,globalPresenceRequestsPerMinute:6000,maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
 });
 const healthRoutes=new Set(['/health','/health/live','/health/ready']);
+const presencePath = /^\/api\/v1\/rooms\/[A-Za-z0-9_-]+\/presence$/;
 const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events|presence))?$/;
 
 function json(res,status,body) {
@@ -116,6 +117,9 @@ export function createMultiplayerServer({
   const limitGuestCreation = createRateLimiter({now,limit:config.guestRequestsPerMinute});
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
   const limitPresence = createRateLimiter({now,limit:config.presencePerMinute,maxKeys:config.maxGuests});
+  // La posición en vivo llega sin parar: sus cupos no pueden dejar sin órdenes a quien comparte red.
+  const limitPresenceIP = createRateLimiter({now,limit:config.presenceRequestsPerMinute});
+  const limitGlobalPresence = createRateLimiter({now,limit:config.globalPresenceRequestsPerMinute});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
 
@@ -160,7 +164,8 @@ export function createMultiplayerServer({
     if (!checkOrigin(req,res,origins)) return reject(res,403,'ORIGIN_FORBIDDEN');
     const ip=security.clientIP(req);
     if (security.secure) res.setHeader('Strict-Transport-Security','max-age=31536000');
-    if (!limitIP(ip)) return rateLimited(res);
+    const livePosition=(req.method==='POST'||req.method==='OPTIONS') && presencePath.test(req.url);
+    if (!(livePosition?limitPresenceIP:limitIP)(ip)) return rateLimited(res);
     const url=requestUrl(req);
     if (req.method==='GET' && healthRoutes.has(url.pathname) && !url.search) {
       if (url.pathname==='/health/live') return json(res,200,{ok:true,protocol:1});
@@ -169,7 +174,7 @@ export function createMultiplayerServer({
       return json(res,200,{ok:true,protocol:1});
     }
     if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
-    if (!limitGlobal('all')) return rateLimited(res);
+    if (!(livePosition?limitGlobalPresence:limitGlobal)('all')) return rateLimited(res);
     if (req.method==='OPTIONS') return preflight(req,res,url);
     if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
     if (req.method==='POST' && url.pathname==='/api/v1/guests') {
