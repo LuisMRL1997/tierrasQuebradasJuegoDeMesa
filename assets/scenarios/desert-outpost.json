@@ -370,6 +370,16 @@
   "colliders": [],
   "npcs": [],
   "interactions": [
+  {
+   "id": "descanso",
+   "x": -6,
+   "z": 4,
+   "radius": 1.2,
+   "prompt": "Descansar en el puesto",
+   "title": "Sombra del puesto",
+   "kind": "rest",
+   "text": "Sombra y agua. Descansar repone salud, voluntad y armadura."
+  },
     {
       "id": "caravanera",
       "x": 5,
@@ -378,7 +388,7 @@
       "prompt": "Saludar a la caravana",
       "title": "Caravanera",
       "kind": "merchant",
-      "text": "«Hoy no abro el género.» El comercio queda para otra fase."
+      "text": "«Mirad lo que traigo en las alforjas.»"
     },
     {
       "id": "boca-cueva",

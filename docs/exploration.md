@@ -12,6 +12,10 @@
 | `js/exploration/{combat-overlay,combat-host}.mjs`, `explore-combat.html` | Motor y vista de combate existentes, superpuestos al explorador. |
 | `js/exploration/{campaign,adventure-store}.mjs` | Reglas de avance, desenlace y bajas leídas de la campaña; guardado de la exploración. |
 | `js/exploration/{path,pointer}.mjs` | Rutas, sitios libres y gestos sobre el escenario. |
+| `js/exploration/results-panel.mjs` | Resultados del combate, leídos de la partida guardada. |
+| `js/exploration/{campaign-session,manage-host}.mjs`, `manage.html` | Motor y vistas de la campaña para gestionar al grupo y comerciar. |
+| `js/campaign/` | Botín, reparto entre jugadores, decisiones pendientes, descanso y acciones de entrada. |
+| `js/ui/{manage-panel,manage-inventory}.mjs` | Panel de personajes e inventario. |
 | `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, seguimiento, marcadores, cuadrícula y diálogo. |
 | `js/exploration/events.mjs` | Contrato de sonido y ambientación. |
 | `js/scenarios3d/{exploration,explore-app}.mjs` | Bucle, controles, cámara y página. |
@@ -59,7 +63,7 @@ Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders
 
 - El diálogo empieza en el primer `nodes`. Una opción sin `next` lo cierra; `encounter` inicia un combate.
 - Sin `nodes`, se muestra `text`.
-- `kind`: `conversation`, `merchant`, `quest`, `chest`, `door`, `pickup`, `examine`, `clue`, `hidden`, `encounter`. Comercio, cofres y misiones no tienen reglas económicas ni recompensas: son contratos.
+- `kind`: `conversation`, `merchant`, `quest`, `chest`, `door`, `pickup`, `examine`, `clue`, `hidden`, `encounter`, `rest`. `merchant` ofrece la tienda de la campaña y `rest` el descanso, solo en ese lugar. Cofres y misiones no tienen recompensas: son contratos.
 - `pickup` añade su `id` a los objetos y desaparece.
 - `scope`: `shared` (por defecto) o `individual` (cada participante la resuelve por separado).
 
@@ -136,10 +140,23 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 El combate iniciado al explorar **es** un combate de la campaña local: usa el motor y sus reglas de vida, recursos, consumibles, experiencia y recompensas, y guarda en el mismo registro `tq:campaign:<id>`.
 
 - `encounters[].stage` debe ser el capítulo pendiente de la campaña. Si ya se superó (también desde el refugio), el encuentro se anota como hecho sin repetir recompensas; si aún no toca, no empieza.
-- Con talentos sin asignar hay que repartirlos en el refugio (`index.html`), como para avanzar desde él.
-- Los caídos no se mueven ni se controlan hasta el siguiente encuentro, que restablece al grupo según las reglas del motor.
+- Las decisiones de progresión pendientes no bloquean el siguiente encuentro.
+- Tras una victoria, salud, voluntad, armadura y bajas continúan en el siguiente combate; solo se recuperan descansando en un lugar `rest`. Reintentar tras una derrota sigue las reglas del motor.
+- Los caídos no se mueven ni se controlan hasta descansar.
 - Recargar o salir durante un combate no lo deshace: se retoma al volver a `explore.html` o se termina desde el refugio.
 - El grupo de demostración crea la campaña «Expedición de demostración» en su primer combate.
+
+## Resultados, progresión y economía
+
+- Al vencer no se pasa por el refugio: `#results` muestra experiencia, monedas y objetos sobre el escenario. Cada encuentro se anota una sola vez en `game.spoils`, así que recargar o volver a leer no concede nada.
+- Cada victoria da 100 puntos de experiencia a cada personaje, sin dividir, y un nivel a todo el grupo. Cada tres niveles se ofrece un rasgo grupal.
+- En un jugador las monedas van a un fondo común (`game.gold`) y el usuario decide quién recibe cada objeto. Lo no repartido queda en la pestaña Inventario.
+- Botón «Personajes» (o **I**): selector y pestañas de equipamiento, estadísticas, habilidades, aprendizaje, talentos, rasgos, reliquias e inventario. Brilla si hay decisiones pendientes.
+- No hay tienda global: se compra hablando con un comerciante del escenario.
+
+### Contratos para el multijugador (sin red)
+
+`js/campaign/distribution.mjs` es puro y recibe el azar: `splitCoins`/`creditWallets` (partes iguales, el resto se descarta), `tallyVotes`/`awardLoot` (un voto por jugador, sorteo uniforme solo entre empatados, sin readjudicar) y `createTraitBallot`/`voteTrait`/`resolveTraitBallot`. La interfaz actual es de un jugador y no los usa. `input-actions.mjs` traduce teclas a acciones con nombre e índice de jugador, para añadir mandos sin tocar el bucle.
 
 ## Estado, guardado y multijugador
 
@@ -156,14 +173,16 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 - El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.
 - El rótulo y la plantilla de enemigos provienen del capítulo `stage`; el rótulo se oculta.
 - Las rutas son una aproximación sobre una rejilla de 0,4; no hay saltos ni cambios de planta con ruta.
-- No hay uso de consumibles ni inventario al explorar: se gestionan en combate y en el refugio.
+- Los consumibles se gastan en combate; al explorar se compran y se entregan.
+- El modo infinito no existe todavía; el refugio de `index.html` se conserva como su base.
+- La experiencia es una cifra derivada del nivel; no hay umbrales variables.
 - Dos pestañas abiertas sobre la misma campaña pueden sobrescribirse.
-- Narrativa, comercio, misiones completas, sonido y red quedan para fases posteriores.
+- Narrativa, misiones completas, sonido y red quedan para fases posteriores.
 - Falta probar en un móvil físico.
 
 ## Pruebas
 
 ```
-node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs
+node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs tests/integration/campaign-rewards.test.mjs
 python tests/e2e/exploration.py
 ```

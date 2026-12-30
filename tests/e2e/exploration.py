@@ -12,6 +12,7 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
 SHOTS = os.getenv("TQ_SCENARIO_SCREENSHOTS")
+NEW_SHOTS = os.getenv("TQ_PHASE9E1_SCREENSHOTS")
 
 SEED_CAMPAIGN = """async () => {
   const { createCommandSession } = await import('./js/engine/command-session.mjs');
@@ -30,6 +31,12 @@ def shot(page, name):
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
 
 
+def evidence(page, name):
+    if NEW_SHOTS:
+        Path(NEW_SHOTS).mkdir(parents=True, exist_ok=True)
+        page.screenshot(path=str(Path(NEW_SHOTS) / f"{name}.png"))
+
+
 def campaign(page):
     return page.evaluate("() => JSON.parse(localStorage.getItem('tq:campaign:exploracion-demo'))?.game ?? null")
 
@@ -43,9 +50,91 @@ def combat_frame(page):
 
 def win(page, inner):
     inner.evaluate("() => window.tqExploreCombat.finishForTest()")
-    page.frame_locator("iframe.combat-frame").get_by_role("button", name="Volver a explorar").click(timeout=30000)
-    page.wait_for_selector("iframe.combat-frame", state="detached")
+    # Sin pasar por el refugio: los resultados aparecen sobre el escenario.
+    page.wait_for_selector("iframe.combat-frame", state="detached", timeout=30000)
     page.wait_for_function("() => !window.scenarioExplorer.state().fighting")
+    results = page.locator("#results")
+    expect(results).to_contain_text("Experiencia: +100 para cada personaje")
+    expect(results).to_contain_text("al fondo común")
+    evidence(page, "01-resultados")
+    loot = results.locator("select[data-loot]")
+    if loot.count():
+        loot.first.select_option("p1")
+        expect(loot.first).to_be_disabled()
+        evidence(page, "02-botin-asignado")
+    results.get_by_role("button", name="Volver a explorar").click()
+    expect(results).to_be_hidden()
+    assert all(entry["seen"] for entry in campaign(page)["spoils"].values())
+
+
+def panel(page):
+    page.wait_for_selector("iframe.manage-frame.is-ready", timeout=60000)
+    return page.frame_locator("iframe.manage-frame")
+
+
+def close_panel(page, frame):
+    frame.get_by_role("button", name="Volver a explorar").click()
+    page.wait_for_selector("iframe.manage-frame", state="detached")
+
+
+def management(page):
+    button = page.locator("#manage")
+    expect(button).to_have_class("pending")
+    evidence(page, "03-exploracion-aviso")
+    button.click()
+    frame = panel(page)
+    tabs = frame.get_by_role("tab")
+    expect(tabs).to_have_count(8)
+    for chrome in ("#console > header", "#controls"):
+        expect(frame.locator(chrome)).to_be_hidden()
+    for index, key in enumerate(("gear", "stats", "known", "learn", "talents", "traits", "relics", "inventory")):
+        tabs.nth(index).click()
+        expect(tabs.nth(index)).to_have_attribute("aria-selected", "true")
+        expect(frame.locator("#campbody section").first).to_be_visible()
+        page.wait_for_timeout(200)
+        evidence(page, f"04-escritorio-{index + 1}-{key}")
+        if key == "gear":
+            # Las mejoras del refugio, con su misma disponibilidad.
+            expect(frame.locator("[data-gearup]")).to_have_count(2)
+    before = campaign(page)["party"][0]
+    tabs.nth(1).click()
+    frame.locator("#manage-character").select_option("p0")
+    frame.locator("[data-up='p0,0']").click()
+    after = campaign(page)["party"][0]
+    assert after["upgrade"] == before["upgrade"] - 1 and after["attrs"][0] == before["attrs"][0] + 1
+    frame.locator("#manage-character").select_option("p1")
+    expect(frame.locator("[data-up='p1,0']")).to_be_visible()
+    stored = campaign(page)["exploration"]
+    close_panel(page, frame)
+    assert campaign(page)["exploration"]["participants"] == stored["participants"]
+
+    # El comerciante está en la calle; no hay tienda en el panel.
+    page.evaluate("() => window.scenarioExplorer.teleport(8, -0.6)")
+    page.wait_for_function("() => !document.querySelector('#action').hidden")
+    page.keyboard.press("KeyE")
+    page.locator("#dialog").get_by_role("button", name="Ver la mercancía").click()
+    frame = panel(page)
+    gold = campaign(page)["gold"]
+    frame.locator("#buyFor").select_option("p1")
+    frame.locator("[data-buy='item,bread']").click()
+    assert campaign(page)["gold"] < gold
+    evidence(page, "05-comerciante")
+    close_panel(page, frame)
+
+
+def resting(page):
+    assert campaign(page)["party"][2]["hp"] == 0
+    page.select_option("#map-select", "albrecht-office")
+    entered(page, "albrecht-office")
+    place(page, -3, 2.4, "descanso")
+    page.keyboard.press("KeyE")
+    page.locator("#dialog").get_by_role("button", name="Descansar y reponer fuerzas").click()
+    page.wait_for_function("() => document.querySelector('#status').textContent.includes('descansa')")
+    assert all(unit["hp"] > 0 for unit in campaign(page)["party"])
+    expect(page.locator("#journal")).not_to_contain_text("Caídos")
+    page.keyboard.press("Escape")
+    page.select_option("#map-select", "cazal-streets")
+    entered(page, "cazal-streets")
 
 
 def state(page):
@@ -193,8 +282,16 @@ def battle(page):
     assert again["encounters"] == ["acecho-cazal"] and again["quests"] and again["items"]
     assert again["visited"] == ["albrecht-office", "cazal-streets"]
     assert campaign(page)["gold"] == game["gold"] and not page.query_selector("iframe.combat-frame")
+    # Los resultados ya vistos no reaparecen ni se conceden otra vez.
+    expect(page.locator("#results")).to_be_hidden()
+    assert campaign(page)["spoils"] == game["spoils"]
     for saved, now in zip(after["participants"], again["participants"]):
         assert abs(saved["x"] - now["x"]) < 0.8 and abs(saved["z"] - now["z"]) < 0.8, (saved, now)
+    game = campaign(page)
+    management(page)
+    resting(page)
+    game = campaign(page)
+    again = story(page)
     switch_party(page, again)
     return game
 
@@ -208,12 +305,6 @@ def continuation(page, first):
         page.keyboard.press("KeyE")
         page.locator("#dialog").get_by_role("button", name="Enfrentarse a quien sea.").click()
 
-    # El refugio conserva sus reglas: con talentos pendientes no se avanza.
-    pending = any(unit["tp"] > 0 for unit in first["party"])
-    if pending:
-        approach_beach()
-        expect(page.locator("#dialog")).to_contain_text("talentos sin asignar", timeout=60000)
-        page.keyboard.press("Escape")
     page.goto(f"{BASE}/index.html")
     # El modo clásico abre la misma campaña sin perder la exploración guardada en ella.
     stored = campaign(page)["exploration"]
@@ -224,11 +315,6 @@ def continuation(page, first):
     page.wait_for_timeout(1000)
     shot(page, "04-refugio-campana")
     assert campaign(page)["exploration"] == stored
-    page.evaluate("""() => {
-      const record = JSON.parse(localStorage.getItem('tq:campaign:exploracion-demo'));
-      for (const unit of record.game.party) unit.tp = 0;
-      localStorage.setItem('tq:campaign:exploracion-demo', JSON.stringify(record));
-    }""")
     page.goto(f"{BASE}/explore.html?map=shipwreck-beach")
     entered(page, "shipwreck-beach")
     approach_beach()
@@ -252,6 +338,15 @@ def continuation(page, first):
     assert story(page)["encounters"] == ["acecho-cazal", "saqueadores-playa"]
     page.wait_for_timeout(1500)
     shot(page, "05-segundo-encuentro")
+    # Al tercer nivel el grupo elige un rasgo desde el panel.
+    page.locator("#manage").click()
+    frame = panel(page)
+    frame.get_by_role("tab", name="Rasgos").click()
+    evidence(page, "07-rasgo-pendiente")
+    frame.locator("[data-trait-choice]").first.click()
+    expect(frame.locator("[data-trait-choice]")).to_have_count(0)
+    assert campaign(page)["traitChoices"] == [] and len(campaign(page)["traits"]) == 1
+    close_panel(page, frame)
 
 
 def switch_party(page, demo):
@@ -292,6 +387,16 @@ def mobile(browser, errors):
     page.mouse.up()
     assert page.evaluate("() => document.documentElement.scrollWidth <= window.innerWidth")
     shot(page, "13-movil")
+    page.tap("#manage")
+    frame = panel(page)
+    tabs = frame.get_by_role("tab")
+    for index in (0, 1, 3, 7):
+        tabs.nth(index).tap()
+        page.wait_for_timeout(200)
+        evidence(page, f"06-movil-{index + 1}")
+        assert page.query_selector("iframe.manage-frame").content_frame().evaluate(
+            "() => document.querySelector('#console').scrollWidth <= window.innerWidth"), index
+    close_panel(page, frame)
     page.close()
 
 

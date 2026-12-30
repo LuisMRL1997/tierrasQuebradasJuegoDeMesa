@@ -70,9 +70,10 @@ export function createCampActions(api) {
     return game.party.some(p => p.tp > 0 && api.talentOptions(p).some(key => api.canTalent(p, key)));
   }
 
-  function advanceMission(game) {
+  // allowPending: al explorar, las decisiones pendientes no detienen la marcha.
+  function advanceMission(game, {allowPending = false} = {}) {
     if (game.phase === 'won') return 'archive';
-    if (hasPendingTalents(game)) return null;
+    if (!allowPending && hasPendingTalents(game)) return null;
     if (!['camp','lost'].includes(game.phase)) game.stage++;
     return 'encounter';
   }

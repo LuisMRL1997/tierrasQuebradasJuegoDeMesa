@@ -1,30 +1,36 @@
-// Muestra el combate sobre el explorador, que queda detrás tal como estaba.
+// Muestra el combate o la gestión sobre el explorador, que queda detrás tal como estaba.
 const READY_TIMEOUT = 20000;
 
-function ready(frame) {
+function ready(frame, api) {
   return new Promise((resolve, reject) => {
     const began = Date.now();
     const wait = () => {
-      if (frame.contentWindow?.tqExploreCombat) return resolve(frame.contentWindow.tqExploreCombat);
-      if (Date.now() - began > READY_TIMEOUT) return reject(new Error('El combate no terminó de cargar.'));
+      if (frame.contentWindow?.[api]) return resolve(frame.contentWindow[api]);
+      if (Date.now() - began > READY_TIMEOUT) return reject(new Error('La pantalla no terminó de cargar.'));
       setTimeout(wait, 100);
     };
     wait();
   });
 }
 
-export async function fightInOverlay(host, request) {
+async function overlay(host, request, { className, title, src, api }) {
   const frame = host.ownerDocument.createElement('iframe');
-  frame.className = 'combat-frame';
-  frame.title = `Combate: ${request.map.name}`;
-  frame.src = 'explore-combat.html';
+  frame.className = className;
+  frame.title = title;
+  frame.src = src;
   host.append(frame);
   try {
-    const combat = await ready(frame);
+    const screen = await ready(frame, api);
     frame.classList.add('is-ready');
     frame.focus();
-    return await combat.start(request);
+    return await screen.start(request);
   } finally {
     frame.remove();
   }
 }
+
+export const fightInOverlay = (host, request) => overlay(host, request,
+  { className: 'combat-frame', title: `Combate: ${request.map.name}`, src: 'explore-combat.html', api: 'tqExploreCombat' });
+
+export const manageInOverlay = (host, request) => overlay(host, request,
+  { className: 'manage-frame', title: 'Gestión del grupo', src: 'manage.html', api: 'tqExploreManage' });

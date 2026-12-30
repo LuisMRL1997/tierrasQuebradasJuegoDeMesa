@@ -1,8 +1,11 @@
+import { pendingDecisions } from '../campaign/progression.mjs';
+import { createCampaignRules } from '../campaign/rules.mjs';
 import { createAdventureStore } from '../exploration/adventure-store.mjs';
-import { fightInOverlay } from '../exploration/combat-overlay.mjs';
+import { fightInOverlay, manageInOverlay } from '../exploration/combat-overlay.mjs';
 import { createEncounterRunner } from '../exploration/encounter.mjs';
 import { checkEncounter } from '../exploration/campaign.mjs';
 import { createEventBus } from '../exploration/events.mjs';
+import { createResultsPanel } from '../exploration/results-panel.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
 import { createExploration } from './exploration.mjs';
@@ -17,6 +20,7 @@ const repository = new SaveRepository(() => window.localStorage);
 const groups = [demoGroup(repository), ...campaignGroups(repository)];
 const adventures = createAdventureStore(() => window.localStorage, repository);
 let exploration = null;
+const rules = createCampaignRules();
 let group = groups[0];
 let registry = null;
 
@@ -53,6 +57,40 @@ function journal(state) {
     state.items.length && `Objetos: ${state.items.join(', ').replaceAll('-', ' ')}.`,
     state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
   ].filter(Boolean).join(' ');
+  indicate(game);
+}
+
+// El botón avisa de las decisiones pendientes sin interrumpir el recorrido.
+function indicate(game) {
+  const pending = game ? pendingDecisions(game, rules.queries(game)) : [];
+  $('manage').classList.toggle('pending', pending.length > 0);
+  $('manage').title = pending.join(' · ');
+  $('manage').setAttribute('aria-label', pending.length ? 'Personajes (hay decisiones pendientes)' : 'Personajes');
+}
+
+const results = createResultsPanel({
+  dialog: $('results'),
+  load: () => adventures.game(group.id),
+  commit: game => adventures.update(group.id, game),
+  closed: () => journal(exploration.story)
+});
+
+async function manage(mode) {
+  await manageInOverlay(document.body, {
+    slot: adventures.slotOf(group.id), heroes: group.heroes, mode,
+    // La exploración numera desde p1; la campaña, desde p0.
+    character: `p${Number(exploration.story.controlled?.slice(1)) - 1}`
+  });
+  journal(exploration.story);
+}
+
+async function service(kind) {
+  if (kind === 'merchant') return manage('shop');
+  if (kind === 'characters') return manage('characters');
+  const game = adventures.game(group.id);
+  if (game) adventures.update(group.id, rules.rest(game));
+  $('status').textContent = 'El grupo descansa y recupera fuerzas.';
+  journal(exploration.story);
 }
 
 events.on('enter', ({ scenario }) => { $('map-select').value = scenario; });
@@ -80,7 +118,9 @@ async function begin(mapId, saved = null) {
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
-    fallen: () => adventures.fallen(owner),
+    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open,
+    openCharacters: () => exploration.attend('characters'),
+    settled: () => { results.show(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });
   window.scenarioExplorer = exploration;
@@ -99,6 +139,7 @@ async function begin(mapId, saved = null) {
     await exploration.startEncounter(combat.encounter, { resume: true });
     journal(exploration.story);
   }
+  results.show();
 }
 
 // Cambiar de escenario desde la lista conserva el progreso de la aventura.
@@ -124,6 +165,7 @@ $('zoom-in').addEventListener('click', () => view.setZoom(view.zoom - 2));
 $('zoom-out').addEventListener('click', () => view.setZoom(view.zoom + 2));
 $('rotate-left').addEventListener('click', () => exploration?.rotate(-1));
 $('rotate-right').addEventListener('click', () => exploration?.rotate(1));
+$('manage').addEventListener('click', guard(() => exploration?.attend('characters')));
 $('switch-member').addEventListener('click', () => exploration?.switchMember());
 $('map-select').addEventListener('change', guard(() => jump($('map-select').value)));
 $('party-select').addEventListener('change', guard(async () => {

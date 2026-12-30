@@ -1,0 +1,12 @@
+/* Panel de grupo abierto sobre el escenario: una sola columna que se desplaza, en escritorio y táctil. */
+html, body { margin: 0; height: 100%; }
+#console.manage { display: block; height: 100dvh; max-width: none; margin: 0; overflow: auto; }
+/* La cabecera y la navegación del juego llevarían fuera del escenario. */
+#console.manage > header, #console.manage > nav, #console.manage > footer { display: none !important; }
+#console.manage #window, #console.manage #app { overflow: visible; height: auto; }
+.manage-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; padding: .5rem; background: #12100f; }
+.manage-bar h1 { margin: 0 auto 0 0; font-size: 1.1rem; }
+.manage-tabs { display: flex; flex-wrap: wrap; gap: .3rem; padding: 0 .5rem .5rem; }
+.manage-tabs button, .manage-bar button, .manage-bar select { min-height: 2.75rem; }
+.manage-tabs [aria-selected='true'] { outline: 2px solid #ffb45c; }
+#campbody { padding: 0 .5rem 1.5rem; }
