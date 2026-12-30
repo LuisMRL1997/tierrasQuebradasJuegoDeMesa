@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMultiplayerServer} from '../../server/multiplayer-server.mjs';
+import {request as httpRequest} from 'node:http';
+import {Readable} from 'node:stream';
+import {verifyDeployment} from '../../scripts/multiplayer/verify-deployment.mjs';
 
 const key='A'.repeat(43), origin='https://game.example';
 function store() {
@@ -126,4 +129,81 @@ test('Render no permite propietarios independientes de salas e invitados',()=>{
   assert.throws(()=>createMultiplayerServer({mode:'render',renderEdge:true,allowedOrigins:[origin],
     accessKey:key,roomPersistence:{repository:storage.create('rooms'),guestRepository:storage.create('guests'),
       rulesVersion:'test',leased:true}}),/mismo escritor/);
+});
+
+const railwayDomain='tq-beta.up.railway.app';
+const railwayOrigin='https://'+railwayDomain;
+const railwayHeaders={Host:railwayDomain,'X-Forwarded-Proto':'https'};
+function railwayApp(repository,limits) {
+  return createMultiplayerServer({mode:'railway',railwayEdge:true,railwayDomain,
+    allowedOrigins:[origin],accessKey:key,limits,
+    roomPersistence:{repository,leased:true,rulesVersion:'test'}});
+}
+
+// Fetch de Node 24 reescribe Host; simular la solicitud HTTP que emite el edge
+// con http.request para conservar exactamente las cabeceras del proveedor.
+function edgeFetch(url,{method='GET',headers={},body,signal}={}) {
+  return new Promise((resolve,reject)=>{
+    const req=httpRequest(url,{method,headers,signal},res=>{
+      const responseHeaders=new Headers();
+      for (const [name,value] of Object.entries(res.headers)) {
+        if (value!==undefined) responseHeaders.set(name,String(value));
+      }
+      const empty=res.statusCode===204||res.statusCode===304;
+      if (empty) res.resume();
+      resolve(new Response(empty?null:Readable.toWeb(res),{
+        status:res.statusCode,headers:responseHeaders
+      }));
+    });
+    req.on('error',reject);
+    req.end(body);
+  });
+}
+function railwayRequest(base,path,body,token,headers={}) {
+  return edgeFetch(base+path,{method:body===undefined?'GET':'POST',
+    headers:{Origin:origin,...headers,...(body===undefined?{}:{'Content-Type':'application/json'}),
+      ...(token?{Authorization:'Bearer '+token}:{})},
+    ...(body===undefined?{}:{body:JSON.stringify(body)})});
+}
+
+test('Railway mantiene exclusividad, bloquea HTTP directo y comparte cuota de ingreso',async t=>{
+  const storage=store();
+  const first=railwayApp(storage.create('first'),{guestRequestsPerMinute:3});
+  const second=railwayApp(storage.create('second'));
+  t.after(()=>first.close());
+  t.after(()=>second.close());
+  const {port}=await first.listen({port:0,host:'0.0.0.0'});
+  const base='http://127.0.0.1:'+port;
+  await assert.rejects(second.listen({port:0,host:'0.0.0.0'}),{code:'PERSISTENCE_UNAVAILABLE'});
+  assert.equal((await railwayRequest(base,'/api/v1/guests',{accessKey:key})).status,403);
+  const health=await railwayRequest(base,'/health/ready',undefined,undefined,{Host:'healthcheck.railway.app'});
+  assert.equal(health.status,200);
+  assert.equal((await railwayRequest(base,'/api/v1/guests',{accessKey:key},undefined,
+    {Host:'healthcheck.railway.app'})).status,403);
+  assert.equal((await railwayRequest(base,'/api/v1/guests',{},undefined,railwayHeaders)).status,403);
+  for (const ip of ['203.0.113.1','203.0.113.2']) {
+    const response=await railwayRequest(base,'/api/v1/guests',{accessKey:key},undefined,
+      {...railwayHeaders,'X-Forwarded-For':ip,'X-Real-IP':ip});
+    assert.equal(response.status,201);
+    await response.json();
+  }
+  assert.equal((await railwayRequest(base,'/api/v1/guests',{accessKey:key},undefined,
+    {...railwayHeaders,'X-Forwarded-For':'203.0.113.3'})).status,429);
+});
+
+test('smoke Railway comprueba el servidor HTTP/SSE real tras un edge simulado',async t=>{
+  const storage=store();
+  const server=railwayApp(storage.create('first'));
+  t.after(()=>server.close());
+  const {port}=await server.listen({port:0,host:'0.0.0.0'});
+  const report=[];
+  await verifyDeployment({serverOrigin:railwayOrigin,frontendOrigin:origin,accessKey:key,sse:true,
+    report:value=>report.push(value),request:async(url,options)=>{
+      const parsed=new URL(url);
+      if (parsed.protocol==='http:')
+        return new Response(null,{status:301,headers:{Location:railwayOrigin+parsed.pathname}});
+      return edgeFetch('http://127.0.0.1:'+port+parsed.pathname+parsed.search,
+        {...options,headers:{...options.headers,...railwayHeaders}});
+    }});
+  assert.equal(report.length,4);
 });

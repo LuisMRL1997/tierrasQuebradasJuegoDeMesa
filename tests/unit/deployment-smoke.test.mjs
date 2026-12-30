@@ -64,3 +64,17 @@ test('smoke no confunde una redirección relativa sobre HTTP con HTTPS',async()=
     new Response(null,{status:308,headers:{Location:'/health/live'}}):original(url,options);
   await assert.rejects(verifyDeployment({serverOrigin:base,frontendOrigin:front,...f}),/redirección HTTPS/);
 });
+
+test('smoke acepta el dominio Railway exacto sin enviar credenciales por HTTP',async()=>{
+  const railway='https://test.up.railway.app';
+  const f=fixture(),original=f.request;
+  f.request=async(url,options)=>{
+    if(url.startsWith('http:')) return new Response(null,{status:301,headers:{Location:railway+'/health/live'}});
+    return original(url,options);
+  };
+  await verifyDeployment({serverOrigin:railway,frontendOrigin:front,...f});
+  for (const bad of ['https://test.up.railway.app.evil.example','https://railway.app',
+    'https://test.up.railway.app:444']) {
+    await assert.rejects(verifyDeployment({serverOrigin:bad,frontendOrigin:front,...f}));
+  }
+});

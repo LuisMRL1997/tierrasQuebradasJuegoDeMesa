@@ -113,3 +113,7 @@ publicado. No usar servir.py como servidor público.
 ## Perfil Render Free (10.6C)
 
 No confiar en proxies arbitrarios ni relajar el modo private. El perfil dedicado render usa únicamente el perímetro TLS e ingreso aislado del Web Service Free documentado por el proveedor, nunca XFF/X-Forwarded-Proto, y comparte una cuota de ingreso conservadora. Requiere HTTPS exacto, clave de alta, persistencia con lease y configuración explícita. Ver [condiciones y verificación remota obligatoria](multiplayer-deployment.md).
+
+## Perfil Railway aislado
+
+El perfil railway aplica la misma cuota común y exige dominio público del proveedor, HTTPS e ingreso aislado sin TCP ni otros servicios. La excepción de healthcheck solo permite readiness. Ver [requisitos operativos](multiplayer-railway.md).

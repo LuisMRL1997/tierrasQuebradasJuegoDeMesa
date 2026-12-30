@@ -418,3 +418,5 @@ Preflight de configuración, rutas de liveness/readiness, logs estructurados aco
 ### Avance 10.6C — Preparación del alojamiento
 
 Perfil Render Free y plantilla de Web Service, lease transaccional de escritor para evitar solapamiento, verificación HTTPS/CORS/SSE y guía para desplegar sin credenciales rastreadas. Ver [despliegue](multiplayer-deployment.md). Pendientes migración SQL validada y prueba de una instancia remota antes de cerrar 10.6C; luego 10.6D con jugadores reales.
+
+Alternativa Railway para cuentas bloqueadas por tarjeta en Render: mismo motor y almacenamiento, perfil aislado y validación remota pendiente. Ver [Railway](multiplayer-railway.md).
