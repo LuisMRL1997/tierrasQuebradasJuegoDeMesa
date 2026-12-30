@@ -7,6 +7,7 @@ import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
 import {
   boardTransform, cellToWorld, combatDecor, combatIssues, describeBattle, regionOf, withVariant, worldToCell
 } from '../../js/scenarios3d/battle-region.mjs';
+import { createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { loadCombatMap, loadRegistry, resolveScenario, validateRegistry } from '../../js/scenarios3d/combat-registry.mjs';
 import { parseMap, serializeMap, validateMap } from '../../js/scenarios3d/schema.mjs';
 
@@ -121,4 +122,14 @@ test('la cámara conserva el encuadre inicial, gira, amplía y no sale del table
   assert.ok(camera.view(2).halfHeight < initial.halfHeight);
   camera.reset();
   assert.deepEqual(camera.view(2), initial);
+});
+
+test('cargar un mapa sin región no hereda la del anterior', () => {
+  const doc = createMapDocument(base({ combat: {
+    region: { x: -5, z: -5, columns: 10, rows: 10 }, obstacles: [{ column: 1, row: 1, kind: 'crate' }]
+  } }));
+  doc.load({ version: 1, id: 'pequeno', name: 'Pequeño', size: { width: 6, depth: 6 }, spawns: [{ id: 'a', x: 0, z: 0 }] });
+  assert.equal(doc.map.combat, undefined);
+  doc.undo();
+  assert.equal(doc.map.combat.obstacles.length, 1);
 });

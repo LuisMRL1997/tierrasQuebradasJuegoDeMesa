@@ -48,7 +48,10 @@ export function createMapDocument(initial = blankMap()) {
     change,
     load(next) {
       const valid = validateMap(next);
-      change(draft => Object.assign(draft, valid));
+      change(draft => {
+        delete draft.combat;
+        Object.assign(draft, valid);
+      });
     },
     add(key, item) {
       return change(draft => {
