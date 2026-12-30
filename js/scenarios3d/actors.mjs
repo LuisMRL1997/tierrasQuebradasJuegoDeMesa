@@ -14,23 +14,26 @@ function highlight(root) {
   const light = new THREE.PointLight('#ffe2bd', 2.2, 2.6, 1.4);
   light.position.set(0.35, 1.35, 0.55);
   root.add(ring, light);
-  return () => {
+  const mark = on => { ring.visible = on; light.visible = on; };
+  const release = () => {
     ring.geometry.dispose();
     ring.material.dispose();
     light.dispose();
   };
+  return { mark, release };
 }
 
 export async function createActor(preset, loader, { hero = false } = {}) {
   const assembler = await createCharacterAssembler({ loader });
-  await assembler.apply(characterPresets[preset]);
+  // Admite el nombre de un preset o la ficha completa del personaje.
+  await assembler.apply(typeof preset === 'string' ? characterPresets[preset] : preset);
   const { model } = assembler;
   const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
   model.scale.multiplyScalar(ACTOR_HEIGHT / size.y);
   model.traverse(node => { if (node.isMesh) node.castShadow = true; });
   const root = new THREE.Group();
   root.add(model);
-  const release = hero ? highlight(root) : null;
+  const halo = hero ? highlight(root) : null;
   const mixer = new THREE.AnimationMixer(model);
   const controller = new AnimationPlaybackController({ THREE, mixer, existingClips: assembler.animations });
   let current = null;
@@ -43,11 +46,12 @@ export async function createActor(preset, loader, { hero = false } = {}) {
       controller.play(name);
     },
     update: dt => controller.update(dt),
+    mark: on => halo?.mark(on),
     dispose() {
       root.removeFromParent();
       mixer.stopAllAction();
       assembler.dispose();
-      release?.();
+      halo?.release();
     }
   };
   actor.play('idle');

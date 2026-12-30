@@ -27,6 +27,11 @@ main { flex: 1; min-height: 0; display: flex; }
   position: absolute; left: 50%; top: 1rem; transform: translateX(-50%); width: min(30rem, 92%);
   padding: .8rem 1rem; background: #1d1714f2; border: 1px solid #b0793f; border-radius: 10px;
 }
+.dialog .answers { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .5rem; }
+.dialog .answers button { text-align: left; }
+.combat-frame { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: #12100f; opacity: 0; transition: opacity .6s; }
+.combat-frame.is-ready { opacity: 1; }
+.journal { margin: .3rem .8rem; font-size: .85rem; color: #ffd39a; }
 .help, .explore #status { margin: .3rem .8rem; font-size: .85rem; color: #c9b9a6; }
 .panel { width: 16rem; overflow-y: auto; padding: .6rem; display: flex; flex-direction: column; gap: .45rem; }
 .panel label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; font-size: .85rem; }

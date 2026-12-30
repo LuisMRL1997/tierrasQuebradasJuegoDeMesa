@@ -130,8 +130,18 @@ function positionParty(state, getStats) {
   });
 }
 
+// Casillas elegidas fuera del motor (combate sobre un escenario explorado): solo cambian dónde
+// empieza cada figura y qué casillas están bloqueadas; las reglas y las fichas son las del encuentro.
+function deploy(units,cells=[]) {
+  units.forEach((unit,i)=>{
+    if(cells[i])Object.assign(unit,{x:cells[i].column,y:cells[i].row});
+  });
+}
+
+export const enemyCount=(map,partySize)=>Math.max(1,map.count+partySize-3);
+
 function createEnemies(state,map) {
-  const n=Math.max(1,map.count+state.party.length-3);
+  const n=enemyCount(map,state.party.length);
   return Array.from({length:n},(_,i)=>({
     id:'e'+i,
     name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
@@ -147,7 +157,7 @@ export function createEncounterSystem(context,{
   resetTempest,resetDistortion,resetNormality,resetWild,refillAmmo,resetEarth,reset45,
   assignEnemies50,init57,order51,spectralStart,advance51
 }) {
-  function newEncounter() {
+  function newEncounter(deployment) {
     const state=context.state;
     // Orden anterior: primero la capa exterior de reliquias, luego Eco hasta la munición.
     state.encounterId=Number.isInteger(state.nextEncounterId)?state.nextEncounterId++:1;
@@ -168,9 +178,11 @@ export function createEncounterSystem(context,{
     state.round=1;
     state.party.forEach(reset45);
     state.fam=[];
-    state.walls=map.walls.map(([x,y])=>({x,y,ttl:999}));
+    state.walls=(deployment?.walls??map.walls).map(([x,y])=>({x,y,ttl:999}));
     positionParty(state,p=>(0,context.getStats)(p));
     state.enemies=createEnemies(state,map);
+    deploy(state.party,deployment?.party);
+    deploy(state.enemies,deployment?.enemies);
     assignEnemies50(state.enemies,state.stage);
     for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
     init57();

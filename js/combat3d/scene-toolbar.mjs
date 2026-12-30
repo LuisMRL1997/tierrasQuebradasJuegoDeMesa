@@ -19,7 +19,7 @@ function read(storage, key, allowed) {
 function readChoice(storage) {
   try {
     const value = storage?.getItem(SCENARIO_KEY);
-    return /^[a-z0-9_-]{1,64}$/.test(value ?? '') ? value : 'auto';
+    return /^[a-z0-9_-]{1,64}(@[a-z0-9_-]{1,64})?$/.test(value ?? '') ? value : 'auto';
   } catch {
     return 'auto';
   }
@@ -39,8 +39,10 @@ export function createToolbar(viewport, storage, actions) {
   bar.className = 'combat3d-toolbar';
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Escenario y cámara');
+  // Un combate iniciado al explorar fija su escenario sin tocar la preferencia del dispositivo.
+  const forced = doc.documentElement.dataset.combatScenario;
   const state = {
-    scenario: readChoice(storage),
+    scenario: forced ?? readChoice(storage),
     grid: read(storage, GRID_KEY, GRIDS),
     follow: false
   };
@@ -49,10 +51,12 @@ export function createToolbar(viewport, storage, actions) {
     const node = doc.createElement('select');
     node.setAttribute('aria-label', label);
     node.append(...entries.map(([value, text]) => new Option(text, value)));
+    // El escenario explorado puede no figurar en la lista de combate.
+    if (key === 'scenario' && state[key] === forced) node.add(new Option('Escenario explorado', state[key]));
     node.value = state[key];
     node.onchange = () => {
       state[key] = node.value;
-      write(storage, storageKey, node.value);
+      if (!(forced && key === 'scenario')) write(storage, storageKey, node.value);
       actions[key]();
     };
     bar.append(node);
@@ -82,7 +86,9 @@ export function createToolbar(viewport, storage, actions) {
   const scenario = select('Escenario de combate', fixed, 'scenario', SCENARIO_KEY);
   actions.scenarios().then(entries => {
     const chosen = state.scenario;
-    scenario.replaceChildren(...[FIXED[0], ...entries, FIXED[1]].map(([value, text]) => new Option(text, value)));
+    const explored = forced && !entries.some(([id]) => id === forced) ? [[forced, 'Escenario explorado']] : [];
+    scenario.replaceChildren(...[FIXED[0], ...entries, ...explored, FIXED[1]]
+      .map(([value, text]) => new Option(text, value)));
     const known = [...scenario.options].some(option => option.value === chosen);
     scenario.value = known ? chosen : 'auto';
     if (!known) {

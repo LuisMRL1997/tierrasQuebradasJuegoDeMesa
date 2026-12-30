@@ -93,6 +93,10 @@ export function dressMap(registry, map, { scenario, variant, ambience }) {
 // «auto» sigue a la campaña, «generic» es el tablero liso y el resto nombra un escenario registrado.
 export function resolveScenario(registry, choice, stage, campaign = 'cazal') {
   if (choice === 'generic') return null;
-  if (choice !== 'auto') return { scenario: choice };
+  if (choice !== 'auto') {
+    // «mapa@región» combate sobre una de las regiones alternativas del escenario.
+    const [scenario, region] = choice.split('@');
+    return { scenario, ...(region && { region }) };
+  }
   return registry.campaigns[campaign]?.encounters?.[String(stage)] ?? null;
 }

@@ -1,0 +1,149 @@
+# Exploración libre y combate sobre el mismo escenario (fase 9D)
+
+`explore.html` permite recorrer en tiempo real los escenarios registrados, hablar, investigar y combatir sin cambiar de mapa. Crear contenido consiste en editar JSON; no hace falta tocar el motor. El formato base de los mapas está en [scenarios-3d.md](scenarios-3d.md).
+
+## Cómo se reparte el trabajo
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `js/exploration/state.mjs` | Estado lógico versionado: participantes, posiciones, progreso y retorno del combate. Sin Three.js. |
+| `js/exploration/{conditions,story}.mjs` | Condiciones, efectos, diálogos, descubrimientos y accesos. |
+| `js/exploration/{deployment,encounter}.mjs` | Posiciones continuas a casillas y secuencia del encuentro. |
+| `js/exploration/{combat-overlay,combat-host}.mjs`, `explore-combat.html` | Motor y vista de combate existentes, superpuestos al explorador. |
+| `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, marcadores, cuadrícula y diálogo. |
+| `js/exploration/events.mjs` | Contrato de sonido y ambientación. |
+| `js/scenarios3d/{exploration,explore-app}.mjs` | Bucle, controles, cámara y página. |
+
+## Crear un escenario explorable
+
+1. Crear `assets/scenarios/mi-mapa.json` (desde `map-editor.html` o a mano) con al menos un punto en `spawns`.
+2. Registrarlo en `assets/scenarios/registry.json`:
+
+```json
+"mi-mapa": { "label": "Mi mapa", "file": "mi-mapa.json", "category": "cazal", "modes": ["exploration"] }
+```
+
+3. Comprobar con `node scripts/scenarios/validate.mjs` y abrir `explore.html?map=mi-mapa`.
+
+Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders` añade barreras invisibles. Los objetos con `occludes` se atenúan cuando tapan al personaje y los techos se ocultan.
+
+## Definir un NPC
+
+```json
+"npcs": [
+  { "id": "guarda", "name": "Guarda", "preset": "herrero_cazal", "x": 2, "z": -1, "rotation": 90,
+    "interaction": "hablar-guarda" }
+]
+```
+
+`preset` es una apariencia del sistema modular (`herrero_cazal` o `exploradora_alba`) y el NPC reposa con la animación `idle`. Su papel lo determina el `kind` de la interacción enlazada.
+
+## Diálogos e interacciones
+
+```json
+"interactions": [
+  { "id": "hablar-guarda", "x": 2, "z": -0.6, "radius": 1.3, "prompt": "Hablar con el guarda",
+    "title": "Guarda", "kind": "conversation", "text": "«Alto.»",
+    "nodes": [
+      { "id": "saludo", "text": "«¿Qué queréis?»", "options": [
+        { "text": "Trabajo.", "next": "encargo", "requires": ["!quest:ronda:accepted"],
+          "effects": ["quest:ronda:accepted"] },
+        { "text": "Ya está hecho.", "requires": ["encounter:patio"], "effects": ["quest:ronda:done"] },
+        { "text": "Nada." } ] },
+      { "id": "encargo", "text": "«Revisad el patio.»", "options": [ { "text": "Vale." } ] }
+    ] }
+]
+```
+
+- El diálogo empieza en el primer `nodes`. Una opción sin `next` lo cierra; `encounter` inicia un combate.
+- Sin `nodes`, se muestra `text`.
+- `kind`: `conversation`, `merchant`, `quest`, `chest`, `door`, `pickup`, `examine`, `clue`, `hidden`, `encounter`. Comercio, cofres y misiones no tienen reglas económicas ni recompensas: son contratos.
+- `pickup` añade su `id` a los objetos y desaparece.
+- `scope`: `shared` (por defecto) o `individual` (cada participante la resuelve por separado).
+
+| Condición (`requires`, todas; `!` niega) | Efecto (`effects`) |
+| --- | --- |
+| `flag:x` | `set:x` |
+| `item:x` | `give:x` |
+| `encounter:x` | — |
+| `quest:x:accepted`, `quest:x:done` | `quest:x:accepted`, `quest:x:done` |
+| — | `unlock:mapa/transicion` |
+
+## Conectar dos escenarios
+
+```json
+"transitions": [
+  { "id": "puerta-patio", "x": 0, "z": -5, "radius": 1, "prompt": "Salir al patio",
+    "target": "patio", "spawn": "desde-sala", "requires": ["item:llave"], "lockedText": "Está cerrada." }
+]
+```
+
+El mapa `patio` debe tener el spawn `desde-sala` (con su orientación en `rotation`) y, para volver, otra transición hacia este. Sin `target`, el acceso muestra `lockedText`. Solo se carga el escenario actual; el anterior se descarga.
+
+## Colocar un objeto oculto
+
+Añadir `"hidden": true` a una interacción. Se revela cuando un personaje se acerca a `radius`. Un encuentro `hidden` con `encounter` se activa solo al acercarse.
+
+## Definir un encuentro y asociar su región de combate
+
+```json
+"combat": {
+  "region": { "x": -5, "z": -5, "columns": 10, "rows": 10 },
+  "obstacles": [ { "column": 4, "row": 4, "kind": "crate" } ],
+  "obstacleKind": "crate",
+  "keepScenery": true
+},
+"encounters": [ { "id": "patio", "title": "Ronda del patio", "stage": 0 } ],
+"interactions": [
+  { "id": "ronda", "x": 1, "z": 1, "radius": 1.3, "prompt": "Plantar cara", "title": "Intrusos",
+    "kind": "encounter", "encounter": "patio", "text": "Algo se mueve.", "hidden": true }
+]
+```
+
+- La región mide 10 × 10, es llana, sin agua y cabe en el mapa. Para una región alternativa, declararla en `combatRegions` y poner su `id` en `encounters[].region`.
+- `obstacles` son las paredes que aplica el motor. **Declarar cada casilla cuyo centro esté ocupado por un objeto sólido**: la geometría no bloquea en combate.
+- `keepScenery: true` dibuja el decorado sólido que no tapa casillas libres en lugar de sustituirlo por una pieza genérica.
+- `stage` (0–4) elige la plantilla de enemigos del capítulo; el número sigue la regla del motor según el tamaño del grupo.
+- Se puede activar con una interacción `encounter` (con un NPC enlazado, es un enemigo que se encara) o con una opción de diálogo.
+
+### Conversión a casillas
+
+`planDeployment` es determinista y no usa azar: cada participante va a la casilla libre más cercana a su posición (`describeBattle`), dejando al menos 4 pasos hasta los enemigos. Los enemigos usan los `spawns` de bando `enemy` de la región o las posiciones por defecto. Si algo no se cumple, se muestra el motivo y la exploración no cambia. Al terminar, todos vuelven al punto donde estaban; solo la victoria marca el encuentro como superado.
+
+El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar antes que el grupo.
+
+## Crear una campaña pequeña
+
+1. Dibujar o reutilizar dos o tres mapas y registrarlos.
+2. Conectarlos con `transitions`.
+3. Poner un NPC que dé el encargo (`quest:<id>:accepted`).
+4. Repartir pistas (`give:`/`set:`), algunas ocultas.
+5. Condicionar respuestas y puertas con `requires`.
+6. Definir un encuentro y que el NPC cierre la misión con `requires: ["encounter:<id>"]`.
+
+`albrecht-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
+
+## Estado, guardado y multijugador
+
+El estado (`version: 1`) es JSON plano y se guarda por grupo en `localStorage['tq:exploration:v1:<grupo>']` (`adventure-store.mjs`); `tq:exploration:v1` recuerda el último grupo. Cambiar de grupo no borra el progreso de los demás. No toca las campañas guardadas ni Supabase. Los grupos de campañas guardadas se leen para usar su apariencia y equipo; el combate trabaja sobre una copia en memoria, sin recompensas, experiencia ni daño persistente.
+
+Para una futura integración con el servidor autoritativo, las operaciones son puras y por participante: `join`, `leave`, `setConnected` (conserva la posición), `control`, `move` (posición y orientación), `travel` (el grupo cambia a la vez), `beginCombat` (participan los conectados) y `endCombat`. La presentación solo lee ese estado. No hay sincronización de red todavía.
+
+## Eventos de sonido y ambientación
+
+`createEventBus` emite `tq:exploration:<tipo>`: `step` (superficie, correr), `door`, `interaction`, `enter`, `leave`, `combatStart`, `combatEnd` y `ambience` (luz y efectos). No hay motor de audio en el repositorio; en la página se puede escuchar con `window.scenarioEvents.on('door', detalle => …)`. Música por escenario, situación o clase puede asociarse a partir de `enter`, `combatStart` y los participantes.
+
+## Provisional y pendiente
+
+- El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.
+- El rótulo y la plantilla de enemigos provienen del capítulo `stage`; el rótulo se oculta.
+- El clic en el suelo avanza en línea recta, sin búsqueda de rutas.
+- Narrativa, comercio, misiones completas, sonido y red quedan para fases posteriores.
+- Falta probar en un móvil físico.
+
+## Pruebas
+
+```
+node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs
+python tests/e2e/exploration.py
+```

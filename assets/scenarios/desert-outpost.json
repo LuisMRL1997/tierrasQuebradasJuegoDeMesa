@@ -369,7 +369,28 @@
   "models": {},
   "colliders": [],
   "npcs": [],
-  "interactions": [],
+  "interactions": [
+    {
+      "id": "caravanera",
+      "x": 5,
+      "z": 4.6,
+      "radius": 1.3,
+      "prompt": "Saludar a la caravana",
+      "title": "Caravanera",
+      "kind": "merchant",
+      "text": "«Hoy no abro el género.» El comercio queda para otra fase."
+    },
+    {
+      "id": "boca-cueva",
+      "x": 8.5,
+      "z": -5.5,
+      "radius": 1.3,
+      "prompt": "Examinar la cueva",
+      "title": "Boca de la cueva",
+      "kind": "door",
+      "text": "Una corriente fría sale de la oscuridad. El interior queda para otra fase."
+    }
+  ],
   "combatZones": [],
   "layers": []
 }

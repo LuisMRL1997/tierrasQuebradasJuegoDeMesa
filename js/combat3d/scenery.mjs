@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { createParticles, PARTICLES } from '../scenarios3d/ambience.mjs';
 import { composeBattle } from '../scenarios3d/battle-composition.mjs';
-import { boardTransform, ENGINE_BOARD, regionOf } from '../scenarios3d/battle-region.mjs';
+import { boardTransform, ENGINE_BOARD, regionOf, withRegion } from '../scenarios3d/battle-region.mjs';
 import { buildMap } from '../scenarios3d/builder.mjs';
 import { segmentHitsBox } from '../scenarios3d/collision.mjs';
 import { dressMap, loadRegistry, loadScenario, resolveScenario } from '../scenarios3d/registry.mjs';
@@ -86,7 +86,8 @@ export function createScenery(scene) {
         registry ??= await loadRegistry();
         const reference = resolveScenario(registry, choice, stage);
         if (reference) {
-          const map = dressMap(registry, await loadScenario(registry, reference.scenario), reference);
+          const loaded = withRegion(await loadScenario(registry, reference.scenario), reference.region);
+          const map = dressMap(registry, loaded, reference);
           const region = regionOf(map);
           if (region?.columns !== ENGINE_BOARD.columns || region.rows !== ENGINE_BOARD.rows) {
             throw new Error('El escenario no tiene una región de 10 × 10 casillas.');
@@ -98,7 +99,7 @@ export function createScenery(scene) {
             return next.objects[index];
           });
           nextCurrent = {
-            id: reference.scenario, revision: request, map, pickable, props: new Set(composed.tiles.values()),
+            id: reference.scenario, revision: request, map, pickable, props: new Set([...composed.tiles.values(), ...composed.covered]),
             transform: boardTransform(region),
             lighting: { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting }
           };

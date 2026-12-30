@@ -15,7 +15,12 @@
   <header>
     <h1 id="map-name">Exploración</h1>
     <label>Mapa <select id="map-select"></select></label>
+    <label>Grupo <select id="party-select"></select></label>
     <label>Ambiente <select id="effects"><option value="full">Completo</option><option value="reduced">Reducido</option><option value="off">Sin efectos</option></select></label>
+    <button id="rotate-left" type="button" aria-label="Girar la cámara a la izquierda">⟲</button>
+    <button id="rotate-right" type="button" aria-label="Girar la cámara a la derecha">⟳</button>
+    <button id="switch-member" type="button">Cambiar de personaje</button>
+    <button id="restart" type="button">Reiniciar aventura</button>
     <button id="zoom-out" type="button" aria-label="Alejar">−</button>
     <button id="zoom-in" type="button" aria-label="Acercar">+</button>
     <a href="map-editor.html">Editor de mapas</a>
@@ -31,7 +36,8 @@
         <button type="button">Cerrar</button>
       </section>
     </div>
-    <p class="help">Muévete con WASD, flechas o la palanca táctil. Mantén Mayús para correr. E para interactuar.</p>
+    <p class="help">Muévete con WASD, flechas o la palanca táctil. Mantén Mayús para correr. E para interactuar, Q y R para girar la cámara, C para cambiar de personaje. También puedes pulsar en el suelo.</p>
+    <p id="journal" class="journal" aria-live="polite"></p>
     <p id="status" role="status"></p>
   </main>
 </body>
