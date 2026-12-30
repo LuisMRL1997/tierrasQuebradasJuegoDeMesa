@@ -95,6 +95,9 @@ def editor(page):
     assert doc(page, "map.objects.length") == 4 and selected(page) == 2
     page.keyboard.press("Delete")
     assert doc(page, "map.objects.length") == 2
+    page.click("#undo")
+    page.click("#redo")
+    assert doc(page, "map.objects.length") == 2
     page.select_option("#tool", "boxSelect")
     page.mouse.move(*screen(page, -4, 1))
     page.mouse.down()

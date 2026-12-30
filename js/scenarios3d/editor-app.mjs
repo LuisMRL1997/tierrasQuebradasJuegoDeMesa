@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { catalog } from './catalog/index.mjs';
 import { copyItems, pasteItems } from './clipboard.mjs';
 import { surfacePoint, terrainAt, terrainIndexAt } from './collision.mjs';
-import { blankMap, createMapDocument } from './document.mjs';
+import { blankMap, createMapDocument, keptRefs } from './document.mjs';
 import { createCombatEditor } from './editor-combat.mjs';
 import { createFilesPanel, download } from './editor-files.mjs';
 import { createLayersPanel } from './editor-layers.mjs';
@@ -472,7 +472,12 @@ function turnSelected(turn) {
   const refs = selection.refs.filter(ref => ref.key !== 'terrain');
   if (refs.length) commit(() => doc.transform(refs, { turn }));
 }
-const history = action => { if (action()) refresh(); };
+const history = action => {
+  const before = doc.map;
+  if (!action()) return;
+  select(keptRefs(before, doc.map, selection.refs));
+  refresh();
+};
 
 $('remove').addEventListener('click', removeSelected);
 $('duplicate').addEventListener('click', duplicateSelected);

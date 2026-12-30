@@ -1,4 +1,5 @@
 // Paneles de capas y niveles verticales.
+import { keptRefs } from './document.mjs';
 import { addEntry, removeLayer, removeLevel } from './layers.mjs';
 
 const node = (tag, props = {}) => Object.assign(document.createElement(tag), props);
@@ -53,7 +54,11 @@ export function createLayersPanel({ doc, commit, selection, $ }) {
       const row = node('li');
       row.append(node('span', { textContent: `${level.name} · ${level.elevation}` }),
         button('Asignar', `Subir selección a ${level.name}`, () => assign('level', level.id, () => ({ y: level.elevation }))),
-        button('✕', `Eliminar nivel ${level.name}`, () => commit(() => doc.change(map => removeLevel(map, level.id)))));
+        button('✕', `Eliminar nivel ${level.name}`, () => commit(() => {
+          const before = doc.map;
+          doc.change(map => removeLevel(map, level.id));
+          selection.refs = keptRefs(before, doc.map, selection.refs);
+        })));
       return row;
     }));
     for (const id of ['connection-from', 'connection-to']) options($(id), levels, '—');

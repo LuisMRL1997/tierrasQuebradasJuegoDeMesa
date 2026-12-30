@@ -14,6 +14,10 @@ export function centreOf(items) {
   return { x: middle('x'), z: middle('z') };
 }
 
+// Las referencias son índices: tras un cambio solo siguen valiendo las que apuntan al mismo elemento.
+export const keptRefs = (before, after, refs) => refs.filter(({ key, index }) =>
+  before[key][index]?.id !== undefined && before[key][index].id === after[key][index]?.id);
+
 export function blankMap() {
   return validateMap({
     version: 1, id: 'mapa-nuevo', name: 'Mapa nuevo', size: { width: 16, depth: 12 },

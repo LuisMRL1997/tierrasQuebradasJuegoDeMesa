@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import { describeBattle, withRegion } from '../../js/scenarios3d/battle-region.mjs';
 import { copyItems, pasteItems } from '../../js/scenarios3d/clipboard.mjs';
-import { createMapDocument } from '../../js/scenarios3d/document.mjs';
+import { createMapDocument, keptRefs } from '../../js/scenarios3d/document.mjs';
 import { createDraftStore } from '../../js/scenarios3d/drafts.mjs';
 import { addEntry, isEditable, isHidden, removeLayer, removeLevel } from '../../js/scenarios3d/layers.mjs';
 import { capturePrefab, placePrefab, resolvePrefab, validatePrefabs } from '../../js/scenarios3d/prefabs.mjs';
@@ -197,4 +197,15 @@ test('la terminal valida mapas sueltos, devuelve error y coloca prefabs', () => 
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
+});
+
+test('deshacer un borrado no deja seleccionadas otras piezas', () => {
+  const doc = createMapDocument(base({ objects: [...chairs(), { id: 'chair-3', type: 'chair', x: 4, z: 0 }] }));
+  doc.removeMany([{ key: 'objects', index: 0 }]);
+  const before = doc.map;
+  doc.undo();
+  assert.deepEqual(keptRefs(before, doc.map, refs), []);
+  const still = doc.map;
+  doc.transform(refs, { dx: 1 });
+  assert.deepEqual(keptRefs(still, doc.map, refs), refs);
 });
