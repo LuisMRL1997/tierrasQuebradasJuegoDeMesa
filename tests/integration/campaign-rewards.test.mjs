@@ -22,10 +22,10 @@ function memory() {
   };
 }
 
-function session() {
+function session(randomSeed) {
   let ports;
   const storage = memory();
-  createGameSession({ getStorage: () => storage, confirm: () => false, makeId: () => 'imported' }, options => {
+  createGameSession({ randomSeed, getStorage: () => storage, confirm: () => false, makeId: () => 'imported' }, options => {
     ports = options;
     return { mount() {}, render() {} };
   });
@@ -197,7 +197,8 @@ test('exploration combats keep the wear and resting restores it', () => {
 });
 
 test('armour broken in an earlier fight stays broken until the group rests', () => {
-  const { domain, game } = session();
+  // Con semilla: un enemigo que actúe primero puede romper la armadura antes de comprobarla.
+  const { domain, game } = session('armadura');
   domain.newEncounter();
   const [unit] = game.party;
   assert.ok(unit.armor > 0 && unit.armorDur > 0);
