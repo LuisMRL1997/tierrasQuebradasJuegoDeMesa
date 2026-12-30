@@ -246,8 +246,8 @@ hasta caducar; el token nunca se devuelve sin confirmación.
 ## Siguiente trabajo
 
 1. 10.6A: endurecimiento de red y alta privada ([seguridad](multiplayer-security.md)).
-2. 10.6B/C/D: configuración operativa, TLS real y observabilidad; despliegue
-   privado y prueba con tres dispositivos en redes diferentes antes de publicar.
+2. 10.6B: preflight, observabilidad y apagado con drenaje de colas ([operación](multiplayer-operations.md)).
+3. 10.6C/D: TLS real, despliegue privado y prueba con tres dispositivos en redes diferentes antes de publicar.
 
 El servidor Node ejecuta las reglas. Supabase es el almacén, no un sustituto
 del servidor ni una API pública de escritura de partidas.

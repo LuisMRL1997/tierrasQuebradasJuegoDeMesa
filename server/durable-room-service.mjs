@@ -90,5 +90,5 @@ export function createDurableRoomService({
     return task;
   }
 
-  return Object.freeze({initialize,ready,run,snapshot,drain:()=>tail});
+  return Object.freeze({initialize,ready,run,snapshot,drain:()=>tail,pendingCount:()=>pending});
 }

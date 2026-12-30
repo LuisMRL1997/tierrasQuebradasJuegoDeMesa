@@ -100,5 +100,5 @@ export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartb
     for (const stream of streams) remove(stream,true);
   }
 
-  return Object.freeze({subscribe,publish,close});
+  return Object.freeze({subscribe,publish,close,count:()=>streams.size});
 }

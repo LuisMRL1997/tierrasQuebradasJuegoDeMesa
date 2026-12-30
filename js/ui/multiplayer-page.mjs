@@ -20,6 +20,7 @@ const errors={
   SESSION_STORAGE_FAILED:'No se pudo guardar la sesión en esta pestaña. Reintenta el mismo comando después de habilitar el almacenamiento.',
   TOKEN_EXPIRED:'La credencial ha caducado. Se necesita una sesión nueva.',
   PERSISTENCE_UNAVAILABLE:'El almacenamiento del servidor no está disponible. Conserva tu sesión y vuelve a intentar más tarde.',
+  SERVER_DRAINING:'El servidor se está apagando. Conserva tu sesión y vuelve a intentar cuando se reinicie.',
   ACK_UNKNOWN:'No se recibió confirmación. Reintenta el mismo comando; no se enviará una acción nueva.',
   CONNECTION_LOST:'Se perdió la conexión con el servidor. Comprueba la dirección y reconecta.',
   STALE_SEQ:'La sala cambió. Revisa el estado actualizado antes de repetir tu acción.',

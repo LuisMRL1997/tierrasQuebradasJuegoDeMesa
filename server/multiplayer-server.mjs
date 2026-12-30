@@ -7,12 +7,15 @@ import {createRateLimiter,HttpError,readJson} from './request-limits.mjs';
 import {createRoomEvents} from './room-events.mjs';
 import {createDurableRoomService} from './durable-room-service.mjs';
 import {createServerSecurity,DEFAULT_ORIGINS,requestUrl} from './server-security.mjs';
+import {createServerTelemetry} from './server-telemetry.mjs';
+import {createServerLifecycle} from './server-lifecycle.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
   requestsPerMinute:360,guestRequestsPerMinute:12,guestCommandsPerMinute:180,
   maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
 });
+const healthRoutes=new Set(['/health','/health/live','/health/ready']);
 const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events))?$/;
 
 function json(res,status,body) {
@@ -50,7 +53,7 @@ function preflight(req,res,url) {
     .map(header=>header.trim().toLowerCase()).filter(Boolean);
   const validRoute=method==='POST'
     ? ['/api/v1/guests','/api/v1/commands'].includes(url.pathname)&&!url.search
-    : method==='GET' && (url.pathname==='/health'||roomRoute.test(url.pathname));
+    : method==='GET' && ((healthRoutes.has(url.pathname)&&!url.search)||roomRoute.test(url.pathname));
   if (!req.headers.origin || !validRoute || headers.some(header=>!['authorization','content-type'].includes(header))) {
     return reject(res,400,'INVALID_REQUEST');
   }
@@ -65,7 +68,8 @@ function preflight(req,res,url) {
 export function createMultiplayerServer({
   now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
-  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey
+  heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey,
+  telemetry=createServerTelemetry(), shutdownTimeoutMs=30000
 } = {}) {
   const config = {...DEFAULT_LIMITS,...limits};
   for (const value of [...Object.values(config),guestTtlMs,invitationTtlMs]) {
@@ -81,13 +85,13 @@ export function createMultiplayerServer({
     repository:roomPersistence.repository,
     roomOptions:{...options,rulesVersion:roomPersistence.rulesVersion},
     maxPending:roomPersistence.maxPending,
-    onUnavailable:()=>events.close()
+    onUnavailable:persistenceUnavailable
   });
   const rooms = durable || createRoomService(options);
   const guestOptions={now,ttlMs:guestTtlMs,maxGuests:config.maxGuests};
   const guestRepository=roomPersistence&&(roomPersistence.guestRepository??roomPersistence.repository);
   const durableGuests=guestRepository && createDurableGuestRegistry({
-    ...guestOptions,repository:guestRepository,onUnavailable:()=>events.close()
+    ...guestOptions,repository:guestRepository,onUnavailable:persistenceUnavailable
   });
   const guests=durableGuests || createGuestRegistry(guestOptions);
   const persistenceReady=()=> (!durable||durable.ready())&&(!durableGuests||durableGuests.ready());
@@ -98,6 +102,11 @@ export function createMultiplayerServer({
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
+
+  function persistenceUnavailable() {
+    telemetry.lifecycle('persistence_unavailable');
+    events.close();
+  }
 
   function withRoom(identity,method,args,complete) {
     const authorize = () => {
@@ -123,10 +132,13 @@ export function createMultiplayerServer({
     if (mode==='private') res.setHeader('Strict-Transport-Security','max-age=31536000');
     if (!limitIP(ip)) return rateLimited(res);
     const url=requestUrl(req);
-    if (req.method==='GET' && url.pathname==='/health' && !url.search) {
+    if (req.method==='GET' && healthRoutes.has(url.pathname) && !url.search) {
+      if (url.pathname==='/health/live') return json(res,200,{ok:true,protocol:1});
+      if (lifecycle.draining()) return json(res,503,{ok:false,protocol:1,error:'SERVER_DRAINING'});
       if (!persistenceReady()) return json(res,503,{ok:false,protocol:1,error:'PERSISTENCE_UNAVAILABLE'});
       return json(res,200,{ok:true,protocol:1});
     }
+    if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
     if (!limitGlobal('all')) return rateLimited(res);
     if (req.method==='OPTIONS') return preflight(req,res,url);
     if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
@@ -134,6 +146,7 @@ export function createMultiplayerServer({
       if (url.search) return reject(res,400,'INVALID_REQUEST');
       if (!limitGuestCreation(ip)||!limitGlobalGuests('all')) return rateLimited(res);
       const body=await readJson(req,undefined,config.bodyTimeoutMs);
+      if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
       security.authorizeGuest(body);
       if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
       const guest=await guests.issue();
@@ -151,9 +164,11 @@ export function createMultiplayerServer({
     if (commandRoute) {
       if (req.method!=='POST' || url.search) return reject(res,400,'INVALID_REQUEST');
       const body = await readJson(req,undefined,config.bodyTimeoutMs);
+      if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
       // La credencial podría caducar mientras llega un cuerpo lento.
       if (now()>=identity.expiresAt) return reject(res,401,'UNAUTHORIZED');
       return withRoom(identity,'dispatch',[identity.subject,body],result=>{
+        telemetry.commandResult(result.accepted,result.error==='ROOM_FAILED');
         const roomId = result.snapshot?.id ?? body?.roomId;
         if (validToken(roomId) && (result.accepted || result.error==='ROOM_FAILED')) events.publish(roomId);
         return json(res,200,result);
@@ -192,7 +207,8 @@ export function createMultiplayerServer({
     // Una desconexión a medio cuerpo no debe propagar un error de socket
     // sin listener después de liberar los listeners del lector JSON.
     req.on('error',()=>{if (!res.destroyed) res.destroy();});
-    handle(req,res).catch(error=>{
+    res.setHeader('X-Request-Id',telemetry.observe(req,res));
+    lifecycle.track(()=>handle(req,res)).catch(error=>{
       if (res.headersSent) { res.destroy(); return; }
       // Cierra la conexión si el cuerpo es ilegible o supera sus límites.
       if (error instanceof HttpError) {
@@ -207,29 +223,24 @@ export function createMultiplayerServer({
   server.maxConnections = config.maxConnections;
   server.on('close',events.close);
 
-  async function listen({port=8080,host='127.0.0.1'}={}) {
-    security.validateHost(host);
-    if (durable) await durable.initialize();
-    if (durableGuests) await durableGuests.initialize();
-    return new Promise((resolve,reject)=>{
-      server.once('error',reject);
-      server.listen({port,host},()=>{
-        server.off('error',reject);
-        resolve(server.address());
-      });
-    });
+  const lifecycle=createServerLifecycle({
+    server,validateHost:security.validateHost,timeoutMs:shutdownTimeoutMs,telemetry,
+    initialize:async()=>{
+      if (durable) await durable.initialize();
+      if (durableGuests) await durableGuests.initialize();
+    },
+    closeStreams:events.close,
+    drainPersistence:async()=>{
+      await durable?.drain();
+      await durableGuests?.drain();
+    }
+  });
+
+  function operationalStatus() {
+    return {ready:lifecycle.ready()&&persistenceReady(),draining:lifecycle.draining(),
+      activeStreams:events.count(),pendingRooms:durable?.pendingCount()??0,
+      pendingGuests:durableGuests?.pendingCount()??0};
   }
 
-  async function close() {
-    events.close();
-    if (!server.listening) {await durable?.drain();await durableGuests?.drain();return;}
-    await new Promise((resolve,reject)=>{
-      server.close(error=>error?reject(error):resolve());
-      server.closeAllConnections();
-    });
-    await durable?.drain();
-    await durableGuests?.drain();
-  }
-
-  return Object.freeze({listen,close});
+  return Object.freeze({listen:lifecycle.listen,close:lifecycle.close,operationalStatus});
 }
