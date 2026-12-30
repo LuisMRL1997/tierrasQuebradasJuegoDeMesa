@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { defaultAppearanceForClass } from '../../js/characters3d/appearance-contract.mjs';
 import { createCommandCharacter } from '../../js/engine/command-character.mjs';
 import { createGameSession } from '../../js/engine/create-game-session.mjs';
 import { planDeployment } from '../../js/exploration/deployment.mjs';
@@ -86,5 +87,19 @@ test('importar acepta partidas anteriores sin composiciones guardadas y rechaza 
   assert.ok(valid(saved));
   for (const broken of [[], { a: {} }, { a: [{ id: 'e0', name: '<img>', hp: 1, max: 1 }] }]) {
     assert.ok(!valid({ ...saved, encounterRosters: broken }));
+  }
+});
+
+test('la ficha de sala admite apariencia válida y rechaza la manipulada', () => {
+  let domain;
+  createGameSession({ getStorage: () => null, confirm: () => false }, options => {
+    domain = options.domain;
+    return { mount() {}, render() {} };
+  });
+  const appearance3d = defaultAppearanceForClass(DEMO_HEROES[0].cls);
+  const hero = createCommandCharacter({ ...DEMO_HEROES[0], appearance3d }, domain);
+  assert.deepEqual(hero.appearance3d, appearance3d);
+  for (const broken of [{ ...appearance3d, body: 'dragon' }, { ...appearance3d, extra: 1 }, null, 'x']) {
+    assert.equal(createCommandCharacter({ ...DEMO_HEROES[0], appearance3d: broken }, domain), null);
   }
 });
