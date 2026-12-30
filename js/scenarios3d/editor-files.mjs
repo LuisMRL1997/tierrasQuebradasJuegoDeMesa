@@ -99,8 +99,9 @@ export function createFilesPanel({ doc, view, commit, attempt, clearSelection, s
           drafts.save(doc.map);
           return true;
         });
+        if (!saved) return;
         renderDrafts(doc.map.id);
-        if (saved) $('status').textContent = `Borrador «${doc.map.id}» guardado en este dispositivo.`;
+        $('status').textContent = `Borrador «${doc.map.id}» guardado en este dispositivo.`;
       });
       $('draft-open').addEventListener('click', () => {
         const map = attempt(() => drafts.load($('draft-list').value));

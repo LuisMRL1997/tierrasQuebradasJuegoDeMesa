@@ -144,6 +144,11 @@ def editor(page):
     shot(page, "editor-materiales")
 
     page.click("#drafts-section summary")
+    page.evaluate("() => { window.setItem = Storage.prototype.setItem; "
+                  "Storage.prototype.setItem = () => { throw new Error('Sin espacio'); }; }")
+    page.click("#draft-save")
+    expect(page.locator("#status")).to_have_text("Sin espacio")
+    page.evaluate("() => { Storage.prototype.setItem = window.setItem; }")
     page.click("#draft-save")
     page.click("#new")
     expect(page.locator("#validation li")).to_have_count(0)
