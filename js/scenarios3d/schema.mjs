@@ -75,6 +75,32 @@ const model = shape({
   size: vector, 'solid?': boolean, 'occludes?': boolean
 });
 
+const lighting = shape({
+    'time?': oneOf(TIMES), 'sky?': color, 'ambient?': color, 'ambientIntensity?': number(0, 6),
+    'sun?': color, 'sunIntensity?': number(0, 6)
+  });
+const atmosphere = shape({
+    'effects?': list(oneOf(WEATHER), WEATHER.length), 'fogColor?': color,
+    'fogNear?': number(0, 200), 'fogFar?': number(1, 400)
+  });
+
+const tile = { column: number(0, 39), row: number(0, 39) };
+const combat = shape({
+  region: shape({
+    x: coordinate, z: coordinate, columns: number(2, 40), rows: number(2, 40), 'cell?': number(0.5, 4)
+  }),
+  'obstacles?': list(shape({ ...tile, kind: text(64) }), LIMITS.objects),
+  'spawns?': list(shape({ id, side: oneOf(['ally', 'enemy']), ...tile }), LIMITS.list),
+  'obstacleKind?': text(64),
+  'variants?': (value, path) => {
+    if (!isObject(value) || Object.keys(value).length > LIMITS.models) fail(path, 'objeto de variantes no válido.');
+    for (const [key, entry] of Object.entries(value)) {
+      id(key, `${path}.${key}`);
+      shape({ 'lighting?': lighting, 'atmosphere?': atmosphere })(entry, `${path}.${key}`);
+    }
+  }
+});
+
 const mapShape = shape({
   version: oneOf([MAP_VERSION]),
   id,
@@ -106,17 +132,36 @@ const mapShape = shape({
     ...point, radius: number(0.3, 6), prompt: text(80), 'target?': id, 'spawn?': id
   }), LIMITS.list),
   'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
-  'lighting?': shape({
-    'time?': oneOf(TIMES), 'sky?': color, 'ambient?': color, 'ambientIntensity?': number(0, 6),
-    'sun?': color, 'sunIntensity?': number(0, 6)
-  }),
-  'atmosphere?': shape({
-    'effects?': list(oneOf(WEATHER), WEATHER.length), 'fogColor?': color,
-    'fogNear?': number(0, 200), 'fogFar?': number(1, 400)
-  })
+  'lighting?': lighting,
+  'atmosphere?': atmosphere,
+  'combat?': combat
 });
 
 const LISTS = ['terrain', 'objects', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones'];
+
+// Coherencia interna de los datos tácticos; la relación con el decorado la revisa combatIssues.
+function checkCombat(map) {
+  const { region, obstacles = [], spawns = [], obstacleKind } = map.combat;
+  const { x, z, columns, rows, cell = 1 } = region;
+  if (!Number.isInteger(columns) || !Number.isInteger(rows)) fail('mapa.combat.region', 'columnas y filas enteras.');
+  if (x < -map.size.width / 2 || z < -map.size.depth / 2
+    || x + columns * cell > map.size.width / 2 || z + rows * cell > map.size.depth / 2) {
+    fail('mapa.combat.region', 'la región de batalla se sale del mapa.');
+  }
+  for (const [name, list] of [['obstacles', obstacles], ['spawns', spawns]]) {
+    const used = new Set();
+    for (const { column, row } of list) {
+      if (!Number.isInteger(column) || !Number.isInteger(row) || column >= columns || row >= rows) {
+        fail(`mapa.combat.${name}`, `casilla ${column},${row} fuera de la región.`);
+      }
+      if (used.has(`${column},${row}`)) fail(`mapa.combat.${name}`, `casilla ${column},${row} repetida.`);
+      used.add(`${column},${row}`);
+    }
+  }
+  for (const kind of [obstacleKind, ...obstacles.map(item => item.kind)]) {
+    if (kind && !Object.hasOwn(catalog, kind)) fail('mapa.combat', `obstáculo desconocido «${kind}».`);
+  }
+}
 
 export function validateMap(input) {
   mapShape(input, 'mapa');
@@ -136,6 +181,7 @@ export function validateMap(input) {
     }
   }
   if (!map.spawns.length) fail('mapa.spawns', 'se necesita al menos un punto de aparición.');
+  if (map.combat) checkCombat(map);
   const known = new Set(map.interactions.map(item => item.id));
   for (const npc of map.npcs) {
     if (npc.interaction && !known.has(npc.interaction)) fail(`mapa.npcs.${npc.id}`, 'interacción inexistente.');

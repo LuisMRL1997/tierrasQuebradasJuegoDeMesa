@@ -10,6 +10,14 @@ En el **Tablero** de un combate individual, cambia **Clásico** a **3D experimen
 - `unit-mapper.mjs` combina la [apariencia guardada](characters-3d.md#apariencia-de-campaña) (o la apariencia de clase) con la familia real de arma, armadura y equipo auxiliar del catálogo modular. Reutiliza las criaturas compatibles para familiares, enemigos y formas, y las fichas de [monstruos y construcciones](monsters-3d.md) para jefes, arquetipos e invocaciones. Las unidades sin modelo —por ejemplo, la oveja polimorfada— conservan su casilla, nombre, PS y aro de bando con la etiqueta **Provisional**. El aro claro identifica al actor activo.
 - `asset-cache.mjs` comparte los GLB, geometrías y texturas en la escena. Los esqueletos y materiales teñidos siguen siendo independientes por unidad. Al cerrar la representación se liberan los recursos gráficos.
 
+## Escenarios y cámara
+
+La escena usa los [escenarios modulares](scenarios-3d.md#combate-sobre-escenarios-fase-9b). La barra inferior elige escenario (por defecto el del capítulo, o el tablero genérico) y cuadrícula (discreta, marcada u oculta; las casillas resaltadas se ven siempre), y permite girar, ampliar, enfocar la unidad activa y volver a la vista general. También se puede arrastrar, usar la rueda o dos dedos. «Seguir acciones» solo actúa con la vista ampliada. En pantallas pequeñas la barra se pliega tras «Vista». El escenario y la cuadrícula se recuerdan en el dispositivo, fuera de la partida.
+
+Las piezas que taparían el tablero se atenúan. Si el escenario no carga, se avisa y se juega en el tablero genérico. Las partículas siguen la calidad de efectos y usan azar propio.
+
+Limitaciones: los muros creados por habilidades se dibujan como bloques de arena; los modelos externos no se atenúan; no se ha probado en un teléfono físico ni se ha medido el rendimiento.
+
 ## Animaciones
 
 `CombatPlayback` entrega eventos ya resueltos, con identificadores de origen y destino. `animation-bridge.mjs` traduce esos eventos al catálogo de la [biblioteca de animaciones](animations-3d.md): reposo, desplazamiento con giro, ataque cuerpo a cuerpo o a distancia, gesto mágico genérico, reacción y caída. Cuando falta un clip, las fichas provisionales usan un gesto simple. Pausar, avanzar u omitir usa los controles de reproducción existentes. La animación no consulta ni ejecuta reglas y no gasta recursos o azar.
@@ -26,6 +34,7 @@ Esta primera integración no incluye el tablero multijugador, animaciones corpor
 node pruebas.cjs
 python3 tests/e2e/expedition.py
 python3 tests/e2e/combat_3d.py
+python3 tests/e2e/combat_scenarios.py
 ```
 
 El recorrido 3D arranca `servir.py` en el puerto 8000; necesita Chromium con Playwright y acceso al CDN de Three.js. Usa un perfil vacío y una expedición de prueba. Define `TQ_COMBAT_3D_SCREENSHOTS=docs/images` para regenerar las capturas.

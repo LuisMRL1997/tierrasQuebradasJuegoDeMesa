@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { catalog, categories } from './catalog/index.mjs';
 import { surfacePoint, terrainAt, terrainIndexAt } from './collision.mjs';
 import { blankMap, createMapDocument } from './document.mjs';
+import { createCombatEditor } from './editor-combat.mjs';
 import { createExploration } from './exploration.mjs';
 import { BUILTIN_MAPS, loadMap } from './maps.mjs';
 import { LIGHTING, materials } from './materials.mjs';
@@ -28,6 +29,8 @@ const MARKERS = {
 let selection = null;
 let testing = false;
 let drag = null;
+
+const combat = createCombatEditor({ doc, view, commit, refresh, $ });
 
 const option = (value, label = value) => new Option(label, value);
 const LABELS = {
@@ -71,7 +74,7 @@ function overlays() {
   clearGroup(markers);
   clearGroup(grid);
   if (testing) return;
-  for (const key of Object.keys(MARKERS)) doc.map[key].forEach((item, index) => marker(key, item, index));
+  if (!combat.previewing) for (const key of Object.keys(MARKERS)) doc.map[key].forEach((item, index) => marker(key, item, index));
   if ($('grid').checked) {
     const { width, depth } = doc.map.size;
     const points = [];
@@ -81,7 +84,8 @@ function overlays() {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     grid.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#8899aa' })));
   }
-  const selected = selection && selection.key !== 'terrain' && (selection.key === 'objects'
+  combat.overlays(grid);
+  const selected = !combat.previewing && selection && selection.key !== 'terrain' && (selection.key === 'objects'
     ? view.built?.objects[selection.index]
     : markers.children.find(node => node.userData.ref.key === selection.key
       && node.userData.ref.index === selection.index));
@@ -92,6 +96,7 @@ function inspector() {
   const item = doc.get(selection);
   if (!item) selection = null;
   $('inspector').hidden = !item;
+  combat.inspector();
   $('undo').disabled = !doc.canUndo;
   $('redo').disabled = !doc.canRedo;
   const { map } = doc;
@@ -125,7 +130,10 @@ async function refresh() {
   inspector();
   const shown = doc.map;
   try {
-    if (await view.show(shown)) overlays();
+    if (await view.show(combat.displayMap(shown))) {
+      overlays();
+      await combat.showFigures();
+    }
   } catch (error) {
     if (shown !== doc.map) return;
     // Sin vista no se puede editar por error una pieza del mapa anterior.
@@ -171,10 +179,11 @@ function place({ x, z }) {
 const AREAS = ['terrain', 'colliders', 'combatZones'];
 
 view.renderer.domElement.addEventListener('pointerdown', event => {
-  if (testing || event.button !== 0) return;
+  if (testing || combat.previewing || event.button !== 0) return;
   const point = groundPoint(event);
   if (!point) return;
   const tool = $('tool').value;
+  if (combat.handle(tool, point)) return;
   if (tool === 'select' || tool === 'erase') {
     const painted = terrainIndexAt(doc.map, point.exact.x, point.exact.z);
     const ref = pick() ?? (painted < 0 ? null : { key: 'terrain', index: painted });
@@ -240,6 +249,10 @@ async function setTesting(next) {
   document.body.classList.toggle('testing', testing);
   $('test').textContent = testing ? 'Volver a editar' : 'Probar escenario';
   if (testing) {
+    $('combat-preview').checked = false;
+    $('combat-preview').dispatchEvent(new Event('change'));
+    await combat.showFigures();
+    await view.show(doc.map);
     overlays();
     $('camera').value = 'isometric';
     view.setMode('isometric');
@@ -261,6 +274,9 @@ for (const category of categories()) {
     .map(([id, entry]) => option(id, entry.label)));
   $('resource').append(group);
 }
+$('combat-obstacle-kind').append(option('', 'Bloque genérico'),
+  ...Object.entries(catalog).map(([id, entry]) => option(id, entry.label)));
+combat.bind();
 $('terrain-type').append(...TERRAINS.map(labelled));
 $('ground').append(...TERRAINS.map(labelled));
 $('time').append(...TIMES.map(labelled));

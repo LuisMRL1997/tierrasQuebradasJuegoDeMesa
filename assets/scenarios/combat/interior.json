@@ -1,0 +1,409 @@
+{
+ "version": 1,
+ "id": "interior",
+ "name": "Salas interiores",
+ "size": {
+  "width": 18,
+  "depth": 18
+ },
+ "ground": "wood",
+ "terrain": [],
+ "objects": [
+  {
+   "type": "wall",
+   "x": -6,
+   "z": -7.5,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-1"
+  },
+  {
+   "type": "wall",
+   "x": -3,
+   "z": -7.5,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-2"
+  },
+  {
+   "type": "wall",
+   "x": 3,
+   "z": -7.5,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-3"
+  },
+  {
+   "type": "door",
+   "x": 0,
+   "z": -7.5,
+   "size": [
+    1.4,
+    2.2,
+    0.22
+   ],
+   "id": "door-4"
+  },
+  {
+   "type": "wall",
+   "x": -7.5,
+   "z": -6,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-5"
+  },
+  {
+   "type": "wall",
+   "x": -7.5,
+   "z": -3,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-6"
+  },
+  {
+   "type": "wall",
+   "x": -7.5,
+   "z": 0,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-7"
+  },
+  {
+   "type": "wall",
+   "x": -7.5,
+   "z": 3,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-8"
+  },
+  {
+   "type": "wall",
+   "x": 5.5,
+   "z": -6,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-9"
+  },
+  {
+   "type": "wall",
+   "x": 5.5,
+   "z": -3,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-10"
+  },
+  {
+   "type": "wall",
+   "x": 5.5,
+   "z": 0,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-11"
+  },
+  {
+   "type": "wall",
+   "x": 5.5,
+   "z": 3,
+   "rotation": 90,
+   "size": [
+    3,
+    2.4,
+    0.2
+   ],
+   "id": "wall-12"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": 5.5,
+   "size": [
+    3,
+    1.8,
+    0.2
+   ],
+   "id": "wall-13"
+  },
+  {
+   "type": "wall",
+   "x": -3,
+   "z": 5.5,
+   "size": [
+    3,
+    1.8,
+    0.2
+   ],
+   "id": "wall-14"
+  },
+  {
+   "type": "wall",
+   "x": 0,
+   "z": 5.5,
+   "size": [
+    3,
+    1.8,
+    0.2
+   ],
+   "id": "wall-15"
+  },
+  {
+   "type": "wall",
+   "x": 3,
+   "z": 5.5,
+   "size": [
+    3,
+    1.8,
+    0.2
+   ],
+   "id": "wall-16"
+  },
+  {
+   "type": "ceiling",
+   "x": 0,
+   "z": 0,
+   "size": [
+    10,
+    0.12,
+    10
+   ],
+   "id": "ceiling-17"
+  },
+  {
+   "type": "bookshelf",
+   "x": -6,
+   "z": -7,
+   "id": "bookshelf-18"
+  },
+  {
+   "type": "bookshelf",
+   "x": -4.4,
+   "z": -7,
+   "id": "bookshelf-19"
+  },
+  {
+   "type": "bookshelf",
+   "x": 3,
+   "z": -7,
+   "id": "bookshelf-20"
+  },
+  {
+   "type": "bookshelf",
+   "x": 4.4,
+   "z": -7,
+   "id": "bookshelf-21"
+  },
+  {
+   "type": "desk",
+   "x": -6.4,
+   "z": -3,
+   "rotation": 90,
+   "id": "desk-22"
+  },
+  {
+   "type": "chair",
+   "x": -5.7,
+   "z": -3,
+   "rotation": 90,
+   "id": "chair-23"
+  },
+  {
+   "type": "wardrobe",
+   "x": -6.9,
+   "z": -0.5,
+   "rotation": 90,
+   "id": "wardrobe-24"
+  },
+  {
+   "type": "bed",
+   "x": -6.4,
+   "z": 2.2,
+   "rotation": 90,
+   "id": "bed-25"
+  },
+  {
+   "type": "table",
+   "x": -1.8,
+   "z": -6.2,
+   "id": "table-26"
+  },
+  {
+   "type": "chest",
+   "x": -6.6,
+   "z": 4.6,
+   "id": "chest-27"
+  },
+  {
+   "type": "candelabrum",
+   "x": -1.8,
+   "z": -6.2,
+   "y": 0.55,
+   "id": "candelabrum-28"
+  },
+  {
+   "type": "lamp",
+   "x": -5.6,
+   "z": -6,
+   "id": "lamp-29"
+  },
+  {
+   "type": "lamp",
+   "x": 1.8,
+   "z": -6,
+   "id": "lamp-30"
+  },
+  {
+   "type": "lamp",
+   "x": -5.6,
+   "z": 4.6,
+   "id": "lamp-31"
+  },
+  {
+   "type": "rug",
+   "x": 0,
+   "z": 0,
+   "size": [
+    6,
+    0.02,
+    4
+   ],
+   "id": "rug-32"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "inicio",
+   "x": 0,
+   "z": 6.5
+  }
+ ],
+ "lighting": {
+  "time": "interior",
+  "ambientIntensity": 2.0
+ },
+ "atmosphere": {},
+ "combat": {
+  "region": {
+   "x": -5,
+   "z": -5,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacles": [
+   {
+    "column": 2,
+    "row": 4,
+    "kind": "table"
+   },
+   {
+    "column": 7,
+    "row": 4,
+    "kind": "wardrobe"
+   },
+   {
+    "column": 2,
+    "row": 5,
+    "kind": "crate"
+   },
+   {
+    "column": 7,
+    "row": 5,
+    "kind": "chest"
+   }
+  ],
+  "obstacleKind": "table",
+  "spawns": [
+   {
+    "id": "aliado-0",
+    "side": "ally",
+    "column": 1,
+    "row": 2
+   },
+   {
+    "id": "aliado-1",
+    "side": "ally",
+    "column": 1,
+    "row": 4
+   },
+   {
+    "id": "aliado-2",
+    "side": "ally",
+    "column": 1,
+    "row": 6
+   },
+   {
+    "id": "enemigo-0",
+    "side": "enemy",
+    "column": 8,
+    "row": 1
+   },
+   {
+    "id": "enemigo-1",
+    "side": "enemy",
+    "column": 8,
+    "row": 3
+   },
+   {
+    "id": "enemigo-2",
+    "side": "enemy",
+    "column": 8,
+    "row": 5
+   },
+   {
+    "id": "enemigo-3",
+    "side": "enemy",
+    "column": 8,
+    "row": 7
+   }
+  ],
+  "variants": {
+   "pozo": {
+    "lighting": {
+     "ambient": "#8fc4ee",
+     "sun": "#6f9fe0",
+     "sunIntensity": 1.6
+    },
+    "atmosphere": {
+     "effects": [
+      "smoke"
+     ]
+    }
+   }
+  }
+ }
+}

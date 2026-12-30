@@ -5,7 +5,7 @@ import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
 
 // Disco difuso: sin él las partículas se ven como cuadrados.
-function softDot() {
+export function softDot() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
   const context = canvas.getContext('2d');

@@ -45,7 +45,7 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
-| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, mapas JSON, editor y exploración; no importan reglas del juego. |
+| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, mapas JSON, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
 | `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
 | `js/vfx3d/`, `vfx-lab.html` | Efectos visuales declarativos, su catálogo y [laboratorio](vfx-3d.md); solo observan el combate resuelto. |

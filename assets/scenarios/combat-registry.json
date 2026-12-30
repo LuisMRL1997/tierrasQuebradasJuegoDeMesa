@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "scenarios": {
+  "calle-cazal": {
+   "label": "Calle de Cazal",
+   "file": "combat/calle-cazal.json"
+  },
+  "fundicion-cazal": {
+   "label": "Fundición de Cazal",
+   "file": "combat/fundicion-cazal.json"
+  },
+  "interior": {
+   "label": "Interior",
+   "file": "combat/interior.json"
+  },
+  "entorno-natural": {
+   "label": "Entorno natural",
+   "file": "combat/entorno-natural.json"
+  }
+ },
+ "campaigns": {
+  "cazal": {
+   "encounters": {
+    "0": {
+     "scenario": "entorno-natural"
+    },
+    "1": {
+     "scenario": "calle-cazal"
+    },
+    "2": {
+     "scenario": "interior"
+    },
+    "3": {
+     "scenario": "fundicion-cazal"
+    },
+    "4": {
+     "scenario": "interior",
+     "variant": "pozo"
+    }
+   }
+  }
+ }
+}

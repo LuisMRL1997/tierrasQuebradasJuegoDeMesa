@@ -7,7 +7,7 @@ Infraestructura gráfica para mapas de exploración y, más adelante, de combate
 | `explore.html` | Recorrer los escenarios (`?map=cazal-streets` para empezar en la calle). |
 | `map-editor.html` | Crear, probar, importar y exportar mapas JSON. |
 
-No hay reglas de campaña, inventario, guardado ni multijugador. Funciona como sitio estático (GitHub Pages); Three.js llega por el mismo `importmap` de CDN que las demás forjas. En local: `python servir.py`.
+No hay reglas de campaña, inventario, guardado ni multijugador. Los mismos mapas ambientan el [combate 3D](#combate-sobre-escenarios-fase-9b). Funciona como sitio estático (GitHub Pages); Three.js llega por el mismo `importmap` de CDN que las demás forjas. En local: `python servir.py`.
 
 ## Arquitectura
 
@@ -92,10 +92,60 @@ Después úsalo como `type: "estatua"`. El modelo se ajusta a `size`, apoyado en
 
 El paquete portable es `js/scenarios3d/` más los JSON. Depende de Three.js y, para los personajes, de `js/characters3d/`, `js/animations3d/`, `js/combat3d/asset-cache.mjs` y sus GLB; otro juego puede sustituir `actors.mjs`. Para otra ambientación se cambian `materials.mjs`, el catálogo y los mapas; `maps.mjs` es la única lista propia de Tierras Quebradas.
 
+## Combate sobre escenarios (fase 9B)
+
+El motor sigue siendo la única autoridad sobre posiciones, muros, alcance y objetivos. El escenario solo dibuja: **la geometría nunca crea, quita ni mueve obstáculos**.
+
+| Módulo | Responsabilidad |
+| --- | --- |
+| `battle-region.mjs` | Región de batalla, conversión de coordenadas, validación y contrato. Puro. |
+| `battle-composition.mjs` | Decorado dibujable más una pieza por cada muro que entrega el motor. |
+| `combat-registry.mjs` | Lee `assets/scenarios/combat-registry.json` y sus mapas. |
+| `editor-combat.mjs` | Herramientas tácticas del editor. |
+
+### Datos tácticos del mapa
+
+```json
+"combat": {
+  "region": { "x": -5, "z": -5, "columns": 10, "rows": 10, "cell": 1 },
+  "obstacleKind": "crate",
+  "obstacles": [{ "column": 2, "row": 3, "kind": "barrel" }],
+  "spawns": [{ "id": "ally-1", "side": "ally", "column": 1, "row": 1 }],
+  "variants": { "pozo": { "lighting": { "ambient": "#6f8f9a" }, "atmosphere": { "effects": ["fog"] } } }
+}
+```
+
+- `region.x`/`z` es la esquina de la casilla (0, 0); `cell` es su lado en unidades del mapa (1 por defecto). El motor actual exige 10 × 10, llana y sin agua.
+- `worldToCell` y `cellToWorld` son deterministas: cada casilla incluye su borde inicial y excluye el final, salvo el borde exterior. En el tablero 3D la casilla (x, y) del motor queda en (x, 0, y).
+- `obstacles` declara qué recurso representa cada casilla y `obstacleKind` el que se usa en las demás. **No se inyectan en el motor**: si un muro de la partida no está declarado se dibuja con `obstacleKind` (o como bloque de arena si falta), y una declaración sin muro no se dibuja.
+- `spawns` es información para escenarios futuros; los combates actuales colocan las unidades como siempre.
+- El decorado sólido que pisa la región, los techos y los tejados no se dibujan en combate. El editor avisa del primero.
+
+### Añadir y asociar escenarios
+
+1. **Reutilizar:** en `campaigns.<campaña>.encounters.<capítulo>` del registro, indica `{ "scenario": "<id>" }`.
+2. **Variar la ambientación:** guarda una variante en el editor («Guardar ambientación») y añade `"variant": "<nombre>"` a la referencia.
+3. **Registrar uno nuevo:** exporta el JSON a `assets/scenarios/combat/<id>.json` y añade `"<id>": { "label": "…", "file": "combat/<id>.json" }` a `scenarios`. Para que aparezca en el selector de partida, añádelo también a `SCENARIOS` en `js/combat3d/scene-toolbar.mjs`.
+4. **Validar:** `node --test tests/unit/scenarios3d-battle.test.mjs` y la lista «Validación táctica» del editor.
+
+Hoy solo existe la campaña `cazal`, por capítulo. Elegir otra campaña desde una partida queda para el sistema de campañas. Las campañas y partidas sin configuración usan el tablero genérico, y el guardado no cambia.
+
+### Exploración y combate en el mismo mapa
+
+El objetivo a largo plazo es cambiar de modalidad sin cambiar de escenario. `describeBattle(mapa, [{ ref, x, z }])` prepara ese contrato sin ejecutarlo:
+
+```json
+{ "version": 1, "map": "calle-cazal", "region": { "x": -5, "z": -5, "columns": 10, "rows": 10, "cell": 1 },
+  "obstacles": [[2, 3]], "spawns": [],
+  "participants": [{ "ref": "ada", "cell": { "column": 4, "row": 6 }, "returnTo": { "x": -0.3, "z": 1.7 } }] }
+```
+
+La región es una parte de un mapa mayor (los de demostración miden 18 × 18), cada participante recibe la casilla libre más cercana y `returnTo` conserva su posición continua. Falta, a propósito: cuándo empieza y acaba la batalla, quién participa, entregar esos obstáculos y casillas al motor, actualizar `returnTo` según el resultado y sincronizarlo en multijugador.
+
 ## Integración posterior (pendiente)
 
 - **Exploración:** un coordinador de campaña escucharía las interacciones y transiciones y decidiría qué está disponible; hoy `exploration.mjs` solo muestra texto.
-- **Combate:** `tacticalGrid(mapa, zona)` devuelve casillas de 1×1 con `walkable`. Falta traducirlas al tablero del motor y dibujar las unidades sobre el escenario.
+- **Transición exploración ↔ combate:** ver el [contrato preparado](#exploración-y-combate-en-el-mismo-mapa). Faltan las reglas y el coordinador que lo use.
 - **Multijugador:** el servidor tendría que poseer el mapa activo y las posiciones y validar el movimiento con `createWalker`, que no depende del navegador.
 
 ## Pruebas
@@ -103,6 +153,7 @@ El paquete portable es `js/scenarios3d/` más los JSON. Depende de Three.js y, p
 ```sh
 node pruebas.cjs
 python3 tests/e2e/scenarios_3d.py
+python3 tests/e2e/combat_scenarios.py
 ```
 
 El recorrido arranca `servir.py`; define `TQ_SCENARIO_SCREENSHOTS=<carpeta>` para guardar capturas. La vista móvil se comprueba emulada, no en un teléfono.
