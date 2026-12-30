@@ -31,6 +31,8 @@
         <option value="colliders">Colisión (arrastrar)</option><option value="spawns">Punto de aparición</option>
         <option value="npcs">NPC</option><option value="interactions">Interacción</option>
         <option value="transitions">Transición</option><option value="combatZones">Zona de combate (arrastrar)</option>
+        <option value="combatRegion">Región de batalla (10 × 10)</option><option value="combatObstacle">Obstáculo táctico (usa el recurso)</option>
+        <option value="combatAlly">Aparición aliada</option><option value="combatEnemy">Aparición enemiga</option>
       </select></label>
       <label>Recurso <select id="resource"></select></label>
       <label>Suelo a pintar <select id="terrain-type"></select></label>
@@ -70,6 +72,15 @@
       <label>Luz ambiente <input id="ambient" type="color"></label>
       <label>Luz principal <input id="sun" type="color"></label>
       <fieldset id="weather"><legend>Ambiente</legend></fieldset>
+      <fieldset><legend>Combate</legend>
+        <label><input id="tactical" type="checkbox" checked> Cuadrícula táctica</label>
+        <label><input id="combat-preview" type="checkbox"> Vista previa de combate</label>
+        <label>Obstáculo por defecto <select id="combat-obstacle-kind"></select></label>
+        <label>Ambientación <select id="combat-variant"></select></label>
+        <label>Nueva variante <input id="combat-variant-name" placeholder="p. ej. niebla"></label>
+        <div class="buttons"><button id="combat-save-variant" type="button">Guardar ambientación</button><button id="combat-remove" type="button">Quitar región</button></div>
+        <ul id="combat-issues" aria-label="Validación táctica"></ul>
+      </fieldset>
       <button id="export" type="button">Exportar JSON</button>
       <label>Importar archivo <input id="file" type="file" accept="application/json,.json"></label>
       <textarea id="json-map" rows="8" aria-label="JSON del mapa"></textarea>

@@ -10,7 +10,7 @@ const TERRAIN_MATERIALS = {
 };
 const MAX_LIGHTS = 14;
 
-export async function buildMap(map, { loader = new GLTFLoader() } = {}) {
+export async function buildMap(map, { loader = new GLTFLoader(), floor = true } = {}) {
   const root = new THREE.Group();
   const geometries = new Map();
   const cache = new Map();
@@ -140,7 +140,7 @@ export async function buildMap(map, { loader = new GLTFLoader() } = {}) {
   }
 
   try {
-    ground();
+    if (floor) ground();
     await Promise.all(map.objects.map(place));
   } catch (error) {
     dispose();
