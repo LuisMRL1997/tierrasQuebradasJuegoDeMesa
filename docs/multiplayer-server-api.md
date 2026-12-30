@@ -137,7 +137,7 @@ añadir un encabezado Authorization). No implementar autenticación por query.
 | Límite del prototipo | Valor |
 | --- | --- |
 | Caducidad de credencial de invitado | 12 horas |
-| Caducidad de invitación a lobby | 15 minutos |
+| Caducidad de invitación a lobby | 2 horas; renovable o anulable con `room.invite` |
 | Miembros por sala | 4 |
 | Invitados vigentes | 128 |
 | Salas creadas por proceso (incluidas las cerradas) | 32 |
@@ -182,3 +182,12 @@ compartido de 10.2; para PvP deberán diseñarse proyecciones específicas.
 Perfil Render Free, con admisión privada e identidades persistentes bajo un lease exclusivo en Supabase. Se conservan las rutas y el contrato HTTP/SSE; el frontend no recibe credenciales de almacenamiento. Ver [guía de despliegue y smoke](multiplayer-deployment.md).
 
 El perfil railway conserva las mismas rutas y contrato, con dominio propio y comprobación de HTTPS. Ver [Railway](multiplayer-railway.md).
+
+## Entrada con código de sala (9E.2)
+
+- El código de `room.create` son 10 símbolos (50 bits), sin I, L, O ni U.
+- `POST /api/v1/guests` admite `{"inviteCode":"…"}` en lugar de la clave privada. La identidad queda limitada a esa sala: no puede crear salas ni usar otras (`403 ROOM_SCOPE`). Se emiten como máximo 12 identidades vigentes por sala.
+- Rechazos: `ROOM_UNAVAILABLE`, `INVITE_EXPIRED`, `ROOM_CLOSED`, `ROOM_FULL` o `INVALID_ROOM_PHASE` (403), dentro de las cuotas de alta de invitados.
+- El anfitrión usa `room.invite` con `{"open":true}` para renovar el código o `{"open":false}` para anularlo.
+- Con persistencia remota hay que aplicar antes `supabase/migrations/20270101000100_multiplayer_guest_scope.sql`; sin ella, el primer alta por código fallaría y dejaría el servidor en `PERSISTENCE_UNAVAILABLE`.
+- El cliente web todavía no usa esta entrada.
