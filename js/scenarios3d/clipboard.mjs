@@ -1,4 +1,5 @@
 // Copiar y pegar grupos de elementos, también entre mapas. Funciones puras sobre borradores.
+import { adoptDefinitions } from './definitions.mjs';
 import { centreOf, tidy } from './document.mjs';
 
 export function copyItems(map, refs) {
@@ -38,8 +39,7 @@ export function pasteItems(draft, clip, at) {
       }
       copy.group = groups.get(copy.group);
     }
-    for (const name of Object.values(copy.finishes ?? {})) draft.materials[name] ??= clip.materials[name];
-    if (clip.models[copy.type]) draft.models[copy.type] ??= clip.models[copy.type];
+    if (key === 'objects') adoptDefinitions(draft, clip, copy);
     draft[key].push(copy);
     refs.push({ key, index: draft[key].length - 1 });
   }

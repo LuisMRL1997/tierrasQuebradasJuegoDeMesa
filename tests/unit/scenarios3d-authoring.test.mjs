@@ -232,3 +232,23 @@ test('al escalar un grupo las alturas se escalan desde su pieza más baja', () =
   doc.transform([refs[1]], { factor: 2 });
   assert.equal(doc.map.objects[1].y, 2);
 });
+
+test('copiar o colocar un prefab no cambia el material ni el modelo de las piezas por los del destino', () => {
+  const source = createMapDocument(base({
+    materials: { caoba: { base: 'wood', color: '#6e2f1f' } }, models: { estatua: { url: 'assets/a.glb', size: [1, 1, 1] } },
+    objects: [{ id: 'a', type: 'chair', x: 0, z: 0, finishes: { wood: 'caoba' } }, { id: 'b', type: 'estatua', x: 1, z: 0 }]
+  })).map;
+  const target = createMapDocument(base({
+    materials: { caoba: { base: 'wood', color: '#000000' } }, models: { estatua: { url: 'assets/b.glb', size: [1, 1, 1] } }
+  }));
+  const clip = copyItems(source, [{ key: 'objects', index: 0 }, { key: 'objects', index: 1 }]);
+  const prefab = capturePrefab(source, [0, 1], 'rincon');
+  target.change(draft => pasteItems(draft, clip, { x: 0, z: 0 }));
+  target.change(draft => placePrefab(draft, prefab, { x: 0, z: 2 }));
+  const { map } = target;
+  assert.deepEqual(map.objects.map(object => object.finishes?.wood ?? object.type),
+    ['caoba-2', 'estatua-2', 'caoba-2', 'estatua-2']);
+  assert.equal(map.materials['caoba-2'].color, '#6e2f1f');
+  assert.equal(map.models['estatua-2'].url, 'assets/a.glb');
+  assert.equal(map.materials.caoba.color, '#000000');
+});

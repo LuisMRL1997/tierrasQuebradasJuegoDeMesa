@@ -1,5 +1,6 @@
 // Conjuntos de piezas reutilizables. Se colocan como copias normales: el mapa no depende de la biblioteca.
 import { catalog } from './catalog/index.mjs';
+import { adoptDefinitions } from './definitions.mjs';
 import { centreOf, tidy } from './document.mjs';
 import { validateMap } from './schema.mjs';
 
@@ -51,15 +52,10 @@ export function placePrefab(draft, prefab, { x, z, rotation = 0, scale = 1, laye
   const angle = rotation * Math.PI / 180;
   const ids = new Set(draft.objects.map(object => object.id));
   const group = freeId(new Set(draft.objects.map(object => object.group)), prefab.id);
-  for (const key of ['materials', 'models']) {
-    for (const [name, value] of Object.entries(prefab[key] ?? {})) {
-      draft[key] ??= {};
-      draft[key][name] ??= structuredClone(value);
-    }
-  }
   return prefab.objects.map(source => {
     const object = structuredClone(tinted(source, prefab.colors));
     const id = freeId(ids, object.type.replace(/_/g, '-').toLowerCase());
+    adoptDefinitions(draft, prefab, object);
     ids.add(id);
     const localX = object.x * scale;
     const localZ = object.z * scale;
