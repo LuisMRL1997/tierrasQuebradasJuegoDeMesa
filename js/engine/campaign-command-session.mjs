@@ -111,15 +111,16 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     if (intent.kind === 'act' && !validCell(intent.target)) return 'INVALID_TARGET';
     // Se comprueba todo antes de ejecutar: el motor cambia el estado al actuar.
     Object.assign(sessionState, structuredClone(choices));
-    if (!context.canUseSkill(hero, action)) return 'ILLEGAL_ACTION';
+    // Con «mover», un enemigo recibe el ataque normal aunque el héroe no pueda desplazarse.
+    const attacks = intent.kind === 'act' && action === 'move' &&
+      context.basicAttack.attackSkill(hero, intent.target.x, intent.target.y);
+    if (!attacks && !context.canUseSkill(hero, action)) return 'ILLEGAL_ACTION';
     if (intent.kind === 'select') {
       context.selectBattleAction(action);
       return null;
     }
     sessionState.selected = action;
     const { x, y } = intent.target;
-    // Con «mover», un enemigo recibe el ataque normal y la munición que elija el servidor.
-    const attacks = action === 'move' && context.basicAttack.attackSkill(hero, x, y);
     if (!attacks && !context.valid(hero, action, x, y)) return 'ILLEGAL_ACTION';
     context.act(intent.target.x, intent.target.y);
     return null;

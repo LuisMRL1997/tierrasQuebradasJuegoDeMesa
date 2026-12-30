@@ -109,6 +109,12 @@ function assertNormalAttack({game, actorId}) {
   assert.deepEqual([after.x, after.y], [0, 5]);
   assert.ok(after.actions < hero.actions);
   assert.equal(after.inventory.stone, hero.inventory.stone);
+  // Desvanecimiento le quita todo el movimiento, pero el cuchillo aún alcanza al enemigo pegado.
+  Object.assign(hero, {cls: 'arcanista', acFadeLoads: 1, inventory: {...hero.inventory, knife: 1}});
+  const adjacent = click(1);
+  assert.equal(adjacent.result.ok, true, adjacent.result.code);
+  assert.equal(adjacent.after.party.find(item => item.id === actorId).inventory.knife, 0);
+  assert.equal(click(9).result.code, 'ILLEGAL_ACTION');
 }
 
 test('el acecho de la calle empieza un único combate con turnos exclusivos y se recupera', () => {
