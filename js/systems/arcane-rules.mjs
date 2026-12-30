@@ -1,3 +1,4 @@
+import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 import { AC_TACHION_COST, TACHION_CAPACITY } from '../data/classes/arcanista/abilities.mjs';
 
 export function acDrainForcePower(p,n,effectiveAttr) {
@@ -52,7 +53,7 @@ export function createArcaneRules(context) {
   const definitionLayer = delegate => function(p,k){
     if(!Object.hasOwn(context.ARC,k))return delegate(p,k);
     let d=context.ARC[k],n=acN(p,k),cost=k==='acTeleport'&&acOnce(p,k)<acR(p,'acJump')?0:(0,context.rankedFVCost)(p,k);
-    let r=k==='acVolley'?(0,context.ammoRange)(p,context.acAmmo):k==='acTeleport'?(0,context.getStats)(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?(0,context.getStats)(p).move+2:(0,context.abilityRange)(p,k);
+    let r=k==='acVolley'?(0,context.ammoRange)(p,ammoCount(p,context.acAmmo)>0?context.acAmmo:STONE_SKILL):k==='acTeleport'?(0,context.getStats)(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?(0,context.getStats)(p).move+2:(0,context.abilityRange)(p,k);
     if(d[1]!=='self'&&!context.AC_MELEE.includes(k))r+=acR(p,'acSky');
     const tCost=acTachionCost(k);
     const tachLabel=tCost?' · '+tCost+' '+(tCost>1?'taquiones':'taquión'):'';

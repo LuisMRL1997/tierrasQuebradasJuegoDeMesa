@@ -112,3 +112,21 @@ test('solo se cuenta el uso de habilidades que llegan a ejecutarse', () => {
   session.act(enemy.x, enemy.y);
   assert.equal(hero.combatPrefs.uses.disarm, 1);
 });
+
+test('la Ráfaga sin la munición elegida tiene el alcance de las piedras', () => {
+  const { session, hero, enemy } = world('arcanista', { learned: { acVolley: 1 }, inventory: { disc: 1 } });
+  session.acAmmo = 'throwDisc';
+  const range = () => session.skillDef(hero, 'acVolley')[2];
+  const discs = range();
+  hero.inventory.disc = 0;
+  const stones = range();
+  assert.equal(stones, session.ammoRange(hero, 'throwStone'));
+  assert.ok(discs > stones);
+  enemy.x = hero.x + discs;
+  assert.equal(session.valid(hero, 'acVolley', enemy.x, enemy.y), false);
+  enemy.x = hero.x + stones;
+  assert.equal(session.valid(hero, 'acVolley', enemy.x, enemy.y), true);
+  hero.inventory.disc = 1;
+  enemy.x = hero.x + discs;
+  assert.equal(session.valid(hero, 'acVolley', enemy.x, enemy.y), true);
+});
