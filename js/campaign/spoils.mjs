@@ -27,10 +27,22 @@ export const pendingReport = game =>
 
 const holder = (game, relicId) => game.party.find(unit => unit.gear?.relics?.includes(relicId));
 
-// Una reliquia que alguien ya se puso no espera reparto.
+const openLoot = game =>
+  Object.values(game?.spoils ?? {}).flatMap(entry => entry.loot).filter(item => !item.owner);
+
 export const unassignedLoot = game =>
-  Object.values(game?.spoils ?? {}).flatMap(entry => entry.loot)
-    .filter(item => !item.owner && !(item.relicId && holder(game, item.relicId)));
+  openLoot(game).filter(item => !(item.relicId && holder(game, item.relicId)));
+
+// Reclamar la reliquia por otra vía cierra su reparto, aunque después se desequipe.
+export function closeRelicLoot(game, relicId, unitId) {
+  for (const item of openLoot(game)) if (item.relicId === relicId) item.owner = unitId;
+}
+
+// No pueden quedar más libros por repartir que ejemplares en la bolsa común.
+export function reconcileBookLoot(game, key, unitId) {
+  const pending = openLoot(game).filter(item => item.category === 'book' && item.key === key);
+  for (const item of pending.slice(0, Math.max(0, pending.length - (game.books?.[key] ?? 0)))) item.owner = unitId;
+}
 
 // La reliquia queda reservada a su dueño; el libro pasa de la bolsa común a la suya.
 export function assignLoot(game, lootId, unitId) {
@@ -54,6 +66,7 @@ export function giveRelic(game, relicId, unitId) {
   const record = game.relicInventory.find(entry => entry.id === relicId);
   if (!record || holder(game, relicId) || !game.party.some(unit => unit.id === unitId)) return false;
   record.owner = unitId;
+  closeRelicLoot(game, relicId, unitId);
   return true;
 }
 

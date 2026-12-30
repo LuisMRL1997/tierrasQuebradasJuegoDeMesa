@@ -1,3 +1,4 @@
+import { reconcileBookLoot } from '../campaign/spoils.mjs';
 import { BOOKS } from '../data/books.mjs';
 
 export function consumeBook(state, p, key, catalog = BOOKS) {
@@ -5,6 +6,7 @@ export function consumeBook(state, p, key, catalog = BOOKS) {
   const source = p?.books?.[key] > 0 ? p.books : state?.books;
   if (!Object.hasOwn(catalog, key) || !source?.[key]) return false;
   source[key]--;
+  if (source === state.books) reconcileBookLoot(state, key, p.id);
   if (catalog[key].talent) p.tp = (p.tp || 0) + 1;
   else p.bookAttrs[catalog[key].attribute]++;
   return true;

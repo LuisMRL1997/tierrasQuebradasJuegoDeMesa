@@ -1,3 +1,4 @@
+import { closeRelicLoot } from '../campaign/spoils.mjs';
 import { specializationAttributeBonus } from './baryon-affinity.mjs';
 import { REL, RELIC_CATALOG } from '../data/relics.mjs';
 
@@ -132,6 +133,7 @@ export function equipRelic(state, p, uid, { phase = state?.phase, catalog = REL,
   if ((p.gear?.relics || []).filter(v => v !== 'none').length >= capacity(p)) return false;
   if (equippedRelicKeys(p, state?.relicInventory, catalog).includes(item.key)) return false;
   p.gear.relics.push(uid);
+  closeRelicLoot(state, uid, p.id);
   clamp(p);
   return true;
 }

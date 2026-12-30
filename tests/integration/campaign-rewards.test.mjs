@@ -91,6 +91,37 @@ test('relics and consumables move between personal inventories', () => {
   assert.equal(to.inventory.bread, before + 1);
 });
 
+test('loot claimed from the shared bag is no longer pending', () => {
+  const { domain, game } = session();
+  const loot = (id, extra) => ({ xp: 100, level: 2, coins: 0, seen: false, loot: [{ id, owner: null, relicId: null, ...extra }] });
+  game.books.talent = 2;
+  game.relicInventory.push({ id: 'relic-90', key: 'ironIdol' });
+  game.spoils = {
+    1: loot('1:0', { category: 'book', key: 'talent' }),
+    2: loot('2:0', { category: 'relic', key: 'ironIdol', relicId: 'relic-90' })
+  };
+  const [first, second] = game.party;
+  // El ejemplar que ya estaba en la bolsa no afecta al botín pendiente.
+  assert.equal(domain.addBook(first, 'talent'), true);
+  assert.equal(unassignedLoot(game).length, 2);
+  assert.equal(domain.addBook(first, 'talent'), true);
+  assert.deepEqual(unassignedLoot(game).map(item => item.id), ['2:0']);
+  assert.equal(assignLoot(game, '1:0', second.id), false);
+  game.phase = 'victory';
+  assert.equal(domain.equipRelic(first, 'relic-90'), true);
+  first.gear.relics = [];
+  assert.equal(unassignedLoot(game).length, 0);
+  assert.equal(assignLoot(game, '2:0', second.id), false);
+});
+
+test('storing a shared relic also closes its pending loot', () => {
+  const { game } = session();
+  game.relicInventory.push({ id: 'relic-90', key: 'ironIdol' });
+  game.spoils = { 1: { loot: [{ id: '1:0', category: 'relic', key: 'ironIdol', relicId: 'relic-90', owner: null }] } };
+  assert.equal(giveRelic(game, 'relic-90', 'p1'), true);
+  assert.equal(unassignedLoot(game).length, 0);
+});
+
 test('a personal book is spent before the shared ones', () => {
   const state = { books: { tome: 1 } };
   const unit = { books: { tome: 1 }, bookAttrs: [0] };
