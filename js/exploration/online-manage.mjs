@@ -57,6 +57,8 @@ function start({ api, mode }) {
     const state = structuredClone(snapshot.game);
     state.gold = state.wallets?.[hero] ?? 0;
     state.buyFor = hero;
+    // El servidor entrega cada compra al héroe de quien la paga.
+    state.buyOnly = hero;
     // Un libro de la bolsa común sigue en reparto: solo se lee el propio.
     state.books = {};
     const view = ports.sessionState;
