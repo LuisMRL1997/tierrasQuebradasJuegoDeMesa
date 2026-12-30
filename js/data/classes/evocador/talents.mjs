@@ -293,3 +293,6 @@ export const groups = {
     "evWitherRes"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

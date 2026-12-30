@@ -158,6 +158,7 @@ export class Creator {
         filterKey: this.talentFilter,
         page: this.talentPage,
         pageSize,
+        repertoireHtml: skillData.repertoireHtml,
         escape: e
       });
     } else if (this.step === 4) {
@@ -181,6 +182,7 @@ export class Creator {
         talentData,
         gearData,
         problems,
+        warnings: api.warnings?.(hero) ?? [],
         escape: e
       });
     }

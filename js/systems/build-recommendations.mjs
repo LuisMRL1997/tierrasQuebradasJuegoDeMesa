@@ -1,0 +1,89 @@
+// Clasifica habilidades y talentos según la build. Solo aconseja: nunca decide si se pueden adquirir.
+import { BUILD_CATEGORIES, BUILD_STATUSES } from '../data/progression-categories.mjs';
+import { matchesCondition } from './build-conditions.mjs';
+import { isDiscarded } from './build-discards.mjs';
+
+const STATUS_ORDER = Object.keys(BUILD_STATUSES);
+// Las relaciones mutuas valen aunque solo una de las dos partes las declare.
+const MUTUAL = ['synergies', 'incompatibleWith'];
+
+export function createBuildRecommendations({ rules, rank, attribute, weaponFamily, weaponHands,
+  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, conflict = () => undefined }) {
+  const owns = (player, kind, key) =>
+    kind === 'skill' ? rank(player, key) > 0 : (player.talents ?? []).includes(key);
+  const build = {
+    rank, attribute, weaponFamily, weaponHands, relicKeys,
+    countCategory: (player, category) => ['skill', 'talent'].reduce((total, kind) =>
+      total + rules.keys(kind).filter(key =>
+        rules.categories(kind, key).includes(category) && owns(player, kind, key)).length, 0)
+  };
+
+  function describe(condition) {
+    for (const kind of ['skill', 'talent']) {
+      if (condition[kind]) return nameOf(kind, condition[kind]);
+    }
+    if (condition.category) return `categoría ${BUILD_CATEGORIES[condition.category]}`;
+    return 'tu atributo o equipo actual';
+  }
+
+  function mirrored(kind, key, relation) {
+    return ['skill', 'talent'].flatMap(otherKind => rules.keys(otherKind).flatMap(other =>
+      (rules.entry(otherKind, other)[relation] ?? [])
+        .filter(rule => rule.when[kind] === key && !rule.when.minRank)
+        .map(rule => ({ when: { [otherKind]: other }, reason: rule.reason }))));
+  }
+
+  function matching(player, kind, key, relation, fallback) {
+    const declared = rules.entry(kind, key)[relation] ?? [];
+    const all = MUTUAL.includes(relation) ? [...declared, ...mirrored(kind, key, relation)] : declared;
+    return [...new Set(all.filter(rule => matchesCondition(rule.when, player, build))
+      .map(rule => rule.reason ?? `${fallback} ${describe(rule.when)}.`))];
+  }
+
+  function requirements(player, kind, key) {
+    const list = [];
+    const next = kind === 'skill' ? rank(player, key) + 1 : 1;
+    if (kind === 'skill' && next > maxRank(key)) return list;
+    if (kind === 'talent' && owns(player, kind, key)) return list;
+    const level = requiredLevel(kind, key, next);
+    if ((player.level ?? 1) < level) list.push(`Requiere nivel ${level}.`);
+    const needed = prerequisite(kind, key);
+    if (needed && !owns(player, kind, needed)) list.push(`Requiere ${nameOf(kind, needed)}.`);
+    const other = conflict(player, kind, key);
+    if (other) list.push(`Ya tienes otra habilidad definitiva: ${other}.`);
+    return list;
+  }
+
+  function evaluate(player, kind, key) {
+    const affinity = rules.entry(kind, key).affinity ?? [];
+    const affinities = matching(player, kind, key, 'affinity', 'Afín a');
+    const found = [
+      ['obsolete', matching(player, kind, key, 'obsoletedBy', 'Queda obsoleto por')],
+      ['notRecommended', [
+        ...matching(player, kind, key, 'incompatibleWith', 'Incompatible con'),
+        ...matching(player, kind, key, 'redundantWith', 'Redundante con')
+      ]],
+      ['lowCompat', affinity.length && !affinities.length
+        ? affinity.map(rule => rule.reason ? `No se cumple: ${rule.reason}` : `No encaja con ${describe(rule.when)}.`)
+        : []],
+      ['recommended', [...matching(player, kind, key, 'synergies', 'Sinergia con'), ...affinities]]
+    ].filter(([, reasons]) => reasons.length);
+    const discarded = isDiscarded(player, kind, key);
+    if (discarded) found.unshift(['discarded', ['Lo has descartado. Sigue disponible si cumples sus requisitos.']]);
+    return {
+      status: found[0]?.[0] ?? 'neutral',
+      reasons: found.flatMap(([, reasons]) => reasons),
+      categories: rules.categories(kind, key),
+      requirements: requirements(player, kind, key),
+      discarded
+    };
+  }
+
+  // Orden estable: sin metadatos ni descartes se conserva el orden del catálogo.
+  const sort = (player, kind, keys) => keys
+    .map(key => [key, STATUS_ORDER.indexOf(evaluate(player, kind, key).status)])
+    .sort((a, b) => a[1] - b[1])
+    .map(([key]) => key);
+
+  return Object.freeze({ evaluate, sort });
+}

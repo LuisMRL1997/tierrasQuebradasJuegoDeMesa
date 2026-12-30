@@ -202,3 +202,6 @@ export const abilities = {
   "radDrainingSeeds": ["Semillas drenadoras", "enemy", 1, 1, "Si el enemigo marcado muere, crea Campo de hierba en su casilla si lo conoces y no tienes otro activo. No hace daño."],
   "radTempt": ["Tentar", "enemy", 3, 1, "Devuelve los pecados al objetivo: habilita otra Expiación o potencia la siguiente. Requiere Expiación. Una vez por turno."]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

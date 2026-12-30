@@ -1,5 +1,6 @@
 // Constructores puros de HTML para cada sección del asistente de creación.
 // No mutan el estado de partida ni importan el motor.
+import { BUILD_CATEGORIES } from '../data/progression-categories.mjs';
 import {
   STEP_LABELS,
   STEP_SUBTITLES,
@@ -256,6 +257,18 @@ export function renderAttributesStep({ hero, heroIndex, attrData, escape: e }) {
     ${masteryRow ? `<div class="creator-tip"><strong>Maestría de clase:</strong> ${e(masteryRow.desc)}</div>` : ''}`;
 }
 
+function buildFilters(cards) {
+  const has = build => cards.some(card => card.build === build);
+  const categories = Object.entries(BUILD_CATEGORIES)
+    .filter(([key]) => cards.some(card => card.categories?.includes(key)))
+    .map(([key, label]) => [`category:${key}`, label]);
+  return [
+    ...(has('recommended') ? [['recommended', 'Recomendadas']] : []),
+    ...(has('discarded') ? [['discarded', 'Descartadas']] : []),
+    ...categories
+  ];
+}
+
 export function renderSkillsStep({
   hero,
   clsDef,
@@ -267,8 +280,9 @@ export function renderSkillsStep({
   points,
   escape: e
 }) {
+  const repertoireHtml = skillData.repertoireHtml || '';
   if (!skillData.cards.length) {
-    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>`;
+    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>${repertoireHtml}`;
   }
   const filters = [
     ['all', `Todas (${skillData.cards.length})`],
@@ -279,6 +293,7 @@ export function renderSkillsStep({
   if (hero.cls === 'aruspice') {
     filters.splice(3, 0, ['virtue', 'Virtud'], ['sin', 'Pecado']);
   }
+  filters.push(...buildFilters(skillData.cards));
   const filterButtons = filters.map(([key, label]) =>
     `<button type="button" class="filter-pill ${filterKey === key ? 'is-active' : ''}" data-skill-filter="${key}">${e(label)}</button>`
   ).join('');
@@ -287,7 +302,7 @@ export function renderSkillsStep({
   const cardsHtml = paged.items.map(item => {
     const iconKind = item.tag === 'Definitiva' ? 'ult' : item.tag === 'Pecado' ? 'sin' : item.tag === 'Virtud' ? 'virtue' : 'skill';
     const infoBody = [item.desc, item.status ? `Estado: ${item.status}` : ''].filter(Boolean).join('\n\n');
-    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" style="--class:${e(clsDef.color)}">
+    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" data-build="${e(item.build || 'neutral')}" style="--class:${e(clsDef.color)}">
       <div class="choice-card__banner">
         <span class="choice-card__icon">${cardIconSvg(iconKind)}</span>
         <div class="choice-card__banner-right">
@@ -299,6 +314,7 @@ export function renderSkillsStep({
         <h3>${e(item.name)}</h3>
         <p class="choice-card__summary">${e(item.desc)}</p>
         <div class="choice-card__meta">${e(item.status)}</div>
+        ${item.notesHtml || ''}
       </div>
       <div class="choice-card__actions">${item.actions}</div>
     </article>`;
@@ -313,7 +329,8 @@ export function renderSkillsStep({
       <button type="button" id="older" class="btn-secondary" ${paged.page ? '' : 'disabled'}>← Anterior</button>
       <span>Mostrando ${paged.startIndex}–${paged.endIndex} de ${paged.total} · Página ${paged.page + 1} de ${paged.totalPages}</span>
       <button type="button" id="newer" class="btn-secondary" ${paged.page + 1 < paged.totalPages ? '' : 'disabled'}>Siguiente →</button>
-    </div>`;
+    </div>
+    ${repertoireHtml}`;
 }
 
 export function renderTalentsStep({
@@ -323,12 +340,14 @@ export function renderTalentsStep({
   filterKey,
   page,
   pageSize,
+  repertoireHtml = '',
   escape: e
 }) {
   const filters = [
     ['all', `Todos (${talentData.cards.length})`],
     ['available', 'Disponibles'],
-    ['learned', 'Elegido']
+    ['learned', 'Elegido'],
+    ...buildFilters(talentData.cards)
   ];
   const filterButtons = filters.map(([key, label]) =>
     `<button type="button" class="filter-pill ${filterKey === key ? 'is-active' : ''}" data-talent-filter="${key}">${e(label)}</button>`
@@ -339,7 +358,7 @@ export function renderTalentsStep({
   const cardsHtml = paged.items.map(item => {
     const ranksHtml = item.ranks.map(text => `<div class="choice-card__rank">${e(text)}</div>`).join('');
     const infoBody = [item.desc, ...item.ranks].filter(Boolean).join('\n');
-    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" style="--class:${e(clsDef.color)}">
+    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" data-build="${e(item.build || 'neutral')}" style="--class:${e(clsDef.color)}">
       <div class="choice-card__banner">
         <span class="choice-card__icon">${cardIconSvg('talent')}</span>
         <div class="choice-card__banner-right">
@@ -351,6 +370,7 @@ export function renderTalentsStep({
         <h3>${e(item.name)}</h3>
         <p class="choice-card__summary">${e(item.desc)}</p>
         ${ranksHtml}
+        ${item.notesHtml || ''}
       </div>
       <div class="choice-card__actions">${item.buttonHtml}</div>
     </article>`;
@@ -365,7 +385,8 @@ export function renderTalentsStep({
       <button type="button" id="older" class="btn-secondary" ${paged.page ? '' : 'disabled'}>← Anterior</button>
       <span>Mostrando ${paged.startIndex}–${paged.endIndex} de ${paged.total} · Página ${paged.page + 1} de ${paged.totalPages}</span>
       <button type="button" id="newer" class="btn-secondary" ${paged.page + 1 < paged.totalPages ? '' : 'disabled'}>Siguiente →</button>
-    </div>`;
+    </div>
+    ${repertoireHtml}`;
 }
 
 export function renderGearStep({ gearData, stats, escape: e }) {
@@ -424,6 +445,7 @@ export function renderReviewStep({
   talentData,
   gearData,
   problems,
+  warnings = [],
   escape: e
 }) {
   const hero = party[heroIndex];
@@ -458,6 +480,7 @@ export function renderReviewStep({
       <input id="campaignName" maxlength="48" value="${e(title)}" autocomplete="off">
     </div>
     ${problemList}
+    ${warnings.map(warning => `<p class="build-reserve" role="status">${e(warning)}</p>`).join('')}
     <div class="review-grid">
       <article class="review-card">
         <div class="review-card__head"><strong>Identidad</strong><button type="button" class="link-edit" data-jump-step="0">Editar ✎</button></div>

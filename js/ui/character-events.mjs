@@ -17,8 +17,28 @@ export function createCharacterEvents(api) {
     }
   }
 
+  function bindDiscards(creation) {
+    const doc = api.getDocument();
+
+    doc.querySelectorAll('[data-discard]').forEach(button => {
+      button.onclick = () => {
+        const [id, kind, key] = button.dataset.discard.split(',');
+        const open = !!button.closest('.build-repertoire');
+
+        if (!actions.changeDiscard(find(id, creation), kind, key)) return;
+
+        refresh(creation);
+
+        const repertoire = open && doc.querySelector(`[data-repertoire="${id}"]`);
+        if (repertoire) repertoire.open = true;
+        doc.querySelector(`[data-discard="${id},${kind},${key}"]`)?.focus({preventScroll: true});
+      };
+    });
+  }
+
   function bindWisdom(creation) {
     const doc = api.getDocument();
+    bindDiscards(creation);
 
     doc.querySelectorAll('[data-wisdom]').forEach(button => {
       button.onclick = () => {

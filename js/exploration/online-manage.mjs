@@ -28,6 +28,7 @@ function start({ api, mode }) {
       characterOperations: replace(copy(domain.characterOperations), {
         changeSkill: (unit, key, delta) => only(unit, 'skill', key, delta),
         changeTalent: (unit, key) => only(unit, 'talent', key),
+        changeDiscard: (unit, kind, key) => only(unit, 'discard', kind, key),
         changeOffhand: (unit, value) => only(unit, 'offhand', value),
         changeEquipment: (unit, slot, value) => only(unit, 'equip', slot, value)
       }),

@@ -53,6 +53,9 @@ import { ARM } from '../data/armor.mjs';
 import { COSTS_55 } from '../data/equipment-progression.mjs';
 import { ENEMY_COLORS as colors50, ENEMY_ARCHETYPES as types50 } from '../data/enemies.mjs';
 import * as enemyAI from '../systems/enemy-ai.mjs';
+import { CLASS_TALENTS, PROGRESSION_METADATA } from '../data/progression-metadata.mjs';
+import { createBuildProgression } from '../systems/build-progression.mjs';
+import { createProgressionRules } from '../systems/progression-rules.mjs';
 import { createSessionContexts, createSessionState } from '../systems/session-state.mjs';
 
 // Raíz de composición de dominio: la presentación se inyecta al final.
@@ -64,6 +67,7 @@ let render=(...args)=>presentation.render(...args);
 
 const sessionState=createSessionState({},platform);
 const sessionContexts=createSessionContexts(sessionState);
+const progressionRules=createProgressionRules(platform.progressionMetadata??PROGRESSION_METADATA);
 const {
  remaining,relicCap,hasRelic,allocate,allocateUpgradePoint,start,traitAttribute,
  relicRecord,relicDefinition,equippedRelicDefs,traitCounts,addRelic,initState,
@@ -73,9 +77,7 @@ const {
  get normalizeEquipment(){return normalizeEquipment},
  get trimWisdom(){return trimWisdom},
  get save(){return save},
- get canWeapon(){return canWeapon},
- get hasLearned(){return hasLearned},
- get initialTalent(){return initialTalent},
+ get creationIssues(){return buildProgression.creationIssues},
  get load(){return load},
  get render(){return render},
  get initializeProgression(){return initializeProgression},
@@ -432,12 +434,25 @@ const turnCycle=combatTurns.createTurnCycle({
  enemyArcaneRound, enemyWildRound, enemyBaseRound,
 });
 const {hasTalent,isUlt,skillPool,rank,skillCost,wisdomUsed,wisdomFree,hasLearned,maxSkill26,
- canRank,trimWisdom,rankedFVCost}=characterLearning.createCharacterLearning(combatClassContext);
-const {talentOptions,canTalent,initialTalent,validSpecs,cjAdaptBonus}=characterTalents.createCharacterTalents(combatClassContext,classSystems);
+ canRank,requiredLevel,trimWisdom,rankedFVCost}=characterLearning.createCharacterLearning(combatClassContext,progressionRules);
+const {talentOptions,canTalent,initialTalent,validSpecs,cjAdaptBonus}=characterTalents.createCharacterTalents(combatClassContext,classSystems,progressionRules);
 const {oldCost55,weaponFamily,defaultWeapon,equipCap,equipLv,gearPrice,canUpgrade,upgradeGear,offhandItem,
  weaponClassOK,pieceCost55,gearValue,strengthUsed,strengthFree,canWeapon,canArmor,canOffhand,normalizeEquipment,
  gearLegal,hasOffShield,spellAdjustment,contactSkill,contactBasic,scaleArm,physicalBase,weaponPower,skillPower
 }=characterEquipment.createCharacterEquipment(combatClassContext);
+const buildProgression=createBuildProgression({
+ rules:progressionRules,skills:S,talents:TAL,skillPool,rank,wisdomFree,remaining,hasLearned,initialTalent,
+ canWeapon,weaponFamily,maxRank:maxSkill26,isUlt,requiredSkillLevel:requiredLevel,
+ attribute:(p,i)=>effectiveAttr(p,i),
+ weaponHands:i=>WEAP[i]?.[3],
+ relicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),
+ classTalents:p=>CLASS_TALENTS[p.cls]??[],
+ classSkills:p=>p.cls==='conjurador'
+   ?[...CJ_COMMON,...Object.values(CJ_SPEC).map(s=>s.skill),...FIRE_SKILLS,...AIR_SKILLS,...WATER_SKILLS,
+     ...EARTH_SKILLS,...WILD_SKILLS,...FROST_SKILLS,...ELECTRIC_SKILLS,...NORMAL_SKILLS,...DIST_SKILLS,
+     'invokedragon']
+   :skillPool(p)
+});
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 
 sessionState.draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
@@ -902,6 +917,8 @@ const characterOperations = characterActions.createCharacterActions({
   WILD_SKILLS, FROST_SKILLS, ELECTRIC_SKILLS, NORMAL_SKILLS, DIST_SKILLS, CJ_SPEC,
   rank:(...a)=>rank(...a), canRank:(...a)=>canRank(...a),
   wisdomFree:(...a)=>wisdomFree(...a), skillCost:(...a)=>skillCost(...a),
+  talentLevelMet:(p,k)=>progressionRules.levelMet(p,'talent',k),
+  hasCatalogKey:(kind,key)=>Object.hasOwn(kind==='skill'?S:TAL,key),
   freeElement:(...a)=>freeElement(...a), trimWisdom, talentOptions:(...a)=>talentOptions(...a),
   canOffhand, gearLegal, gearValue, normalizeEquipment,
   spendTalentPoint:(p,k)=>{
@@ -933,7 +950,7 @@ const presentation=createPresentation({
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
     zeroAttrs, zone31, canUseBeggarCore, skillDef, at, valid, openCampaign, importCampaign,
-    wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
+    buildProgression, wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
     BA25, EN37, skillPool, wisdom, skillCost, canRank, rankedFVCost, skillDescription,
     rangePreview, freeElement, specs, RT, EV_TAL, talentOptions, canTalent, specLimit, stormRank,
     strengthTotal, strengthFree, gearValue, pieceCost55, weaponPower, scaleArm, weaponClassOK,
@@ -961,6 +978,7 @@ const getInternal=()=>({
   get draft(){return sessionState.draft},set draft(value){sessionState.draft=value},
   get render(){return render},set render(value){render=value},
   get save(){return save},set save(value){save=value},
+  buildProgression,campOperations,characterOperations,
   addRelic,advancedAct,basicWeaponPower,canUseBeggarCore,emitRelicEvent,equipRelic,spend,
   addBook,awardCombatReward,hasRelic,relicRemovalBlock,unequipRelic,updateTraitChoices,
   bagLevel,refillAmmo,spellAdjustment,startingAmmo,pieceCost55,attrLabel:presentation.attrLabel,traitAttribute,allocateUpgradePoint,

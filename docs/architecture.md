@@ -196,6 +196,10 @@ Los patrones visuales, medidas, colores y criterios de disposición están en [g
 
 Los generadores de equipamiento reciben definiciones base congeladas, no las mutan y devuelven estructuras nuevas; importar los módulos o iniciar partidas no duplica ni altera los catálogos.
 
+### Progresión y recomendaciones
+
+Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md).
+
 ### Especializaciones del Zahorí
 
 Los atributos de las especializaciones se derivan de los talentos aprendidos

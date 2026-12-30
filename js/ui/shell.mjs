@@ -11,7 +11,7 @@ export class Shell {
       this.go(this.page+Math.floor((x+2)/this.stride()));
     });
     new ResizeObserver(()=>this.measure()).observe(this.frame);
-    new MutationObserver(()=>this.measure()).observe(this.root,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class']});
+    new MutationObserver(()=>this.measure()).observe(this.root,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','class','open']});
     const resize=()=>document.documentElement.style.setProperty('--visible-height',`${window.visualViewport?.height||innerHeight}px`);
     window.visualViewport?.addEventListener('resize',()=>{resize();requestAnimationFrame(()=>{const el=document.activeElement;
       if(this.root.contains(el)&&el.matches('input,select')){const x=el.getBoundingClientRect().left-this.frame.getBoundingClientRect().left;this.go(this.page+Math.floor((x+2)/this.stride()));}

@@ -258,3 +258,6 @@ export const abilities = {
 export const EV_SKILLS = Object.fromEntries(
   Object.entries(abilities).filter(([key]) => key.startsWith('ev'))
 );
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

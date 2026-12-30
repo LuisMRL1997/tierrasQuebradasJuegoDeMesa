@@ -35,6 +35,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
 | [docs/classes/teurgo-design.md](docs/classes/teurgo-design.md) | Poder del sacrificio, Forma de ciervo, Consagración, Campo de hierba y reglas del Teurgo. |
+| [docs/progression-metadata.md](docs/progression-metadata.md) | Categorías, niveles, sinergias y recomendaciones de habilidades y talentos. |
 | [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
@@ -139,6 +140,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Operaciones de combate: acciones personales y despacho base de habilidades avanzadas | `js/systems/combat-personal-actions.mjs`, `js/systems/combat-action-resolution.mjs` | `tests/unit/combat-personal-actions.test.mjs`, `tests/unit/combat-action-resolution.test.mjs`, `tests/unit/combat-action-pipeline.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |
 | Repertorio, rangos, reserva y coste de habilidades | `js/systems/character-learning.mjs` | `tests/unit/character-rules.test.mjs`, `tests/integration/character-model.test.mjs` |
 | Metadatos de aprendizaje, familias y especializaciones | `js/data/character-rule-definitions.mjs` | `tests/integration/character-model.test.mjs` |
+| Categorías, niveles, sinergias y afinidades por clase | `skillMetadata` y `talentMetadata` en `js/data/classes/`, `js/data/progression-metadata.mjs` | `tests/unit/progression.test.mjs` |
+| Clasificación de la build, descartes y requisitos de creación | `js/systems/build-*.mjs`, `progression-rules.mjs`, `creation-requirements.mjs` | `tests/unit/progression.test.mjs`, `tests/integration/progression-session.test.mjs` |
+| Bordes, avisos, descartar y repertorio completo | `js/ui/build-advice.mjs`, `css/build-advice.css` | `tests/e2e/expedition.py` |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Restricciones, normalización, costes históricos y potencia del equipo | `js/systems/character-equipment.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `tests/unit/legacy-domain-regression.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |

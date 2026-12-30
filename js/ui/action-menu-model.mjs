@@ -32,8 +32,15 @@ function unavailable(p, disabled) {
   return p.actions > 0 ? 'No disponible ahora' : 'Sin acciones';
 }
 
+// Las categorías declaradas mandan; sin ellas decide el tipo de objetivo de la habilidad.
+function isOffensive(categories, target) {
+  if (categories.some(category => category === 'offense' || category === 'initialOffense')) return true;
+  if (categories.some(category => category !== 'ultimate')) return false;
+  return OFFENSIVE_TARGETS.has(target);
+}
+
 // Las habilidades salen de los botones que la sesión ya habilita o deshabilita.
-function learnedSkills(p, buttons, skillDef) {
+function learnedSkills(p, buttons, skillDef, categories = () => []) {
   return buttons.filter(button => button.skillKey && !BASE_ACTIONS.has(button.skillKey) && !button.item)
     .map(button => ({
       kind: 'skill',
@@ -43,7 +50,7 @@ function learnedSkills(p, buttons, skillDef) {
       disabled: button.disabled,
       reason: unavailable(p, button.disabled),
       active: button.active,
-      offensive: OFFENSIVE_TARGETS.has(skillDef(button.skillKey)?.[1]),
+      offensive: isOffensive(categories(button.skillKey), skillDef(button.skillKey)?.[1]),
       favorite: Boolean(p.combatPrefs?.favorites?.includes(button.skillKey))
     }));
 }
@@ -80,7 +87,7 @@ function throwables(p, { skillDef, items, itemAllowed }) {
 const folder = (path, title, icon, count) => ({ kind: 'folder', path, title, icon, disabled: false, meta: count });
 
 export function menuEntries(path, { actor: p, buttons, ...catalog }) {
-  const skills = learnedSkills(p, buttons, catalog.skillDef);
+  const skills = learnedSkills(p, buttons, catalog.skillDef, catalog.skillCategories);
   switch (path) {
     case 'skills':
       return [

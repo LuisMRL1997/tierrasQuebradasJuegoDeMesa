@@ -47,6 +47,8 @@ Los colores se comparten entre héroes y enemigos: amarillo Teurgo (`#ffda35`), 
 | Vacío / error | Una acción para empezar / mensaje legible que diga qué se conservó |
 | Reproducción | Pausa, siguiente y omitir; con movimiento reducido, comenzar en pausa |
 
+Las recomendaciones de la build usan borde verde (recomendado), naranja (poco compatible), rojo (no recomendado), violeta (obsoleto) o gris (descartado), siempre con el nombre del estado y su motivo en texto. Son avisos: no deshabilitan ningún botón.
+
 ## Reglas de ajuste
 - Vertical: una decisión por vista, contexto fuera de las páginas. Apaisado bajo: cabecera compacta y tablero dimensionado por la altura disponible. Si las casillas dejan de ser utilizables, cambiar de sector sin modificar coordenadas.
 - Paginar textos y catálogos por espacio disponible; nunca resolver el exceso reduciendo toda la interfaz, desactivando zoom u ocultando el único botón que permite continuar.

@@ -208,6 +208,7 @@ function combatActionPorts(context, p) {
     skillDef,
     catalog: {
       skillDef,
+      skillCategories: context.skillCategories,
       items: context.ITEMS,
       conjured: context.CJ_ITEMS,
       itemAllowed: context.itemAllowed,

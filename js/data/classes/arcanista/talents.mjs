@@ -280,3 +280,6 @@ export const groups = {
     "acFortune"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

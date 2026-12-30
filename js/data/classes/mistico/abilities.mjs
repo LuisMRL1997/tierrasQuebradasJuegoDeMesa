@@ -56,3 +56,6 @@ export const abilities = {
     "Alcance del enemigo. Daño básico más Astucia."
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

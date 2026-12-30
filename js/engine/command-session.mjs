@@ -27,11 +27,11 @@ function memoryStorage() {
 
 // No importa la presentación del navegador ni simula un DOM. Cada llamada
 // crea una sesión, una fuente aleatoria y un almacenamiento temporal propios.
-export function createCommandSession({randomSeed, random} = {}) {
+export function createCommandSession({randomSeed, random, progressionMetadata} = {}) {
   const storage = memoryStorage();
   let ports;
   const {context} = createGameSession({
-    randomSeed, random, getStorage: () => storage, confirm: () => false
+    randomSeed, random, progressionMetadata, getStorage: () => storage, confirm: () => false
   }, options => {
     ports = options;
     return {
