@@ -30,6 +30,14 @@ export function settleHost(storage, view, record) {
   else if (view?.hasRoom) keepHost(storage, record);
 }
 
+// «Empezar otra sala»: deja la sala cerrada sin perder la identidad de anfitrión. La de un invitado
+// solo vale para su sala y no se guarda.
+export function leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, record}) {
+  if (remembered) deviceStorage?.removeItem(REMEMBERED_KEY);
+  tabStorage?.removeItem(SESSION_KEY);
+  if (owner) keepHost(tabStorage, record);
+}
+
 // «Olvidar sesión»: el asiento de la pestaña, su copia recordada y la identidad de anfitrión.
 export function forgetSession(tabStorage, deviceStorage, {remembered}) {
   if (remembered) deviceStorage?.removeItem(REMEMBERED_KEY);

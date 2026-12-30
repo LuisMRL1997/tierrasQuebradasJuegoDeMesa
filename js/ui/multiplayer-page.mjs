@@ -3,7 +3,7 @@ import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-se
 import {createRoomLobby} from './multiplayer-lobby.mjs';
 import {createInOverlay,onlineInOverlay} from '../exploration/combat-overlay.mjs';
 import {createOnlineLink} from '../exploration/online-link.mjs';
-import {hostSession,settleHost,forgetSession} from '../multiplayer/host-session.mjs';
+import {hostSession,settleHost,forgetSession,leaveClosedRoom} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
 
@@ -71,9 +71,9 @@ const sessionStore={save(record){
     } catch {rememberFailure=true;}
   }
 }};
+const isRemembered=record=>Boolean(record) && readRemembered()?.token===record.token;
 function clearSession(){
-  const old=readTab(), stored=readRemembered();
-  const remembered=Boolean(old) && stored?.token===old.token;
+  const remembered=isRemembered(readTab());
   forgetSession(storage('sessionStorage'),storage('localStorage'),{remembered});
 }
 
@@ -113,6 +113,8 @@ function render() {
   disabled('reconnect',v.busy);
   show('new-session',!!(v.hasRoom||v.pending||v.connection==='unavailable'||v.saved));
   disabled('new-session',v.busy);
+  show('another-room',s?.status==='closed');
+  disabled('another-room',v.busy);
   show('entry',!s);
   show('room',!!s);
   show('entry-choice',!mode);
@@ -301,10 +303,22 @@ function abandon(){
   if ((current?.hasRoom||current?.pending) && current?.snapshot?.status!=='closed'&&
       !confirm('¿Olvidar la credencial de esta partida? No podrás recuperar este asiento con una sesión nueva.'))return;
   try {clearSession();}catch {note=errors.SESSION_STORAGE_FAILED;render();return;}
+  restart();
+}
+function anotherRoom(){
+  const record=readTab(), snapshot=current?.snapshot;
+  try {
+    leaveClosedRoom(storage('sessionStorage'),storage('localStorage'),
+      {remembered:isRemembered(record),owner:snapshot?.ownerMemberId===current?.memberId,record});
+  }catch {note=errors.SESSION_STORAGE_FAILED;render();return;}
+  restart();
+}
+function restart(){
   unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;mode=null;
   remember=false;rememberFailure=false;replaceRemembered=false;note='';clearSelection();render();
 }
 $('new-session').onclick=abandon;
+$('another-room').onclick=anotherRoom;
 $('remember-session').onchange=()=>{
   const desired=$('remember-session').checked;
   const old=readRemembered(), tab=readTab();
