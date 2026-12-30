@@ -33,6 +33,27 @@ process.on('SIGTERM',async()=>{await app.close();process.exit(0);});
     return process
 
 
+# Llamadas de dibujo WebGL durante unos fotogramas, tras dejar pasar los efectos puntuales.
+DRAWS = """async change => {
+  const viewport = document.querySelector('.combat3d-viewport');
+  const next = () => new Promise(requestAnimationFrame);
+  while (viewport.dataset.vfx?.split(':')[1] !== '0') await next();
+  await next();
+  await next();
+  const proto = WebGL2RenderingContext.prototype;
+  const names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'];
+  const originals = names.map(name => proto[name]);
+  let draws = 0;
+  names.forEach((name, index) => {
+    proto[name] = function (...args) { draws++; return originals[index].apply(this, args); };
+  });
+  if (change) document.querySelector(`.combat3d-toolbar [aria-label="${change}"]`).click();
+  for (let frame = 0; frame < 3; frame++) await next();
+  names.forEach((name, index) => { proto[name] = originals[index]; });
+  return draws;
+}"""
+
+
 def synchronized(pages, revision=None):
     if revision:
         for page in pages:
@@ -249,6 +270,11 @@ def turns(pages, fights):
         fight.wait_for_function("() => /turno/i.test(document.querySelector('#turn-status').textContent)")
     actor = mine()
     assert actor is not None
+    # Con movimiento reducido el tablero está quieto: redibujarlo en cada ventana deja sin atender los clics.
+    for fight in fights:
+        expect(fight.locator(".combat3d-labels > *").first).to_be_attached(timeout=60000)
+        assert fight.evaluate(DRAWS, None) == 0
+    assert fights[1].evaluate(DRAWS, "Acercar") > 0
     before = fights[actor].evaluate("() => window.tqOnlineCombat.snapshot()")
     fights[actor].locator("[data-confirm-end]").click()
     fights[actor].wait_for_function(
