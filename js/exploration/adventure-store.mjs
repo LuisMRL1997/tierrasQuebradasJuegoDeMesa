@@ -57,8 +57,7 @@ export function createAdventureStore(getStorage, repository) {
       const combat = campaign?.exploration?.combat;
       const result = combat?.encounterId ? battleOutcome(campaign, combat) : null;
       // El botín se anota antes de desligar el combate: una recarga no lo pierde ni lo repite.
-      if (result?.won && campaign.encounterId === combat.encounterId && combat.goldBefore !== undefined
-        && collectSpoils(campaign, combat)) write(group, campaign);
+      if (result?.won && campaign.encounterId === combat.encounterId && collectSpoils(campaign, combat)) write(group, campaign);
       // Solo la campaña conoce el combate que se anotó al empezar.
       return result?.pending ? { ...result, combat } : result;
     }

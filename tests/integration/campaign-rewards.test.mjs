@@ -25,7 +25,7 @@ function memory() {
 function session() {
   let ports;
   const storage = memory();
-  createGameSession({ getStorage: () => storage, confirm: () => false }, options => {
+  createGameSession({ getStorage: () => storage, confirm: () => false, makeId: () => 'imported' }, options => {
     ports = options;
     return { mount() {}, render() {} };
   });
@@ -227,6 +227,25 @@ test('spoils survive saving and reloading without being granted twice', () => {
   store().outcome('real');
   assert.deepEqual(store().game('real').spoils, first.spoils);
   assert.equal(store().game('real').gold, game.gold);
+});
+
+test('a fight saved without its starting gold still reports its results', () => {
+  const { game } = victory();
+  const storage = memory();
+  const exploration = createState('cazal-streets');
+  exploration.combat = { encounter: 'e', scenario: 'cazal-streets', returnTo: [], encounterId: game.encounterId, stage: 0 };
+  delete game.spoils;
+  new SaveRepository(storage).write('real', { ...game, exploration }, 'Mi campaña');
+  const store = createAdventureStore(() => storage, new SaveRepository(storage));
+  assert.equal(store.outcome('real').won, true);
+  const [, report] = pendingReport(store.game('real'));
+  assert.deepEqual([report.xp, report.level, report.coins, report.loot.length], [100, 2, null, 1]);
+  const stored = new SaveRepository(storage).read('real');
+  const load = candidate => () => session().domain.importCampaign(candidate, 'Copia');
+  // Sin archivo en esta sesión, una partida que supera la validación solo falla al guardarse.
+  assert.throws(load(structuredClone(stored)), /La partida es válida/);
+  stored.spoils[game.encounterId].coins = -1;
+  assert.throws(load(stored), /no es una partida compatible/);
 });
 
 test('keyboard bindings are translated into device-independent actions', () => {

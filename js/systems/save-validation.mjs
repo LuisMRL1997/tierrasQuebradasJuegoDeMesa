@@ -23,7 +23,7 @@ const isCount = value => Number.isSafeInteger(value) && value >= 0;
 const validCounts = counts => counts === undefined || (isRecord(counts) && Object.values(counts).every(isCount));
 // Campo opcional: las partidas anteriores no anotaban el botín.
 const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
-  isRecord(entry) && [entry.xp, entry.level, entry.coins].every(isCount) && typeof entry.seen === 'boolean'
+  isRecord(entry) && [entry.xp, entry.level].every(isCount) && (entry.coins === null || isCount(entry.coins)) && typeof entry.seen === 'boolean'
   && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
     && ['relic', 'book'].includes(item.category) && typeof item.key === 'string')));
 

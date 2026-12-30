@@ -48,7 +48,9 @@ export function createResultsPanel({ dialog, load, commit, closed = () => {} }) 
     done.onclick = () => dialog.close();
     dialog.replaceChildren(title,
       line(document, 'p', `Experiencia: +${entry.xp} para cada personaje (total ${groupExperience(game)}). Nivel del grupo: ${entry.level}.`),
-      line(document, 'p', `Monedas: +${entry.coins} al fondo común (${game.gold}).`),
+      line(document, 'p', entry.coins === null
+        ? `Monedas: ya sumadas al fondo común (${game.gold}).`
+        : `Monedas: +${entry.coins} al fondo común (${game.gold}).`),
       line(document, 'h3', 'Objetos obtenidos'),
       ...(loot.length ? loot : [line(document, 'p', 'Ningún objeto.')]), done);
   }

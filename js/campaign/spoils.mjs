@@ -12,7 +12,8 @@ export function collectSpoils(game, { encounterId, goldBefore }) {
   game.spoils[encounterId] = {
     xp: XP_PER_LEVEL,
     level: Math.max(...game.party.map(unit => unit.level)),
-    coins: Math.max(0, game.gold - goldBefore),
+    // Los combates guardados sin el oro de partida no permiten saber cuánto se ganó.
+    coins: goldBefore === undefined ? null : Math.max(0, game.gold - goldBefore),
     loot: reward ? [{
       id: `${encounterId}:0`, category: reward.category, key: reward.key,
       relicId: reward.category === 'relic' ? reward.unitId : null, owner: null
