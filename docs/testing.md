@@ -126,3 +126,14 @@ Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 ## Al informar de una entrega
 
 Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.
+
+### Persistencia multijugador 10.5C
+
+- `node --test tests/integration/durable-room-service.test.mjs tests/unit/supabase-room-repository.test.mjs`: orden commit/ACK/SSE, CAS, recuperación, límites, configuración privada y errores de transporte.
+- En una instancia local de Supabase con las migraciones aplicadas, `supabase test db --local` ejecuta también `supabase/tests/multiplayer_registry_test.sql` (privilegios RPC y revisión transaccional). No usar la base de producción.
+
+### Identidad y reconexión 10.5D
+
+- `node --test tests/integration/multiplayer-reconnection.test.mjs tests/unit/room-session.test.mjs`: reinicio del servidor y clientes, expiración, ACK perdido y almacenamiento previo al envío.
+- `python tests/e2e/multiplayer.py`: incluye recarga de anfitrión en lobby e invitado en combate.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_guests_test.sql` (RPC privadas, validación y CAS). Aplicar todas las migraciones a un entorno local/de pruebas.

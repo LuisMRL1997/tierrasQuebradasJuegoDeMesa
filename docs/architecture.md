@@ -346,3 +346,11 @@ La marca transitoria `evSuppressStructureCharge` se comparte mediante
 `session-state.mjs` entre daño y efectos periódicos, sin persistirse.
 Los guardados anteriores sin cargas siguen siendo válidos. Véase
 [Hechicero](classes/hechicero-art.md).
+
+### Persistencia multijugador opt-in (10.5C)
+
+El servidor compone 10.5B con un repositorio privado de checkpoint completo y revisión CAS en Supabase. Una cola serializa lecturas y comandos hasta confirmar el estado y los recibos; después se publican ACK/SSE. Los errores de persistencia cierran el servicio sin volver automáticamente a memoria. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Identidad multijugador (10.5D)
+
+El registro de invitados se confirma de forma privada antes de entregar el token. Se recupera junto a las salas en el arranque; el cliente conserva una credencial por pestaña y un sobre pendiente exacto, reconstruye la vista mediante snapshot y SSE y no recupera autoridad desde almacenamiento local. Ver [multiplayer-persistence.md](multiplayer-persistence.md).

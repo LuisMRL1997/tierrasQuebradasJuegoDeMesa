@@ -25,7 +25,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
-| [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B) y pasos pendientes de persistencia. |
+| [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B), commit transaccional (10.5C) y trabajo pendiente. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
@@ -73,6 +73,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
 | Checkpoints privados y recuperación reproducible del motor | `server/game-checkpoint.mjs` | `tests/integration/game-checkpoint.test.mjs` |
 | Checkpoints privados de salas, asientos, invitaciones y recibos | `server/room-checkpoint.mjs`, `js/multiplayer/room-checkpoint-state.mjs` | `tests/integration/room-checkpoint.test.mjs` |
+| Commit privado antes de ACK/SSE (10.5C) | `server/durable-room-service.mjs`, `server/supabase-room-repository.mjs`, `server/room-persistence-config.mjs`, migración `20261229000100_multiplayer_registry.sql` | `tests/integration/durable-room-service.test.mjs`, `tests/unit/supabase-room-repository.test.mjs`, `supabase/tests/multiplayer_registry_test.sql` |
+| Identidad durable y recuperación (10.5D) | `server/durable-guest-registry.mjs`, `js/multiplayer/room-session.mjs`, migración `20261229000200_multiplayer_guests.sql` | `tests/integration/multiplayer-reconnection.test.mjs`, `tests/unit/room-session.test.mjs`, `supabase/tests/multiplayer_guests_test.sql` |
 | Servidor de red, identidad invitada, eventos y límites | `server/multiplayer-server.mjs`, `guest-registry.mjs`, `room-events.mjs`, `request-limits.mjs` | `tests/integration/multiplayer-server.test.mjs`, `tests/unit/server-guards.test.mjs` |
 | Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
 | Cuentas, perfiles, resultados del test, preferencias y nombres comunitarios (Supabase 10.7A) | `js/accounts/*.mjs`, `supabase/migrations/*.sql`, `.env.example` | `tests/unit/supabase-config.test.mjs`, `tests/unit/profile-validation.test.mjs`, `tests/unit/supabase-migrations.test.mjs`, `tests/integration/profile-service.test.mjs` |

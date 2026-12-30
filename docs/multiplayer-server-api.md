@@ -28,7 +28,7 @@ Invoke-RestMethod http://127.0.0.1:8080/health
 
 La respuesta contiene `ok: true` y `protocol: 1`. No es una página del
 juego: el cliente de la fase 10.4 se abre desde el frontend estático.
-Véase [cómo probarlo](multiplayer-client.md).
+Véase [cómo probarlo](multiplayer-client.md). En modo persistente opt-in (10.5C), el servidor restaura el checkpoint antes de escuchar y usa HTTP 503 PERSISTENCE_UNAVAILABLE si el almacenamiento queda incierto. Véase [configuración y límites](multiplayer-persistence.md).
 
 Configuración mediante variables de entorno:
 

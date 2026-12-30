@@ -2,8 +2,10 @@ import {createServer} from 'node:http';
 import {createRoomService} from '../js/multiplayer/room-service.mjs';
 import {validToken} from '../js/multiplayer/room-protocol.mjs';
 import {createGuestRegistry} from './guest-registry.mjs';
+import {createDurableGuestRegistry} from './durable-guest-registry.mjs';
 import {createRateLimiter,HttpError,readJson} from './request-limits.mjs';
 import {createRoomEvents} from './room-events.mjs';
+import {createDurableRoomService} from './durable-room-service.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
@@ -59,21 +61,43 @@ function preflight(req,res) {
 export function createMultiplayerServer({
   now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
-  heartbeatMs
+  heartbeatMs, roomPersistence
 } = {}) {
   const config = {...DEFAULT_LIMITS,...limits};
   for (const value of [...Object.values(config),guestTtlMs,invitationTtlMs]) {
     if (!Number.isSafeInteger(value) || value <= 0) throw new RangeError('Límite de servidor inválido');
   }
   const origins = new Set(allowedOrigins);
-  const rooms = createRoomService({...roomOptions,now,invitationTtlMs,
-    maxRooms:config.maxRooms,maxReceipts:config.maxReceipts});
-  const guests = createGuestRegistry({now,ttlMs:guestTtlMs,maxGuests:config.maxGuests});
+  const options = {...roomOptions,now,invitationTtlMs,
+    maxRooms:config.maxRooms,maxReceipts:config.maxReceipts};
+  const durable = roomPersistence && createDurableRoomService({
+    repository:roomPersistence.repository,
+    roomOptions:{...options,rulesVersion:roomPersistence.rulesVersion},
+    maxPending:roomPersistence.maxPending,
+    onUnavailable:()=>events.close()
+  });
+  const rooms = durable || createRoomService(options);
+  const guestOptions={now,ttlMs:guestTtlMs,maxGuests:config.maxGuests};
+  const guestRepository=roomPersistence&&(roomPersistence.guestRepository??roomPersistence.repository);
+  const durableGuests=guestRepository && createDurableGuestRegistry({
+    ...guestOptions,repository:guestRepository,onUnavailable:()=>events.close()
+  });
+  const guests=durableGuests || createGuestRegistry(guestOptions);
+  const persistenceReady=()=> (!durable||durable.ready())&&(!durableGuests||durableGuests.ready());
   const limitIP = createRateLimiter({now,limit:config.requestsPerMinute});
   const limitGuestCreation = createRateLimiter({now,limit:config.guestRequestsPerMinute});
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
+
+  function withRoom(identity,method,args,complete) {
+    const authorize = () => {
+      if (now()>=identity.expiresAt) throw new HttpError(401,'UNAUTHORIZED');
+    };
+    if (durable) return durable.run(method,args,complete,authorize);
+    authorize();
+    return complete(rooms[method](...args));
+  }
 
   async function handle(req,res) {
     res.setHeader('Cache-Control','no-store');
@@ -86,8 +110,10 @@ export function createMultiplayerServer({
     const url = new URL(req.url,'http://localhost');
     if (req.method==='OPTIONS') return preflight(req,res);
     if (req.method==='GET' && url.pathname==='/health' && !url.search) {
+      if (!persistenceReady()) return json(res,503,{ok:false,protocol:1,error:'PERSISTENCE_UNAVAILABLE'});
       return json(res,200,{ok:true,protocol:1});
     }
+    if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
     if (req.method==='POST' && url.pathname==='/api/v1/guests') {
       if (url.search) return reject(res,400,'INVALID_REQUEST');
       if (!limitGuestCreation(ip)) return rateLimited(res);
@@ -95,7 +121,7 @@ export function createMultiplayerServer({
       if (!body || Array.isArray(body) || typeof body!=='object' || Object.keys(body).length) {
         return reject(res,400,'INVALID_REQUEST');
       }
-      const guest = guests.issue();
+      const guest = await guests.issue();
       return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
     }
 
@@ -111,10 +137,11 @@ export function createMultiplayerServer({
       const body = await readJson(req);
       // La credencial podría caducar mientras llega un cuerpo lento.
       if (now()>=identity.expiresAt) return reject(res,401,'UNAUTHORIZED');
-      const result = rooms.dispatch(identity.subject,body);
-      const roomId = result.snapshot?.id ?? body?.roomId;
-      if (validToken(roomId) && (result.accepted || result.error==='ROOM_FAILED')) events.publish(roomId);
-      return json(res,200,result);
+      return withRoom(identity,'dispatch',[identity.subject,body],result=>{
+        const roomId = result.snapshot?.id ?? body?.roomId;
+        if (validToken(roomId) && (result.accepted || result.error==='ROOM_FAILED')) events.publish(roomId);
+        return json(res,200,result);
+      });
     }
 
     const [,roomId,operation] = route;
@@ -126,17 +153,20 @@ export function createMultiplayerServer({
       if (pairs.length!==2 || !validToken(actorId) || !validToken(action)) {
         return reject(res,400,'INVALID_REQUEST');
       }
-      const result = rooms.legalTargets(identity.subject,roomId,actorId,action);
-      if (result.error==='ROOM_FAILED') events.publish(roomId);
-      return json(res,200,result);
+      return withRoom(identity,'legalTargets',[identity.subject,roomId,actorId,action],result=>{
+        if (result.error==='ROOM_FAILED') events.publish(roomId);
+        return json(res,200,result);
+      });
     }
     if (url.search) return reject(res,400,'INVALID_REQUEST');
-    const result = rooms.snapshot(identity.subject,roomId);
-    if (operation==='events' && result.accepted) {
-      if (!events.subscribe(identity,roomId,res)) return reject(res,503,'STREAM_CAPACITY');
-      return;
-    }
-    return json(res,200,result);
+    return withRoom(identity,'snapshot',[identity.subject,roomId],result=>{
+      if (res.destroyed || res.writableEnded) return;
+      if (operation==='events' && result.accepted) {
+        if (!events.subscribe(identity,roomId,res)) return reject(res,503,'STREAM_CAPACITY');
+        return;
+      }
+      return json(res,200,result);
+    });
   }
 
   const server = createServer({
@@ -161,7 +191,9 @@ export function createMultiplayerServer({
   server.maxConnections = config.maxConnections;
   server.on('close',events.close);
 
-  function listen({port=8080,host='127.0.0.1'}={}) {
+  async function listen({port=8080,host='127.0.0.1'}={}) {
+    if (durable) await durable.initialize();
+    if (durableGuests) await durableGuests.initialize();
     return new Promise((resolve,reject)=>{
       server.once('error',reject);
       server.listen({port,host},()=>{
@@ -171,13 +203,15 @@ export function createMultiplayerServer({
     });
   }
 
-  function close() {
+  async function close() {
     events.close();
-    if (!server.listening) return Promise.resolve();
-    return new Promise((resolve,reject)=>{
+    if (!server.listening) {await durable?.drain();await durableGuests?.drain();return;}
+    await new Promise((resolve,reject)=>{
       server.close(error=>error?reject(error):resolve());
       server.closeAllConnections();
     });
+    await durable?.drain();
+    await durableGuests?.drain();
   }
 
   return Object.freeze({listen,close});

@@ -105,3 +105,5 @@ button[aria-pressed="true"] { border-color: var(--gold-bright); box-shadow: inse
   .online-shell { padding-inline: 8px; }
   .online-board-panel { padding: 8px; }
 }
+
+#remember-session { width: auto; min-height: 0; margin: 0 6px 0 0; vertical-align: middle; }

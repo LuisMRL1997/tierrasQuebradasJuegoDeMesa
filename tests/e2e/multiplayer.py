@@ -61,6 +61,11 @@ def run(browser, origin, backend):
         b.locator("#join-room").click()
         expect(b.locator("#connection")).to_have_text("Sincronizado")
         synchronized(a, b, 2)
+        a.reload()
+        expect(a.locator("#connection")).to_have_text("Sincronizado")
+        synchronized(a, b, 2)
+        expect(a.locator("#invite-code")).to_have_value(code)
+        expect(a.locator("#lobby-members")).to_contain_text("Luis <prueba> (tú)")
         expect(b.locator("#lobby-members")).to_contain_text("Luis <prueba>")
         for page, cls, name, revision in [
             (a, "barbaro", "Ada", 3), (b, "conjurador", "Zoe", 4)
@@ -91,6 +96,9 @@ def run(browser, origin, backend):
         target.click()
         expect(actor.locator("#confirm-action")).to_be_enabled()
         actor.locator("#confirm-action").click()
+        synchronized(a, b, 9)
+        b.reload()
+        expect(b.locator("#connection")).to_have_text("Sincronizado")
         synchronized(a, b, 9)
         for page in (a, b):
             expect(page.locator(f'.online-cell[data-x="{x}"][data-y="{y}"]')).to_have_class(

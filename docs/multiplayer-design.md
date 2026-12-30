@@ -402,3 +402,7 @@ servicios; cuotas y precios se deben verificar de nuevo al implementar:
 - [Socket.IO: garantías de entrega](https://socket.io/docs/v4/delivery-guarantees/), [rooms](https://socket.io/docs/v4/rooms/) y [middlewares de autenticación](https://socket.io/docs/v4/middlewares/).
 - [Supabase Realtime](https://supabase.com/docs/guides/realtime), [autorización con RLS](https://supabase.com/docs/guides/realtime/authorization) y [precios de Realtime](https://supabase.com/docs/guides/realtime/pricing).
 - [Firebase Realtime Database](https://firebase.google.com/docs/database), [reglas de seguridad](https://firebase.google.com/docs/database/security) y [precios](https://firebase.google.com/pricing).
+
+### Avance 10.5C
+
+El almacenamiento transaccional privado ya tiene implementación opt-in para el servidor. 10.5D añade identidad invitada recuperable y reconexión tras recargar/reiniciar, incluido reintento idempotente del comando pendiente. Quedan despliegue y pruebas con varios dispositivos. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
