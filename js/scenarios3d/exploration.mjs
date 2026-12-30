@@ -454,7 +454,9 @@ export function createExploration({
   function sync(next) {
     story = { ...next, controlled: story.controlled };
     // Un descanso puede haber levantado a alguien.
+    const before = down;
     down = fallen();
+    for (const id of before) if (!down.has(id)) party.idle(id);
     able = steering(story.controlled, present(), true).able;
     for (const item of next.participants) {
       if (item.id !== story.controlled) peers.aim(item.id, item);

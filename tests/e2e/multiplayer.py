@@ -258,8 +258,11 @@ def turns(pages, fights):
 def warehouse(pages):
     """La puerta del edificio sospechoso se abre tras la emboscada y el grupo entra junto."""
     frames = [explorer(page) for page in pages]
-    place(frames[0], 5.5, -2.4, "puerta-fabrica")
-    frames[0].locator("#action").click()
+    own = [frame.locator("#roster li", has_text="· tú").inner_text() for frame in frames]
+    # Quien cayó conserva su héroe: la puerta la abre alguien en pie.
+    door = next(frame for frame, text in zip(frames, own) if "PS 0 ·" not in text)
+    place(door, 5.5, -2.4, "puerta-fabrica")
+    door.locator("#action").click()
     entered(frames, "cazal-warehouse")
     pages[1].wait_for_timeout(1500)
     shot(pages[1], f"mp-almacen-{len(pages)}")
