@@ -1,4 +1,4 @@
-"""Exercise the experimental board against the real local campaign engine."""
+"""Exercise the 3D board against the real local campaign engine."""
 import json
 import math
 import os
@@ -13,8 +13,7 @@ from expedition import enter_archive, fit, fit_control, reach, return_to_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
-MODE = 'select[aria-label="Representación experimental del combate"]'
-VARIANT = 'select[aria-label="Variante de modelos"]'
+LEGACY = 'select[aria-label="Representación experimental del combate"], select[aria-label="Variante de modelos"]'
 EFFECTS = 'select[aria-label="Calidad de efectos visuales"]'
 CANVAS = ".combat3d-viewport canvas"
 ACTIVE_3D = '[data-representation="3d"]'
@@ -95,8 +94,9 @@ def point(locator):
 
 
 def start_3d(page):
-    page.locator(MODE).select_option("3d")
     expect(page.locator(ACTIVE_3D)).to_be_visible(timeout=30000)
+    expect(page.locator(LEGACY)).to_have_count(0)
+    expect(page.locator(".board")).to_have_css("opacity", "0")
     expect(page.locator(CANVAS)).to_be_visible()
     expect(page.locator('[data-kind="hero"]').first).to_be_visible()
     expect(page.locator('[data-kind="monster"]').first).to_be_visible()
@@ -144,7 +144,8 @@ def run(page):
       }""")
     page.goto(URL)
     game = create_encounter(page)
-    assert not three_requests, "El modo clásico descargó Three.js"
+    start_3d(page)
+    assert three_requests, "El combate no cargó el 3D"
     hero = game["party"][0]
     enemy = next(unit for unit in game["enemies"] if unit["hp"] > 0)
     live = {hero["id"], enemy["id"]}
@@ -157,25 +158,14 @@ def run(page):
     current = point(page.locator(".tile.current"))
     goal = page.locator(".tile.move:not(.wall)").first
     destination = point(goal)
+    start_3d(page)
     before = snapshot(page, title)
     rng_before = page.evaluate("rngCalls")
-    screenshot(page, "classic")
-    start_3d(page)
     screenshot(page, "board")
-    page.locator(VARIANT).select_option("original")
-    expect(page.locator(VARIANT)).to_have_value("original")
-    page.locator(MODE).select_option("classic")
-    expect(page.locator(".board")).not_to_have_class(re.compile("board--3d-proxy"))
-    assert page.evaluate("rngCalls") == rng_before, "La selección consumió azar del juego"
-    assert snapshot(page, title) == before
-    start_3d(page)
-    assert snapshot(page, title) == before
 
     for width, height in [(320, 568), (844, 390), (1440, 900)]:
         page.set_viewport_size({"width": width, "height": height})
         fit(page)
-        fit_control(page, MODE)
-        fit_control(page, VARIANT)
         fit_control(page, EFFECTS)
 
     page.locator(EFFECTS).select_option("off")
@@ -232,28 +222,40 @@ def run(page):
     expect(page.get_by_text("Encuentro superado", exact=True)).to_be_visible()
     assert snapshot(page, strike)["phase"] == "victory"
 
-    import_encounter(page, moved, "Prueba clásica")
-    # Force WebGL2 initialization to fail after the library is already loaded.
-    page.evaluate("""() => { const getContext = HTMLCanvasElement.prototype.getContext;
+    fallback = "Prueba sin WebGL"
+    page.evaluate("""() => { window.nativeContext = HTMLCanvasElement.prototype.getContext;
       HTMLCanvasElement.prototype.getContext = function(kind, ...args) {
-        return kind === 'webgl2' ? null : getContext.call(this, kind, ...args);
+        return kind === 'webgl2' ? null : window.nativeContext.call(this, kind, ...args);
       };
     }""")
-    page.locator(MODE).select_option("3d")
-    expect(page.locator(".combat3d-status")).to_contain_text("Se conserva el tablero clásico")
-    assert snapshot(page, "Prueba clásica")["phase"] == "battle"
-    page.locator(f'.tile[data-x="{close[0]}"][data-y="{close[1]}"]').click()
+    import_encounter(page, moved, fallback)
+    expect(page.locator(".combat3d-status")).to_contain_text("No se pudo mostrar el combate en 3D")
+    expect(page.locator(".board")).to_have_css("opacity", "0")
+    expect(page.locator(LEGACY)).to_have_count(0)
+    assert snapshot(page, fallback)["phase"] == "battle"
+    page.evaluate("() => { HTMLCanvasElement.prototype.getContext = window.nativeContext; }")
+    page.get_by_role("button", name="Reintentar", exact=True).click()
+    start_3d(page)
+
+    # El tablero oculto sigue recibiendo el teclado: las flechas mueven el foco e Intro elige.
+    tile = page.locator(f'.tile[data-x="{close[0]}"][data-y="{close[1]}"]')
+    tile.focus()
+    page.keyboard.press("ArrowLeft" if close[0] else "ArrowRight")
+    expect(tile).not_to_be_focused()
+    page.keyboard.press("ArrowRight" if close[0] else "ArrowLeft")
+    expect(tile).to_be_focused()
+    page.keyboard.press("Enter")
     page.get_by_role("button", name="Confirmar", exact=True).click()
     skip(page)
-    assert snapshot(page, "Prueba clásica")["phase"] == "victory"
+    assert snapshot(page, fallback)["phase"] == "victory"
     assert not errors, errors
 
 
 if __name__ == "__main__":
     with subprocess.Popen([sys.executable, "-u", "servir.py"], cwd=ROOT, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, text=True) as server:
+                          stderr=subprocess.DEVNULL, text=True) as server:
         try:
-            assert "127.0.0.1:8000" in server.stdout.readline(), server.stderr.read()
+            assert "127.0.0.1:8000" in server.stdout.readline(), "servir.py no arrancó"
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                      args=["--enable-unsafe-swiftshader"])
@@ -261,4 +263,4 @@ if __name__ == "__main__":
                 browser.close()
         finally:
             server.terminate()
-    print("Combate 3D: carga diferida, movimiento, animación, turnos, victoria y respaldo clásico OK")
+    print("Combate 3D: carga diferida, movimiento, animación, turnos, victoria, teclado y reintento sin tablero clásico OK")

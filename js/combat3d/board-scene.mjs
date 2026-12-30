@@ -196,6 +196,26 @@ export function createCombatScene(viewport, onError) {
   canvas.onclick = event => {
     if (!gestures.dragged()) delegateTile(tiles, pick(event));
   };
+  // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
+  const focused = event => {
+    const { x, y } = event.target.dataset;
+    if (x !== undefined) hover(`${x},${y}`);
+  };
+  const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const move = event => {
+    const step = steps[event.key];
+    const { x, y } = event.target.dataset;
+    if (!step || x === undefined) return;
+    const next = tiles.get(`${Number(x) + step[0]},${Number(y) + step[1]}`);
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    next.button.focus();
+  };
+  const bindBoard = (element, method) => {
+    element?.[method]('focusin', focused);
+    element?.[method]('keydown', move);
+  };
   const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(viewport);
 
@@ -241,8 +261,10 @@ export function createCombatScene(viewport, onError) {
       bounds = nextBounds;
       if (board !== view.board) {
         observer?.disconnect();
+        bindBoard(board, 'removeEventListener');
         hovered = null;
         board = view.board;
+        bindBoard(board, 'addEventListener');
         observer = new MutationObserver(refreshTiles);
         observer.observe(board, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
       }
@@ -311,6 +333,7 @@ export function createCombatScene(viewport, onError) {
       cancelAnimationFrame(frame);
       sizeObserver.disconnect();
       observer?.disconnect();
+      bindBoard(board, 'removeEventListener');
       canvas.removeEventListener('webglcontextlost', lost);
       vfx.dispose();
       actors.dispose();

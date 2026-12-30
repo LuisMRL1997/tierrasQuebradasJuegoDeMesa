@@ -3,6 +3,7 @@
 import { createCampPresentation } from './camp-view-composition.mjs';
 import { createCharacterPresentation } from './character-view-composition.mjs';
 import { createViewContext } from './view-context.mjs';
+import { heroPortrait } from './hero-portraits.mjs';
 import { composeBattleRenderer } from './battle-render-pipeline.mjs';
 import { renderBattleScene } from './battle-scene.mjs';
 import { renderLegacyCreatorView, addLegacyImportView } from './legacy-creator-view.mjs';
@@ -67,7 +68,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   const render=(...args)=>domain.render(...args);
   const save=(...args)=>domain.save(...args);
 
-  function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';let pic=PORTRAITS[p.cls]?.[(p.portrait||1)-1];return pic?`<img alt="" src="${pic}">`:C[p.cls]?.mark||'✦'}
+  function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';return C[p.cls]?heroPortrait(p,esc):'✦'}
   function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
   function showUnit(p,active){
    return renderUnitCard(p,active,{state:sessionState.state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,

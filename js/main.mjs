@@ -8,7 +8,9 @@ import { SettingsMenu } from './ui/menu.mjs';
 import { CombatPlayback } from './combat/playback.mjs';
 import { BattleView } from './ui/battle.mjs';
 import { HomeMenu } from './ui/home-menu.mjs';
+import { watchHeroPortraits } from './ui/hero-portraits.mjs';
 
+watchHeroPortraits(document);
 const shell = new Shell();
 const combat = new CombatPlayback();
 const battle = new BattleView(shell, combat);

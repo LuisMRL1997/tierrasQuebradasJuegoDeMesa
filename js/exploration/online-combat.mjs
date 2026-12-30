@@ -4,6 +4,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { mountOnlineSession } from './online-session.mjs';
+import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
 
 const messages = {
   NOT_YOUR_TURN: 'Es el turno de otro jugador.', ILLEGAL_ACTION: 'El servidor no admite esa acción.',
@@ -68,7 +69,6 @@ async function start(api) {
   turn.setAttribute('role', 'status');
   bar.append(turn);
   document.body.append(bar);
-  let shown = false;
   let done = null;
 
   function apply(view) {
@@ -87,10 +87,6 @@ async function start(api) {
     context.render();
     const side = document.querySelector('.battle-turn__side');
     if (!mine() && side?.textContent === 'TU TURNO') side.textContent = 'TURNO ALIADO';
-    if (!shown) {
-      shown = true;
-      battle.representation.select('3d');
-    }
   }
 
   window.tqOnlineCombat.snapshot = () => structuredClone(context.state);
@@ -110,4 +106,5 @@ async function start(api) {
   });
 }
 
+watchHeroPortraits(document);
 window.tqOnlineCombat = { start };
