@@ -3,9 +3,16 @@ import { resolveEntry } from './collision.mjs';
 import { validateMap } from './schema.mjs';
 
 export const EDITABLE = Object.freeze([
-  'objects', 'terrain', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones'
+  'objects', 'terrain', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones', 'pois', 'connections'
 ]);
 const HISTORY = 80;
+
+export const tidy = value => Math.round(value * 1000) / 1000 || 0;
+
+export function centreOf(items) {
+  const middle = axis => (Math.min(...items.map(item => item[axis])) + Math.max(...items.map(item => item[axis]))) / 2;
+  return { x: middle('x'), z: middle('z') };
+}
 
 export function blankMap() {
   return validateMap({
@@ -75,6 +82,33 @@ export function createMapDocument(initial = blankMap()) {
         const [removed] = draft[ref.key].splice(ref.index, 1);
         if (ref.key === 'interactions') {
           for (const npc of draft.npcs) if (npc.interaction === removed.id) delete npc.interaction;
+        }
+      });
+    },
+    removeMany(refs) {
+      change(draft => {
+        const ordered = [...refs].sort((a, b) => b.index - a.index);
+        for (const { key, index } of ordered) {
+          const [removed] = draft[key].splice(index, 1);
+          if (key === 'interactions') {
+            for (const npc of draft.npcs) if (npc.interaction === removed.id) delete npc.interaction;
+          }
+        }
+      });
+    },
+    // Desplaza, gira o amplía varias piezas a la vez alrededor del centro del grupo, en un solo paso.
+    transform(refs, { dx = 0, dz = 0, turn = 0, factor = 1 }) {
+      change(draft => {
+        const items = refs.map(ref => locate(draft, ref));
+        const centre = centreOf(items);
+        const angle = turn * Math.PI / 180;
+        for (const item of items) {
+          const x = (item.x - centre.x) * factor;
+          const z = (item.z - centre.z) * factor;
+          item.x = tidy(centre.x + Math.cos(angle) * x + Math.sin(angle) * z + dx);
+          item.z = tidy(centre.z - Math.sin(angle) * x + Math.cos(angle) * z + dz);
+          if (turn) item.rotation = ((item.rotation ?? 0) + turn) % 360;
+          if (factor !== 1) item.scale = tidy((item.scale ?? 1) * factor);
         }
       });
     },

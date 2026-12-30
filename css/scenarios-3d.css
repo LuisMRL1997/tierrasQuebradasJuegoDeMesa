@@ -32,6 +32,16 @@ main { flex: 1; min-height: 0; display: flex; }
 .panel label { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem; font-size: .85rem; }
 .panel select, .panel input:not([type='checkbox'], [type='color']) { width: 100%; min-width: 0; }
 .panel textarea { width: 100%; font-family: monospace; font-size: .75rem; }
+.panel details { border: 1px solid #5a4a3e; border-radius: 6px; padding: .3rem .4rem; }
+.panel details > * { margin-top: .35rem; }
+.panel summary { cursor: pointer; font-size: .9rem; }
+.panel input[type='range'] { padding: 0; }
+.panel button { flex-shrink: 0; }
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; padding: .2rem 0; font-size: .85rem; }
+.rows span { flex: 1 0 100%; }
+.preview canvas { display: block; margin: 0 auto; max-width: 100%; border: 1px solid #5a4a3e; border-radius: 6px; }
+#validation { margin: 0; padding-left: 1.1rem; font-size: .8rem; }
 .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
 .buttons { display: flex; flex-wrap: wrap; gap: .3rem; margin: .4rem 0; }
 fieldset { display: flex; flex-wrap: wrap; gap: .5rem; border: 1px solid #5a4a3e; }

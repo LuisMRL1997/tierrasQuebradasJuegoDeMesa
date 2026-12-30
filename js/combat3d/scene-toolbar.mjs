@@ -3,10 +3,8 @@ export const SCENARIO_KEY = 'tq:combat-scenario';
 export const GRID_KEY = 'tq:combat-grid';
 export const GRIDS = Object.freeze(['discreet', 'full', 'off']);
 
-const SCENARIOS = [
-  ['auto', 'Escenario de campaña'], ['calle-cazal', 'Calle de Cazal'], ['fundicion-cazal', 'Fundición de Cazal'],
-  ['interior', 'Interior'], ['entorno-natural', 'Entorno natural'], ['generic', 'Tablero genérico']
-];
+// Los escenarios registrados se insertan entre estas dos opciones fijas.
+const FIXED = [['auto', 'Escenario de campaña'], ['generic', 'Tablero genérico']];
 const GRID_LABELS = { discreet: 'Rejilla discreta', full: 'Rejilla marcada', off: 'Sin rejilla' };
 
 function read(storage, key, allowed) {
@@ -15,6 +13,15 @@ function read(storage, key, allowed) {
     return allowed.includes(value) ? value : allowed[0];
   } catch {
     return allowed[0];
+  }
+}
+
+function readChoice(storage) {
+  try {
+    const value = storage?.getItem(SCENARIO_KEY);
+    return /^[a-z0-9_-]{1,64}$/.test(value ?? '') ? value : 'auto';
+  } catch {
+    return 'auto';
   }
 }
 
@@ -33,7 +40,7 @@ export function createToolbar(viewport, storage, actions) {
   bar.setAttribute('role', 'toolbar');
   bar.setAttribute('aria-label', 'Escenario y cámara');
   const state = {
-    scenario: read(storage, SCENARIO_KEY, SCENARIOS.map(([id]) => id)),
+    scenario: readChoice(storage),
     grid: read(storage, GRID_KEY, GRIDS),
     follow: false
   };
@@ -49,6 +56,7 @@ export function createToolbar(viewport, storage, actions) {
       actions[key]();
     };
     bar.append(node);
+    return node;
   }
 
   function button(text, label, action) {
@@ -69,7 +77,21 @@ export function createToolbar(viewport, storage, actions) {
   toggle.className = 'combat3d-toolbar-toggle';
   toggle.setAttribute('aria-expanded', 'false');
 
-  select('Escenario de combate', SCENARIOS, 'scenario', SCENARIO_KEY);
+  const saved = state.scenario;
+  const fixed = FIXED.some(([id]) => id === saved) ? FIXED : [FIXED[0], [saved, saved], FIXED[1]];
+  const scenario = select('Escenario de combate', fixed, 'scenario', SCENARIO_KEY);
+  actions.scenarios().then(entries => {
+    const chosen = state.scenario;
+    scenario.replaceChildren(...[FIXED[0], ...entries, FIXED[1]].map(([value, text]) => new Option(text, value)));
+    const known = [...scenario.options].some(option => option.value === chosen);
+    scenario.value = known ? chosen : 'auto';
+    if (!known) {
+      state.scenario = 'auto';
+      actions.scenario();
+    }
+  }).catch(() => {
+    // El fallo del registro ya lo avisa la carga del escenario.
+  });
   select('Cuadrícula táctica', GRIDS.map(id => [id, GRID_LABELS[id]]), 'grid', GRID_KEY);
   button('⟲', 'Girar a la izquierda', () => actions.camera(camera => camera.rotate(-1)));
   button('⟳', 'Girar a la derecha', () => actions.camera(camera => camera.rotate(1)));

@@ -172,7 +172,11 @@
    "type": "desk",
    "x": 0,
    "z": -2,
-   "id": "desk-1"
+   "id": "desk-1",
+   "finishes": {
+    "wood": "caoba",
+    "darkWood": "caoba"
+   }
   },
   {
    "type": "chair",
@@ -394,5 +398,12 @@
  },
  "atmosphere": {
   "effects": []
+ },
+ "materials": {
+  "caoba": {
+   "base": "wood",
+   "color": "#6e2f1f",
+   "roughness": 0.4
+  }
  }
 }

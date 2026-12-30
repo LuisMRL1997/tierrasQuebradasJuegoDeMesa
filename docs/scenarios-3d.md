@@ -1,4 +1,4 @@
-# Fase 9A · Escenarios 3D modulares
+# Escenarios 3D modulares (fases 9A–9C)
 
 Infraestructura gráfica para mapas de exploración y, más adelante, de combate. Dos páginas independientes del juego:
 
@@ -6,6 +6,8 @@ Infraestructura gráfica para mapas de exploración y, más adelante, de combate
 | --- | --- |
 | `explore.html` | Recorrer los escenarios (`?map=cazal-streets` para empezar en la calle). |
 | `map-editor.html` | Crear, probar, importar y exportar mapas JSON. |
+
+Si eres un agente y solo necesitas crear un mapa, empieza en la [guía para agentes](#guía-para-agentes-de-programación).
 
 No hay reglas de campaña, inventario, guardado ni multijugador. Los mismos mapas ambientan el [combate 3D](#combate-sobre-escenarios-fase-9b). Funciona como sitio estático (GitHub Pages); Three.js llega por el mismo `importmap` de CDN que las demás forjas. En local: `python servir.py`.
 
@@ -20,7 +22,10 @@ No hay reglas de campaña, inventario, guardado ni multijugador. Los mismos mapa
 | `schema.mjs` | Formato de mapa, validación estricta y serialización. |
 | `collision.mjs` | Colisiones, elevaciones, disparadores, ocultación y rejilla táctica. |
 | `document.mjs` | Operaciones del editor con deshacer y rehacer. |
-| `maps.mjs` | Lista de mapas incluidos y carga bajo demanda. |
+| `registry.mjs` | Lee y valida `registry.json`: mapas, categorías, ambientaciones y campañas. |
+| `validator.mjs` | Revisión completa de mapas, sin navegador. |
+| `prefabs.mjs`, `clipboard.mjs`, `layers.mjs`, `drafts.mjs` | Prefabs, copiar y pegar, capas y niveles, borradores locales. Puros. |
+| `editor-*.mjs`, `resource-preview.mjs` | Paneles del editor (biblioteca, materiales, capas, combate, ficheros) y vista previa. |
 | `ambience.mjs`, `random.mjs` | Partículas con azar propio; nunca usan el del motor de combate. |
 | `builder.mjs` | Mapa → objetos 3D: geometrías y materiales compartidos, suelo instanciado y liberación. |
 | `view.mjs` | Renderizador, cámaras, iluminación, niebla y partículas. Un solo mapa en memoria. |
@@ -37,10 +42,15 @@ Reutiliza `createCharacterAssembler`, los presets de personajes, `AnimationPlayb
 | Interiores | `table`, `chair`, `desk`, `bookshelf`, `wardrobe`, `bed`, `chest`, `crate`, `books`, `lamp`, `candelabrum`, `rug` |
 | Industria | `chimney`, `pipe`, `boiler`, `furnace`, `grate`, `duct`, `machine`, `barrel`, `container`, `street_lantern`, `brazier`, `bridge` |
 | Naturaleza | `tree`, `bush`, `grass_tuft`, `boulder`, `flowers`, `dirt_patch`, `sand_patch`, `water_pool` |
+| Ambientaciones | `blackboard`, `school_desk`, `ship_hull`, `mast`, `planks`, `palm`, `cactus`, `ruin_wall`, `market_stall`, `cave_rock` |
 
 Cada recurso se genera a partir de `[ancho, alto, fondo]`, así que `size` cambia sus proporciones (un `building` añade plantas y ventanas), `scale` lo agranda entero y `colors` sustituye el color de un material solo en esa pieza.
 
-Para añadir un recurso, usa `resource(etiqueta, categoría, tamaño, piezas, opciones)` en el fichero de su categoría. Opciones: `solid`, `occludes`, `footprint` (rectángulos `[x, z, ancho, fondo]` locales) y `light`.
+### Añadir recursos gráficos
+
+- **Pieza nueva:** `resource(etiqueta, categoría, tamaño, piezas, opciones)` en un fichero de `catalog/` (si el fichero es nuevo, súmalo en `catalog/index.mjs`). Opciones: `solid`, `occludes`, `footprint` (rectángulos `[x, z, ancho, fondo]` locales) y `light`. Las piezas usan `box`, `cylinder`, `cone` y `rock` de `parts.mjs` y materiales de `materials.mjs`; el fondo debe escalar con `size`.
+- **Material base:** una entrada en `materials.mjs`. Para un solo mapa basta un material propio (`materials`).
+- **Modelo externo:** ver [modelos externos](#modelos-externos).
 
 ## Formato JSON de mapas
 
@@ -68,15 +78,89 @@ El origen está en el centro del mapa; `x` crece hacia el este y `z` hacia el su
 - `terrain`: el último rectángulo declarado manda. El agua bloquea el paso y los desniveles de más de 0,35 también.
 - Un objeto con `y` de 1,1 o más no bloquea el paso. `occludes` controla si se atenúa al tapar al héroe y `light: false` apaga su luz. Se encienden como máximo 14 luces puntuales.
 - `atmosphere.effects`: `smoke`, `fog`, `rain`, `ash`. La niebla se mide desde la cámara isométrica, que está a 40 unidades.
+- `materials`: hasta 48 materiales propios, `{ "base": "wood", "color": "#6e2f1f", "roughness": 0.4, "metalness": 0, "opacity": 1, "emissive": "#000000" }`. Una pieza los usa con `"finishes": { "wood": "caoba" }` (material de la pieza → material propio).
+- `layers`: `{ "id", "name", "hidden"?, "locked"? }`; la pieza indica `"layer"`. Solo afectan a la edición: al probar, explorar o combatir se ve todo. Solo organizan objetos, no marcadores ni suelo.
+- `levels` (`{ "id", "name", "elevation" }`, para plantas y alturas) y `connections` (`{ "id", "kind", "from", "to", "x", "z" }`, con `kind` `stairs`, `ladder`, `ramp`, `elevator` o `portal`) son **metadatos**: no cambian el movimiento ni las reglas. Una pieza indica su planta con `"level"`.
+- `pois`: `{ "id", "x", "z", "kind", "label", "radius"?, "rotation"?, "ref"? }` con `kind` `door`, `chest`, `merchant`, `hidden`, `enemy_spawn`, `encounter` o `quest`. Declarativos: ningún motor los ejecuta. NPC, apariciones de jugadores, objetos interactivos y transiciones tienen su propia lista.
+- `group` une piezas que el editor selecciona juntas.
+- Para que paredes y techos no oculten a los personajes, `"occludes": true` los desvanece al tapar (casilla «Se desvanece si tapa»).
 - Una transición sin `target` anuncia un acceso futuro. `interactions[].hidden` marca un objeto escondido; hoy es solo informativo.
 
-## Construir un escenario
+## Crear un mapa desde el editor
 
-**Con el editor:** abre `map-editor.html`, elige «Mapa nuevo» o un ejemplo, ajusta tamaño, suelo y luz, y coloca piezas. Las herramientas de suelo, colisión y zona de combate se arrastran; el resto se coloca con un clic. El panel del elemento permite mover, girar, escalar, redimensionar, recolorear, duplicar, eliminar o editar su JSON (así se escriben textos, radios y destinos). «Probar escenario» lo recorre sin salir; «Exportar JSON» descarga el fichero. El editor no guarda solo: exporta antes de cerrar.
+1. Abre `map-editor.html` y elige «Mapa nuevo» o un escenario registrado. Ajusta nombre, **identificador**, tamaño, suelo, luz o «Aplicar ambientación».
+2. Elige herramienta: colocar recurso (con búsqueda y vista previa), pintar suelo, colisión, apariciones, NPC, interacción, transición, punto de interés, prefab, combate. Las áreas se arrastran; lo demás es un clic. «Paso» configura el ajuste; sin «Ajustar» la colocación es libre.
+3. Selecciona: clic (toma el grupo entero; Alt, solo una pieza), Mayús o Ctrl para sumar, o «Selección por área». Después mueve, gira, escala, duplica, copia, pega o elimina; deshacer y rehacer cubren cada operación.
+4. Organiza con **Capas** (mostrar, bloquear, asignar) y **Niveles y conexiones**; crea acabados en **Materiales**.
+5. «Validar mapa», «Probar escenario» y «Exportar JSON».
 
-Atajos: Ctrl+Z, Ctrl+Y, Ctrl+D, Supr y flechas para desplazar la vista; rueda para el zoom.
+Atajos: Ctrl+Z, Ctrl+Y, Ctrl+C, Ctrl+V, Ctrl+D, R (girar 45°), Esc, Supr, flechas y rueda.
 
-**Sin el editor:** escribe el JSON, guárdalo en `assets/scenarios/<id>.json` y añade `<id>` a `BUILTIN_MAPS` en `maps.mjs`. `tests/unit/scenarios3d-maps.test.mjs` comprobará entonces que sus disparadores son alcanzables y sus destinos existen.
+«Guardar borrador» conserva el mapa en este navegador (`localStorage`, clave `tq:map-draft:<id>`); no hay autoguardado. Exportar es la única copia fuera del dispositivo. «Importar» admite archivo o texto.
+
+## Crear un mapa escribiendo JSON
+
+El mínimo válido:
+
+```json
+{ "version": 1, "id": "claro", "name": "Claro", "size": { "width": 12, "depth": 12 },
+  "ground": "grass", "spawns": [{ "id": "entrada", "x": 0, "z": 4 }] }
+```
+
+Añade `objects` (`id`, `type`, `x`, `z`) y lo demás según haga falta; el [formato](#formato-json-de-mapas) lista cada campo.
+
+## Registrar un escenario
+
+Guarda el JSON en `assets/scenarios/` y añade una entrada a `maps` en `assets/scenarios/registry.json`. No hay que tocar código: los selectores del editor, la exploración y el combate leen el registro.
+
+```json
+"claro": { "label": "Claro", "file": "claro.json", "category": "naturaleza", "modes": ["exploration"] }
+```
+
+- `category` debe existir en `categories`. `modes` admite `exploration` y `combat` (este exige una región principal).
+- `ambience` (clave de `ambiences`) y `variant` (clave de `combat.variants`) crean variantes de un mismo fichero.
+- `campaigns.<id>.start` es el mapa inicial de `explore.html` (campaña `cazal`) y `encounters.<capítulo>` asocia escenarios de combate.
+
+## Prefabs
+
+Un prefab es un conjunto de piezas con posiciones relativas a su centro. La biblioteca compartida es `assets/scenarios/prefabs.json`:
+
+```json
+{ "version": 1, "prefabs": [
+  { "id": "rincon", "name": "Rincón", "objects": [{ "type": "table", "x": 0, "z": 0 }, { "type": "chair", "x": 0, "z": 0.8 }] },
+  { "id": "rincon-rojo", "name": "Rincón rojo", "variantOf": "rincon", "colors": { "wood": "#8a2f2f" } }
+] }
+```
+
+- En el editor: selecciona piezas, escribe un nombre y «Guardar selección»; «Guardar como variante» enlaza con el prefab elegido. Los propios se guardan en el navegador (`tq:map-prefabs`); «Exportar propios» descarga el JSON para incorporarlo a la biblioteca.
+- Una variante hereda lo que no declare y `colors` tiñe los materiales que cada pieza use. Un prefab puede incluir `materials` y `models`.
+- Sin navegador: `node scripts/scenarios/place-prefab.mjs <mapa.json> <prefab> <x> <z> [giro]`.
+- Al colocarlo, las piezas se copian en el mapa; cambiar después el prefab no altera los mapas.
+
+## Conectar mapas
+
+```json
+"transitions": [{ "id": "salida", "x": 0, "z": -5, "radius": 1, "prompt": "Salir", "target": "cazal-streets", "spawn": "plaza" }]
+```
+
+`target` es un id registrado y `spawn` una aparición suya. Crea la transición de vuelta en el otro mapa. En el editor, selecciona la transición y rellena «Mapa de destino» y «Aparición de destino».
+
+## Validar
+
+```sh
+node scripts/scenarios/validate.mjs                 # registro, todos sus mapas y prefabs.json
+node scripts/scenarios/validate.mjs ruta/mapa.json  # mapas sueltos
+```
+
+Sale con código 1 si hay errores. Detecta identificadores repetidos, recursos, materiales, capas y niveles inexistentes, coordenadas fuera del mapa, apariciones bloqueadas, regiones de combate inválidas, destinos o apariciones inexistentes y variantes o modos incompatibles. El decorado sólido sobre una región es solo un aviso. «Validar mapa» aplica en el editor las mismas reglas al mapa abierto.
+
+## Guía para agentes de programación
+
+1. Copia el mínimo válido a `assets/scenarios/<id>.json` (el `id` interno debe coincidir con el registrado).
+2. Usa prefabs (`place-prefab.mjs`) antes que colocar piezas una a una. Origen en el centro; `x` al este, `z` al sur; 1 unidad = 1 casilla.
+3. Deja libres las apariciones. La cámara isométrica mira desde el sureste: usa paredes bajas al sur y al este.
+4. Registra el mapa y ejecuta `node scripts/scenarios/validate.mjs` hasta `0 errores`; luego `node pruebas.cjs`, que además comprueba que todo disparador de exploración sea alcanzable.
+5. Revisa el resultado en `explore.html?map=<id>`.
 
 ## Modelos externos
 
@@ -90,7 +174,7 @@ Después úsalo como `type: "estatua"`. El modelo se ajusta a `size`, apoyado en
 
 ## Reutilizar en otras campañas y juegos
 
-El paquete portable es `js/scenarios3d/` más los JSON. Depende de Three.js y, para los personajes, de `js/characters3d/`, `js/animations3d/`, `js/combat3d/asset-cache.mjs` y sus GLB; otro juego puede sustituir `actors.mjs`. Para otra ambientación se cambian `materials.mjs`, el catálogo y los mapas; `maps.mjs` es la única lista propia de Tierras Quebradas.
+El paquete portable es `js/scenarios3d/` más los JSON. Depende de Three.js y, para los personajes, de `js/characters3d/`, `js/animations3d/`, `js/combat3d/asset-cache.mjs` y sus GLB; otro juego puede sustituir `actors.mjs`. Para otra ambientación se cambian `materials.mjs`, el catálogo, los prefabs, los mapas y `registry.json`.
 
 ## Combate sobre escenarios (fase 9B)
 
@@ -100,7 +184,6 @@ El motor sigue siendo la única autoridad sobre posiciones, muros, alcance y obj
 | --- | --- |
 | `battle-region.mjs` | Región de batalla, conversión de coordenadas, validación y contrato. Puro. |
 | `battle-composition.mjs` | Decorado dibujable más una pieza por cada muro que entrega el motor. |
-| `combat-registry.mjs` | Lee `assets/scenarios/combat-registry.json` y sus mapas. |
 | `editor-combat.mjs` | Herramientas tácticas del editor. |
 
 ### Datos tácticos del mapa
@@ -121,12 +204,22 @@ El motor sigue siendo la única autoridad sobre posiciones, muros, alcance y obj
 - `spawns` es información para escenarios futuros; los combates actuales colocan las unidades como siempre.
 - El decorado sólido que pisa la región, los techos y los tejados no se dibujan en combate. El editor avisa del primero.
 
-### Añadir y asociar escenarios
+### Definir regiones de combate
 
-1. **Reutilizar:** en `campaigns.<campaña>.encounters.<capítulo>` del registro, indica `{ "scenario": "<id>" }`.
-2. **Variar la ambientación:** guarda una variante en el editor («Guardar ambientación») y añade `"variant": "<nombre>"` a la referencia.
-3. **Registrar uno nuevo:** exporta el JSON a `assets/scenarios/combat/<id>.json` y añade `"<id>": { "label": "…", "file": "combat/<id>.json" }` a `scenarios`. Para que aparezca en el selector de partida, añádelo también a `SCENARIOS` en `js/combat3d/scene-toolbar.mjs`.
-4. **Validar:** `node --test tests/unit/scenarios3d-battle.test.mjs` y la lista «Validación táctica» del editor.
+`combat` es la región principal. `combatRegions` declara otras regiones potenciales del mismo mapa, cada una con `id`, `name`, `region` y, opcionalmente, `obstacles`, `spawns`, `obstacleKind`, `encounter` (referencia libre a un encuentro futuro) y `variants`:
+
+```json
+"combatRegions": [{ "id": "oasis", "name": "Junto al oasis",
+  "region": { "x": 1, "z": -2, "columns": 10, "rows": 10 }, "encounter": "alimanas-oasis" }]
+```
+
+En el editor elige «Región», «Añadir región» y usa las herramientas tácticas. `withRegion(mapa, id)` devuelve el mapa con esa región activa, que `describeBattle` describe igual que la principal. El combate actual solo usa la principal. «Tamaño de casilla» distinto de 1 es válido como dato, pero el tablero actual dibuja casillas de 1.
+
+### Asociar escenarios al combate
+
+1. Registra el mapa con `"modes": ["combat"]` (o ambos).
+2. En `campaigns.<campaña>.encounters.<capítulo>` indica `{ "scenario": "<id>" }` y, si quieres otra ambientación guardada en el mapa, `"variant"`.
+3. Valida con `node scripts/scenarios/validate.mjs`.
 
 Hoy solo existe la campaña `cazal`, por capítulo. Elegir otra campaña desde una partida queda para el sistema de campañas. Las campañas y partidas sin configuración usan el tablero genérico, y el guardado no cambia.
 
@@ -154,6 +247,7 @@ La región es una parte de un mapa mayor (los de demostración miden 18 × 18), 
 node pruebas.cjs
 python3 tests/e2e/scenarios_3d.py
 python3 tests/e2e/combat_scenarios.py
+python3 tests/e2e/map_editor.py
 ```
 
-El recorrido arranca `servir.py`; define `TQ_SCENARIO_SCREENSHOTS=<carpeta>` para guardar capturas. La vista móvil se comprueba emulada, no en un teléfono.
+Cada recorrido arranca `servir.py`; define `TQ_SCENARIO_SCREENSHOTS=<carpeta>` para guardar capturas. La vista móvil se comprueba emulada, no en un teléfono.

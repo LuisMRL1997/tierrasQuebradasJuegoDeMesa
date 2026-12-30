@@ -101,8 +101,18 @@ export function describeBattle(map, participants) {
   });
   return {
     version: 1, map: map.id, region, obstacles: engineObstacles(map),
-    spawns: structuredClone(map.combat.spawns ?? []), participants: placed
+    spawns: structuredClone(map.combat.spawns ?? []), participants: placed,
+    ...(map.combat.encounter && { encounter: map.combat.encounter })
   };
+}
+
+// Un mapa puede reservar varias regiones; esta lo devuelve con la elegida como región de batalla.
+export function withRegion(map, id) {
+  if (!id) return map;
+  const entry = map.combatRegions.find(item => item.id === id);
+  if (!entry) throw new Error(`El mapa no tiene la región de batalla «${id}».`);
+  const { id: _, name, ...combat } = entry;
+  return { ...map, combat };
 }
 
 export function withVariant(map, name) {

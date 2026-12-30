@@ -1,0 +1,522 @@
+{
+  "version": 1,
+  "objects": [
+    {
+      "type": "school_desk",
+      "x": -3,
+      "z": -1.05,
+      "id": "school-desk-1",
+      "group": "pupitre-con-silla-1"
+    },
+    {
+      "type": "chair",
+      "x": -3,
+      "z": -0.5,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-1",
+      "group": "pupitre-con-silla-1"
+    },
+    {
+      "type": "school_desk",
+      "x": -3,
+      "z": 0.55,
+      "id": "school-desk-2",
+      "group": "pupitre-con-silla-2"
+    },
+    {
+      "type": "chair",
+      "x": -3,
+      "z": 1.1,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-2",
+      "group": "pupitre-con-silla-2"
+    },
+    {
+      "type": "school_desk",
+      "x": -3,
+      "z": 2.15,
+      "id": "school-desk-3",
+      "group": "pupitre-con-silla-3"
+    },
+    {
+      "type": "chair",
+      "x": -3,
+      "z": 2.7,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-3",
+      "group": "pupitre-con-silla-3"
+    },
+    {
+      "type": "school_desk",
+      "x": -1,
+      "z": -1.05,
+      "id": "school-desk-4",
+      "group": "pupitre-con-silla-4"
+    },
+    {
+      "type": "chair",
+      "x": -1,
+      "z": -0.5,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-4",
+      "group": "pupitre-con-silla-4"
+    },
+    {
+      "type": "school_desk",
+      "x": -1,
+      "z": 0.55,
+      "id": "school-desk-5",
+      "group": "pupitre-con-silla-5"
+    },
+    {
+      "type": "chair",
+      "x": -1,
+      "z": 1.1,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-5",
+      "group": "pupitre-con-silla-5"
+    },
+    {
+      "type": "school_desk",
+      "x": -1,
+      "z": 2.15,
+      "id": "school-desk-6",
+      "group": "pupitre-con-silla-6"
+    },
+    {
+      "type": "chair",
+      "x": -1,
+      "z": 2.7,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-6",
+      "group": "pupitre-con-silla-6"
+    },
+    {
+      "type": "school_desk",
+      "x": 1,
+      "z": -1.05,
+      "id": "school-desk-7",
+      "group": "pupitre-con-silla-7"
+    },
+    {
+      "type": "chair",
+      "x": 1,
+      "z": -0.5,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-7",
+      "group": "pupitre-con-silla-7"
+    },
+    {
+      "type": "school_desk",
+      "x": 1,
+      "z": 0.55,
+      "id": "school-desk-8",
+      "group": "pupitre-con-silla-8"
+    },
+    {
+      "type": "chair",
+      "x": 1,
+      "z": 1.1,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-8",
+      "group": "pupitre-con-silla-8"
+    },
+    {
+      "type": "school_desk",
+      "x": 1,
+      "z": 2.15,
+      "id": "school-desk-9",
+      "group": "pupitre-con-silla-9"
+    },
+    {
+      "type": "chair",
+      "x": 1,
+      "z": 2.7,
+      "rotation": 180,
+      "scale": 0.8,
+      "id": "chair-9",
+      "group": "pupitre-con-silla-9"
+    },
+    {
+      "type": "bookshelf",
+      "x": -6.1,
+      "z": -4.5,
+      "id": "bookshelf-1",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "bookshelf",
+      "x": -4.8,
+      "z": -4.5,
+      "id": "bookshelf-2",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "bookshelf",
+      "x": -3.5,
+      "z": -4.5,
+      "id": "bookshelf-3",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "table",
+      "x": -4.8,
+      "z": -3,
+      "id": "table-1",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "books",
+      "x": -4.6,
+      "z": -3,
+      "y": 0.8,
+      "solid": false,
+      "id": "books-1",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "candelabrum",
+      "x": -3.5,
+      "z": -3,
+      "id": "candelabrum-1",
+      "group": "biblioteca-1"
+    },
+    {
+      "type": "wall",
+      "x": -6,
+      "z": -4.85,
+      "id": "wall-s1",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -4,
+      "z": -4.85,
+      "id": "wall-s2",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -2,
+      "z": -4.85,
+      "id": "wall-s3",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 0,
+      "z": -4.85,
+      "id": "wall-s4",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 2,
+      "z": -4.85,
+      "id": "wall-s5",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 4,
+      "z": -4.85,
+      "id": "wall-s6",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 6,
+      "z": -4.85,
+      "id": "wall-s7",
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -6.85,
+      "z": -3.6,
+      "id": "wall-s8",
+      "rotation": 90,
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -6.85,
+      "z": -1.6,
+      "id": "wall-s9",
+      "rotation": 90,
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -6.85,
+      "z": 0.4,
+      "id": "wall-s10",
+      "rotation": 90,
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -6.85,
+      "z": 2.4,
+      "id": "wall-s11",
+      "rotation": 90,
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": -6.85,
+      "z": 4,
+      "id": "wall-s12",
+      "rotation": 90,
+      "size": [
+        2,
+        2.4,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 6.85,
+      "z": -3.6,
+      "id": "wall-s13",
+      "rotation": 90,
+      "size": [
+        1.6,
+        0.6,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 6.85,
+      "z": -1.6,
+      "id": "wall-s14",
+      "rotation": 90,
+      "size": [
+        1.6,
+        0.6,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 6.85,
+      "z": 0.4,
+      "id": "wall-s15",
+      "rotation": 90,
+      "size": [
+        1.6,
+        0.6,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "wall",
+      "x": 6.85,
+      "z": 4.2,
+      "id": "wall-s16",
+      "rotation": 90,
+      "size": [
+        1.6,
+        0.6,
+        0.3
+      ],
+      "layer": "arquitectura"
+    },
+    {
+      "type": "blackboard",
+      "x": 0,
+      "z": -4.6,
+      "id": "blackboard-s17",
+      "layer": "mobiliario"
+    },
+    {
+      "type": "table",
+      "x": 0,
+      "z": -2.9,
+      "id": "table-s18",
+      "layer": "mobiliario",
+      "finishes": {
+        "wood": "roble_encerado",
+        "darkWood": "roble_encerado"
+      }
+    },
+    {
+      "type": "chair",
+      "x": 0,
+      "z": -3.6,
+      "id": "chair-s19",
+      "layer": "mobiliario"
+    },
+    {
+      "type": "books",
+      "x": 0.3,
+      "z": -2.9,
+      "id": "books-s20",
+      "y": 0.8,
+      "solid": false
+    },
+    {
+      "type": "wardrobe",
+      "x": 4.6,
+      "z": -4.2,
+      "id": "wardrobe-s21",
+      "layer": "mobiliario"
+    },
+    {
+      "type": "candelabrum",
+      "x": -6.2,
+      "z": 3.8,
+      "id": "candelabrum-s22"
+    },
+    {
+      "type": "candelabrum",
+      "x": 6,
+      "z": -4.1,
+      "id": "candelabrum-s23"
+    }
+  ],
+  "materials": {
+    "roble_encerado": {
+      "base": "wood",
+      "color": "#9a5f2e",
+      "roughness": 0.35
+    }
+  },
+  "id": "academy-classroom",
+  "name": "Aula de la academia",
+  "size": {
+    "width": 14,
+    "depth": 10
+  },
+  "ground": "wood",
+  "layers": [
+    {
+      "id": "arquitectura",
+      "name": "Arquitectura",
+      "locked": true
+    },
+    {
+      "id": "mobiliario",
+      "name": "Mobiliario"
+    }
+  ],
+  "spawns": [
+    {
+      "id": "entrada",
+      "x": 4.5,
+      "z": 2.5,
+      "rotation": -90
+    }
+  ],
+  "lighting": {
+    "time": "interior"
+  },
+  "interactions": [
+    {
+      "id": "pizarra",
+      "x": 0,
+      "z": -3.6,
+      "radius": 1.3,
+      "prompt": "Leer la pizarra",
+      "title": "Pizarra",
+      "text": "Restos de una lección sobre afinidades."
+    }
+  ],
+  "transitions": [
+    {
+      "id": "salida",
+      "x": 6,
+      "z": 2.5,
+      "radius": 1,
+      "prompt": "Salir a las calles",
+      "target": "cazal-streets",
+      "spawn": "plaza"
+    }
+  ],
+  "pois": [
+    {
+      "id": "maestra",
+      "x": -2.5,
+      "z": -3,
+      "kind": "quest",
+      "label": "Futura lección"
+    }
+  ],
+  "models": {},
+  "atmosphere": {},
+  "terrain": [],
+  "colliders": [],
+  "npcs": [],
+  "combatZones": [],
+  "levels": [],
+  "connections": [],
+  "combatRegions": []
+}
