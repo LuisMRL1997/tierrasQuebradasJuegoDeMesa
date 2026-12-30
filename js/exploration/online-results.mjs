@@ -1,0 +1,70 @@
+// Resultados compartidos de un combate: monedas por jugador y voto de cada objeto.
+import { groupExperience } from '../campaign/spoils.mjs';
+import { BOOKS } from '../data/books.mjs';
+import { REL } from '../data/relics.mjs';
+
+export function createOnlineResults({ dialog, api }) {
+  const document = dialog.ownerDocument;
+  const hero = api.heroId();
+  let current = null;
+  const closed = new Set();
+  dialog.addEventListener('close', () => closed.add(current));
+
+  function line(tag, text) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    return element;
+  }
+
+  function lootRow(game, item) {
+    const names = Object.fromEntries(game.party.map(unit => [unit.id, unit.name]));
+    const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
+    const label = line('label', name);
+    if (item.owner) {
+      label.append(line('strong', `Para ${names[item.owner]}`));
+      return label;
+    }
+    const votes = game.lootVotes?.[item.id] ?? {};
+    const select = document.createElement('select');
+    select.dataset.loot = item.id;
+    select.append(new Option('Votar por…', ''), ...game.party.map(unit => new Option(unit.name, unit.id)));
+    select.value = votes[hero] ?? '';
+    select.onchange = () => {
+      if (select.value) api.send({ kind: 'manage', op: 'lootVote', args: [item.id, select.value] });
+    };
+    const cast = Object.entries(votes).map(([voter, to]) => `${names[voter]} → ${names[to]}`).join(' · ');
+    label.append(select, line('small', cast || 'Sin votos'));
+    return label;
+  }
+
+  function open(key, heading, body, action) {
+    if (closed.has(key)) return;
+    current = key;
+    const title = line('h2', heading);
+    title.id = 'results-title';
+    const done = line('button', action);
+    done.type = 'button';
+    done.onclick = () => dialog.close();
+    dialog.replaceChildren(title, ...body, done);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  // Se abre con la victoria más reciente y se actualiza con cada voto hasta que el jugador la cierra.
+  function show(game) {
+    if (game.phase === 'lost') {
+      return open(`lost:${game.encounterId}`, 'Derrota',
+        [line('p', 'El grupo ha caído. El encuentro sigue pendiente.')], 'Volver a explorar');
+    }
+    const [id, entry] = Object.entries(game.spoils ?? {}).at(-1) ?? [];
+    if (!id) return;
+    const share = Math.floor((entry.coins ?? 0) / game.party.length);
+    open(id, 'Victoria', [
+      line('p', `Experiencia: +${entry.xp} para cada personaje (total ${groupExperience(game)}). Nivel del grupo: ${entry.level}.`),
+      line('p', `Monedas: +${share} para cada jugador. En tu bolsa: ${game.wallets?.[hero] ?? 0}.`),
+      line('h3', 'Objetos obtenidos'),
+      ...(entry.loot.length ? entry.loot.map(item => lootRow(game, item)) : [line('p', 'Ningún objeto.')])
+    ], 'Volver a explorar');
+  }
+
+  return { show };
+}

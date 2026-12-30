@@ -1,7 +1,11 @@
 // Exploración de una campaña compartida: cada jugador mueve su héroe y el servidor confirma lo demás.
-import { combatInOverlay } from '../exploration/combat-overlay.mjs';
+import { pendingDecisions } from '../campaign/progression.mjs';
+import { createCampaignRules } from '../campaign/rules.mjs';
+import { unassignedLoot } from '../campaign/spoils.mjs';
+import { combatInOverlay, onlineManageInOverlay } from '../exploration/combat-overlay.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { figure } from '../exploration/party-members.mjs';
+import { createOnlineResults } from '../exploration/online-results.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap } from './registry.mjs';
 import { createView } from './view.mjs';
@@ -26,6 +30,28 @@ function start(api) {
     let talking = null;
     let lastPose = 0;
     let resting = null;
+    const rules = createCampaignRules();
+    const results = createOnlineResults({ dialog: $('results'), api });
+
+    // El botón avisa de lo que este jugador tiene pendiente de decidir.
+    function notice(state) {
+      const own = state.party.filter(unit => unit.id === hero);
+      const mine = { ...state, party: own, spoils: {}, traitChoices: state.traitVotes?.[hero] ? [] : state.traitChoices };
+      const pending = pendingDecisions(mine, rules.queries(state));
+      if (unassignedLoot(state).some(item => !state.lootVotes?.[item.id]?.[hero])) pending.push('Botín por votar');
+      $('manage').classList.toggle('pending', pending.length > 0);
+      $('manage').title = pending.join(' · ');
+      $('manage').setAttribute('aria-label', pending.length ? 'Personajes (hay decisiones pendientes)' : 'Personajes');
+    }
+
+    async function service(kind) {
+      if (kind === 'rest') {
+        const result = await send({ kind: 'manage', op: 'rest', args: [] });
+        if (result.accepted) $('status').textContent = 'El grupo descansa y recupera fuerzas.';
+        return;
+      }
+      await onlineManageInOverlay(document.body, { api, mode: kind === 'merchant' ? 'shop' : 'characters' });
+    }
 
     const game = () => api.view().snapshot.game;
     const report = result => {
@@ -78,7 +104,8 @@ function start(api) {
         const next = state.exploration;
         if (!exploration) {
           exploration = createExploration({
-            view, loadMap, events, remote, members: state.party.map(figure),
+            view, loadMap, events, remote, service, openCharacters: () => exploration.attend('characters'),
+            members: state.party.map(figure),
             initial: { ...next, controlled: own },
             fallen: () => new Set((['victory', 'won'].includes(game().phase) ? game().party : [])
               .flatMap((unit, index) => (unit.hp > 0 ? [] : [`p${index + 1}`]))),
@@ -117,6 +144,7 @@ function start(api) {
       const state = api.view().snapshot?.game;
       if (!state?.exploration || loading || fighting) return;
       roster(state);
+      notice(state);
       if (state.phase === 'battle') return fight();
       if (state.exploration.scenario !== scenario) return show(state);
       exploration.sync(state.exploration);
@@ -124,8 +152,10 @@ function start(api) {
       const key = talk ? JSON.stringify(talk) : null;
       if (key !== talking) {
         talking = key;
-        exploration.talkRemote(talk?.page);
+        const map = exploration.map;
+        exploration.talkRemote(talk?.page, map?.interactions.find(item => item.id === talk?.item)?.kind);
       }
+      results.show(state);
     }
 
     const unsubscribe = api.subscribe(current => {
@@ -139,6 +169,7 @@ function start(api) {
     $('rotate-right').onclick = () => exploration?.rotate(1);
     $('zoom-in').onclick = () => view.setZoom(view.zoom - 2);
     $('zoom-out').onclick = () => view.setZoom(view.zoom + 2);
+    $('manage').onclick = () => exploration?.attend('characters');
     $('effects').onchange = () => view.setEffects($('effects').value);
     $('leave').onclick = () => {
       unsubscribe();

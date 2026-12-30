@@ -1,5 +1,6 @@
 // Campaña compartida sin navegador: exploración y combate sobre una sola partida autoritativa.
 import { createCampaignExploration } from './campaign-exploration.mjs';
+import { createCampaignManage, shareCoins } from './campaign-manage.mjs';
 import { createCommandCharacter, hasFields, isRecord } from './command-character.mjs';
 import { createGameSession } from './create-game-session.mjs';
 
@@ -21,7 +22,8 @@ const intentFields = Object.freeze({
   select: ['kind', 'action', 'choices'],
   item: ['kind', 'key'],
   conjItem: ['kind', 'key'],
-  endTurn: ['kind']
+  endTurn: ['kind'],
+  manage: ['kind', 'op', 'args']
 });
 
 const canonical = state => JSON.stringify(state);
@@ -52,6 +54,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     });
   const { sessionState, domain } = ports;
   const exploration = createCampaignExploration({ maps, domain });
+  const manage = createCampaignManage({ domain, random, near: exploration.near });
   let revision = 0;
   let failed = false;
   if (restored?.state) {
@@ -125,6 +128,8 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       error = combatTurn(actorId, intent);
     } else if (game.phase === 'battle') {
       error = 'INVALID_PHASE';
+    } else if (intent.kind === 'manage') {
+      error = manage.apply(game, actorId, intent.op, intent.args);
     } else if (intent.kind === 'choose') {
       error = exploration.answer(game, participant, intent.option);
     } else {
@@ -151,6 +156,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
         sessionState.state = before;
         return reject(error);
       }
+      shareCoins(context.state);
       revision++;
       return { ok: true, revision, snapshot: snapshot() };
     } catch {

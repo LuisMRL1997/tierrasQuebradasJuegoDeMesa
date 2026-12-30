@@ -445,9 +445,11 @@ export function createExploration({
     }
   }
 
-  function talkRemote(page) {
+  function talkRemote(page, kind) {
     if (!page) return close();
-    dialogue.show(page.title, page.text, page.options, option => remote.choose(page.options.indexOf(option)));
+    const offer = service && SERVICES[kind];
+    dialogue.show(page.title, page.text, offer ? [...page.options, { text: offer, service: kind }] : page.options,
+      option => (option.service ? attend(option.service) : remote.choose(page.options.indexOf(option))));
   }
 
   return {
@@ -458,6 +460,7 @@ export function createExploration({
       party.highlight(story.controlled);
     },
     state, enter, interact, rotate, switchMember, startEncounter, attend,
+    get map() { return map; },
     get story() { return story; },
     get route() { return route.map(point => ({ ...point })); },
     walkTo,

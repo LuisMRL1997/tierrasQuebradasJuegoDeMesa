@@ -9,7 +9,9 @@ export const MANAGE_TABS = Object.freeze([
   ['relics', 'Reliquias'], ['inventory', 'Inventario']
 ]);
 
-export function createManagePanel({document, views, domain, catalogs, mode, initial, getState, save, close}) {
+export function createManagePanel({document, views, domain, catalogs, mode, initial, getState, save, close,
+  // Partida compartida: { hero, lootVote(id, to), traitVote(key) }. Solo se edita el héroe propio.
+  online = null}) {
   const $ = selector => document.querySelector(selector);
   const {esc} = views;
   const shop = mode === 'shop';
@@ -18,8 +20,15 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
   const commit = () => { save(); render(); };
   const inventory = createInventoryTab({
     document, views, domain, catalogs, getState, commit,
-    actions: {assignLoot, giveItem, giveRelic, unassignedLoot}
+    actions: {assignLoot: online?.lootVote ?? assignLoot, giveItem, giveRelic, unassignedLoot, ...online?.actions}
   });
+
+  // Las fichas ajenas se pueden consultar, no tocar.
+  function lock(unit) {
+    if (!online || unit.id === online.hero) return;
+    document.querySelectorAll('#campbody :is(button, select, input):not([data-loot], [data-trait-choice], #relicTarget)')
+      .forEach(element => { element.disabled = true; });
+  }
 
   function stats(unit) {
     return `<section class="panel"><p>Nivel ${unit.level} · ${unit.upgrade || 0} punto(s) por asignar</p>${ATTR.map((name, i) =>
@@ -66,7 +75,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
     const unit = state.party.find(item => item.id === selected) ?? state.party[0];
     selected = unit.id;
     const title = shop ? 'Comerciante' : 'Personajes';
-    $('#app').innerHTML = `<div class="manage-bar"><h1>${title}</h1><span class="gold">◈ ${state.gold} <small>fondo común</small></span>`
+    $('#app').innerHTML = `<div class="manage-bar"><h1>${title}</h1><span class="gold">◈ ${state.gold} <small>${online ? 'tu bolsa' : 'fondo común'}</small></span>`
       + (shop ? '' : `<label>Personaje <select id="manage-character">${state.party.map(item =>
         `<option value="${item.id}" ${item.id === unit.id ? 'selected' : ''}>${esc(item.name)}</option>`).join('')}</select></label>`)
       + `<button type="button" id="manage-close">Volver a explorar</button></div>`
@@ -81,18 +90,30 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
       render();
       $(`[data-manage-tab="${tab}"]`).focus({preventScroll: true});
     });
-    if (tab === 'traits') return views.renderProgression('traits');
+    if (tab === 'traits') {
+      views.renderProgression('traits');
+      if (!online) return;
+      const mine = state.traitVotes?.[online.hero];
+      document.querySelectorAll('[data-trait-choice]').forEach(button => {
+        const key = button.dataset.traitChoice.split(',')[1];
+        button.textContent = key === mine ? 'Tu voto' : 'Votar';
+        button.setAttribute('aria-pressed', String(key === mine));
+        button.onclick = () => online.traitVote(key);
+      });
+      return;
+    }
     if (tab === 'relics') {
       state.relicTarget = unit.id;
       views.renderProgression('relics');
       // El selector propio de las reliquias y el del panel señalan al mismo personaje.
       const select = $('#relicTarget');
       const own = select.onchange;
-      select.onchange = event => { selected = event.target.value; own(event); };
-      return;
+      select.onchange = event => { selected = event.target.value; own(event); render(); };
+      return lock(unit);
     }
     $('#campbody').innerHTML = bodies[tab](unit);
     bind(unit);
+    lock(unit);
   }
 
   return {render};

@@ -152,5 +152,13 @@ export function createCampaignExploration({ maps, domain }) {
     return item ? startEncounter(game, item.encounter) : null;
   }
 
-  return Object.freeze({ create, place, interact, answer, ambush, resolve });
+  // Comerciar y descansar exigen estar junto al lugar que lo ofrece.
+  function near(game, hero, kind) {
+    const map = mapOf(game.exploration.scenario);
+    const participant = `p${game.party.indexOf(hero) + 1}`;
+    return map.interactions.some(item => item.kind === kind && visible(game.exploration, map, item)
+      && inReach(game, participant, item));
+  }
+
+  return Object.freeze({ create, place, interact, answer, ambush, resolve, near });
 }
