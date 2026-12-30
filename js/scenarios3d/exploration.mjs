@@ -4,6 +4,8 @@ import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
+import { findPath, freeSpot, targetAt } from '../exploration/path.mjs';
+import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
@@ -16,8 +18,10 @@ const STRIDE = 0.55;
 const SOLO = [{ id: 'exploradora', name: 'Exploradora', config: 'exploradora_alba' }];
 
 // members: figuras del grupo. initial: estado recuperado. encounter(...): inicia el combate del mapa.
+// fallen(): quién ha caído en la campaña y no puede moverse hasta el siguiente encuentro.
 export function createExploration({
-  view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {}
+  view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
+  fallen = () => new Set()
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
@@ -29,7 +33,9 @@ export function createExploration({
   let walker = null;
   let npcs = [];
   let trigger = null;
-  let destination = null;
+  let route = [];
+  let approach = null;
+  let down = new Set();
   let ignored = null;
   let active = false;
   let busy = false;
@@ -39,7 +45,8 @@ export function createExploration({
   let frame = 0;
   let generation = 0;
 
-  const present = () => story.participants.filter(item => item.connected).map(item => item.id);
+  const connected = () => story.participants.filter(item => item.connected).map(item => item.id);
+  const present = () => connected().filter(id => !down.has(id));
   const leader = () => party.get(story.controlled);
 
   const state = () => ({
@@ -69,14 +76,35 @@ export function createExploration({
     overlay.clear();
   }
 
+  const halt = () => {
+    route = [];
+    approach = null;
+  };
+
+  // Aparta de la marcha a los caídos y pasa el mando a quien siga en pie.
+  function muster() {
+    down = fallen();
+    const ids = present();
+    if (ids.length && !ids.includes(story.controlled)) commit(control(story, ids[0]));
+    party.highlight(story.controlled);
+    for (const id of connected()) if (down.has(id)) party.down(id);
+  }
+
+  // Un acecho junto al que se aparece no salta hasta que el grupo se aleje y vuelva.
+  function disarm() {
+    const near = nearest(story, map, leader().root.position);
+    ignored = near?.item.kind === 'encounter' ? near.item.id : null;
+  }
+
   // Coloca al grupo alrededor de un punto sin atravesar paredes ni subir a plataformas.
   function gather(point, rotation) {
     const level = terrainAt(map, point.x, point.z).elevation;
     const taken = [];
-    for (const id of present()) {
+    for (const id of connected()) {
       const offset = taken.length * 0.6;
       const wanted = { x: point.x - offset * Math.sin(rotation), z: point.z - offset * Math.cos(rotation) };
-      const spot = walker.nearestFree(wanted.x, wanted.z, level) ?? walker.nearestFree(wanted.x, wanted.z) ?? point;
+      const spot = level === terrainAt(map, wanted.x, wanted.z).elevation && walker.free(wanted.x, wanted.z, level)
+        ? wanted : freeSpot(map, walker, point, taken);
       taken.push({ id, x: spot.x, z: spot.z, rotation: rotation * 180 / Math.PI });
     }
     return taken;
@@ -86,7 +114,7 @@ export function createExploration({
   async function enter(nextMap, spawnId, places = null) {
     const request = ++generation;
     busy = true;
-    destination = null;
+    halt();
     close();
     ui.status.textContent = 'Cargando…';
     let created = [];
@@ -120,8 +148,9 @@ export function createExploration({
     const positions = places ?? gather(spawn, (spawn.rotation ?? 0) * Math.PI / 180);
     for (const { id, ...pose } of positions) party.place(map, id, pose);
     party.add(view.scene);
-    party.highlight(story.controlled);
     commit(travel(story, map.id, positions));
+    muster();
+    disarm();
     view.focus.copy(leader().root.position);
     ui.title.textContent = map.name;
     ui.status.textContent = places || walker.free(spawn.x, spawn.z) ? ''
@@ -133,24 +162,30 @@ export function createExploration({
     busy = false;
   }
 
-  async function startEncounter(id) {
+  async function startEncounter(id, { resume = false } = {}) {
     close();
     if (!encounter) return show('Encuentro', 'El combate solo está disponible en el explorador.');
-    remember();
+    if (!resume) remember();
     busy = true;
     fighting = true;
-    destination = null;
+    halt();
     for (const member of present()) party.idle(member);
     const scenario = map.id;
     try {
-      const result = await encounter({ id, map, state: story, party, overlay, events, commit });
+      const result = await encounter({ id, map, state: story, party, overlay, events, commit, resume });
       commit(result.state);
+      if (result.message) show('Encuentro', result.message);
     } catch (error) {
       commit(endCombat(story, false));
       show('No se puede iniciar el combate', error.message);
     } finally {
-      for (const { id: member, x, z, rotation } of story.participants) {
-        if (party.get(member) && map.id === scenario) party.place(map, member, { x, z, rotation });
+      if (map?.id === scenario) {
+        for (const { id: member, x, z, rotation } of story.participants) {
+          if (party.get(member)) party.place(map, member, { x, z, rotation });
+        }
+        muster();
+        disarm();
+        view.focus.copy(leader().root.position);
       }
       overlay.hideGrid();
       fighting = false;
@@ -201,7 +236,7 @@ export function createExploration({
     remember();
     commit(control(story, ids[(ids.indexOf(story.controlled) + 1) % ids.length]));
     party.highlight(story.controlled);
-    destination = null;
+    halt();
   }
 
   const rotate = turn => view.setYaw(view.yaw + turn * Math.PI / 4);
@@ -219,65 +254,95 @@ export function createExploration({
   };
   window.addEventListener('keydown', keys);
 
-  // Un clic corto sobre el suelo fija un destino; arrastrar no.
+  const marked = () => [
+    ...map.interactions.filter(item => visible(story, map, item)).map(item => ({ kind: 'interaction', item })),
+    ...map.transitions.map(item => ({ kind: 'transition', item }))
+  ];
+
+  // Pulsar el suelo traza una ruta; pulsar un objeto o una puerta, además, lo usa al llegar.
+  function walkTo(point) {
+    const target = targetAt(marked(), point);
+    route = findPath(map, walker, leader().root.position, target ? target.item : point);
+    approach = target;
+  }
+
   const canvas = view.renderer.domElement;
-  let pressed = null;
-  const press = event => { pressed = event.button === 0 ? { x: event.clientX, y: event.clientY } : null; };
-  const lift = event => {
-    if (!active || busy || dialogue.open || !map || !pressed
-      || Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 8) return;
+  function tap(clientX, clientY) {
+    if (!active || busy || dialogue.open || !map) return;
     const box = canvas.getBoundingClientRect();
     const camera = view.camera;
     camera.updateMatrixWorld();
-    const x = (event.clientX - box.left) / box.width * 2 - 1;
-    const y = 1 - (event.clientY - box.top) / box.height * 2;
+    const x = (clientX - box.left) / box.width * 2 - 1;
+    const y = 1 - (clientY - box.top) / box.height * 2;
     const near = camera.position.clone().set(x, y, -1).unproject(camera);
     const direction = near.clone().set(x, y, 1).unproject(camera).sub(near).normalize();
-    destination = surfacePoint(map, near, direction);
-  };
-  canvas.addEventListener('pointerdown', press);
-  canvas.addEventListener('pointerup', lift);
+    const point = surfacePoint(map, near, direction);
+    if (point) walkTo(point);
+  }
+  const releasePointer = createPointerInput(canvas, { tap, zoom: factor => view.setZoom(view.zoom * factor) });
+
+  function arrive() {
+    const target = approach;
+    halt();
+    if (!target) return;
+    const { x, z } = leader().root.position;
+    if (Math.hypot(target.item.x - x, target.item.z - z) > target.item.radius) return;
+    trigger = target;
+    interact();
+  }
 
   function steer(input) {
     if (input.moving) {
-      destination = null;
+      halt();
       // La pantalla está girada respecto al mapa en la vista isométrica y con la cámara girada.
       const angle = (view.mode === 'isometric' ? Math.PI / 4 : 0) + view.yaw;
       return {
         x: input.x * Math.cos(angle) + input.z * Math.sin(angle),
         z: -input.x * Math.sin(angle) + input.z * Math.cos(angle),
-        run: input.run
+        run: input.run, pace: input.pace ?? 1
       };
     }
-    if (!destination) return null;
+    if (!route.length) return null;
     const { x, z } = leader().root.position;
-    const distance = Math.hypot(destination.x - x, destination.z - z);
-    if (distance < 0.12) {
-      destination = null;
+    // Un objeto macizo no se puede pisar: basta con estar a su alcance.
+    const reached = approach && Math.hypot(approach.item.x - x, approach.item.z - z) <= approach.item.radius * 0.7;
+    while (route.length && Math.hypot(route[0].x - x, route[0].z - z) < 0.12) route.shift();
+    if (reached || !route.length) {
+      arrive();
       return null;
     }
-    return { x: (destination.x - x) / distance, z: (destination.z - z) / distance, run: input.run || distance > 4 };
+    const distance = Math.hypot(route[0].x - x, route[0].z - z);
+    return {
+      x: (route[0].x - x) / distance, z: (route[0].z - z) / distance,
+      run: input.run || distance > 4 || route.length > 3, pace: 1
+    };
   }
+
+  // Las demás personas y los caídos también ocupan sitio.
+  const obstacles = () => [
+    ...map.npcs,
+    ...connected().filter(id => down.has(id)).map(id => party.pose(id))
+  ];
 
   function step(dt) {
     const input = controls.read();
     const heading = !dialogue.open && !busy ? steer(input) : null;
     if (heading) {
-      const speed = heading.run ? SPEED.run : SPEED.walk;
+      const speed = (heading.run ? SPEED.run : SPEED.walk) * heading.pace;
       const moved = party.walk(walker, story.controlled, heading.x * speed * dt, heading.z * speed * dt, heading.run);
-      if (destination && moved < speed * dt * 0.2) destination = null;
+      if (route.length && moved < speed * dt * 0.2) arrive();
       travelled += moved;
       if (travelled >= STRIDE) {
         travelled = 0;
         const { x, z } = leader().root.position;
         events.emit('step', { surface: terrainAt(map, x, z).type, run: heading.run });
       }
-      party.follow(walker, present(), story.controlled, speed, dt);
+      party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
     } else if (!busy) {
       // Al detenerse se guarda dónde queda cada uno.
       if (leader().animation !== 'idle') remember();
       party.idle(story.controlled);
-      party.follow(walker, present(), story.controlled, SPEED.walk, dt);
+      party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
     }
     party.update(dt);
     for (const npc of npcs) npc.update(dt);
@@ -298,10 +363,7 @@ export function createExploration({
     commit(found.state);
     if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
     trigger = nearest(story, map, position);
-    overlay.mark(map, [
-      ...map.interactions.filter(item => visible(story, map, item)).map(item => ({ kind: 'interaction', item })),
-      ...map.transitions.map(item => ({ kind: 'transition', item }))
-    ]);
+    overlay.mark(map, marked());
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
     const ambush = trigger?.item.kind === 'encounter' && trigger.item.encounter ? trigger.item : null;
     if (!ambush) ignored = null;
@@ -333,6 +395,8 @@ export function createExploration({
   return {
     state, enter, interact, rotate, switchMember, startEncounter,
     get story() { return story; },
+    get route() { return route.map(point => ({ ...point })); },
+    walkTo,
     // Sustituye el estado lógico, por ejemplo al reiniciar la aventura.
     restore(next) {
       story = next;
@@ -346,7 +410,7 @@ export function createExploration({
       active = false;
       generation++;
       busy = false;
-      destination = null;
+      halt();
       cancelAnimationFrame(frame);
       clearActors();
       party.remove();
@@ -358,7 +422,7 @@ export function createExploration({
     },
     // Coloca al grupo: útil para pruebas automatizadas y depuración.
     teleport(x, z) {
-      destination = null;
+      halt();
       for (const id of present()) party.place(map, id, { x, z, rotation: party.pose(id).rotation });
       view.focus.copy(leader().root.position);
       remember();
@@ -367,8 +431,7 @@ export function createExploration({
       this.stop();
       controls.dispose();
       window.removeEventListener('keydown', keys);
-      canvas.removeEventListener('pointerdown', press);
-      canvas.removeEventListener('pointerup', lift);
+      releasePointer();
       dialogue.dispose();
       overlay.dispose();
       party.dispose();

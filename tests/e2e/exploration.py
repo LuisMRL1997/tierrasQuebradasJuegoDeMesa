@@ -1,5 +1,6 @@
 """Exploración libre y combate sobre el mismo escenario. Launches servir.py itself."""
 import os
+import re
 import subprocess
 import sys
 import time
@@ -11,7 +12,6 @@ from playwright.sync_api import expect, sync_playwright
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
 SHOTS = os.getenv("TQ_SCENARIO_SCREENSHOTS")
-CAMPAIGNS = "Object.keys(localStorage).filter(key => key.startsWith('tq:campaign:')).length"
 
 SEED_CAMPAIGN = """async () => {
   const { createCommandSession } = await import('./js/engine/command-session.mjs');
@@ -28,6 +28,24 @@ def shot(page, name):
     if SHOTS:
         Path(SHOTS).mkdir(parents=True, exist_ok=True)
         page.screenshot(path=str(Path(SHOTS) / f"{name}.png"))
+
+
+def campaign(page):
+    return page.evaluate("() => JSON.parse(localStorage.getItem('tq:campaign:exploracion-demo'))?.game ?? null")
+
+
+def combat_frame(page):
+    page.wait_for_selector("iframe.combat-frame.is-ready", timeout=60000)
+    inner = page.query_selector("iframe.combat-frame").content_frame()
+    inner.wait_for_function("() => window.tqExploreCombat.snapshot?.().phase === 'battle'", timeout=60000)
+    return inner
+
+
+def win(page, inner):
+    inner.evaluate("() => window.tqExploreCombat.finishForTest()")
+    page.frame_locator("iframe.combat-frame").get_by_role("button", name="Volver a explorar").click(timeout=30000)
+    page.wait_for_selector("iframe.combat-frame", state="detached")
+    page.wait_for_function("() => !window.scenarioExplorer.state().fighting")
 
 
 def state(page):
@@ -111,49 +129,121 @@ def streets(page):
     page.keyboard.press("Escape")
 
 
+def walking(page):
+    # Una ruta larga rodea lo que haya en medio; al pulsar un objeto se acerca y lo usa.
+    page.evaluate("() => window.scenarioExplorer.teleport(-6, 2)")
+    page.evaluate("() => window.scenarioExplorer.walkTo({ x: -2.6, z: -3 })")
+    page.wait_for_function("() => !document.querySelector('#dialog').hidden", timeout=30000)
+    assert "cazal-streets/bando" in story(page)["used"]
+    page.wait_for_timeout(1500)
+    spots = [(item["x"], item["z"]) for item in story(page)["participants"]]
+    assert all(((a - c) ** 2 + (b - d) ** 2) ** 0.5 > 0.4
+               for i, (a, b) in enumerate(spots) for c, d in spots[i + 1:]), spots
+    page.keyboard.press("Escape")
+
+
 def battle(page):
-    saved = page.evaluate(CAMPAIGNS)
+    assert campaign(page) is None
     page.evaluate("() => { window.heard = [];"
                   " for (const type of ['combatStart', 'combatEnd']) window.scenarioEvents.on(type, () => window.heard.push(type)); }")
     page.evaluate("() => window.scenarioExplorer.teleport(2.2, 1.4)")
     page.wait_for_function("() => window.scenarioExplorer.state().grid > 0")
     origin = story(page)["combat"]["returnTo"]
     page.wait_for_timeout(1100)
-    shot(page, "07-transicion-combate")
-    page.wait_for_selector("iframe.combat-frame.is-ready", timeout=60000)
+    shot(page, "01-transicion-combate")
+    inner = combat_frame(page)
     frame = page.frame_locator("iframe.combat-frame")
-    inner = page.query_selector("iframe.combat-frame").content_frame()
-    inner.wait_for_function("() => window.tqExploreCombat.snapshot?.().phase === 'battle'", timeout=60000)
     expect(frame.locator(".combat3d-viewport canvas")).to_be_visible(timeout=60000)
     combat = inner.evaluate("() => window.tqExploreCombat.snapshot()")
-    assert combat["practice"] and len(combat["party"]) == 3 and combat["walls"]
+    assert not combat.get("practice") and len(combat["party"]) == 3 and combat["walls"]
     walls = {(wall["x"], wall["y"]) for wall in combat["walls"]}
     units = [(unit["x"], unit["y"]) for unit in combat["party"] + combat["enemies"]]
     assert len(set(units)) == len(units) and not walls & set(units), units
     assert inner.evaluate("() => document.documentElement.dataset.combatScenario") == "cazal-streets"
     page.wait_for_timeout(5000)
-    shot(page, "08-combate-en-la-calle")
-    # Fuerza el desenlace por las reglas del motor: la prueba cubre el regreso, no la partida.
-    inner.evaluate("() => window.tqExploreCombat.finishForTest()")
-    frame.get_by_role("button", name="Volver a explorar").click(timeout=30000)
-    page.wait_for_selector("iframe.combat-frame", state="detached")
-    page.wait_for_function("() => !window.scenarioExplorer.state().fighting")
+    shot(page, "02-combate-en-la-calle")
+
+    # Recargar no revierte el combate: se retoma el mismo encuentro de la campaña.
+    encounter = campaign(page)["encounterId"]
+    page.reload()
+    inner = combat_frame(page)
+    assert campaign(page)["encounterId"] == encounter and story(page)["combat"]["encounterId"] == encounter
+
+    # Un consumible usado y una baja, anotados en el motor antes del último golpe.
+    bread = inner.evaluate("() => window.tqExploreCombat.consumeForTest()")
+    win(page, inner)
+    game = campaign(page)
+    assert game["phase"] == "victory" and game["gold"] >= 24 + 18, game["gold"]
+    assert all(unit["level"] == 2 for unit in game["party"])
+    assert game["party"][2]["hp"] == 0 and game["party"][0]["inventory"].get("bread", 0) == bread
     after = story(page)
     assert after["combat"] is None and after["encounters"] == ["acecho-cazal"], after
-    assert state(page)["grid"] == 0
-    for place_ in origin:
-        now = next(item for item in after["participants"] if item["id"] == place_["id"])
-        assert abs(now["x"] - place_["x"]) < 0.8 and abs(now["z"] - place_["z"]) < 0.8, (now, place_)
-    assert page.evaluate("() => window.heard") == ["combatStart", "combatEnd"]
-    assert page.evaluate(CAMPAIGNS) == saved
-    page.wait_for_timeout(800)
-    shot(page, "09-regreso-exploracion")
-    # El progreso y la posición sobreviven a recargar la página.
+    assert game["exploration"]["encounters"] == ["acecho-cazal"]
+    assert state(page)["grid"] == 0 and after["controlled"] != "p3"
+    moved = [abs(now["x"] - old["x"]) + abs(now["z"] - old["z"])
+             for now in after["participants"] for old in origin if now["id"] == old["id"]]
+    assert max(moved) > 0.5, moved
+    expect(page.locator("#journal")).to_contain_text(re.compile("Caídos: .*Ena"))
+    page.wait_for_timeout(1800)
+    shot(page, "03-consecuencias")
+    # El progreso, la posición y las recompensas sobreviven a recargar, sin repetirse.
     page.reload()
     entered(page, "cazal-streets")
     again = story(page)
     assert again["encounters"] == ["acecho-cazal"] and again["quests"] and again["items"]
+    assert again["visited"] == ["albrecht-office", "cazal-streets"]
+    assert campaign(page)["gold"] == game["gold"] and not page.query_selector("iframe.combat-frame")
+    for saved, now in zip(after["participants"], again["participants"]):
+        assert abs(saved["x"] - now["x"]) < 0.8 and abs(saved["z"] - now["z"]) < 0.8, (saved, now)
     switch_party(page, again)
+    return game
+
+
+def continuation(page, first):
+    def approach_beach():
+        if state(page)["map"] != "shipwreck-beach":
+            page.select_option("#map-select", "shipwreck-beach")
+            entered(page, "shipwreck-beach")
+        place(page, 2, 4.8, "huellas")
+        page.keyboard.press("KeyE")
+        page.locator("#dialog").get_by_role("button", name="Enfrentarse a quien sea.").click()
+
+    # El refugio conserva sus reglas: con talentos pendientes no se avanza.
+    pending = any(unit["tp"] > 0 for unit in first["party"])
+    if pending:
+        approach_beach()
+        expect(page.locator("#dialog")).to_contain_text("talentos sin asignar", timeout=60000)
+        page.keyboard.press("Escape")
+    page.goto(f"{BASE}/index.html")
+    # El modo clásico abre la misma campaña sin perder la exploración guardada en ella.
+    stored = campaign(page)["exploration"]
+    page.get_by_role("button", name="En solitario").click()
+    page.get_by_role("button", name="Campaña (Expedición)").click()
+    page.get_by_role("button", name="Continuar última expedición").click()
+    page.wait_for_selector("#newGame", state="detached")
+    page.wait_for_timeout(1000)
+    shot(page, "04-refugio-campana")
+    assert campaign(page)["exploration"] == stored
+    page.evaluate("""() => {
+      const record = JSON.parse(localStorage.getItem('tq:campaign:exploracion-demo'));
+      for (const unit of record.game.party) unit.tp = 0;
+      localStorage.setItem('tq:campaign:exploracion-demo', JSON.stringify(record));
+    }""")
+    page.goto(f"{BASE}/explore.html?map=shipwreck-beach")
+    entered(page, "shipwreck-beach")
+    approach_beach()
+    combat_frame(page)
+    assert campaign(page)["stage"] == 1
+    page.frame_locator("iframe.combat-frame").get_by_role("button", name="Salir (el combate queda guardado)").click()
+    page.wait_for_url("**/index.html")
+    assert campaign(page)["phase"] == "battle"
+    page.goto(f"{BASE}/explore.html")
+    win(page, combat_frame(page))
+    game = campaign(page)
+    assert game["stage"] == 1 and game["phase"] == "victory" and game["gold"] > first["gold"]
+    assert story(page)["encounters"] == ["acecho-cazal", "saqueadores-playa"]
+    page.wait_for_timeout(1500)
+    shot(page, "05-segundo-encuentro")
 
 
 def switch_party(page, demo):
@@ -178,16 +268,6 @@ def others(page):
         page.evaluate(f"() => window.scenarioExplorer.teleport({spot[0]}, {spot[1]})")
         page.wait_for_timeout(1500)
         shot(page, f"{index}-{name}")
-    page.select_option("#map-select", "shipwreck-beach")
-    entered(page, "shipwreck-beach")
-    place(page, 2, 4.8, "huellas")
-    page.keyboard.press("KeyE")
-    page.locator("#dialog").get_by_role("button", name="Enfrentarse a quien sea.").click()
-    page.wait_for_selector("iframe.combat-frame.is-ready", timeout=60000)
-    frame = page.frame_locator("iframe.combat-frame")
-    frame.get_by_role("button", name="Abandonar combate").click(timeout=60000)
-    page.wait_for_selector("iframe.combat-frame", state="detached")
-    assert "saqueadores-playa" not in story(page)["encounters"]
 
 
 def mobile(browser, errors):
@@ -226,8 +306,10 @@ def main():
             page.on("console", lambda message: errors.append(message.text) if message.type == "error" else None)
             office(page)
             streets(page)
-            battle(page)
+            walking(page)
+            first = battle(page)
             others(page)
+            continuation(page, first)
             mobile(browser, errors)
             browser.close()
             assert not errors, errors

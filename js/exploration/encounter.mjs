@@ -1,10 +1,12 @@
-// Paso de la exploración al combate en el mismo mapa y regreso al punto de partida.
+// Paso de la exploración al combate en el mismo mapa y regreso a explorar.
 import { MAPS } from '../data/maps.mjs';
 import { cellToWorld, withRegion } from '../scenarios3d/battle-region.mjs';
+import { createWalker } from '../scenarios3d/collision.mjs';
 import { enemyCount } from '../systems/combat-encounter.mjs';
 import { meets } from './conditions.mjs';
 import { planDeployment } from './deployment.mjs';
-import { beginCombat, endCombat } from './state.mjs';
+import { freeSpot } from './path.mjs';
+import { beginCombat, endCombat, move } from './state.mjs';
 
 const DEPLOY_SECONDS = 1.4;
 
@@ -35,27 +37,65 @@ function animate(seconds, frame) {
   });
 }
 
-// fight({ definition, scenario, area, participants }) resuelve { won } cuando termina el combate.
-export function createEncounterRunner(fight) {
-  return async ({ id, map, state, party, overlay, events, commit }) => {
-    const prepared = prepareEncounter(map, state, id);
-    const { definition, plan } = prepared;
-    const fighting = beginCombat(state, id, plan.participants);
-    // Se anota antes de luchar: si la página se cierra, se recuerda a dónde volver.
-    commit(fighting);
-    overlay.showGrid(map, plan);
-    events.emit('combatStart', { scenario: map.id, encounter: id });
-    await animate(DEPLOY_SECONDS, progress => {
-      for (const { ref, cell, returnTo } of plan.participants) {
-        party.glide(map, ref, returnTo, cellToWorld(plan.region, cell.column, cell.row), progress);
+// Tras vencer, cada superviviente queda donde terminó en el tablero; sin ese dato, donde estaba.
+export function settle(map, definition, state, result) {
+  const next = endCombat(state, result?.won ?? false);
+  if (!result?.won || !result.units) return next;
+  const area = withRegion(map, definition.region);
+  const region = { cell: 1, ...area.combat.region };
+  const walker = createWalker(area);
+  const taken = [];
+  return state.participants.reduce((current, { id }, index) => {
+    const unit = result.units[index];
+    if (!unit) return current;
+    const spot = freeSpot(area, walker, cellToWorld(region, unit.x, unit.y), taken);
+    if (unit.hp > 0) taken.push(spot);
+    return move(current, id, spot);
+  }, next);
+}
+
+// check(definition) devuelve null, { done, message } o { message } antes de tocar nada.
+// fight({...}) termina cuando se cierra el combate; outcome() lee su desenlace de la campaña.
+export function createEncounterRunner({ check, fight, outcome }) {
+  return async ({ id, map, state, party, overlay, events, commit, resume = false }) => {
+    const definition = map.encounters.find(item => item.id === id);
+    if (!definition) throw new Error('El escenario no define este encuentro.');
+    let fighting = state;
+    let request;
+    if (resume) {
+      // Puede haberse resuelto ya (recarga tras el último golpe o desde el refugio).
+      const result = outcome();
+      if (!result?.pending) return { state: settle(map, definition, state, result) };
+      const area = withRegion(map, definition.region);
+      const scenario = definition.region ? `${map.id}@${definition.region}` : map.id;
+      request = { definition, area, scenario, participants: [] };
+    } else {
+      const block = check(definition);
+      if (block?.done && !state.encounters.includes(id)) {
+        return { state: { ...state, encounters: [...state.encounters, id] }, message: block.message };
       }
-    });
-    let won = false;
-    try {
-      ({ won } = await fight({ ...prepared, definition }));
-    } finally {
-      events.emit('combatEnd', { scenario: map.id, encounter: id, won });
+      if (block) throw new Error(block.message);
+      request = prepareEncounter(map, state, id);
+      const { plan } = request;
+      fighting = beginCombat(state, id, plan.participants);
+      // Se anota antes de luchar: si la página se cierra, se recuerda a dónde volver.
+      commit(fighting);
+      overlay.showGrid(map, plan);
+      events.emit('combatStart', { scenario: map.id, encounter: id });
+      await animate(DEPLOY_SECONDS, progress => {
+        for (const { ref, cell, returnTo } of plan.participants) {
+          party.glide(map, ref, returnTo, cellToWorld(plan.region, cell.column, cell.row), progress);
+        }
+      });
     }
-    return { state: endCombat(fighting, won) };
+    let result = null;
+    try {
+      await fight({ ...request, exploration: fighting, resume });
+      result = outcome();
+    } finally {
+      events.emit('combatEnd', { scenario: map.id, encounter: id, won: result?.won ?? false });
+    }
+    if (result?.pending) return { state: fighting };
+    return { state: settle(map, definition, fighting, result) };
   };
 }

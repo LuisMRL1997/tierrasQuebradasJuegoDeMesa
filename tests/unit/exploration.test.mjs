@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import { createAdventureStore } from '../../js/exploration/adventure-store.mjs';
+import { battleOutcome, checkEncounter, DEMO_CAMPAIGN } from '../../js/exploration/campaign.mjs';
 import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
 import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
-import { prepareEncounter } from '../../js/exploration/encounter.mjs';
+import { prepareEncounter, settle } from '../../js/exploration/encounter.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
+import { clearLine, findPath, SPACING, targetAt } from '../../js/exploration/path.mjs';
 import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
   from '../../js/exploration/state.mjs';
 import { available, choose, discover, open, pass, visible } from '../../js/exploration/story.mjs';
@@ -13,6 +15,7 @@ import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
 import { withRegion } from '../../js/scenarios3d/battle-region.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
+import { SaveRepository } from '../../js/storage/saves.mjs';
 
 const read = name => JSON.parse(fs.readFileSync(new URL(`../../assets/scenarios/${name}.json`, import.meta.url)));
 const load = name => validateMap(read(name));
@@ -171,22 +174,131 @@ test('events carry their detail to subscribers', () => {
   assert.equal(heard[0].id, 'x');
 });
 
-test('each party keeps its own saved adventure', () => {
+function browser() {
   const values = new Map();
-  const store = createAdventureStore(() => ({
+  const storage = {
+    get length() { return values.size; },
+    key: index => [...values.keys()][index] ?? null,
     getItem: key => values.get(key) ?? null,
-    setItem: (key, value) => values.set(key, value),
+    setItem: (key, value) => values.set(key, String(value)),
     removeItem: key => values.delete(key)
-  }));
+  };
+  const repository = new SaveRepository(() => storage);
+  return { repository, store: createAdventureStore(() => storage, repository) };
+}
+
+const campaign = (extra = {}) => ({
+  stage: 0, phase: 'camp', gold: 24, resolvedEncounters: [],
+  party: ['Ada', 'Luz', 'Ena'].map(name => ({ name, cls: 'barbaro', portrait: 1, level: 1, hp: 5, x: 1, y: 2 })),
+  ...extra
+});
+
+test('each party keeps its own saved adventure', () => {
+  const { store } = browser();
   assert.equal(store.load('demo'), null);
-  const demo = applyEffects(group(), ['give:llave']);
+  const demo = travel(applyEffects(group(), ['give:llave']), 'cazal-streets', []);
   store.save('demo', demo);
-  store.save('campaign', createState('albrecht-office'));
-  assert.equal(store.lastGroup(), 'campaign');
+  store.save('otra', createState('albrecht-office'));
+  assert.equal(store.lastGroup(), 'otra');
   assert.deepEqual(store.load('demo'), demo);
-  store.clear('campaign');
-  assert.equal(store.load('campaign'), null);
+  store.clear('otra');
+  assert.equal(store.load('otra'), null);
   assert.deepEqual(store.load('demo'), demo);
-  store.save('demo', beginCombat(demo, 'e', []));
-  assert.equal(store.load('demo').combat, null);
+});
+
+test('the adventure travels inside the campaign record and restarting it keeps the campaign', () => {
+  const { repository, store } = browser();
+  repository.write('real', campaign({ stage: 2 }), 'Mi campaña');
+  const state = travel(group(), 'cazal-streets', []);
+  store.save('real', state);
+  assert.deepEqual(repository.read('real').exploration, state);
+  assert.equal(repository.list()[0].title, 'Mi campaña');
+  assert.deepEqual(store.load('real'), state);
+  store.clear('real');
+  assert.equal(store.load('real'), null);
+  assert.equal(repository.read('real').stage, 2);
+  // La demostración sí se borra entera, campaña incluida.
+  repository.write(DEMO_CAMPAIGN, campaign(), 'Demo');
+  store.clear('demo');
+  assert.equal(store.game('demo'), null);
+});
+
+test('older exploration saves gain the list of visited scenarios', () => {
+  const { visited, ...old } = travel(group(), 'cazal-streets', []);
+  assert.deepEqual(parseState(JSON.stringify(old)).visited, ['cazal-streets']);
+  assert.deepEqual(travel(travel(old.visited ? old : { ...old, visited }, 'albrecht-office', []), 'cazal-streets', []).visited,
+    ['cazal-streets', 'albrecht-office']);
+});
+
+test('a chapter is fought once: the campaign decides what can start', () => {
+  assert.equal(checkEncounter(null, 0), null);
+  assert.equal(checkEncounter(null, 1).done, false);
+  assert.equal(checkEncounter(campaign(), 0), null);
+  assert.equal(checkEncounter(campaign({ phase: 'lost' }), 0), null);
+  assert.equal(checkEncounter(campaign({ phase: 'victory' }), 1), null);
+  assert.equal(checkEncounter(campaign({ phase: 'victory' }), 0).done, true);
+  assert.equal(checkEncounter(campaign({ phase: 'won', stage: 4 }), 4).done, true);
+  assert.equal(checkEncounter(campaign({ phase: 'battle' }), 0).done, false);
+});
+
+test('the outcome is read from the campaign, even after it moved on', () => {
+  const combat = { encounterId: 1, stage: 0 };
+  assert.deepEqual(battleOutcome(campaign({ phase: 'battle', encounterId: 1 }), combat), { pending: true });
+  assert.equal(battleOutcome(campaign(), combat), null);
+  const won = campaign({ phase: 'victory', encounterId: 1, resolvedEncounters: [1] });
+  assert.equal(battleOutcome(won, combat).won, true);
+  assert.equal(battleOutcome(won, combat).units.length, 3);
+  assert.equal(battleOutcome({ ...won, phase: 'lost' }, combat).won, false);
+  const later = campaign({ phase: 'victory', stage: 1, encounterId: 2, resolvedEncounters: [1, 2] });
+  assert.deepEqual(battleOutcome(later, combat), { pending: false, won: true, units: null });
+});
+
+test('the fallen are out until the next encounter', () => {
+  const { repository, store } = browser();
+  const game = campaign({ phase: 'victory' });
+  game.party[1].hp = 0;
+  repository.write('real', game, 'Mi campaña');
+  assert.deepEqual([...store.fallen('real')], ['p2']);
+  repository.write('real', { ...game, phase: 'camp' }, 'Mi campaña');
+  assert.equal(store.fallen('real').size, 0);
+});
+
+test('winners stay where the battle left them and defeats return the group', () => {
+  const map = load('cazal-streets');
+  const [definition] = map.encounters;
+  const state = travel(group(), map.id, ['p1', 'p2', 'p3', 'p4'].slice(0, group().participants.length)
+    .map((id, i) => ({ id: group().participants[i].id, x: map.spawns[0].x + i * 0.7, z: map.spawns[0].z })));
+  const fighting = beginCombat(state, definition.id, prepareEncounter(map, state, definition.id).participants
+    .map(({ ref, x, z }) => ({ ref, returnTo: { x, z } })));
+  const units = [{ x: 4, y: 4, hp: 3 }, { x: 4, y: 4, hp: 2 }, { x: 8, y: 8, hp: 0 }];
+  const after = settle(map, definition, fighting, { won: true, units });
+  assert.deepEqual(after.encounters, [definition.id]);
+  assert.equal(after.combat, null);
+  const walker = createWalker(map);
+  for (const { x, z } of after.participants) assert.ok(walker.free(x, z));
+  const [a, b] = after.participants;
+  assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= SPACING);
+  assert.notDeepEqual(after.participants.map(({ x, z }) => [x, z]), state.participants.map(({ x, z }) => [x, z]));
+  const lost = settle(map, definition, fighting, { won: false, units });
+  assert.deepEqual(lost.participants, state.participants);
+  assert.deepEqual(lost.encounters, []);
+});
+
+test('click routes go around obstacles and never cross them', () => {
+  const map = validateMap({ ...read('cazal-streets') });
+  const walker = createWalker(map);
+  // Un bulto con sitio libre a ambos lados y que impide cruzar en línea recta.
+  const [from, to] = walker.solids.flatMap(box => {
+    const reach = box.halfW + box.halfD + 0.4;
+    const ends = [walker.nearestFree(box.x - reach, box.z), walker.nearestFree(box.x + reach, box.z)];
+    return ends.every(Boolean) && !clearLine(walker, ...ends) ? [ends] : [];
+  })[0];
+  const route = findPath(map, walker, from, to);
+  assert.ok(route.length);
+  route.reduce((at, next) => {
+    assert.ok(clearLine(walker, at, next), 'cada tramo es transitable');
+    return next;
+  }, from);
+  assert.ok(Math.hypot(route.at(-1).x - to.x, route.at(-1).z - to.z) < 0.5);
+  assert.equal(targetAt([{ item: { x: 0, z: 0, radius: 1 } }], { x: 3, z: 0 }), null);
 });

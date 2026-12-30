@@ -1,6 +1,7 @@
 import { createAdventureStore } from '../exploration/adventure-store.mjs';
 import { fightInOverlay } from '../exploration/combat-overlay.mjs';
 import { createEncounterRunner } from '../exploration/encounter.mjs';
+import { checkEncounter } from '../exploration/campaign.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
@@ -12,8 +13,9 @@ const $ = id => document.getElementById(id);
 const view = createView($('viewport'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
-const groups = [demoGroup(), ...campaignGroups(new SaveRepository(() => window.localStorage))];
-const adventures = createAdventureStore(() => window.localStorage);
+const repository = new SaveRepository(() => window.localStorage);
+const groups = [demoGroup(repository), ...campaignGroups(repository)];
+const adventures = createAdventureStore(() => window.localStorage, repository);
 let exploration = null;
 let group = groups[0];
 let registry = null;
@@ -40,8 +42,13 @@ function journal(state) {
   const quests = Object.entries(state.quests)
     .map(([id, status]) => `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'})`);
   const leader = state.participants.find(item => item.id === state.controlled);
+  const game = adventures.game(group.id);
+  const down = adventures.fallen(group.id);
+  const fallen = state.participants.filter(item => down.has(item.id)).map(item => item.name);
   $('journal').textContent = [
     leader && `Controlas a ${leader.name}.`,
+    game && `Campaña: ${game.stage + 1}.º capítulo, ${game.gold} monedas, nivel ${Math.max(...game.party.map(p => p.level))}.`,
+    fallen.length && `Caídos: ${fallen.join(', ')}.`,
     quests.length && `Misiones: ${quests.join(', ')}.`,
     state.items.length && `Objetos: ${state.items.join(', ').replaceAll('-', ' ')}.`,
     state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
@@ -50,8 +57,16 @@ function journal(state) {
 
 events.on('enter', ({ scenario }) => { $('map-select').value = scenario; });
 
-const encounter = createEncounterRunner(({ definition, scenario, area, participants }) =>
-  fightInOverlay(document.body, { party: group.party, stage: definition.stage, scenario, map: area, participants }));
+const encounter = createEncounterRunner({
+  // Se comprueba contra la campaña para no repetir combates ni recompensas.
+  check: definition => checkEncounter(adventures.game(group.id), definition.stage),
+  fight: ({ definition, scenario, area, participants, exploration: state, resume }) =>
+    fightInOverlay(document.body, {
+      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, scenario, map: area,
+      participants, exploration: state, resume
+    }),
+  outcome: () => adventures.outcome(group.id)
+});
 
 function matches(state) {
   const ids = group.members.map(member => member.id);
@@ -65,6 +80,7 @@ async function begin(mapId, saved = null) {
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
+    fallen: () => adventures.fallen(owner),
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });
   window.scenarioExplorer = exploration;
@@ -75,6 +91,12 @@ async function begin(mapId, saved = null) {
     initial && initial.participants.map(({ id: ref, x, z, rotation }) => ({ id: ref, x, z, rotation })));
   $('map-select').value = id;
   journal(exploration.story);
+  // Un combate interrumpido se retoma tal como quedó guardado en la campaña.
+  const combat = exploration.story.combat;
+  if (combat) {
+    await exploration.startEncounter(combat.encounter, { resume: true });
+    journal(exploration.story);
+  }
 }
 
 // Cambiar de escenario desde la lista conserva el progreso de la aventura.
@@ -107,7 +129,10 @@ $('party-select').addEventListener('change', guard(async () => {
   await begin($('map-select').value, readSaved());
 }));
 $('restart').addEventListener('click', guard(async () => {
-  if (!window.confirm('¿Borrar el progreso de exploración de este grupo y empezar de nuevo?')) return;
+  const question = group.id === 'demo'
+    ? '¿Borrar la aventura y la campaña de demostración y empezar de nuevo?'
+    : '¿Borrar el progreso de exploración de este grupo? La campaña conserva su avance.';
+  if (!window.confirm(question)) return;
   adventures.clear(group.id);
   await begin(registry.campaigns.cazal.start);
 }));
@@ -130,11 +155,11 @@ async function start() {
   const requested = new URLSearchParams(location.search).get('map');
   const state = saved && known(saved.scenario) ? saved : null;
   // Un enlace a un escenario concreto manda sobre la posición guardada, no sobre el progreso.
-  if (known(requested) && state && state.scenario !== requested) {
+  if (known(requested) && state && !state.combat && state.scenario !== requested) {
     await begin(state.scenario, state);
     await jump(requested);
   } else {
-    await begin(known(requested) ? requested : registry.campaigns.cazal.start, state);
+    await begin(known(requested) && !state?.combat ? requested : registry.campaigns.cazal.start, state);
   }
 }
 
