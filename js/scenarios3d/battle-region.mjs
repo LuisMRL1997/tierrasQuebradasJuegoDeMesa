@@ -1,7 +1,7 @@
 // Región de batalla dentro de un mapa: conversión entre coordenadas continuas y casillas, y contrato
 // para combatir sobre el mismo escenario que se explora. Puro y determinista.
 import { colliders, createWalker, hits, objectBox, terrainAt } from './collision.mjs';
-import { footprintOf } from './catalog/index.mjs';
+import { blockingFootprint } from './catalog/index.mjs';
 
 export const ENGINE_BOARD = Object.freeze({ columns: 10, rows: 10 });
 
@@ -31,7 +31,7 @@ function invadesRegion(map, region, object) {
   const halfW = region.columns * region.cell / 2;
   const halfD = region.rows * region.cell / 2;
   const centre = { x: region.x + halfW, z: region.z + halfD };
-  return footprintOf(entry, object.size ?? entry.size, object.options).some(([localX, localZ, width, depth]) => {
+  return blockingFootprint(entry, object).some(([localX, localZ, width, depth]) => {
     const x = object.x + (Math.cos(angle) * localX + Math.sin(angle) * localZ) * scale;
     const z = object.z + (-Math.sin(angle) * localX + Math.cos(angle) * localZ) * scale;
     const cos = Math.abs(Math.cos(angle));

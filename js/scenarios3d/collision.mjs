@@ -1,5 +1,5 @@
 // Geometría pura de colisiones, elevaciones, interacciones y ocultación. No depende de Three.js.
-import { catalog, footprintOf } from './catalog/index.mjs';
+import { blockingFootprint, catalog } from './catalog/index.mjs';
 
 export const PLAYER_RADIUS = 0.22;
 const MAX_STEP = 0.35;
@@ -22,8 +22,7 @@ export function colliders(map) {
     const { entry, angle } = objectBox(map, object);
     if (!(object.solid ?? entry.solid ?? true) || (object.y ?? 0) >= 1.1) continue;
     const scale = object.scale ?? 1;
-    const base = (object.size ?? entry.size);
-    for (const [localX, localZ, width, depth] of footprintOf(entry, base, object.options)) {
+    for (const [localX, localZ, width, depth] of blockingFootprint(entry, object)) {
       result.push({
         x: object.x + (Math.cos(angle) * localX + Math.sin(angle) * localZ) * scale,
         z: object.z + (-Math.sin(angle) * localX + Math.cos(angle) * localZ) * scale,

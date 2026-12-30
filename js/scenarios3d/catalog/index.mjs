@@ -16,6 +16,13 @@ export const catalog = Object.freeze({ ...architecture, ...interior, ...industri
 export const categories = () => [...new Set(Object.values(catalog).map(entry => entry.category))];
 
 // Rectángulos [x, z, ancho, fondo] en coordenadas locales del recurso.
+// Marcar «Sólido» bloquea aunque la variante no tenga huella propia.
+export function blockingFootprint(entry, object) {
+  const size = object.size ?? entry.size;
+  const own = footprintOf(entry, size, object.options);
+  return own.length || object.solid !== true ? own : [[0, 0, size[0], size[2]]];
+}
+
 export function footprintOf(entry, size, options) {
   return entry.footprint ? entry.footprint(size, options) : [[0, 0, size[0], size[2]]];
 }

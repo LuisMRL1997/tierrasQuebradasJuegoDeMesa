@@ -4,6 +4,7 @@ import test from 'node:test';
 
 import { catalog, footprintOf, lightOf } from '../../js/scenarios3d/catalog/index.mjs';
 import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
+import { combatDecor } from '../../js/scenarios3d/battle-region.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
 import { createVariantsPanel } from '../../js/scenarios3d/editor-variants.mjs';
 import { blankMap } from '../../js/scenarios3d/document.mjs';
@@ -173,4 +174,14 @@ test('los techos modulares no se dibujan sobre el tablero de combate', () => {
   const map = mapWith({ type: 'techo' }, { type: 'techo_roca' }, { type: 'suelo' });
   map.combat = { region: { x: -4, z: -4, columns: 8, rows: 8, cell: 1 } };
   assert.deepEqual(composeBattle(map, []).map.objects.map(object => object.type), ['suelo']);
+});
+
+test('marcar «Sólido» bloquea las variantes sin huella propia', () => {
+  for (const [type, options] of [['alcantarilla', { state: 'cerrada' }], ['canal_aguas', { water: 'seco' }]]) {
+    assert.equal(createWalker(mapWith({ type, options })).free(0, 0), true, type);
+    assert.equal(createWalker(mapWith({ type, options, solid: true })).free(0, 0), false, type);
+    const map = mapWith({ type, options, solid: true });
+    map.combat = { region: { x: -4, z: -4, columns: 8, rows: 8, cell: 1 } };
+    assert.deepEqual(combatDecor(map, []).objects, [], type);
+  }
 });
