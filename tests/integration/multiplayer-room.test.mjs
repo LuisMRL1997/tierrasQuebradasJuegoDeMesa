@@ -275,8 +275,9 @@ test('una semilla ausente no abre un motor con azar no controlado', () => {
 
 test('una credencial limitada a una sala falla cerrada si el código no se puede situar en ella', () => {
   const {service,create,pack} = fixture();
-  const own = accepted(create());
-  const other = accepted(create(stranger,'Otra'));
+  const own = create(), other = create(stranger,'Otra');
+  accepted(own);
+  accepted(other);
   const join = (inviteCode,scope=own.snapshot.id) =>
     service.dispatch(guest,pack('room.join',{inviteCode,name:'John'}),scope);
   assert.equal(join('codigo-inexistente').error,'ROOM_UNAVAILABLE');
