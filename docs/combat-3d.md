@@ -1,6 +1,6 @@
 # Combate en 3D
 
-El combate se presenta solo en 3D, en campaña individual, combate desde la exploración y combate cooperativo. No hay selector ni preferencia para volver al tablero 2.5D: las preferencias `classic` guardadas por versiones anteriores se ignoran y las partidas no cambian de formato. Si falla la importación de Three.js, WebGL 2 o la carga de la escena, se muestra un aviso con **Reintentar**; la partida no cambia y nunca aparece la presentación antigua. El selector **Efectos** ajusta su calidad. Las variantes Refinado u Original se eligen por héroe en la apariencia.
+El combate se presenta solo en 3D, en campaña individual, combate desde la exploración y combate cooperativo. No hay selector ni preferencia para volver al tablero 2.5D: las preferencias `classic` guardadas por versiones anteriores se ignoran y las partidas no cambian de formato. Si falla la importación de Three.js, WebGL 2 o la carga de la escena, se muestra un aviso con **Reintentar**; la partida no cambia y nunca aparece la presentación antigua. Si lo que falló fue la descarga, **Reintentar** recarga la página, porque el navegador recuerda el módulo fallido. El selector **Efectos** ajusta su calidad. Las variantes Refinado u Original se eligen por héroe en la apariencia.
 
 ## Presentación y controles
 

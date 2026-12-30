@@ -1,7 +1,11 @@
 export class BattleRepresentation {
-  constructor(root, load = () => import('../combat3d/board-scene.mjs')) {
+  constructor(root, load = () => import('../combat3d/board-scene.mjs'),
+    reload = () => root.ownerDocument.defaultView.location.reload()) {
     this.root = root;
     this.load = load;
+    this.reload = reload;
+    // El navegador recuerda un módulo que no se descargó: solo recargar vuelve a pedirlo.
+    this.stale = false;
     this.reset();
   }
 
@@ -60,7 +64,7 @@ export class BattleRepresentation {
     const retry = controls.querySelector('.combat3d-retry');
     if (retry) {
       retry.hidden = !this.error;
-      retry.onclick = () => this.start();
+      retry.onclick = () => this.stale ? this.reload() : this.start();
     }
     center.dataset.representation = this.scene ? '3d' : this.error ? 'error' : 'loading';
     controls.querySelector('[role="status"]').textContent = this.error || (this.scene ? '' : 'Cargando 3D…');
@@ -74,7 +78,9 @@ export class BattleRepresentation {
     const onError = () => {
       if (this.request !== request) return;
       this.close();
-      this.error = 'No se pudo mostrar el combate en 3D. Comprueba la conexión y que el navegador admita WebGL 2; la partida no ha cambiado.';
+      this.error = this.stale
+        ? 'No se pudo mostrar el combate en 3D: no se descargó. Comprueba la conexión; «Reintentar» recarga la página.'
+        : 'No se pudo mostrar el combate en 3D. Comprueba la conexión y que el navegador admita WebGL 2; la partida no ha cambiado.';
       this.controls();
     };
     try {
@@ -88,7 +94,10 @@ export class BattleRepresentation {
         if (!this.view.center.isConnected) this.close();
       });
       this.observer.observe(this.root, { subtree: true, childList: true });
-      const { createCombatScene } = await this.load();
+      const { createCombatScene } = await this.load().catch(error => {
+        this.stale = true;
+        throw error;
+      });
       if (this.request !== request) return;
       const scene = createCombatScene(this.viewport, onError);
       this.pendingScene = scene;

@@ -106,3 +106,28 @@ test('el combate arranca siempre en 3D y un fallo ofrece reintentar sin mostrar 
   representation.reset();
   assert.equal(representation.error, '');
 });
+
+test('si el 3D no se descarga, reintentar recarga la página en vez de repetir el import', async () => {
+  const { view, status, retry } = fakeBattleView(() => ({}));
+  view.center.append = () => {};
+  view.center.ownerDocument.createElement = () => ({ remove() {} });
+  let loads = 0;
+  let reloads = 0;
+  const load = async () => {
+    loads++;
+    throw TypeError('Failed to fetch dynamically imported module');
+  };
+  const representation = new BattleRepresentation({}, load, () => reloads++);
+  const observer = globalThis.MutationObserver;
+  globalThis.MutationObserver = class { observe() {} disconnect() {} };
+  try {
+    representation.show(view);
+    await new Promise(setImmediate);
+    assert.match(status.textContent, /«Reintentar» recarga la página/);
+    retry.onclick();
+    assert.equal(reloads, 1);
+    assert.equal(loads, 1);
+  } finally {
+    globalThis.MutationObserver = observer;
+  }
+});

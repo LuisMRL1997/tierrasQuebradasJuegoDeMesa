@@ -278,6 +278,26 @@ def run(page):
     skip(page)
     assert snapshot(page, fallback)["phase"] == "victory"
     assert not errors, errors
+    return moved
+
+
+def check_cdn_failure(page, game):
+    title = "Prueba sin CDN"
+    pattern = "**/three@0.170.0/**"
+    page.route(pattern, lambda route: route.abort())
+    page.goto(URL)
+    enter_archive(page)
+    page.locator('input[type=file]').set_input_files({
+        "name": f"{title}.json", "mimeType": "application/json", "buffer": json.dumps(game).encode()
+    })
+    status = page.locator(".combat3d-status")
+    expect(status).to_contain_text("«Reintentar» recarga la página", timeout=30000)
+    page.unroute(pattern)
+    with page.expect_navigation():
+        page.get_by_role("button", name="Reintentar", exact=True).click()
+    enter_archive(page)
+    page.click("#resume")
+    start_3d(page)
 
 
 if __name__ == "__main__":
@@ -288,7 +308,8 @@ if __name__ == "__main__":
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                      args=["--enable-unsafe-swiftshader"])
-                run(browser.new_page(viewport={"width": 1440, "height": 900}))
+                game = run(browser.new_page(viewport={"width": 1440, "height": 900}))
+                check_cdn_failure(browser.new_page(viewport={"width": 1440, "height": 900}), game)
                 browser.close()
         finally:
             server.terminate()
