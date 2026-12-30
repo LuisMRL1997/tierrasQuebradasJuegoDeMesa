@@ -13,10 +13,28 @@ function paddedTorso(padding) {
   ]);
 }
 
+function sleevelessShirt(torso, m) {
+  const shoulder = torso.at(-2);
+  shoulder[0] = 1.427;
+  shoulder[3] = 0.177;
+  shoulder[4] = 0.104;
+  const collar = torso.at(-1);
+  collar[0] = 1.475;
+  collar[3] = 0.078;
+  collar[4] = 0.070;
+  const trim = [[1.463, 0, 0, 0.103, 0.081, collar[5]],
+    [1.477, 0, 0, 0.079, 0.072, collar[5]]];
+  return [
+    loft(m.cloth, torso, { sides: 20, shape: tailored, cap: [true, false] }),
+    loft(m.trim, trim, { sides: 20, shape: tailored, cap: [false, false] }),
+  ];
+}
+
 function shirt(id, m) {
   const torso = paddedTorso(0.022);
   torso.at(-1)[3] = 0.070;
   torso.at(-1)[4] = 0.065;
+  if (id === "sleeveless") return sleevelessShirt(torso, m);
   if (id === "tunic") {
     torso.unshift(...centered("pelvis", [
       [0.792, 0.230, 0.149, -0.002, ["pelvis", "spine", 0.10]],

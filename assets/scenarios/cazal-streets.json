@@ -1,0 +1,508 @@
+{
+ "version": 1,
+ "id": "cazal-streets",
+ "name": "Calles de Cazal",
+ "size": {
+  "width": 24,
+  "depth": 18
+ },
+ "ground": "cobble",
+ "terrain": [
+  {
+   "type": "pavement",
+   "x": 0,
+   "z": -2.8,
+   "width": 24,
+   "depth": 1.4
+  },
+  {
+   "type": "pavement",
+   "x": 0,
+   "z": 2.8,
+   "width": 24,
+   "depth": 1
+  },
+  {
+   "type": "stone",
+   "x": 3,
+   "z": -5.5,
+   "width": 2,
+   "depth": 4
+  },
+  {
+   "type": "dirt",
+   "x": 0,
+   "z": 7.5,
+   "width": 24,
+   "depth": 3
+  }
+ ],
+ "objects": [
+  {
+   "type": "building",
+   "x": -9,
+   "z": -5,
+   "size": [
+    4,
+    6,
+    3
+   ],
+   "id": "building-1"
+  },
+  {
+   "type": "building",
+   "x": -5,
+   "z": -5,
+   "size": [
+    4,
+    4.6,
+    3
+   ],
+   "id": "building-2"
+  },
+  {
+   "type": "building",
+   "x": -1,
+   "z": -5,
+   "size": [
+    4,
+    7,
+    3
+   ],
+   "id": "building-3"
+  },
+  {
+   "type": "building",
+   "x": 5.5,
+   "z": -5,
+   "size": [
+    5,
+    5.4,
+    3
+   ],
+   "id": "building-4"
+  },
+  {
+   "type": "building",
+   "x": 10,
+   "z": -5,
+   "size": [
+    4,
+    6.6,
+    3
+   ],
+   "id": "building-5"
+  },
+  {
+   "type": "building",
+   "x": 3,
+   "z": -8,
+   "size": [
+    2.4,
+    5,
+    2
+   ],
+   "id": "building-6"
+  },
+  {
+   "type": "building",
+   "x": -9,
+   "z": 5,
+   "size": [
+    4,
+    2.4,
+    2
+   ],
+   "id": "building-7"
+  },
+  {
+   "type": "building",
+   "x": -3,
+   "z": 5.4,
+   "size": [
+    5,
+    2.8,
+    2
+   ],
+   "id": "building-8"
+  },
+  {
+   "type": "building",
+   "x": 8,
+   "z": 5,
+   "size": [
+    6,
+    2.6,
+    2
+   ],
+   "id": "building-9"
+  },
+  {
+   "type": "chimney",
+   "x": -7,
+   "z": -7.5,
+   "size": [
+    1,
+    9,
+    1
+   ],
+   "id": "chimney-1"
+  },
+  {
+   "type": "chimney",
+   "x": 8,
+   "z": -7.5,
+   "size": [
+    1.2,
+    10,
+    1.2
+   ],
+   "id": "chimney-2"
+  },
+  {
+   "type": "chimney",
+   "x": 11,
+   "z": 5,
+   "size": [
+    0.8,
+    5,
+    0.8
+   ],
+   "id": "chimney-3"
+  },
+  {
+   "type": "door",
+   "x": -1,
+   "z": -3.45,
+   "id": "door-1"
+  },
+  {
+   "type": "door",
+   "x": 5.5,
+   "z": -3.45,
+   "id": "door-2"
+  },
+  {
+   "type": "furnace",
+   "x": -7,
+   "z": -2.9,
+   "id": "furnace-1"
+  },
+  {
+   "type": "boiler",
+   "x": 11,
+   "z": -2.6,
+   "id": "boiler-1"
+  },
+  {
+   "type": "machine",
+   "x": 9,
+   "z": 3.3,
+   "id": "machine-1"
+  },
+  {
+   "type": "machine",
+   "x": -6.6,
+   "z": 3.6,
+   "rotation": 180,
+   "id": "machine-2"
+  },
+  {
+   "type": "pipe",
+   "x": -3.5,
+   "z": -3.35,
+   "size": [
+    3,
+    2.2,
+    0.2
+   ],
+   "id": "pipe-1"
+  },
+  {
+   "type": "pipe",
+   "x": 8,
+   "z": -3.35,
+   "size": [
+    3,
+    2,
+    0.2
+   ],
+   "id": "pipe-2"
+  },
+  {
+   "type": "duct",
+   "x": 3,
+   "z": -3.6,
+   "size": [
+    2.4,
+    0.4,
+    0.4
+   ],
+   "id": "duct-1"
+  },
+  {
+   "type": "street_lantern",
+   "x": -8,
+   "z": -2,
+   "id": "street-lantern-1"
+  },
+  {
+   "type": "street_lantern",
+   "x": -3,
+   "z": 2,
+   "id": "street-lantern-2"
+  },
+  {
+   "type": "street_lantern",
+   "x": 1.5,
+   "z": -2,
+   "id": "street-lantern-3"
+  },
+  {
+   "type": "street_lantern",
+   "x": 7,
+   "z": 2,
+   "id": "street-lantern-4"
+  },
+  {
+   "type": "street_lantern",
+   "x": 11,
+   "z": -1,
+   "id": "street-lantern-5"
+  },
+  {
+   "type": "brazier",
+   "x": 3.8,
+   "z": -6,
+   "id": "brazier-1"
+  },
+  {
+   "type": "brazier",
+   "x": -10.5,
+   "z": 2.5,
+   "id": "brazier-2"
+  },
+  {
+   "type": "barrel",
+   "x": 2.1,
+   "z": -4,
+   "id": "barrel-1"
+  },
+  {
+   "type": "barrel",
+   "x": 2.2,
+   "z": -4.6,
+   "id": "barrel-2"
+  },
+  {
+   "type": "crate",
+   "x": 3.9,
+   "z": -4.2,
+   "id": "crate-1"
+  },
+  {
+   "type": "crate",
+   "x": -5.2,
+   "z": 3.1,
+   "id": "crate-2"
+  },
+  {
+   "type": "crate",
+   "x": -4.6,
+   "z": 3.3,
+   "rotation": 20,
+   "id": "crate-3"
+  },
+  {
+   "type": "container",
+   "x": 5,
+   "z": 3.4,
+   "id": "container-1"
+  },
+  {
+   "type": "grate",
+   "x": 3,
+   "z": -6.9,
+   "size": [
+    2,
+    1.4,
+    0.08
+   ],
+   "id": "grate-1"
+  },
+  {
+   "type": "barrel",
+   "x": 10.8,
+   "z": 2.6,
+   "id": "barrel-3"
+  },
+  {
+   "type": "bridge",
+   "x": 3.2,
+   "z": 4.6,
+   "size": [
+    1.4,
+    0.5,
+    2.6
+   ],
+   "id": "bridge-1"
+  },
+  {
+   "type": "water_pool",
+   "x": 1.2,
+   "z": 4.6,
+   "size": [
+    2.4,
+    0.06,
+    2.6
+   ],
+   "id": "water-pool-1"
+  },
+  {
+   "type": "water_pool",
+   "x": 5,
+   "z": 4.9,
+   "size": [
+    2,
+    0.06,
+    2
+   ],
+   "id": "water-pool-2"
+  },
+  {
+   "type": "railing",
+   "x": 1.2,
+   "z": 3.2,
+   "size": [
+    2.4,
+    0.55,
+    0.1
+   ],
+   "id": "railing-1"
+  },
+  {
+   "type": "chest",
+   "x": 3.9,
+   "z": -6.6,
+   "id": "chest-1"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "plaza",
+   "x": -2,
+   "z": 0,
+   "rotation": 90
+  },
+  {
+   "id": "desde-oficina",
+   "x": -1,
+   "z": -2.4
+  }
+ ],
+ "npcs": [
+  {
+   "id": "obrera",
+   "name": "Obrera (provisional)",
+   "x": -5.5,
+   "z": -1.4,
+   "rotation": 60,
+   "preset": "exploradora_alba",
+   "interaction": "obrera"
+  },
+  {
+   "id": "herrero",
+   "name": "Herrero (provisional)",
+   "x": 8,
+   "z": -1.6,
+   "rotation": -30,
+   "preset": "herrero_cazal",
+   "interaction": "herrero"
+  }
+ ],
+ "interactions": [
+  {
+   "id": "obrera",
+   "x": -5.5,
+   "z": -1.2,
+   "radius": 1.2,
+   "prompt": "Hablar con la obrera",
+   "title": "Obrera (provisional)",
+   "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración."
+  },
+  {
+   "id": "herrero",
+   "x": 8,
+   "z": -1.4,
+   "radius": 1.2,
+   "prompt": "Hablar con el herrero",
+   "title": "Herrero (provisional)",
+   "text": "«No te alejes de los faroles.» Diálogo de demostración."
+  },
+  {
+   "id": "cofre-callejon",
+   "x": 3.7,
+   "z": -6,
+   "radius": 1.1,
+   "prompt": "Examinar",
+   "title": "Cofre escondido",
+   "text": "Un cofre olvidado al fondo del callejón. Demostración técnica, sin inventario.",
+   "hidden": true
+  },
+  {
+   "id": "nota-barriles",
+   "x": -5,
+   "z": 2.3,
+   "radius": 1,
+   "prompt": "Examinar",
+   "title": "Nota entre las cajas",
+   "text": "Una nota ilegible, manchada de hollín. Demostración técnica.",
+   "hidden": true
+  }
+ ],
+ "transitions": [
+  {
+   "id": "puerta-oficina",
+   "x": -1,
+   "z": -3,
+   "radius": 0.9,
+   "prompt": "Entrar en la oficina de Albrecht",
+   "target": "albrecht-office",
+   "spawn": "desde-calle"
+  },
+  {
+   "id": "puerta-fabrica",
+   "x": 5.5,
+   "z": -3,
+   "radius": 0.9,
+   "prompt": "Entrar en la fábrica"
+  }
+ ],
+ "combatZones": [
+  {
+   "id": "cruce",
+   "x": 0,
+   "z": 0,
+   "width": 10,
+   "depth": 4
+  }
+ ],
+ "lighting": {
+  "time": "night",
+  "sky": "#1a1210",
+  "ambient": "#8d7f95",
+  "ambientIntensity": 1.1,
+  "sun": "#9a8fc0",
+  "sunIntensity": 1
+ },
+ "atmosphere": {
+  "effects": [
+   "ash",
+   "smoke",
+   "fog"
+  ],
+  "fogColor": "#1a1210",
+  "fogNear": 38,
+  "fogFar": 68
+ }
+}

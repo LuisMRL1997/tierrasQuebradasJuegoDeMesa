@@ -6,7 +6,7 @@ import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs"
 import { GltfWriter } from "./gltf-writer.mjs";
 import { garmentMeshes } from "./humanoid-garments.mjs";
 import { hairMeshes } from "./humanoid-hair.mjs";
-import { bodyMeshes } from "./humanoid-meshes.mjs";
+import { bodyMeshes } from "./humanoid-sculpt.mjs";
 import { writeHumanoidRig } from "./skeleton-humanoid.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));

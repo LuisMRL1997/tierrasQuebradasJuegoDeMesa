@@ -1,0 +1,167 @@
+// Renderizador, cámaras, iluminación y ambiente. Comparte vista entre explorador y editor.
+import * as THREE from 'three';
+import { createParticles, PARTICLES } from './ambience.mjs';
+import { buildMap } from './builder.mjs';
+import { LIGHTING } from './materials.mjs';
+
+// Disco difuso: sin él las partículas se ven como cuadrados.
+export const ISOMETRIC_DISTANCE = 40;
+
+export function softDot() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const context = canvas.getContext('2d');
+  const gradient = context.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gradient.addColorStop(0, '#ffffffff');
+  gradient.addColorStop(0.5, '#ffffffcc');
+  gradient.addColorStop(1, '#ffffff00');
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(canvas);
+}
+
+export function createView(viewport) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.shadowMap.enabled = true;
+  renderer.domElement.setAttribute('aria-label', 'Vista 3D del escenario');
+  viewport.append(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  const ambient = new THREE.HemisphereLight('#ffffff', '#2a2020', 1);
+  const sun = new THREE.DirectionalLight('#ffffff', 1);
+  sun.position.set(6, 14, 8);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  scene.add(ambient, sun, sun.target);
+
+  const orthographic = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200);
+  const perspective = new THREE.PerspectiveCamera(48, 1, 0.1, 300);
+  const focus = new THREE.Vector3();
+  const dot = softDot();
+  let mode = 'isometric';
+  let zoom = 7.5;
+  let level = 'full';
+  let built = null;
+  let map = null;
+  let particles = [];
+  let revision = 0;
+
+  const camera = () => (mode === 'perspective' ? perspective : orthographic);
+
+  function frame() {
+    const width = viewport.clientWidth || 1;
+    const height = viewport.clientHeight || 1;
+    renderer.setSize(width, height, false);
+    const aspect = width / height;
+    const half = zoom / 2;
+    // En pantallas estrechas se conserva el ancho visible para no recortar el entorno.
+    const vertical = half * Math.max(1, 0.9 / aspect);
+    orthographic.left = -vertical * aspect;
+    orthographic.right = vertical * aspect;
+    orthographic.top = vertical;
+    orthographic.bottom = -vertical;
+    orthographic.updateProjectionMatrix();
+    perspective.aspect = aspect;
+    perspective.updateProjectionMatrix();
+    aim();
+  }
+
+  function aim() {
+    const direction = { top: [0, 1, 0.001], isometric: [1, 1, 1], perspective: [0.35, 0.75, 1] }[mode];
+    const distance = mode === 'perspective' ? zoom * 1.5 : ISOMETRIC_DISTANCE;
+    const offset = new THREE.Vector3(...direction).normalize().multiplyScalar(distance);
+    camera().position.copy(focus).add(offset);
+    camera().lookAt(focus);
+  }
+
+  function clearParticles() {
+    for (const item of particles) {
+      item.points.removeFromParent();
+      item.points.geometry.dispose();
+      item.points.material.dispose();
+    }
+    particles = [];
+  }
+
+  function environment() {
+    const lighting = { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting };
+    scene.background = new THREE.Color(lighting.sky);
+    ambient.color.set(lighting.ambient);
+    ambient.intensity = lighting.ambientIntensity;
+    sun.color.set(lighting.sun);
+    sun.intensity = lighting.sunIntensity;
+    const reach = Math.max(map.size.width, map.size.depth) / 2 + 2;
+    Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });
+    sun.shadow.camera.updateProjectionMatrix();
+    const effects = map.atmosphere.effects ?? [];
+    const { fogColor = lighting.sky, fogNear = 40, fogFar = 70 } = map.atmosphere;
+    // La cámara isométrica está a 40 unidades: la niebla se mide desde ella.
+    scene.fog = effects.includes('fog') && level !== 'off' ? new THREE.Fog(fogColor, fogNear, fogFar) : null;
+    clearParticles();
+    for (const kind of effects.filter(name => PARTICLES[name])) {
+      const system = createParticles(kind, map.size, level);
+      if (!system.count) continue;
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(system.positions, 3));
+      const points = new THREE.Points(geometry, new THREE.PointsMaterial({
+        color: system.style.color, size: system.style.size * renderer.getPixelRatio(), sizeAttenuation: false, map: dot,
+        transparent: true, opacity: system.style.opacity, depthWrite: false
+      }));
+      points.frustumCulled = false;
+      scene.add(points);
+      particles.push({ system, points });
+    }
+  }
+
+  const observer = new ResizeObserver(frame);
+  observer.observe(viewport);
+
+  return {
+    scene, renderer, focus,
+    get camera() { return camera(); },
+    get built() { return built; },
+    get mode() { return mode; },
+    setMode(next) { mode = next; frame(); },
+    setZoom(next) { zoom = Math.max(4, Math.min(40, next)); frame(); },
+    get zoom() { return zoom; },
+    setEffects(next) { level = next; if (map) environment(); },
+    // Solo existe un mapa en memoria; la petición más reciente gana.
+    async show(nextMap) {
+      const request = ++revision;
+      const next = await buildMap(nextMap);
+      if (request !== revision) {
+        next.dispose();
+        return false;
+      }
+      built?.dispose();
+      built = next;
+      map = nextMap;
+      scene.add(built.root);
+      environment();
+      frame();
+      return true;
+    },
+    clear() {
+      built?.dispose();
+      built = null;
+    },
+    render(dt) {
+      for (const { system, points } of particles) {
+        system.update(dt);
+        points.geometry.attributes.position.needsUpdate = true;
+      }
+      aim();
+      renderer.render(scene, camera());
+    },
+    dispose() {
+      revision++;
+      observer.disconnect();
+      clearParticles();
+      built?.dispose();
+      dot.dispose();
+      renderer.dispose();
+      renderer.domElement.remove();
+    }
+  };
+}

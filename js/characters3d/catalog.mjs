@@ -29,7 +29,7 @@ export const components = Object.freeze({
   hair: group("hair", { hair: "hairColor" }, [
     ["short", "Cabello corto"], ["long", "Cabello largo"], ["ponytail", "Coleta"],
   ]),
-  beard: group("beard", { hair: "hairColor" }, [
+  beard: group("beard", { hair: "beardColor" }, [
     ["full", "Barba completa"], ["goatee", "Perilla"],
   ]),
   shirt: group("shirts", { cloth: "shirtColor" }, [
@@ -71,6 +71,8 @@ export const equipmentSockets = Object.freeze({
   socket_hand_l: "Mano izquierda",
   socket_hand_r: "Mano derecha",
   socket_waist: "Cintura",
+  socket_hip_l: "Cadera izquierda",
+  socket_hip_r: "Cadera derecha",
   socket_leg_l: "Pierna izquierda",
   socket_leg_r: "Pierna derecha",
   socket_foot_l: "Pie izquierdo",
@@ -84,6 +86,6 @@ export const skeletonFamilies = Object.freeze({
     sockets: equipmentSockets,
     animations: Object.freeze({ idle: "Reposo", walk: "Caminar", attack_melee: "Ataque cuerpo a cuerpo" }),
   }),
-  quadruped: Object.freeze({ label: "Cuadrúpedo", asset: null }),
+  quadruped: Object.freeze({ label: "Cuadrúpedo", asset: "assets/characters3d/quadruped/skeleton.glb" }),
   avian: Object.freeze({ label: "Ave", asset: null }),
 });

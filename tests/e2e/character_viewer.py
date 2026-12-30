@@ -28,7 +28,290 @@ def verify_assembly(page):
           !meshes.some(mesh => mesh.material.name === 'cloth' && mesh.material.color.getHexString() === '54aa78')) {
         throw Error('El cambio de vestuario no conserva el rig o no aplica la escala, el tinte o la cobertura.');
       }
+      const bearded = { id: 'barba', body: 'humanoid_male', beard: 'full', hair: 'short', hairColor: '#123ABC' };
+      const colors = part => {
+        const result = [];
+        view.model.getObjectByName(part).traverse(node => {
+          if (node.material?.name === 'hair') result.push(node.material.color.getHexString());
+        });
+        return result;
+      };
+      await view.apply(bearded);
+      if (!colors('full').includes('123abc')) throw Error('Una ficha antigua no hereda el color de barba.');
+      await view.apply({ ...bearded, beardColor: '#456DEF' });
+      if (!colors('full').includes('456def') || !colors('short').includes('123abc')) {
+        throw Error('El color de barba no es independiente del cabello.');
+      }
+      view.dispose();
     }""")
+
+
+def verify_model_variants(page):
+    page.evaluate("""async () => {
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
+      const { AnimationMixer } = await import('three');
+      const loader = new GLTFLoader();
+      const paths = [];
+      let fail = true;
+      const view = await createCharacterAssembler({ loader: {
+        async loadAsync(url) {
+          const path = new URL(url).pathname;
+          paths.push(path);
+          if (fail && path.endsWith('/original/equipment/weapons/pistola.glb')) throw Error('Sin GLB');
+          return loader.loadAsync(url);
+        },
+      } });
+      if (view.getVariant() !== 'refined') throw Error('Variante inicial incorrecta.');
+      if (await view.setVariant('original') !== null || view.getVariant() !== 'original') {
+        throw Error('No se puede elegir una variante antes de aplicar una ficha.');
+      }
+      await view.setVariant('refined');
+      const { config } = await view.apply({
+        id: 'comparacion', body: 'humanoid_male', weapon: 'pistola', shirt: 'tunic',
+        hair: 'short', armorBoots: 'boots_intermedio', offhand: 'cuchillo_auxiliar',
+      });
+      const body = view.model.getObjectByName('humanoid_male');
+      const shirt = view.model.getObjectByName('tunic');
+      const boots = view.model.getObjectByName('boots_intermedio');
+      const knife = view.model.getObjectByName('cuchillo_auxiliar');
+      const { skeleton } = view;
+      const hand = view.getSocket('socket_hand_r');
+      const mixer = new AnimationMixer(view.model);
+      mixer.clipAction(view.animations.find(clip => clip.name === 'attack_melee')).play();
+      mixer.setTime(0.52);
+      const pose = hand.parent.quaternion.clone();
+      const rejected = await view.setVariant('original').then(() => false, error => /pistola/.test(error.message));
+      if (!rejected || view.getVariant() !== 'refined' || view.model.getObjectByName('humanoid_male') !== body) {
+        throw Error('Una carga fallida no debe sustituir ninguna pieza.');
+      }
+      const invalid = await view.setVariant('desconocida').then(() => false, error => error instanceof TypeError);
+      if (!invalid) throw Error('Se aceptó una variante desconocida.');
+      fail = false;
+      const original = await view.setVariant('original');
+      if (view.getVariant() !== 'original' || original.config !== config ||
+          view.model.getObjectByName('humanoid_male') === body ||
+          view.model.getObjectByName('boots_intermedio') === boots ||
+          view.model.getObjectByName('tunic') !== shirt || view.model.getObjectByName('cuchillo_auxiliar') !== knife ||
+          view.skeleton !== skeleton || view.getSocket('socket_hand_r') !== hand ||
+          !hand.parent.quaternion.equals(pose) || mixer.time !== 0.52) {
+        throw Error('El cambio de variante no conserva la ficha, la pose o las piezas sin variante.');
+      }
+      const loads = paths.length;
+      await view.setVariant('refined');
+      if (view.getVariant() !== 'refined' || paths.length !== loads ||
+          paths.filter(path => path.includes('/original/')).some(path => /tunic|cuchillo_auxiliar|skeleton/.test(path))) {
+        throw Error('El retorno no reutiliza los GLB o pide un respaldo fuera de alcance.');
+      }
+      const initialized = await createCharacterAssembler({ variant: 'original' });
+      await initialized.apply({ id: 'respaldo_inicial', body: 'humanoid_female' });
+      if (initialized.getVariant() !== 'original') throw Error('La opción de construcción no se aplicó.');
+    }""")
+
+
+def verify_equipment_assembly(page):
+    page.evaluate("""async () => {
+      const { AnimationMixer } = await import('three');
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { materialFinishes } = await import('/js/characters3d/equipment-catalog.mjs');
+      const view = await createCharacterAssembler();
+      const { skeleton, animations } = view;
+      await view.apply({ id: 'centinela', body: 'humanoid_male' });
+      const body = view.model.getObjectByName('humanoid_male');
+      const foot = body.getObjectByName('body_foot_l');
+      const hand = view.getSocket('socket_hand_r');
+      const arm = view.getSocket('socket_arm_l');
+      const hip = view.getSocket('socket_hip_l');
+      if (view.sockets.get('socket_hand_r') !== hand || hip.parent.name !== 'pelvis' || hand.isBone) {
+        throw Error('Los anclajes de equipo no son objetos del rig compartido.');
+      }
+
+      const weaponOptions = { weaponPrimaryColor: '#234567', weaponFinish: 'matte' };
+      await view.equip('weapon', 'machete_industrial', weaponOptions);
+      const weapon = hand.children.find(node => node.name === 'machete_industrial');
+      await view.equip('offhand', 'escudo_antidisturbios');
+      const shield = arm.children.find(node => node.name === 'escudo_antidisturbios');
+      const materials = new Map();
+      weapon.traverse(mesh => {
+        if (mesh.isMesh) materials.set(mesh.material.name, mesh.material);
+      });
+      const primary = materials.get('primary');
+      if (!shield.visible || primary.color.getHexString() !== '234567' ||
+          primary.roughness !== materialFinishes.matte.roughness ||
+          primary.metalness !== materialFinishes.matte.metalness ||
+          materials.get('metal_dark').roughness === primary.roughness) {
+        throw Error('La utilería no se ancla o no respeta color, acabado y materiales fijos.');
+      }
+      view.model.updateMatrixWorld(true);
+      const before = weapon.matrixWorld.clone();
+      const mixer = new AnimationMixer(view.model);
+      mixer.clipAction(animations.find(clip => clip.name === 'attack_melee')).play();
+      mixer.setTime(0.52);
+      view.model.updateMatrixWorld(true);
+      if (before.equals(weapon.matrixWorld)) throw Error('El arma no acompaña la animación del hueso.');
+
+      const suppressed = await view.equip('weapon', 'arco_compuesto');
+      const bow = view.getSocket('socket_hand_l').children.find(node => node.name === 'arco_compuesto');
+      if (!bow || weapon.parent || shield.visible || !suppressed.offhandSuppressed ||
+          suppressed.config.offhand !== 'escudo_antidisturbios') {
+        throw Error('El arco no oculta la pieza auxiliar sin perderla en la ficha.');
+      }
+      const restored = await view.unequip('weapon');
+      if (bow.parent || !shield.visible || restored.offhandSuppressed) {
+        throw Error('Desequipar el arco no restaura automáticamente el escudo.');
+      }
+      await view.equip('offhand', 'reserva_canalizacion');
+      if (shield.parent || !hip.children.some(node => node.name === 'reserva_canalizacion')) {
+        throw Error('La pieza auxiliar no se mueve al anclaje de cadera.');
+      }
+
+      const equipped = await view.equip('armorBoots', 'boots_pesado', { armorFinish: 'weathered' });
+      const boots = view.model.getObjectByName('boots_pesado');
+      let armorMeshes = 0;
+      boots.traverse(mesh => {
+        if (!mesh.isSkinnedMesh) return;
+        armorMeshes++;
+        if (mesh.skeleton !== skeleton || mesh.material.roughness !== materialFinishes.weathered.roughness) {
+          throw Error('La armadura no usa la piel compartida o no aplica su acabado.');
+        }
+      });
+      const hidden = view.setEquipmentVisible('armorBoots', false);
+      if (!armorMeshes || !foot.visible || boots.visible || hidden.config !== equipped.config) {
+        throw Error('Ocultar las botas no conserva la ficha y recupera los pies.');
+      }
+      view.setEquipmentVisible('armorBoots', true);
+      if (foot.visible || !boots.visible || view.model.getObjectByName('boots_pesado') !== boots) {
+        throw Error('Mostrar las botas no recupera la cobertura e instancia anteriores.');
+      }
+      const unequipped = await view.unequip('armorBoots');
+      if (boots.parent || !foot.visible || unequipped.config.armorBoots !== 'none' ||
+          skeleton !== view.skeleton || animations !== view.animations ||
+          body !== view.model.getObjectByName('humanoid_male')) {
+        throw Error('La operación incremental altera el cuerpo, el rig o la animación.');
+      }
+    }""")
+
+
+def verify_equipment_controls(page, screenshots):
+    ready = page.locator("#status")
+    editor = page.locator("#config-json")
+    armor = page.locator("#armor-set")
+    note = page.locator("#offhand-note")
+
+    page.locator("#weapon").select_option("pistola")
+    expect(ready).to_have_text("Personaje listo.")
+    page.locator("#offhand").select_option("cuchillo_auxiliar")
+    expect(ready).to_have_text("Personaje listo.")
+    expect(note).to_be_hidden()
+    page.locator("#weapon").select_option("arco_compuesto")
+    expect(ready).to_have_text("Personaje listo.")
+    expect(note).to_be_visible()
+    assert json.loads(editor.input_value())["offhand"] == "cuchillo_auxiliar"
+    page.locator("#weapon").select_option("pistola")
+    expect(ready).to_have_text("Personaje listo.")
+    expect(note).to_be_hidden()
+
+    pieces = {
+        "Head": "head", "Shoulders": "shoulders", "Chest": "chest", "Back": "back", "Bracers": "bracers",
+        "Gloves": "gloves", "Belt": "belt", "Legs": "legs", "Boots": "boots", "Accessory": "accessory",
+    }
+    for tier, color, finish in [("ligero", "#576650", "matte"), ("intermedio", "#455E70", "satin"),
+                                ("pesado", "#696E78", "weathered")]:
+        armor.select_option(tier)
+        expect(ready).to_have_text("Personaje listo.")
+        data = json.loads(editor.input_value())
+        assert all(data[f"armor{slot}"] == f"{prefix}_{tier}" for slot, prefix in pieces.items())
+        assert data["armorPrimaryColor"] == color and data["armorFinish"] == finish
+    page.locator(".armor-details summary").click()
+    page.locator("#armorHead").select_option("none")
+    expect(ready).to_have_text("Personaje listo.")
+    expect(armor).to_have_value("")
+    assert json.loads(editor.input_value())["armorChest"] == "chest_pesado"
+    page.locator("#armorHead").select_option("head_pesado")
+    expect(ready).to_have_text("Personaje listo.")
+    expect(armor).to_have_value("pesado")
+    armor.select_option("none")
+    expect(ready).to_have_text("Personaje listo.")
+    assert all(json.loads(editor.input_value())[f"armor{slot}"] == "none" for slot in pieces)
+    page.locator(".armor-details summary").click()
+
+    page.locator("#camera").select_option("isometric")
+    page.locator("#animation").select_option("idle")
+    page.locator("#skeleton").set_checked(False)
+    cases = [
+        ("explorador_ligero", "Explorador ligero", "ligero", "pistola", "cuchillo_auxiliar"),
+        ("operador_asalto", "Operador de asalto", "intermedio", "machete_industrial", "escudo_antidisturbios"),
+        ("coloso_placas", "Coloso de placas", "pesado", "hacha_demolicion", "none"),
+    ]
+    for index, (preset, name, tier, weapon, offhand) in enumerate(cases, start=4):
+        page.locator("#preset").select_option(preset)
+        expect(page.locator("#character-name")).to_have_text(name)
+        expect(armor).to_have_value(tier)
+        expect(page.locator("#weapon")).to_have_value(weapon)
+        expect(page.locator("#offhand")).to_have_value(offhand)
+        if screenshots:
+            page.evaluate("() => window.scrollTo(0, 0)")
+            page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+            page.screenshot(path=screenshots / f"0{index}_{preset}.png")
+
+    with page.expect_download() as download_event:
+        page.locator("#export-json").click()
+    download = download_event.value
+    assert download.suggested_filename == "coloso_placas.json"
+    data = json.loads(download.path().read_text(encoding="utf-8"))
+    assert data["weapon"] == "hacha_demolicion" and data["armorBoots"] == "boots_pesado"
+
+    import_file = page.locator("#import-json")
+    import_file.set_input_files({"name": "rota.json", "mimeType": "application/json", "buffer": b"{"})
+    expect(ready).to_contain_text("El texto no es JSON válido.")
+    expect(page.locator("#character-name")).to_have_text("Coloso de placas")
+    data.update({"id": "vigia", "name": "Vigía", "weapon": "porra_acero", "offhand": "reserva_canalizacion"})
+    with page.expect_file_chooser() as chooser_event:
+        page.locator("#import-json-button").click()
+    chooser_event.value.set_files({
+        "name": "vigia.json", "mimeType": "application/json", "buffer": json.dumps(data).encode(),
+    })
+    expect(page.locator("#character-name")).to_have_text("Vigía")
+    expect(page.locator("#offhand")).to_have_value("reserva_canalizacion")
+    expect(armor).to_have_value("pesado")
+
+
+def capture_comparisons(page, output):
+    variants = page.locator("#model-variant")
+    ready = page.locator("#status")
+    canvas = page.locator("#viewport canvas")
+    cases = [
+        ("herrero_cazal", "herrero_hacha", {"weapon": "hacha_demolicion"}, "idle"),
+        ("exploradora_alba", "exploradora_pistola", {"weapon": "pistola", "shirt": "sleeveless", "pants": "shorts"}, "walk"),
+        ("operador_asalto", "asalto_machete", {}, "attack_melee"),
+    ]
+    for preset, label, changes, animation in cases:
+        page.locator("#preset").select_option(preset)
+        expect(ready).to_have_text("Personaje listo.")
+        if changes:
+            editor = page.locator("#config-json")
+            editor.fill(json.dumps({**json.loads(editor.input_value()), **changes}))
+            page.locator("#apply").click()
+            expect(ready).to_have_text("Personaje listo.")
+        page.locator("#animation").select_option(animation)
+        if page.locator("#play").inner_text() == "Reproducir":
+            page.locator("#play").click()
+        for _ in range(10):
+            page.evaluate("() => new Promise(requestAnimationFrame)")
+        page.locator("#play").click()
+        expect(page.locator("#play")).to_have_text("Reproducir")
+        cameras = ["isometric", "closeup", "back"] if preset == "operador_asalto" else ["isometric", "closeup"]
+        for camera in cameras:
+            page.locator("#camera").select_option(camera)
+            captures = []
+            for variant in ["original", "refined"]:
+                variants.select_option(variant)
+                expect(ready).to_have_text("Personaje listo.")
+                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+                path = output / f"{label}-{camera}-{variant}.png"
+                captures.append(canvas.screenshot(path=path))
+                print(f"Comparación Fase 5.1: {path}")
+            assert captures[0] != captures[1], f"La variante no se aprecia en {label} ({camera})."
 
 
 def verify_viewer(page, screenshots):
@@ -81,8 +364,23 @@ def verify_viewer(page, screenshots):
     page.locator("#copy").click()
     expect(page.locator("#status")).to_have_text("Ficha JSON copiada.")
     verify_assembly(page)
+    verify_equipment_assembly(page)
+    verify_model_variants(page)
+    variant = page.locator("#model-variant")
+    config = page.locator("#config-json").input_value()
+    for selection in ["original", "refined"]:
+        variant.select_option(selection)
+        expect(page.locator("#status")).to_have_text("Personaje listo.")
+        expect(variant).to_have_value(selection)
+        assert page.locator("#config-json").input_value() == config
+    verify_equipment_controls(page, screenshots)
+    compare = os.environ.get("TQ_PHASE51_COMPARE")
+    if compare:
+        capture_comparisons(page, Path(compare))
     assert not errors, "\n".join(errors)
     print("Visor 3D: tres presets, animación, esqueleto compartido, tinte, cobertura y JSON OK; 0 errores de consola o página.")
+    print("Fase 3: tres conjuntos, anclajes animados, equipo incremental, compatibilidad, importación y exportación OK.")
+    print("Fase 5.1: cambio de variante, respaldo ante errores, ficha, mallas ajenas, pose y mezclador conservados.")
 
 
 if __name__ == "__main__":

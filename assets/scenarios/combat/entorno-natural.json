@@ -1,0 +1,316 @@
+{
+ "version": 1,
+ "id": "entorno-natural",
+ "name": "Entorno natural",
+ "size": {
+  "width": 18,
+  "depth": 18
+ },
+ "ground": "grass",
+ "terrain": [
+  {
+   "type": "dirt",
+   "x": 0,
+   "z": 0,
+   "width": 4,
+   "depth": 10
+  },
+  {
+   "type": "dirt",
+   "x": 0,
+   "z": 6.5,
+   "width": 4,
+   "depth": 3
+  },
+  {
+   "type": "water",
+   "x": -7,
+   "z": 6.5,
+   "width": 3,
+   "depth": 3
+  }
+ ],
+ "objects": [
+  {
+   "type": "tree",
+   "x": -7,
+   "z": -7,
+   "scale": 1.3,
+   "id": "tree-1"
+  },
+  {
+   "type": "tree",
+   "x": -4.6,
+   "z": -6.6,
+   "scale": 1,
+   "id": "tree-2"
+  },
+  {
+   "type": "tree",
+   "x": -1,
+   "z": -7.4,
+   "scale": 1.2,
+   "id": "tree-3"
+  },
+  {
+   "type": "tree",
+   "x": 3,
+   "z": -6.5,
+   "scale": 1,
+   "id": "tree-4"
+  },
+  {
+   "type": "tree",
+   "x": 6.8,
+   "z": -6.8,
+   "scale": 1.4,
+   "id": "tree-5"
+  },
+  {
+   "type": "tree",
+   "x": -7.2,
+   "z": -2,
+   "scale": 1.1,
+   "id": "tree-6"
+  },
+  {
+   "type": "tree",
+   "x": -7,
+   "z": 3,
+   "scale": 0.9,
+   "id": "tree-7"
+  },
+  {
+   "type": "tree",
+   "x": 7.2,
+   "z": -1.5,
+   "scale": 1,
+   "id": "tree-8"
+  },
+  {
+   "type": "tree",
+   "x": 7,
+   "z": 4.5,
+   "scale": 1.2,
+   "id": "tree-9"
+  },
+  {
+   "type": "tree",
+   "x": -6,
+   "z": 7,
+   "scale": 1,
+   "id": "tree-10"
+  },
+  {
+   "type": "boulder",
+   "x": -6,
+   "z": 0,
+   "id": "boulder-11"
+  },
+  {
+   "type": "boulder",
+   "x": 6,
+   "z": 1.5,
+   "id": "boulder-12"
+  },
+  {
+   "type": "boulder",
+   "x": 2,
+   "z": -5.7,
+   "id": "boulder-13"
+  },
+  {
+   "type": "boulder",
+   "x": -3,
+   "z": 6,
+   "id": "boulder-14"
+  },
+  {
+   "type": "bush",
+   "x": -5.7,
+   "z": -4,
+   "id": "bush-15"
+  },
+  {
+   "type": "bush",
+   "x": 5.7,
+   "z": -4.5,
+   "id": "bush-16"
+  },
+  {
+   "type": "bush",
+   "x": 5.8,
+   "z": 6,
+   "id": "bush-17"
+  },
+  {
+   "type": "bush",
+   "x": -2,
+   "z": -5.6,
+   "id": "bush-18"
+  },
+  {
+   "type": "bush",
+   "x": 6,
+   "z": -0.5,
+   "id": "bush-19"
+  },
+  {
+   "type": "grass_tuft",
+   "x": -4,
+   "z": -3,
+   "id": "grass-tuft-20"
+  },
+  {
+   "type": "grass_tuft",
+   "x": 3,
+   "z": 3,
+   "id": "grass-tuft-21"
+  },
+  {
+   "type": "grass_tuft",
+   "x": -2,
+   "z": 4,
+   "id": "grass-tuft-22"
+  },
+  {
+   "type": "grass_tuft",
+   "x": 4,
+   "z": -3,
+   "id": "grass-tuft-23"
+  },
+  {
+   "type": "grass_tuft",
+   "x": 0,
+   "z": -1,
+   "id": "grass-tuft-24"
+  },
+  {
+   "type": "grass_tuft",
+   "x": -6,
+   "z": 2,
+   "id": "grass-tuft-25"
+  },
+  {
+   "type": "grass_tuft",
+   "x": 1,
+   "z": 6,
+   "id": "grass-tuft-26"
+  },
+  {
+   "type": "flowers",
+   "x": -3,
+   "z": 1,
+   "id": "flowers-27"
+  },
+  {
+   "type": "flowers",
+   "x": 4,
+   "z": 4,
+   "id": "flowers-28"
+  },
+  {
+   "type": "flowers",
+   "x": -6,
+   "z": 5,
+   "id": "flowers-29"
+  },
+  {
+   "type": "flowers",
+   "x": 5.6,
+   "z": 3,
+   "id": "flowers-30"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "inicio",
+   "x": 0,
+   "z": 6.5
+  }
+ ],
+ "lighting": {
+  "time": "day"
+ },
+ "atmosphere": {},
+ "combat": {
+  "region": {
+   "x": -5,
+   "z": -5,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacles": [
+   {
+    "column": 3,
+    "row": 3,
+    "kind": "boulder"
+   },
+   {
+    "column": 3,
+    "row": 4,
+    "kind": "bush"
+   },
+   {
+    "column": 3,
+    "row": 5,
+    "kind": "boulder"
+   },
+   {
+    "column": 6,
+    "row": 5,
+    "kind": "boulder"
+   },
+   {
+    "column": 6,
+    "row": 6,
+    "kind": "bush"
+   }
+  ],
+  "obstacleKind": "boulder",
+  "spawns": [
+   {
+    "id": "aliado-0",
+    "side": "ally",
+    "column": 1,
+    "row": 2
+   },
+   {
+    "id": "aliado-1",
+    "side": "ally",
+    "column": 1,
+    "row": 4
+   },
+   {
+    "id": "aliado-2",
+    "side": "ally",
+    "column": 1,
+    "row": 6
+   },
+   {
+    "id": "enemigo-0",
+    "side": "enemy",
+    "column": 8,
+    "row": 1
+   },
+   {
+    "id": "enemigo-1",
+    "side": "enemy",
+    "column": 8,
+    "row": 3
+   },
+   {
+    "id": "enemigo-2",
+    "side": "enemy",
+    "column": 8,
+    "row": 5
+   },
+   {
+    "id": "enemigo-3",
+    "side": "enemy",
+    "column": 8,
+    "row": 7
+   }
+  ]
+ }
+}

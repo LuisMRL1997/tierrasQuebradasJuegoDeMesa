@@ -24,6 +24,10 @@ export class GltfWriter {
     animations: [],
   };
 
+  constructor(generator = "Tierras Quebradas · Humanoides") {
+    this.#document.asset.generator = generator;
+  }
+
   #accessor(data, type, { target, bounds = false } = {}) {
     const width = dimensions[type];
     const componentType = componentTypes.get(data.constructor);
@@ -57,10 +61,11 @@ export class GltfWriter {
     return accessors.push(accessor) - 1;
   }
 
-  addMaterial(name, { color = [1, 1, 1, 1], metallic = 0, roughness = 0.85 } = {}) {
+  addMaterial(name, { color = [1, 1, 1, 1], metallic = 0, roughness = 0.85, emissive } = {}) {
     return this.#document.materials.push({
       name,
       pbrMetallicRoughness: { baseColorFactor: color, metallicFactor: metallic, roughnessFactor: roughness },
+      ...(emissive && { emissiveFactor: emissive }),
     }) - 1;
   }
 
@@ -93,14 +98,14 @@ export class GltfWriter {
     }) - 1;
   }
 
-  addMesh(name, parts) {
+  addMesh(name, parts, { skinned = true } = {}) {
     if (!parts.length) throw new TypeError("La malla no tiene superficies.");
     const { materials, meshes } = this.#document;
     const attribute = (data, type, bounds = false) => this.#accessor(data, type, { target: 34962, bounds });
     const primitives = parts.map(({ positions, normals, joints, weights, indices, material }) => {
       const count = positions.length / 3;
       if (!Number.isInteger(count) || count === 0 || normals.length !== positions.length ||
-          joints.length !== count * 4 || weights.length !== count * 4 || !indices.length ||
+          (skinned && (joints.length !== count * 4 || weights.length !== count * 4)) || !indices.length ||
           indices.length % 3 || indices.some(index => !Number.isInteger(index) || index < 0 || index >= count)) {
         throw new TypeError(`Malla no válida: ${name}.`);
       }
@@ -109,8 +114,10 @@ export class GltfWriter {
         attributes: {
           POSITION: attribute(new Float32Array(positions), "VEC3", true),
           NORMAL: attribute(new Float32Array(normals), "VEC3"),
-          JOINTS_0: attribute(new Uint16Array(joints), "VEC4"),
-          WEIGHTS_0: attribute(new Float32Array(weights), "VEC4"),
+          ...(skinned && {
+            JOINTS_0: attribute(new Uint16Array(joints), "VEC4"),
+            WEIGHTS_0: attribute(new Float32Array(weights), "VEC4"),
+          }),
         },
         indices: this.#accessor(new IndexArray(indices), "SCALAR", { target: 34963 }),
         material: checkedIndex(material, materials),

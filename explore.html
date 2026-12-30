@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Exploración · Tierras Quebradas</title>
+  <link rel="stylesheet" href="css/scenarios-3d.css">
+  <script type="importmap">
+    {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/scenarios3d/explore-app.mjs"></script>
+</head>
+<body class="explore">
+  <header>
+    <h1 id="map-name">Exploración</h1>
+    <label>Ambiente <select id="effects"><option value="full">Completo</option><option value="reduced">Reducido</option><option value="off">Sin efectos</option></select></label>
+    <button id="zoom-out" type="button" aria-label="Alejar">−</button>
+    <button id="zoom-in" type="button" aria-label="Acercar">+</button>
+    <a href="map-editor.html">Editor de mapas</a>
+  </header>
+  <main>
+    <div class="stage">
+      <div id="viewport"></div>
+      <div id="stick" aria-hidden="true"></div>
+      <button id="action" class="action" type="button" hidden></button>
+      <section id="dialog" class="dialog" role="dialog" aria-live="polite" hidden>
+        <h2></h2>
+        <p></p>
+        <button type="button">Cerrar</button>
+      </section>
+    </div>
+    <p class="help">Muévete con WASD, flechas o la palanca táctil. Mantén Mayús para correr. E para interactuar.</p>
+    <p id="status" role="status"></p>
+  </main>
+</body>
+</html>
