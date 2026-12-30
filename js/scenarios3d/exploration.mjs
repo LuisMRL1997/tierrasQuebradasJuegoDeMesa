@@ -171,12 +171,14 @@ export function createExploration({
     halt();
     for (const member of present()) party.idle(member);
     const scenario = map.id;
+    const held = story.combat;
     try {
       const result = await encounter({ id, map, state: story, party, overlay, events, commit, resume });
       commit(result.state);
       if (result.message) show('Encuentro', result.message);
     } catch (error) {
-      commit(endCombat(story, false));
+      // Un combate que ya estaba pendiente no se desliga por no poder abrirlo.
+      if (!held) commit(endCombat(story, false));
       show('No se puede iniciar el combate', error.message);
     } finally {
       if (map?.id === scenario) {

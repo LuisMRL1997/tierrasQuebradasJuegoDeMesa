@@ -237,7 +237,15 @@ def continuation(page, first):
     page.frame_locator("iframe.combat-frame").get_by_role("button", name="Salir (el combate queda guardado)").click()
     page.wait_for_url("**/index.html")
     assert campaign(page)["phase"] == "battle"
+    # Si el combate no llega a cargar, sigue enlazado y se retoma en la siguiente recarga.
+    broken = "**/explore-combat.html"
+    page.route(broken, lambda route: route.fulfill(status=200, content_type="text/html", body="<p>caído</p>"))
     page.goto(f"{BASE}/explore.html")
+    expect(page.locator("#dialog")).to_contain_text("sigue pendiente", timeout=60000)
+    assert story(page)["combat"]["encounterId"] == campaign(page)["encounterId"]
+    assert campaign(page)["exploration"]["combat"]["encounterId"] == campaign(page)["encounterId"]
+    page.unroute(broken)
+    page.reload()
     win(page, combat_frame(page))
     game = campaign(page)
     assert game["stage"] == 1 and game["phase"] == "victory" and game["gold"] > first["gold"]

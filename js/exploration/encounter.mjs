@@ -89,13 +89,18 @@ export function createEncounterRunner({ check, fight, outcome }) {
       });
     }
     let result = null;
+    let message;
     try {
       await fight({ ...request, exploration: fighting, resume });
       result = outcome();
+    } catch (error) {
+      result = outcome();
+      if (!result?.pending) throw error;
+      message = `El combate sigue pendiente. Recarga la página para reintentarlo. ${error.message}`;
     } finally {
       events.emit('combatEnd', { scenario: map.id, encounter: id, won: result?.won ?? false });
     }
-    if (result?.pending) return { state: fighting };
+    if (result?.pending) return { state: { ...fighting, combat: result.combat ?? fighting.combat }, message };
     return { state: settle(map, definition, fighting, result) };
   };
 }

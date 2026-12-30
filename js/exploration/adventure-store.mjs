@@ -52,7 +52,9 @@ export function createAdventureStore(getStorage, repository) {
     outcome(group) {
       const campaign = game(group);
       const combat = campaign?.exploration?.combat;
-      return combat?.encounterId ? battleOutcome(campaign, combat) : null;
+      const result = combat?.encounterId ? battleOutcome(campaign, combat) : null;
+      // Solo la campaña conoce el combate que se anotó al empezar.
+      return result?.pending ? { ...result, combat } : result;
     }
   };
   return api;

@@ -86,9 +86,11 @@ async function begin(mapId, saved = null) {
   window.scenarioExplorer = exploration;
   window.scenarioEvents = events;
   exploration.start();
-  const id = initial?.scenario ?? mapId;
+  // Con un combate pendiente se vuelve a su escenario, aunque después se hubiera viajado.
+  const id = initial?.combat?.scenario ?? initial?.scenario ?? mapId;
+  const places = initial && (id === initial.scenario ? initial.participants : initial.combat.returnTo);
   await exploration.enter(await loadMap(id), undefined,
-    initial && initial.participants.map(({ id: ref, x, z, rotation }) => ({ id: ref, x, z, rotation })));
+    places && places.map(({ id: ref, x, z, rotation = 0 }) => ({ id: ref, x, z, rotation })));
   $('map-select').value = id;
   journal(exploration.story);
   // Un combate interrumpido se retoma tal como quedó guardado en la campaña.

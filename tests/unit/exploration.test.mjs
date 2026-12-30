@@ -5,7 +5,7 @@ import { createAdventureStore } from '../../js/exploration/adventure-store.mjs';
 import { battleOutcome, checkEncounter, DEMO_CAMPAIGN } from '../../js/exploration/campaign.mjs';
 import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
 import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
-import { prepareEncounter, settle } from '../../js/exploration/encounter.mjs';
+import { createEncounterRunner, prepareEncounter, settle } from '../../js/exploration/encounter.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
 import { clearLine, findPath, SPACING, targetAt } from '../../js/exploration/path.mjs';
 import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
@@ -304,6 +304,25 @@ test('winners stay where the battle left them and defeats return the group', () 
   const lost = settle(map, definition, fighting, { won: false, units });
   assert.deepEqual(lost.participants, state.participants);
   assert.deepEqual(lost.encounters, []);
+});
+
+test('a resumed fight that cannot open stays linked until the campaign resolves it', async () => {
+  const map = load('cazal-streets');
+  const [definition] = map.encounters;
+  const combat = { encounter: definition.id, scenario: map.id, returnTo: [], encounterId: 'e1', stage: 0 };
+  const state = { ...travel(group(), map.id, []), combat };
+  let pending = true;
+  const run = createEncounterRunner({
+    check: () => null,
+    fight: async () => { throw new Error('sin marco'); },
+    outcome: () => (pending ? { pending: true, combat } : { pending: false, won: false, units: null })
+  });
+  const call = () => run({ id: definition.id, map, state, resume: true, events: createEventBus() });
+  const failed = await call();
+  assert.deepEqual(failed.state.combat, combat);
+  assert.match(failed.message, /sigue pendiente.*sin marco/);
+  pending = false;
+  assert.equal((await call()).state.combat, null);
 });
 
 test('click routes go around obstacles and never cross them', () => {
