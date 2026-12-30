@@ -233,12 +233,11 @@ El objetivo a largo plazo es cambiar de modalidad sin cambiar de escenario. `des
   "participants": [{ "ref": "ada", "cell": { "column": 4, "row": 6 }, "returnTo": { "x": -0.3, "z": 1.7 } }] }
 ```
 
-La región es una parte de un mapa mayor (los de demostración miden 18 × 18), cada participante recibe la casilla libre más cercana y `returnTo` conserva su posición continua. Falta, a propósito: cuándo empieza y acaba la batalla, quién participa, entregar esos obstáculos y casillas al motor, actualizar `returnTo` según el resultado y sincronizarlo en multijugador.
+La región es una parte de un mapa mayor (los de demostración miden 18 × 18), cada participante recibe la casilla libre más cercana y `returnTo` conserva su posición continua. La [exploración](exploration.md) usa este contrato para iniciar y cerrar el combate; falta sincronizarlo en multijugador.
 
 ## Integración posterior (pendiente)
 
-- **Exploración:** un coordinador de campaña escucharía las interacciones y transiciones y decidiría qué está disponible; hoy `exploration.mjs` solo muestra texto.
-- **Transición exploración ↔ combate:** ver el [contrato preparado](#exploración-y-combate-en-el-mismo-mapa). Faltan las reglas y el coordinador que lo use.
+- **Exploración y paso a combate:** implementados en la fase 9D; ver [exploration.md](exploration.md).
 - **Multijugador:** el servidor tendría que poseer el mapa activo y las posiciones y validar el movimiento con `createWalker`, que no depende del navegador.
 
 ## Pruebas

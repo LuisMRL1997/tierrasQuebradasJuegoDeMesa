@@ -361,7 +361,69 @@
    "radius": 1.3,
    "prompt": "Hablar con Albrecht",
    "title": "Albrecht (provisional)",
-   "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo."
+   "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+   "kind": "quest",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+     "options": [
+      {
+       "text": "Aceptamos el encargo.",
+       "next": "aceptado",
+       "requires": [
+        "!quest:nino-desaparecido:accepted"
+       ],
+       "effects": [
+        "quest:nino-desaparecido:accepted"
+       ]
+      },
+      {
+       "text": "¿Dónde se le vio por última vez?",
+       "next": "detalle"
+      },
+      {
+       "text": "Hemos despejado la calle.",
+       "next": "informe",
+       "requires": [
+        "encounter:acecho-cazal",
+        "quest:nino-desaparecido:accepted"
+       ]
+      },
+      {
+       "text": "Ahora no."
+      }
+     ]
+    },
+    {
+     "id": "detalle",
+     "text": "«Cerca de las calderas. Preguntad a la obrera de la calle.» Texto provisional.",
+     "options": [
+      {
+       "text": "Volver.",
+       "next": "saludo"
+      }
+     ]
+    },
+    {
+     "id": "aceptado",
+     "text": "«Bien. La salida a las calles está a vuestra espalda.» Texto provisional.",
+     "options": [
+      {
+       "text": "En marcha."
+      }
+     ]
+    },
+    {
+     "id": "informe",
+     "text": "«Entonces alguien no quiere que preguntéis. Seguid buscando.» La investigación continuará en otra fase.",
+     "options": [
+      {
+       "text": "De acuerdo."
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "documentos",
@@ -370,7 +432,8 @@
    "radius": 1.3,
    "prompt": "Mirar los documentos",
    "title": "Documentos",
-   "text": "Papeles apilados sobre la mesa de reuniones. Contenido provisional."
+   "text": "Papeles apilados sobre la mesa de reuniones. Contenido provisional.",
+   "kind": "examine"
   }
  ],
  "transitions": [

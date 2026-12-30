@@ -487,7 +487,33 @@
       "radius": 1.3,
       "prompt": "Leer la pizarra",
       "title": "Pizarra",
-      "text": "Restos de una lección sobre afinidades."
+      "text": "Restos de una lección sobre afinidades.",
+      "kind": "examine"
+    },
+    {
+      "id": "cuaderno",
+      "x": -2.5,
+      "z": 1,
+      "radius": 1.1,
+      "prompt": "Recoger el cuaderno",
+      "title": "Cuaderno",
+      "kind": "pickup",
+      "scope": "individual",
+      "text": "Un cuaderno de apuntes sin firmar. Contenido provisional."
+    },
+    {
+      "id": "rendija",
+      "x": -5.5,
+      "z": 3.5,
+      "radius": 1.2,
+      "prompt": "Examinar",
+      "title": "Rendija en la pared",
+      "kind": "hidden",
+      "hidden": true,
+      "text": "Alguien ha escondido aquí una tiza azul.",
+      "effects": [
+        "give:tiza-azul"
+      ]
     }
   ],
   "transitions": [

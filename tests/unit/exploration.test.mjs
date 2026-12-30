@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
+import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
+import { prepareEncounter } from '../../js/exploration/encounter.mjs';
+import { createEventBus } from '../../js/exploration/events.mjs';
+import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
+  from '../../js/exploration/state.mjs';
+import { available, choose, discover, open, pass, visible } from '../../js/exploration/story.mjs';
+import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
+import { withRegion } from '../../js/scenarios3d/battle-region.mjs';
+import { createWalker } from '../../js/scenarios3d/collision.mjs';
+import { validateMap } from '../../js/scenarios3d/schema.mjs';
+
+const read = name => JSON.parse(fs.readFileSync(new URL(`../../assets/scenarios/${name}.json`, import.meta.url)));
+const load = name => validateMap(read(name));
+const MAPS_IDS = ['albrecht-office', 'cazal-streets', 'academy-classroom', 'shipwreck-beach', 'desert-outpost'];
+const group = () => ['Ada', 'Luz', 'Ena'].reduce(
+  (state, name, index) => join(state, { id: `p${index + 1}`, name, x: index, z: 0, rotation: 0 }),
+  createState('cazal-streets'));
+
+test('conditions and effects read and change only the logical state', () => {
+  const state = applyEffects(createState('a'), ['set:visto', 'give:llave', 'unlock:a/puerta', 'quest:q:accepted']);
+  assert.ok(meets(state, ['flag:visto', 'item:llave', 'quest:q:accepted', '!quest:q:done']));
+  assert.ok(!meets(state, ['encounter:x']));
+  const done = applyEffects(state, ['quest:q:done']);
+  assert.equal(applyEffects(done, ['quest:q:accepted']).quests.q, 'done');
+  assert.deepEqual(createState('a').flags, []);
+});
+
+test('participants join, move, leave and reconnect where they were', () => {
+  let state = move(group(), 'p2', { x: 4, z: -1, rotation: 90 });
+  state = setConnected(state, 'p2', false);
+  state = setConnected(state, 'p2', true);
+  assert.deepEqual([state.participants[1].x, state.participants[1].z], [4, -1]);
+  assert.equal(leave(state, 'p1').controlled, 'p2');
+  const full = join(state, { id: 'p4', name: 'D', x: 0, z: 0, rotation: 0 });
+  assert.equal(full.participants.length, MAX_PARTICIPANTS);
+  assert.throws(() => join(full, { id: 'p5', name: 'E', x: 0, z: 0, rotation: 0 }));
+});
+
+test('saved exploration state is versioned, plain and validated', () => {
+  const state = travel(group(), 'albrecht-office', []);
+  assert.deepEqual(parseState(JSON.stringify(state)), state);
+  assert.throws(() => parseState('{'));
+  assert.throws(() => parseState(JSON.stringify({ ...state, version: 99 })));
+});
+
+test('winning marks the encounter; losing leaves it pending; both restore positions', () => {
+  const start = group();
+  const fighting = beginCombat(start, 'e', [{ ref: 'p1', returnTo: { x: 0, z: 0 } }]);
+  assert.ok(fighting.combat);
+  for (const won of [true, false]) {
+    const after = endCombat(fighting, won);
+    assert.equal(after.combat, null);
+    assert.deepEqual(after.encounters, won ? ['e'] : []);
+    assert.equal(after.participants[0].x, start.participants[0].x);
+  }
+});
+
+test('shipped exploration maps are valid, connected and start on free ground', () => {
+  for (const id of MAPS_IDS) {
+    const map = load(id);
+    for (const link of map.transitions.filter(item => item.target)) {
+      const target = load(link.target);
+      assert.ok(target.spawns.some(spawn => spawn.id === link.spawn), `${id} -> ${link.target}/${link.spawn}`);
+    }
+    const walker = createWalker(map);
+    for (const spawn of map.spawns) assert.ok(walker.free(spawn.x, spawn.z), `${id}/${spawn.id}`);
+    for (const zone of map.combatRegions) assert.ok(withRegion(map, zone.id).combat);
+  }
+});
+
+test('dialogue offers the quest once and records acceptance', () => {
+  const map = load('albrecht-office');
+  const albrecht = map.interactions.find(item => item.id === 'hablar-albrecht');
+  const first = open(createState(map.id), map, albrecht);
+  const accept = first.page.options.find(option => option.text === 'Aceptamos el encargo.');
+  const accepted = choose(first.state, albrecht, accept);
+  assert.equal(accepted.state.quests['nino-desaparecido'], 'accepted');
+  const again = open(accepted.state, map, albrecht);
+  assert.ok(!again.page.options.some(option => option.text === accept.text));
+});
+
+test('hidden clues are discovered by proximity and pickups disappear once taken', () => {
+  const streets = load('cazal-streets');
+  const clue = streets.interactions.find(item => item.id === 'nota-barriles');
+  let state = createState(streets.id);
+  assert.ok(!visible(state, streets, clue));
+  state = discover(state, streets, { x: clue.x, z: clue.z }).state;
+  assert.ok(visible(state, streets, clue));
+  assert.deepEqual(open(state, streets, clue).state.items, ['nota-con-hollin']);
+  const academy = load('academy-classroom');
+  const book = academy.interactions.find(item => item.id === 'cuaderno');
+  const taken = open(createState(academy.id), academy, book).state;
+  assert.ok(!available(taken, academy, book));
+});
+
+test('locked transitions stay closed until their conditions hold', () => {
+  const map = { id: 'a' };
+  const door = { id: 'd', target: 'b', requires: ['item:llave'] };
+  assert.equal(pass(createState('a'), map, door).allowed, false);
+  const opened = pass(applyEffects(createState('a'), ['give:llave']), map, door);
+  assert.equal(opened.allowed, true);
+  assert.deepEqual(opened.state.unlocked, ['a/d']);
+});
+
+test('deployment is deterministic, on free cells and keeps the party away from enemies', () => {
+  const map = load('cazal-streets');
+  const participants = [{ ref: 'p1', x: 3, z: 1 }, { ref: 'p2', x: 3, z: 1 }, { ref: 'p3', x: 2, z: 1 }];
+  const plan = planDeployment(map, participants, 3);
+  assert.deepEqual(planDeployment(map, participants, 3), plan);
+  const walls = new Set(plan.obstacles.map(([x, y]) => `${x},${y}`));
+  const cells = [...plan.participants.map(item => item.cell), ...plan.enemies];
+  assert.equal(new Set(cells.map(cell => `${cell.column},${cell.row}`)).size, 6);
+  for (const cell of cells) assert.ok(!walls.has(`${cell.column},${cell.row}`));
+  for (const { cell } of plan.participants) {
+    for (const enemy of plan.enemies) {
+      assert.ok(Math.abs(cell.column - enemy.column) + Math.abs(cell.row - enemy.row) >= MIN_SEPARATION);
+    }
+  }
+  assert.throws(() => planDeployment(load('academy-classroom'), participants, 3), /región/);
+});
+
+test('encounters check their conditions before anything changes', () => {
+  const map = load('cazal-streets');
+  const state = group();
+  assert.equal(prepareEncounter(map, state, 'acecho-cazal').scenario, 'cazal-streets');
+  assert.throws(() => prepareEncounter(map, state, 'no-existe'));
+  assert.throws(() => prepareEncounter(map, { ...state, encounters: ['acecho-cazal'] }, 'acecho-cazal'));
+});
+
+test('the explored street keeps its buildings in combat instead of stand-in props', () => {
+  const map = load('cazal-streets');
+  const walls = map.combat.obstacles.map(({ column, row }) => ({ x: column, y: row }));
+  const composed = composeBattle(map, walls);
+  assert.equal(composed.tiles.size, 0);
+  assert.equal(composed.covered.size, walls.length);
+  assert.ok(composed.map.objects.length >= map.objects.length - 1);
+  assert.ok(composeBattle(map, []).map.objects.length < composed.map.objects.length);
+});
+
+test('story references to unknown encounters and dialogue lines are rejected', () => {
+  const map = read('cazal-streets');
+  map.encounters = [];
+  assert.throws(() => validateMap(map), /encuentro/);
+  const office = read('albrecht-office');
+  office.interactions.find(item => item.nodes).nodes[0].options[0].next = 'nada';
+  assert.throws(() => validateMap(office));
+});
+
+test('events carry their detail to subscribers', () => {
+  const bus = createEventBus(new EventTarget());
+  const heard = [];
+  const off = bus.on('door', detail => heard.push(detail));
+  bus.emit('door', { id: 'x' });
+  off?.();
+  assert.equal(heard[0].id, 'x');
+});

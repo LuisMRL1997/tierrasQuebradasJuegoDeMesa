@@ -1,6 +1,6 @@
 // Región de batalla dentro de un mapa: conversión entre coordenadas continuas y casillas, y contrato
 // para combatir sobre el mismo escenario que se explora. Puro y determinista.
-import { createWalker, objectBox, terrainAt } from './collision.mjs';
+import { colliders, createWalker, hits, objectBox, terrainAt } from './collision.mjs';
 import { footprintOf } from './catalog/index.mjs';
 
 export const ENGINE_BOARD = Object.freeze({ columns: 10, rows: 10 });
@@ -42,11 +42,34 @@ function invadesRegion(map, region, object) {
   });
 }
 
+// Casillas («x,y») cuyo centro pisa el objeto.
+function coveredCells(map, region, object) {
+  const boxes = colliders({ ...map, objects: [{ ...object, solid: true }], colliders: [], npcs: [] });
+  const cells = [];
+  for (let row = 0; row < region.rows; row++) {
+    for (let column = 0; column < region.columns; column++) {
+      const { x, z } = cellToWorld(region, column, row);
+      if (boxes.some(box => hits(box, x, z, 0.2))) cells.push(`${column},${row}`);
+    }
+  }
+  return cells;
+}
+
 // Decorado que se puede dibujar en combate: nada sólido sobre casillas, porque solo el motor bloquea.
-export function combatDecor(map) {
+// Con «keepScenery» se conserva lo que no tapa el centro de ninguna casilla libre para el motor.
+export function combatDecor(map, walls = engineObstacles(map).map(([x, y]) => ({ x, y }))) {
   const region = regionOf(map);
-  const omitted = region ? map.objects.filter(object => invadesRegion(map, region, object)) : [];
-  return { objects: map.objects.filter(object => !omitted.includes(object)), omitted };
+  const invading = region ? map.objects.filter(object => invadesRegion(map, region, object)) : [];
+  const blocked = new Set(walls.map(({ x, y }) => `${x},${y}`));
+  const covered = new Set();
+  const kept = map.combat?.keepScenery ? invading.filter(object => {
+    const cells = coveredCells(map, region, object);
+    if (!cells.every(cell => blocked.has(cell))) return false;
+    cells.forEach(cell => covered.add(cell));
+    return true;
+  }) : [];
+  const omitted = invading.filter(object => !kept.includes(object));
+  return { objects: map.objects.filter(object => !omitted.includes(object)), omitted, covered };
 }
 
 // Obstáculos declarados, en coordenadas del motor. Nunca se deducen de la geometría.

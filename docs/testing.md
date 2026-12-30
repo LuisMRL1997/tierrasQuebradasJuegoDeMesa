@@ -24,6 +24,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Editor avanzado y escenarios demostrativos (arranca `servir.py`) | `python tests/e2e/map_editor.py` |
 | Validar escenarios sin navegador | `node scripts/scenarios/validate.mjs`; [detalle](scenarios-3d.md#validar) |
 | Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
+| Exploración libre y combate en el mismo escenario (arranca `servir.py`) | `python tests/e2e/exploration.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 

@@ -6,6 +6,7 @@ import { LIGHTING } from './materials.mjs';
 
 // Disco difuso: sin él las partículas se ven como cuadrados.
 export const ISOMETRIC_DISTANCE = 40;
+const UP = new THREE.Vector3(0, 1, 0);
 
 export function softDot() {
   const canvas = document.createElement('canvas');
@@ -41,6 +42,7 @@ export function createView(viewport) {
   const dot = softDot();
   let mode = 'isometric';
   let zoom = 7.5;
+  let yaw = 0;
   let level = 'full';
   let built = null;
   let map = null;
@@ -70,7 +72,7 @@ export function createView(viewport) {
   function aim() {
     const direction = { top: [0, 1, 0.001], isometric: [1, 1, 1], perspective: [0.35, 0.75, 1] }[mode];
     const distance = mode === 'perspective' ? zoom * 1.5 : ISOMETRIC_DISTANCE;
-    const offset = new THREE.Vector3(...direction).normalize().multiplyScalar(distance);
+    const offset = new THREE.Vector3(...direction).normalize().multiplyScalar(distance).applyAxisAngle(UP, yaw);
     camera().position.copy(focus).add(offset);
     camera().lookAt(focus);
   }
@@ -125,6 +127,8 @@ export function createView(viewport) {
     setMode(next) { mode = next; frame(); },
     setZoom(next) { zoom = Math.max(4, Math.min(40, next)); frame(); },
     get zoom() { return zoom; },
+    setYaw(next) { yaw = next % (Math.PI * 2); },
+    get yaw() { return yaw; },
     setEffects(next) { level = next; if (map) environment(); },
     // Solo existe un mapa en memoria; la petición más reciente gana.
     async show(nextMap) {

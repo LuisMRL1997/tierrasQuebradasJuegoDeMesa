@@ -1,5 +1,6 @@
 // Formato de mapa. El JSON externo no es de confianza: se valida entero y se rechazan campos desconocidos.
 import { catalog } from './catalog/index.mjs';
+import { CONDITION, EFFECT } from '../exploration/conditions.mjs';
 import { materials } from './materials.mjs';
 
 export const MAP_VERSION = 1;
@@ -94,6 +95,7 @@ const battleFields = {
   'obstacles?': list(shape({ ...tile, kind: text(64) }), LIMITS.objects),
   'spawns?': list(shape({ id, side: oneOf(['ally', 'enemy']), ...tile }), LIMITS.list),
   'obstacleKind?': text(64),
+  'keepScenery?': boolean,
   'encounter?': id,
   'variants?': (value, path) => {
     if (!isObject(value) || Object.keys(value).length > LIMITS.models) fail(path, 'objeto de variantes no válido.');
@@ -129,6 +131,22 @@ const named = (check, max, label) => (value, path) => {
   }
 };
 
+export const INTERACTION_KINDS = Object.freeze([
+  'conversation', 'merchant', 'quest', 'chest', 'door', 'pickup', 'examine', 'clue', 'hidden', 'encounter'
+]);
+
+const matching = (pattern, label) => (value, path) => {
+  if (typeof value !== 'string' || value.length > 100 || !pattern.test(value)) fail(path, `${label} no válido: «${value}».`);
+};
+const conditions = list(matching(CONDITION, 'condición'), 8);
+const effects = list(matching(EFFECT, 'efecto'), 8);
+const dialogue = list(shape({
+  id, text: text(600),
+  'options?': list(shape({
+    text: text(120), 'next?': id, 'requires?': conditions, 'effects?': effects, 'encounter?': id
+  }), 6)
+}), 40);
+
 const mapShape = shape({
   version: oneOf([MAP_VERSION]),
   id,
@@ -159,12 +177,18 @@ const mapShape = shape({
     ...point, name: text(60), preset: oneOf(NPC_PRESETS), 'rotation?': number(-360, 360), 'interaction?': id
   }), LIMITS.list),
   'interactions?': list(shape({
-    ...point, radius: number(0.3, 6), prompt: text(80), title: text(80), text: text(600), 'hidden?': boolean
+    ...point, radius: number(0.3, 6), prompt: text(80), title: text(80), text: text(600), 'hidden?': boolean,
+    'kind?': oneOf(INTERACTION_KINDS), 'requires?': conditions, 'effects?': effects, 'encounter?': id,
+    'nodes?': dialogue, 'scope?': oneOf(['shared', 'individual'])
   }), LIMITS.list),
   'transitions?': list(shape({
-    ...point, radius: number(0.3, 6), prompt: text(80), 'target?': id, 'spawn?': id
+    ...point, radius: number(0.3, 6), prompt: text(80), 'target?': id, 'spawn?': id,
+    'requires?': conditions, 'lockedText?': text(200)
   }), LIMITS.list),
   'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
+  'encounters?': list(shape({
+    id, title: text(60), stage: oneOf([0, 1, 2, 3, 4]), 'region?': id, 'requires?': conditions
+  }), LIMITS.list),
   'lighting?': lighting,
   'atmosphere?': atmosphere,
   'combat?': shape(battleFields),
@@ -173,7 +197,7 @@ const mapShape = shape({
 
 const LISTS = [
   'terrain', 'objects', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones',
-  'layers', 'levels', 'connections', 'pois', 'combatRegions'
+  'layers', 'levels', 'connections', 'pois', 'combatRegions', 'encounters'
 ];
 
 // Coherencia interna de los datos tácticos; la relación con el decorado la revisa combatIssues.
@@ -200,6 +224,27 @@ function checkCombat(map, combat, path) {
   }
   for (const kind of [obstacleKind, ...obstacles.map(item => item.kind)]) {
     if (kind && !Object.hasOwn(catalog, kind)) fail(path, `obstáculo desconocido «${kind}».`);
+  }
+}
+
+// Cada respuesta lleva a una frase existente y cada encuentro citado está definido con su región.
+function checkStory(map) {
+  const encounters = new Set(map.encounters.map(item => item.id));
+  const known = (name, path) => { if (name && !encounters.has(name)) fail(path, `encuentro inexistente «${name}».`); };
+  for (const encounter of map.encounters) {
+    const region = encounter.region
+      ? map.combatRegions.find(item => item.id === encounter.region) : map.combat;
+    if (!region) fail(`mapa.encounters.${encounter.id}`, 'no tiene región de batalla.');
+  }
+  for (const item of map.interactions) {
+    const path = `mapa.interactions.${item.id}`;
+    known(item.encounter, path);
+    const nodes = new Set(item.nodes?.map(node => node.id));
+    if (nodes.size !== (item.nodes?.length ?? 0)) fail(path, 'frases con identificador repetido.');
+    for (const option of item.nodes?.flatMap(node => node.options ?? []) ?? []) {
+      known(option.encounter, path);
+      if (option.next && !nodes.has(option.next)) fail(path, `frase inexistente «${option.next}».`);
+    }
   }
 }
 
@@ -243,6 +288,7 @@ export function validateMap(input) {
   if (map.combat) checkCombat(map, map.combat, 'mapa.combat');
   for (const entry of map.combatRegions) checkCombat(map, entry, `mapa.combatRegions.${entry.id}`);
   checkReferences(map);
+  checkStory(map);
   const known = new Set(map.interactions.map(item => item.id));
   for (const npc of map.npcs) {
     if (npc.interaction && !known.has(npc.interaction)) fail(`mapa.npcs.${npc.id}`, 'interacción inexistente.');

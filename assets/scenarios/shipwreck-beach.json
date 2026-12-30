@@ -228,7 +228,50 @@
       "radius": 1.6,
       "prompt": "Registrar el casco",
       "title": "Casco varado",
-      "text": "La sal ha borrado el nombre del barco."
+      "text": "La sal ha borrado el nombre del barco.",
+      "kind": "clue",
+      "effects": [
+        "set:casco-registrado"
+      ]
+    },
+    {
+      "id": "alijo",
+      "x": -8,
+      "z": 0,
+      "radius": 1.2,
+      "prompt": "Desenterrar",
+      "title": "Alijo enterrado",
+      "kind": "hidden",
+      "hidden": true,
+      "text": "Una caja hinchada por la humedad. Sin inventario en esta demostración."
+    },
+    {
+      "id": "huellas",
+      "x": 2,
+      "z": 5,
+      "radius": 1.1,
+      "prompt": "Seguir las huellas",
+      "title": "Huellas recientes",
+      "kind": "encounter",
+      "text": "Las huellas vuelven hacia el barco.",
+      "nodes": [
+        {
+          "id": "huellas",
+          "text": "Las huellas vuelven hacia el barco.",
+          "options": [
+            {
+              "text": "Enfrentarse a quien sea.",
+              "encounter": "saqueadores-playa",
+              "requires": [
+                "!encounter:saqueadores-playa"
+              ]
+            },
+            {
+              "text": "Dejarlo."
+            }
+          ]
+        }
+      ]
     }
   ],
   "transitions": [
@@ -288,6 +331,18 @@
         "column": 5,
         "row": 1
       }
+    ],
+    "obstacles": [
+      {
+        "column": 0,
+        "row": 0,
+        "kind": "mast"
+      },
+      {
+        "column": 0,
+        "row": 2,
+        "kind": "crate"
+      }
     ]
   },
   "models": {},
@@ -298,5 +353,12 @@
   "layers": [],
   "levels": [],
   "connections": [],
-  "combatRegions": []
+  "combatRegions": [],
+  "encounters": [
+    {
+      "id": "saqueadores-playa",
+      "title": "Saqueadores de la playa",
+      "stage": 1
+    }
+  ]
 }
