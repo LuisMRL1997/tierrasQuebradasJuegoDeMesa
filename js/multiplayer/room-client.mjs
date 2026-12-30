@@ -22,6 +22,8 @@ export function createRoomClient({
   const base = normalizeServerUrl(baseUrl);
   const lifecycle = new AbortController();
   const listeners = new Set();
+  const presenceListeners = new Set();
+  let posting = false;
   let token, expiresAt, roomId=null, memberId=null, inviteCode=null, snapshot=null;
   let saved=false;
   let connection='idle', error=null, busy=false, pending=null, disposed=false;
@@ -106,6 +108,17 @@ export function createRoomClient({
     if (data.seq>snapshot.seq) await refresh();
     return data;
   }
+  // Posición en vivo: se descarta si falla o si la anterior sigue en camino.
+  async function presence(pose) {
+    if (posting || !snapshot || connection!=='live') return;
+    posting=true;
+    try { await json(route()+'/presence',pose); } catch { /* la siguiente lectura la sustituye */ }
+    finally { posting=false; }
+  }
+  function onPresence(listener) {
+    presenceListeners.add(listener);
+    return () => presenceListeners.delete(listener);
+  }
   function reconnect() {
     if (disposed || !roomId || recovering || ['closed','unavailable'].includes(connection) || pending) return;
     stopStream(); attempts=0;
@@ -182,6 +195,7 @@ export function createRoomClient({
       await readRoomEvents(response.body,({type,data})=>{
         if (stream!==controller || disposed) return;
         if (type==='room.unavailable') { unavailable(data.error || 'ROOM_UNAVAILABLE');return; }
+        if (type==='room.presence') { for (const listener of presenceListeners) listener(data.presence); return; }
         if (type!=='room.snapshot') return;
         apply(data);
         if (snapshot.status!=='closed') {
@@ -278,5 +292,5 @@ export function createRoomClient({
   function dispose() {
     disposed=true;stopStream();lifecycle.abort();listeners.clear();token=null;
   }
-  return Object.freeze({view,subscribe,send,retry,targets,refresh,reconnect,resume,dispose});
+  return Object.freeze({view,subscribe,presence,onPresence,send,retry,targets,refresh,reconnect,resume,dispose});
 }

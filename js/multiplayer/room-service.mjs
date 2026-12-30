@@ -224,5 +224,12 @@ export function createRoomService({
     }
   }
 
-  return Object.freeze({dispatch,snapshot,legalTargets,invitation,...(checkpointable ? {checkpoint} : {})});
+  // Héroe que maneja esta identidad en una partida en curso; solo lectura, para la posición en vivo.
+  function heroOf(subject,roomId) {
+    const {room,error} = readRoom(subject,roomId);
+    const heroId = !error && room.status==='active' ? room.heroOf(subject) : null;
+    return heroId ? {accepted:true,heroId} : {accepted:false,error:error??'INVALID_ROOM_PHASE'};
+  }
+
+  return Object.freeze({dispatch,snapshot,legalTargets,invitation,heroOf,...(checkpointable ? {checkpoint} : {})});
 }

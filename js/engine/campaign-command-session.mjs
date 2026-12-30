@@ -19,9 +19,12 @@ const intentFields = Object.freeze({
   choose: ['kind', 'option'],
   act: ['kind', 'action', 'target', 'choices'],
   select: ['kind', 'action', 'choices'],
+  item: ['kind', 'key'],
+  conjItem: ['kind', 'key'],
   endTurn: ['kind']
 });
 
+const canonical = state => JSON.stringify(state);
 const validCell = target => hasFields(target, ['x', 'y']) &&
   [target.x, target.y].every(n => Number.isInteger(n) && n >= 0 && n < 10);
 const scalar = value => value === null || typeof value === 'boolean' || Number.isFinite(value) ||
@@ -84,8 +87,15 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       context.endTurn();
       return null;
     }
-    const { action, choices } = intent;
     if (!context.alive(hero)) return 'INVALID_ACTOR';
+    if (intent.kind === 'item' || intent.kind === 'conjItem') {
+      const { key } = intent;
+      if (typeof key !== 'string' || key.length > 40) return 'INVALID_COMMAND';
+      const before = canonical(context.state);
+      domain[intent.kind === 'item' ? 'itemUse' : 'useConjItem'](key);
+      return canonical(context.state) === before ? 'ILLEGAL_ACTION' : null;
+    }
+    const { action, choices } = intent;
     if (typeof action !== 'string' || !context.skillDef(hero, action)) return 'UNSUPPORTED_ACTION';
     if (!validChoices(choices)) return 'INVALID_COMMAND';
     if (intent.kind === 'act' && !validCell(intent.target)) return 'INVALID_TARGET';
@@ -111,7 +121,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       !hasFields(intent, intentFields[intent.kind])) return 'INVALID_COMMAND';
     const participant = `p${index + 1}`;
     let error;
-    if (['act', 'select', 'endTurn'].includes(intent.kind)) {
+    if (['act', 'select', 'endTurn', 'item', 'conjItem'].includes(intent.kind)) {
       error = combatTurn(actorId, intent);
     } else if (game.phase === 'battle') {
       error = 'INVALID_PHASE';

@@ -15,10 +15,10 @@ import {createMemorySession} from './session-factory.mjs';
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
   requestsPerMinute:360,guestRequestsPerMinute:12,guestCommandsPerMinute:180,
-  maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
+  presencePerMinute:900,maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
 });
 const healthRoutes=new Set(['/health','/health/live','/health/ready']);
-const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events))?$/;
+const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events|presence))?$/;
 
 function json(res,status,body) {
   if (res.destroyed || res.writableEnded) return;
@@ -54,7 +54,8 @@ function preflight(req,res,url) {
   const headers = (req.headers['access-control-request-headers'] ?? '').split(',')
     .map(header=>header.trim().toLowerCase()).filter(Boolean);
   const validRoute=method==='POST'
-    ? ['/api/v1/guests','/api/v1/commands'].includes(url.pathname)&&!url.search
+    ? !url.search&&(['/api/v1/guests','/api/v1/commands'].includes(url.pathname)||
+      roomRoute.exec(url.pathname)?.[2]==='presence')
     : method==='GET' && ((healthRoutes.has(url.pathname)&&!url.search)||roomRoute.test(url.pathname));
   if (!req.headers.origin || !validRoute || headers.some(header=>!['authorization','content-type'].includes(header))) {
     return reject(res,400,'INVALID_REQUEST');
@@ -66,6 +67,10 @@ function preflight(req,res,url) {
   });
   res.end();
 }
+
+const isPose = body => body!==null && typeof body==='object' &&
+  Object.keys(body).sort().join()==='moving,rotation,scenario,x,z' && typeof body.moving==='boolean' &&
+  [body.x,body.z,body.rotation].every(value=>Number.isFinite(value)&&Math.abs(value)<=10000) && validToken(body.scenario);
 
 const isInviteRequest = body => body!==null && typeof body==='object' &&
   Object.keys(body).length===1 && validToken(body.inviteCode);
@@ -110,6 +115,7 @@ export function createMultiplayerServer({
   const limitIP = createRateLimiter({now,limit:config.requestsPerMinute});
   const limitGuestCreation = createRateLimiter({now,limit:config.guestRequestsPerMinute});
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
+  const limitPresence = createRateLimiter({now,limit:config.presencePerMinute,maxKeys:config.maxGuests});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
 
@@ -194,7 +200,9 @@ export function createMultiplayerServer({
     if (!route && !commandRoute) return reject(res,404,'NOT_FOUND');
     const identity = guests.authenticate(req.headers.authorization);
     if (!identity) return reject(res,401,'UNAUTHORIZED');
-    if (!limitGuest(identity.subject)) return rateLimited(res);
+    // El movimiento llega varias veces por segundo y tiene su propio cupo.
+    const presence = req.method==='POST' && route?.[2]==='presence';
+    if (!(presence?limitPresence:limitGuest)(identity.subject)) return rateLimited(res);
 
     if (commandRoute) {
       if (req.method!=='POST' || url.search) return reject(res,400,'INVALID_REQUEST');
@@ -213,7 +221,16 @@ export function createMultiplayerServer({
 
     const [,roomId,operation] = route;
     if (identity.scope && roomId!==identity.scope) return reject(res,403,'ROOM_SCOPE');
-    if (req.method!=='GET') return reject(res,400,'INVALID_REQUEST');
+    if (presence) {
+      if (url.search) return reject(res,400,'INVALID_REQUEST');
+      const pose=await readJson(req,512,config.bodyTimeoutMs);
+      if (!isPose(pose)) return reject(res,400,'INVALID_REQUEST');
+      return withRoom(identity,'heroOf',[identity.subject,roomId],result=>{
+        if (result.accepted) events.presence(roomId,{heroId:result.heroId,...pose});
+        return json(res,200,result.accepted?{accepted:true}:result);
+      });
+    }
+    if (req.method!=='GET' || operation==='presence') return reject(res,400,'INVALID_REQUEST');
     if (operation==='targets') {
       const pairs = [...url.searchParams];
       const actorId = url.searchParams.get('actorId');

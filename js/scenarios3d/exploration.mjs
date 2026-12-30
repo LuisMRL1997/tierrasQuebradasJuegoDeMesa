@@ -5,6 +5,7 @@ import { createActions, KEY_BINDINGS } from '../campaign/input-actions.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
+import { createPeers } from '../exploration/peers.mjs';
 import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
@@ -23,7 +24,9 @@ const SOLO = [{ id: 'exploradora', name: 'Exploradora', config: 'exploradora_alb
 // fallen(): quién ha caído en la campaña y no puede moverse hasta el siguiente encuentro.
 export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
-  fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false
+  fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
+  // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
+  remote = null
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
@@ -50,12 +53,14 @@ export function createExploration({
   const connected = () => story.participants.filter(item => item.connected).map(item => item.id);
   const present = () => connected().filter(id => !down.has(id));
   const leader = () => party.get(story.controlled);
+  const peers = createPeers(party);
 
   const state = () => ({
     map: map?.id, x: leader()?.root.position.x, z: leader()?.root.position.z, animation: leader()?.animation,
     trigger: trigger?.item.id ?? null, resources: { ...view.renderer.info.memory },
     faded: view.built?.occluders.filter(item => item.faded).length ?? 0, busy, fighting,
-    grid: overlay.cells, yaw: view.yaw
+    grid: overlay.cells, yaw: view.yaw,
+    party: present().filter(id => party.get(id)).map(id => ({ id, ...party.pose(id) }))
   });
 
   function commit(next) {
@@ -212,9 +217,13 @@ export function createExploration({
 
   async function interact() {
     if (!active || busy || paused()) return;
-    if (dialogue.open) return close();
+    if (dialogue.open) return remote ? remote.choose(-1) : close();
     if (!trigger) return;
     const { kind, item } = trigger;
+    if (remote) {
+      remember();
+      return remote.use(item.id, party.pose(story.controlled));
+    }
     if (kind === 'interaction') {
       events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
       if (item.encounter) return startEncounter(item.encounter);
@@ -255,7 +264,7 @@ export function createExploration({
   }
 
   function switchMember() {
-    if (busy || !map) return;
+    if (busy || !map || remote) return;
     const ids = present();
     remember();
     commit(control(story, ids[(ids.indexOf(story.controlled) + 1) % ids.length]));
@@ -368,12 +377,16 @@ export function createExploration({
         const { x, z } = leader().root.position;
         events.emit('step', { surface: terrainAt(map, x, z).type, run: heading.run });
       }
-      party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
+      if (!remote) party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
     } else if (!busy) {
       // Al detenerse se guarda dónde queda cada uno.
       if (leader().animation !== 'idle') remember();
       party.idle(story.controlled);
-      party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
+      if (!remote) party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
+    }
+    if (remote) {
+      peers.step(walker, map, present().filter(id => id !== story.controlled), dt);
+      remote.moved(party.pose(story.controlled), !!heading);
     }
     party.update(dt);
     for (const npc of npcs) npc.update(dt);
@@ -400,7 +413,8 @@ export function createExploration({
     if (!ambush) ignored = null;
     else if (ambush.hidden && ignored !== ambush.id && !dialogue.open && encounter) {
       ignored = ambush.id;
-      startEncounter(ambush.encounter);
+      if (remote) remote.near(party.pose(story.controlled));
+      else startEncounter(ambush.encounter);
     }
   }
 
@@ -423,7 +437,26 @@ export function createExploration({
     frame = requestAnimationFrame(tick);
   }
 
+  // Estado confirmado por el servidor: la posición propia solo se corrige al entrar en un escenario.
+  function sync(next) {
+    story = { ...next, controlled: story.controlled };
+    for (const item of next.participants) {
+      if (item.id !== story.controlled) peers.aim(item.id, item);
+    }
+  }
+
+  function talkRemote(page) {
+    if (!page) return close();
+    dialogue.show(page.title, page.text, page.options, option => remote.choose(page.options.indexOf(option)));
+  }
+
   return {
+    sync, talkRemote,
+    peer: (id, pose) => id !== story.controlled && peers.aim(id, pose),
+    control(id) {
+      story = control(story, id);
+      party.highlight(story.controlled);
+    },
     state, enter, interact, rotate, switchMember, startEncounter, attend,
     get story() { return story; },
     get route() { return route.map(point => ({ ...point })); },

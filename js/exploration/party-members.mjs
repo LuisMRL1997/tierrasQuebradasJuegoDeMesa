@@ -18,7 +18,7 @@ export const DEMO_HEROES = Object.freeze([
 ]);
 
 // La apariencia y el equipo salen de la misma proyección que usa el combate 3D.
-const figure = (unit, index) => ({
+export const figure = (unit, index) => ({
   id: `p${index + 1}`, name: unit.name,
   config: mergeAppearanceWithGear(sanitizeAppearance(unit.appearance3d, unit.cls), unit, unit.name)
 });

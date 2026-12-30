@@ -37,3 +37,9 @@ export const fightInOverlay = (host, request) => overlay(host, request,
 
 export const manageInOverlay = (host, request) => overlay(host, request,
   { className: 'manage-frame', title: 'Gestión del grupo', src: 'manage.html', api: 'tqExploreManage' });
+
+export const onlineInOverlay = (host, api) => overlay(host, api,
+  { className: 'combat-frame', title: 'Partida compartida', src: 'online-explore.html', api: 'tqOnline' });
+
+export const combatInOverlay = (host, api) => overlay(host, api,
+  { className: 'combat-frame', title: 'Combate compartido', src: 'online-combat.html', api: 'tqOnlineCombat' });

@@ -187,6 +187,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
     ...(checkpointable ? {checkpoint} : {}),
     kind,
     hasMember:subject=>members.has(subject),
+    heroOf:subject=>[...assignments].find(([,memberId])=>memberId===members.get(subject)?.id)?.[0]??null,
     hasUsedMemberId:memberId=>usedMemberIds.has(memberId),
     get seq(){return seq},
     get status(){return status},

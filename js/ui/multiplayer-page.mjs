@@ -1,7 +1,9 @@
 import {createRoomClient, normalizeServerUrl} from '../multiplayer/room-client.mjs';
 import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-session.mjs';
 import {createRoomLobby} from './multiplayer-lobby.mjs';
-import {createInOverlay} from '../exploration/combat-overlay.mjs';
+import {createInOverlay,onlineInOverlay} from '../exploration/combat-overlay.mjs';
+import {createOnlineLink} from '../exploration/online-link.mjs';
+import {hostSession,keepHost,forgetHost} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
 
@@ -46,6 +48,7 @@ const errors={
 };
 
 let client=null, unsubscribe=null, current=null, note='', mode=null, creating=false;
+let playing=false, dismissed=false;
 let selection=null, chosen=null, querySerial=0, querying=false;
 let clientBase=null,remember=false,rememberFailure=false,replaceRemembered=false;
 const storage=kind=>{try{return window[kind];}catch{return null;}};
@@ -131,6 +134,9 @@ function render() {
   disabled('renew-invite',locked);disabled('copy-invite',!v.inviteCode);
   $('invite-code').value=v.inviteCode??'';
   show('lobby',s.status==='lobby');
+  const campaign=s.kind==='campaign'&&s.status==='active';
+  show('campaign',campaign);
+  if(campaign&&!playing&&!dismissed&&v.connection==='live')void play();
   show('leave-room',s.status==='lobby'&&!owner);
   show('close-room',owner&&s.status!=='closed');
   disabled('leave-room',locked);disabled('close-room',locked);
@@ -144,7 +150,7 @@ function render() {
     show('start-room',owner);disabled('start-room',locked||!lobby.canStart(s));
     $('lobby-hint').textContent=lobby.hint(s,v.memberId);
   }
-  const game=s.game,active=s.status==='active',battle=active&&game?.phase==='battle';
+  const game=s.kind==='campaign'?null:s.game,active=s.status==='active'&&s.kind!=='campaign',battle=active&&game?.phase==='battle';
   show('battle',!!battle);show('game-info',!!game);
   show('encounter',active&&!battle);
   if(game && active && !battle){
@@ -176,6 +182,14 @@ function render() {
     disabled('end-turn',locked||!own);
     disabled('confirm-action',locked||!own||!chosen||!legal.some(t=>t.x===chosen.x&&t.y===chosen.y));
   }
+}
+async function play(){
+  if(playing)return;
+  playing=true;dismissed=false;
+  const link=createOnlineLink(client);
+  try{await onlineInOverlay(document.body,link);}
+  catch{note='No se pudo abrir la campaña compartida.';}
+  finally{link.dispose();playing=false;dismissed=true;render();}
 }
 function update(view){
   if(current?.snapshot?.id!==view.snapshot?.id || current?.snapshot?.seq!==view.snapshot?.seq ||
@@ -209,10 +223,18 @@ async function entry(type){
     let base;
     try{base=normalizeServerUrl($('server-url').value,location.protocol);}
     catch(error){$('advanced').open=true;note=error.message;render();return;}
-    // Cada intento de entrada parte de una identidad nueva, limitada al servidor y la sala elegidos.
+    // Unirse parte de una identidad nueva; el anfitrión reutiliza la suya mientras siga vigente.
     try {storage('sessionStorage')?.removeItem(SESSION_KEY);}catch{}
     resetClient(base);
-    await client.send(type,type==='room.create'?{name}:{name,inviteCode});
+    dismissed=false;
+    const creatingRoom=type==='room.create';
+    const host=creatingRoom?hostSession(storage('sessionStorage'),base):null;
+    if(host)await client.resume(host);
+    await client.send(creatingRoom?'room.createCampaign':type,creatingRoom?{name}:{name,inviteCode});
+    if(creatingRoom){
+      if(['UNAUTHORIZED','TOKEN_EXPIRED','ACCESS_DENIED'].includes(current?.error))forgetHost(storage('sessionStorage'));
+      else if(current?.hasRoom)keepHost(storage('sessionStorage'),readTab());
+    }
   }catch(error){note=current?.error?'':error.message;render();}
   finally{$('server-access-key').value='';}
 }
@@ -307,6 +329,7 @@ async function restore(record) {
   try {sessionStore.save(record);await client.resume(record);}
   catch{note=errors.SESSION_STORAGE_FAILED;render();}
 }
+$('enter-campaign').onclick=()=>void play();
 $('recover-session').onclick=()=>void restore(readRemembered());
 window.addEventListener('online',()=>client?.reconnect());
 document.addEventListener('visibilitychange',()=>{
