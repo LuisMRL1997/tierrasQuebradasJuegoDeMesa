@@ -50,7 +50,7 @@ test("action-pipeline-equivalence", () => {
    step(p,'hit',enemy.x,enemy.y,true);
    step(p,'throwKnife',enemy.x,enemy.y,true);
    step(p,'throwConj',enemy.x,enemy.y,true);
-   step(p,'collectStones',p.x,p.y,true);
+   step(p,'throwStone',enemy.x,enemy.y);
    step(p,'gel',enemy.x,enemy.y,true);
    step(p,'repair',p.x,p.y,true);
    p.fv=0;step(p,'rest',p.x,p.y,true);
@@ -79,10 +79,10 @@ test("action-pipeline-equivalence", () => {
   const digest=value=>crypto.createHash('sha256').update(JSON.stringify(value)).digest('hex');
   const result={entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(saves)};
   assert.deepEqual(result,{
-   entries:31,randomCalls:2,
-   stateHash:'6820c466faba887022096c443b394aa16eb2949f71202d48fb0a7d9bf03e2eb9',
+   entries:30,randomCalls:2,
+   stateHash:'915af1f8605db1e546b34a13e8198316bd7912ab365ef8b1f1a1f2109b7f3e3b',
    randomHash:'bb843bbdd7070580483e4a1807bd229c404e1aaa819bd368d1db44dc5f34010b',
-   saveHash:'e584e00b9501463b5c97deeb107e5bfcb6e739e1c27d690cc104e34682caf3e7'
+   saveHash:'2a5f48a81aa7da6a99717e9dab91495ed23bb17cce9d911cafc4f196eeac7733'
   });
   console.log('Fase 6.7: 31 entradas, 2 tiradas y guardados de acciones con nuevas afinidades OK');
  }finally{Math.random=original}
@@ -102,12 +102,12 @@ test("combat-context-equivalence", () => {
   'frostAmmoCount','frostAmmoOptions','frostSelected','frostAmmoConsume','frostChillApply','frostConeEnemies',
   'frostShotPreview','chainLightning','electricChainTargets','voltChargeCell','wildBladePoisonAdd',
   'wildDartPoisonAdd','wildPoisonTypeCount','wildAllPoisonTotal','evImpact','evArmorSet','evMastery']);
- assert.equal(shape.length,566);
+ assert.equal(shape.length,564);
  assert.deepEqual(new Set(shape.filter(([key])=>additions.has(key)).map(([key])=>key)),additions);
  const original=shape.filter(([key])=>!additions.has(key));
  const hash=crypto.createHash('sha256').update(JSON.stringify(original)).digest('hex');
- assert.equal(original.length,545);
- assert.equal(hash,'cddceb545cec33e23a0d19956bf5f23eec8b2ef54628551b218ae62bf06b6a73');
+ assert.equal(original.length,543);
+ assert.equal(hash,'e029041abf2d6fb19ab7f8aeba25c0b77d8c4505e423a01e70dcec48ce14738f');
  console.log('EQUIVALENCIA75',shape.length,hash);
  } finally { Math.random = previousRandom; }
 });
@@ -159,7 +159,7 @@ test("combat-queries-equivalence", () => {
   assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'2f4bdd6afe602d7b7f5640b7e69251ca8319ae9a84946f048e91c4a1fe6582e0');
   const hash=crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:63,randomCalls:0,hash:'9f21d1cdb3f9c722fee913d2cb433fc2955a86dd6d9c131365e4e4f35805a477'
+   entries:63,randomCalls:0,hash:'6352f7667776d8862b676d7cf35a7892787f32efedef365a5ac5e86398c62da4'
   });
   console.log('Fase 7.2: 63 escenarios de consultas de combate: referencia actualizada OK');
  }finally{Math.random=original}
@@ -678,9 +678,9 @@ test("relic-combat-equivalence", () => {
   const result={entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(saves)};
   assert.deepEqual(result,{
    entries:13,randomCalls:1,
-   stateHash:'48ef1be6f34fb4faeb828b9a1dfdfaeba3d3e3751368cbd4c021f1e86b03e14e',
+   stateHash:'f667258a0caf05b722945354fb7267ff609ede9356123035562e4f55808eddc7',
    randomHash:'2ed5490c2dfefb14078370b27b14f09ff35b8152b6a4582cf999b6ae7c9a3519',
-   saveHash:'844d00ca5f03461083a701c18b93cc55b993fc83b06882755d7e4e4c2bf3e74c'
+   saveHash:'cc15a5136e362a53062ec4a19c45c3a66429fde53cdd5339fd7263a708b11e43'
   });
   console.log('Fase 6.6: 13 estados, 1 tirada y guardados de reliquias idénticos a 6.5 OK');
  }finally{Math.random=original}
@@ -707,14 +707,14 @@ test("skill-text-equivalence", () => {
      used:{},talTurn:{},pain:{},saves:0,x:1,y:1};
     session.state={party:[p],order:['p0'],active:0,phase:'battle',enemies:[],fam:[],walls:[],
      log:[],stage:0,round:1,airZones:[],geysers:[],acZones:[],items:{gel:2}};
-    const keys=[...new Set([...session.skillPool(p).filter(k=>!k.startsWith('rad')),'move','hit','rest','collectStones','throwKnife','throwConj','gel'])];
+    const keys=[...new Set([...session.skillPool(p).filter(k=>!k.startsWith('rad')),'move','hit','rest','throwStone','throwKnife','throwConj','gel'])];
     for(const k of keys)if(session.S[k])p.learned[k]=n;
     for(const k of keys.filter(k=>session.S[k])){
      entries.push([cls,n,k,session.skillDef(p,k),session.skillDescription(p,k),session.skillDescription(p,k,n)]);
     }
     states.push(structuredClone(session.state));
     p.physical59=1;p.daze62=1;
-    for(const k of ['move','hit','collectStones','throwKnife'])entries.push([cls,n,'modified',k,session.skillDef(p,k)]);
+    for(const k of ['move','hit','throwStone','throwKnife'])entries.push([cls,n,'modified',k,session.skillDef(p,k)]);
     if(cls==='aruspice'){
      for(const form of ['tiger','wolf','bear']){
       p[form]=true;entries.push([cls,n,form,session.skillDef(p,'hit'),session.skillDef(p,'move')]);delete p[form];
@@ -728,13 +728,13 @@ test("skill-text-equivalence", () => {
   // El resto de textos conserva exactamente la referencia anterior al Poder del sacrificio.
   const radiancePowerTexts=new Set('spiral heal lash wounds scratch vine bindVines tearFlesh rejuvenate expiation penance seed flower corona bloodcorrupt'.split(' '));
   const unaffectedText=x=>!(x[0]==='aruspice'&&radiancePowerTexts.has(x[2]))&&!(x[0]==='arcanista'&&x[2]==='acTransfusion');
-  assert.equal(digest(entries.filter(unaffectedText)),"df7a38b0bdf879b771330742e04c557bb4c5173730309a4e122ab9fb0ccd6a8e");
-  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"487c37df709f318a49e212caebaae50e2f6207bbc1a14ab3c9e53c43d61595d3");
+  assert.equal(digest(entries.filter(unaffectedText)),"a5a8ec142816ae6dec51020f1c48565eb3fc3c4aca2c6156f73e173c6b5ab0b1");
+  assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"c1b6ce5df1685c5c033a71a845ac1166360468b78c5be95eddba566175f288b4");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
-   entries:894,randomCalls:0,
-   textHash:'f1f92591bacee1be1df683fd1f001b380198d02d018b792fa0f65a8f1b5b6a8c',
-   stateHash:'4295a1fe29839d36039949bd6e4cada383c91fc4ed53a2a97a6790048317350e',
+   entries:891,randomCalls:0,
+   textHash:'1bb4c41964555200925b8a0b8e0664cdd03bdf7ce678281cc6333eed02ac6af5',
+   stateHash:'e83de31069e223a3b690c76d3c1c7a9db01ac247b1719dcd8981e739c738b879',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });
   console.log('Fase 6.8: 894 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');

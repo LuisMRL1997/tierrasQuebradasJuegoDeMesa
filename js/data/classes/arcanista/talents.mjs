@@ -89,7 +89,7 @@ export const talents = {
   ],
   "acCarve": [
     "Tallado psíquico",
-    "Recolectar crea cinco cuchillos normales."
+    "Al inicio de cada turno tallas 1 cuchillo arrojadizo."
   ],
   "acMass": [
     "Extracción masiva I",

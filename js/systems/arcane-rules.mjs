@@ -1,3 +1,4 @@
+import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 import { AC_TACHION_COST, TACHION_CAPACITY } from '../data/classes/arcanista/abilities.mjs';
 
 export function acDrainForcePower(p,n,effectiveAttr) {
@@ -26,7 +27,7 @@ export function createArcaneRules(context) {
     return p.acCombat?.[k]||0
   }
   function acActions(p,k){
-    return k==='acWish'?4:k==='acGather'||k==='acVamp'||k==='acTeleport'&&!acUse(p,k)?0:1
+    return k==='acWish'?4:k==='acVamp'||k==='acTeleport'&&!acUse(p,k)?0:1
   }
   function acTachionCost(k){
     return AC_TACHION_COST[k]||0
@@ -47,13 +48,12 @@ export function createArcaneRules(context) {
       const st=(0,context.getStats)(p);
       if(p.hp>=st.hp&&p.fv>=st.fv)return false;
     }
-    if(k==='acVolley'&&!context.AC_AMMO.some(a=>(0,context.wildAmmoCount)(p,a)>=(0,context.acCount)(p)))return false;
     return true
   };
   const definitionLayer = delegate => function(p,k){
     if(!Object.hasOwn(context.ARC,k))return delegate(p,k);
     let d=context.ARC[k],n=acN(p,k),cost=k==='acTeleport'&&acOnce(p,k)<acR(p,'acJump')?0:(0,context.rankedFVCost)(p,k);
-    let r=k==='acVolley'?(0,context.ammoRange)(p,context.acAmmo):k==='acTeleport'?(0,context.getStats)(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?(0,context.getStats)(p).move+2:(0,context.abilityRange)(p,k);
+    let r=k==='acVolley'?(0,context.ammoRange)(p,ammoCount(p,context.acAmmo)>0?context.acAmmo:STONE_SKILL):k==='acTeleport'?(0,context.getStats)(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?(0,context.getStats)(p).move+2:(0,context.abilityRange)(p,k);
     if(d[1]!=='self'&&!context.AC_MELEE.includes(k))r+=acR(p,'acSky');
     const tCost=acTachionCost(k);
     const tachLabel=tCost?' · '+tCost+' '+(tCost>1?'taquiones':'taquión'):'';
@@ -69,7 +69,6 @@ export function createArcaneRules(context) {
       return (0,context.free)(x,y)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+acR(p,'acSky')+acN(p,k))&&(0,context.distance)(a,q)<=d[2]
     }
     if(k==='acHyper')return (0,context.distance)(p,q)>0&&(0,context.distance)(p,q)<=d[2];
-    if(k==='acVolley'&&(0,context.wildAmmoCount)(p,context.acAmmo)<(0,context.acCount)(p))return false;
     if((0,context.distance)(p,q)>d[2])return false;
     if(d[1]==='self')return t===p;
     if(d[1]==='empty')return (0,context.free)(x,y);
@@ -110,7 +109,7 @@ export function createArcaneRules(context) {
     return delegate(p,k,x,y)
   };
   const pendingLayer = delegate => function(p){
-    return delegate(p)||!!context.acOmni||['acGather','acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&(0,context.canUseSkill)(p,k)&&acActions(p,k)===0)
+    return delegate(p)||!!context.acOmni||['acTeleport','acVamp'].some(k=>p.cls==='arcanista'&&(0,context.canUseSkill)(p,k)&&acActions(p,k)===0)
   };
   function newArcaneDescription(p,k,n) {
     if (!context.ARC[k] || !newSkills.has(k)) return null;

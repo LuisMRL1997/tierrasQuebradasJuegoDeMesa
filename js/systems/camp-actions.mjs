@@ -31,7 +31,8 @@ export function createCampActions(api) {
   }
 
   function buyAmmoBag(game, key) {
-    if (!Object.hasOwn(AMMO_BAGS, key) || !bagsUnlocked(game) || !['camp', 'victory', 'lost'].includes(game.phase)) return null;
+    // La bolsa de piedras sigue en el catálogo por las partidas que ya la compraron.
+    if (key === 'stone' || !Object.hasOwn(AMMO_BAGS, key) || !bagsUnlocked(game) || !['camp', 'victory', 'lost'].includes(game.phase)) return null;
     const p = purchaseTarget(game);
     const level = bagLevel(p, key);
     const price = AMMO_BAGS[key].prices[level];

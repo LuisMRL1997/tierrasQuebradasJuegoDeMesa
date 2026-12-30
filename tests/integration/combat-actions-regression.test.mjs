@@ -331,18 +331,17 @@ test("accionesFisicas", () => {
  assert.equal(a.weapon32.master47,1);assert.equal(a.armor32.master47,1);
  assert(!session.valid(p,'pulse',1,2));assert(!session.valid(p,'move',0,1));assert(!session.canUseSkill(p,'rest'));assert(!session.canUseSkill(p,'repair'));
  p.weapon=session.WEAP.findIndex(w=>w[2]>1);assert(!session.valid(p,'hit',1,2));p.weapon=0;
- e.y=9;assert(session.pendingReserved(p));const attacks=p.attacks;
- session.collectStones();assert.equal(p.attacks,attacks);assert.equal(p.inventory.stone,5);
+ e.y=9;assert(!session.pendingReserved(p),'sin objetivo al alcance no queda acción reservada');
  e.y=2;const before=e.hp,expected=session.ammoDamage(p,'throwStone');go('throwStone',e);
- assert.equal(before-e.hp,expected);assert.equal(p.inventory.stone,4);
- p.actions=1;go('hit',e);assert.equal(p.actions,1);assert.equal(p.physical59,0);go('collectStones',p);assert.equal(p.actions,0);
+ assert.equal(before-e.hp,expected);assert.equal(p.inventory.stone,0,'la piedra no se recoge ni se gasta');go('throwStone',e);
+ p.actions=1;go('hit',e);assert.equal(p.actions,1);assert.equal(p.physical59,0);go('throwStone',e);assert.equal(p.actions,0);
  Object.assign(p,{cls:'evocador',talents:['evStrike','evStrike2','evStrike3','evLead','evLead2'],learned:{evchill:1},actions:0});
- session.beginTurn(p);p.actions=0;assert.equal(p.physical59,3);go('move',{x:0,y:1});assert.equal(p.physical59,3);assert(!session.evBonus(p,'move'));assert(!session.valid(p,'evchill',e.x,e.y));session.collectStones();assert.equal(p.physical59,2);
- Object.assign(p,{cls:'mistico',talents:['ecoRest'],learned:{link:1},actions:2,fv:1});session.beginTurn(p);session.restAction();session.restAction();assert.equal(p.physical59,1);session.collectStones();assert.equal(p.physical59,0);
+ session.beginTurn(p);p.actions=0;assert.equal(p.physical59,3);go('move',{x:0,y:1});assert.equal(p.physical59,3);assert(!session.evBonus(p,'move'));assert(!session.valid(p,'evchill',e.x,e.y));go('throwStone',e);assert.equal(p.physical59,2);
+ Object.assign(p,{cls:'mistico',talents:['ecoRest'],learned:{link:1},actions:2,fv:1});session.beginTurn(p);session.restAction();session.restAction();assert.equal(p.physical59,1);go('throwStone',e);assert.equal(p.physical59,0);
  Object.assign(p,{cls:'barbaro',talents:['baScavenge','baPower','baPower2','baPower3','baFocus','baFrenzyTal','baFrenzyTal2','baIra'],learned:{berserk:1},actions:2,fv:7,weapon:0});
- session.beginTurn(p);session.collectStones();session.collectStones();assert.equal(p.actions,1);assert.equal(p.physical59,0);assert(!p.talTurn.powerCount&&!p.baFocusCount);
- go('berserk',p);const ira=p.baIraPoints;session.collectStones();go('throwStone',e);assert.equal(p.baIraPoints,ira);assert.equal(p.physical59,0);
- p.actions=2;go('hit',e);go('hit',e);assert.equal(p.physical59,1);assert.equal(p.actions,0);session.collectStones();assert.equal(p.physical59,0);assert.equal(p.talTurn.powerCount,3);
+ session.state.round++;session.beginTurn(p);assert.deepEqual([p.actions,p.physical59,p.inventory.knife],[2,1,1],'Rebuscar prepara un cuchillo y una acción física');assert(!p.talTurn.powerCount&&!p.baFocusCount);go('throwStone',e);p.actions=1;p.physical59=0;
+ go('berserk',p);const ira=p.baIraPoints;go('throwStone',e);assert.equal(p.baIraPoints,ira);assert.equal(p.physical59,1);
+ p.actions=2;p.physical59=0;go('hit',e);go('hit',e);assert.equal(p.physical59,0);assert.equal(p.actions,1,'el primer golpe gasta la acción física pendiente');assert.equal(p.talTurn.powerCount,3);
  p.cls='mistico';a.cls='encantador';p.talents=['ecoAdapt'];p.talTurn={};p.copyAlly=a.id;p.attrs[8]=15;p.drive46=0;
  session.establish(p,a);session.establish(p,a);assert.deepEqual([p.physical59,p.drive46],[0,0]);session.beginTurn(p);assert.deepEqual([p.physical59,p.drive46],[1,2]);
  delete p.copyAlly;p.cls='barbaro';p.talents=['baCorner','baCorner2','baCorner3','baIra','baFrenzyTal','baFrenzyTal2'];p.hp=2;
@@ -481,8 +480,8 @@ test("regresionesReliquias2026", () => {
   assert.equal(attack('hit'),ranged,'el golpe básico a distancia incorpora el vial');
   p.weapon=0;p.inventory.stone=1;
   const thrown=session.ammoDamage(p,'throwStone');
-  assert.equal(attack('throwStone'),thrown,'la arrojadiza normal inflige el bono y consume munición');
-  assert.equal(p.inventory.stone,0);
+  assert.equal(attack('throwStone'),thrown,'la piedra inflige el bono sin gastarse');
+  assert.equal(p.inventory.stone,1);
   p.fv=12;p.learned={baShock:1,shout:1};p.actions=4;target.x=2;target.y=1;
   const single=2+session.skill58(p,'baShock');
   assert.equal(attack('baShock'),single,'la habilidad individual aplica el daño general efectivo');
@@ -512,7 +511,7 @@ test("regresionesReliquias2026", () => {
   session.act(target.x,target.y);assert.equal(p.attacks,0);assert(!p.relicBattle.firstAttack,'sin acciones y munición no se consume la pluma');
   p.actions=2;p.inventory.stone=1;session.selected='throwStone';
   const before=target.hp;assert(session.valid(p,'throwStone',target.x,target.y));session.act(target.x,target.y);
-  assert.equal(p.inventory.stone,0);assert(target.hp<before);
+  assert.equal(p.inventory.stone,1);assert(target.hp<before);
   assert.equal(p.attacks,1);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido sí activa la pluma');
  }
  {

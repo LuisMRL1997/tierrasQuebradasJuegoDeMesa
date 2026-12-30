@@ -73,7 +73,7 @@ test('la sesión de comandos valida el personaje inicial y solo expone copias', 
 test('acepta las siete clases del creador y permite de uno a cuatro héroes', () => {
   const allClasses = [hero(), radiance(), baryon(), ether(),
     hero({cls:'encantador', weapon:3, attrs:[0,0,5,0,0,0,0,0,0,0], learned:{pulse:1}, talents:['enRapid']}),
-    hero({cls:'arcanista', attrs:[0,0,2,0,0,0,0,0,3,0], learned:{acGather:1}, talents:['acCarve']}),
+    hero({cls:'arcanista', attrs:[0,0,2,0,0,0,0,0,3,0], learned:{acDis:1}, talents:['acCarve']}),
     hero({cls:'mistico', attrs:[0,0,0,0,4,0,0,0,1,0], learned:{link:1}, talents:['ecoSelf']})
   ];
   for (const player of allClasses) {
@@ -239,12 +239,12 @@ test('equivalencia real con el navegador: movimiento, golpes y turnos', () => {
 
 test('equivalencia real de las acciones personales, arrojadiza y técnicas de clase', () => {
   const executed = equivalentBattle([hero(),radiance(),baryon(),ether()], 'clases-10.1',
-    (p,i,executed) => !executed.has('collectStones') ? ['collectStones'] : !executed.has('rest') ? ['rest'] :
+    (p,i,executed) => !executed.has('rest') ? ['rest'] :
       p.cls==='aruspice' ? ['heal','move'] :
       p.cls==='conjurador' ? ['fireball','move'] :
       p.cls==='evocador' ? ['evshock','move'] :
       ['charge','throwStone','repair','hit','move']);
-  for (const key of ['collectStones','rest','heal','fireball','evshock','throwStone']) {
+  for (const key of ['rest','heal','fireball','evshock','throwStone']) {
     assert.ok(executed.has(key),key+' · '+[...executed]);
   }
 });

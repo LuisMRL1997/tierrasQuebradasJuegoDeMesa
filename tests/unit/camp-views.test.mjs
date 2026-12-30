@@ -159,3 +159,12 @@ test('en cooperativo «Comprar para» solo ofrece el héroe propio', () => {
   assert.match(options(),/Bruno/);
   assert.doesNotMatch(options(),/Ada/);
 });
+
+test('la tienda no ofrece la bolsa de piedras aunque siga en el catálogo',()=>{
+  const f=fixture();
+  f.api.AMMO_BAGS={knife:{prices:[5],counts:[5,10],name:'Bolsa de cuchillos'},stone:{prices:[5],counts:[0,7],name:'Bolsa de piedras'}};
+  createCampShopView(f.api)();
+  const shop=f.api.$('#campbody').innerHTML;
+  assert.match(shop,/data-bag="knife"/);
+  assert.doesNotMatch(shop,/Bolsa de piedras|data-bag="stone"/);
+});

@@ -1,4 +1,6 @@
 // Campaña compartida sin navegador: exploración y combate sobre una sola partida autoritativa.
+import { AMMO_SKILLS } from '../systems/ammunition.mjs';
+import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { createCampaignExploration } from './campaign-exploration.mjs';
 import { createCampaignManage, shareCoins } from './campaign-manage.mjs';
 import { createCommandCharacter, hasFields, isRecord } from './command-character.mjs';
@@ -23,7 +25,8 @@ const intentFields = Object.freeze({
   item: ['kind', 'key'],
   conjItem: ['kind', 'key'],
   endTurn: ['kind'],
-  manage: ['kind', 'op', 'args']
+  manage: ['kind', 'op', 'args'],
+  prefs: ['kind', 'op', 'value']
 });
 
 const canonical = state => JSON.stringify(state);
@@ -108,15 +111,27 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     if (intent.kind === 'act' && !validCell(intent.target)) return 'INVALID_TARGET';
     // Se comprueba todo antes de ejecutar: el motor cambia el estado al actuar.
     Object.assign(sessionState, structuredClone(choices));
-    if (!context.canUseSkill(hero, action)) return 'ILLEGAL_ACTION';
+    // Con «mover», un enemigo recibe el ataque normal aunque el héroe no pueda desplazarse.
+    const attacks = intent.kind === 'act' && action === 'move' &&
+      context.basicAttack.attackSkill(hero, intent.target.x, intent.target.y);
+    if (!attacks && !context.canUseSkill(hero, action)) return 'ILLEGAL_ACTION';
     if (intent.kind === 'select') {
       context.selectBattleAction(action);
       return null;
     }
     sessionState.selected = action;
-    if (!context.valid(hero, action, intent.target.x, intent.target.y)) return 'ILLEGAL_ACTION';
+    const { x, y } = intent.target;
+    if (!attacks && !context.valid(hero, action, x, y)) return 'ILLEGAL_ACTION';
     context.act(intent.target.x, intent.target.y);
     return null;
+  }
+
+  // Cada jugador ajusta su propio héroe, sea o no su turno.
+  function preference(hero, { op, value }) {
+    const valid = op === 'confirm' ? typeof value === 'boolean'
+      : typeof value === 'string' && value.length <= 64 &&
+        (op === 'favorite' ? !!context.skillDef(hero, value) : AMMO_SKILLS.includes(value));
+    return valid && changeCombatPreference(hero, { op, value }) ? null : 'INVALID_COMMAND';
   }
 
   function play({ actorId, intent }) {
@@ -130,6 +145,8 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     let error;
     if (['act', 'select', 'endTurn', 'item', 'conjItem'].includes(intent.kind)) {
       error = combatTurn(actorId, intent);
+    } else if (intent.kind === 'prefs') {
+      error = preference(game.party[index], intent);
     } else if (game.phase === 'battle') {
       error = 'INVALID_PHASE';
     } else if (intent.kind === 'manage') {

@@ -4,7 +4,7 @@ import {createCommandCharacter, hasFields, isRecord} from './command-character.m
 // Primera superficie de comandos: acciones con un único destino, sin opciones
 // de interfaz implícitas. Las restantes se incorporarán con su propio contrato.
 const actions = Object.freeze([
-  'move', 'hit', 'charge', 'rest', 'repair', 'collectStones',
+  'move', 'hit', 'charge', 'rest', 'repair',
   'throwStone', 'heal', 'fireball', 'evshock'
 ]);
 const schemas = Object.freeze({

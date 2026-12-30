@@ -78,7 +78,7 @@ export function createArcaneMastery(context) {
   function acBlind(p){
     if(p?.cls!=='arcanista'||!acFade(p)||(0,context.getStats)(p).move>0)return false;
     let ks=['hit',...Object.keys(p.learned||{}).filter(k=>context.ARC[k]&&context.ARC[k][1]!=='self')];
-    if(p.inventory?.stone)ks.push('throwStone');
+    ks.push('throwStone');
     if(p.inventory?.knife)ks.push('throwKnife');
     if(p.inventory?.shuriken)ks.push('throwShuriken');
     if(p.inventory?.disc)ks.push('throwDisc');

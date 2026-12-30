@@ -36,21 +36,6 @@ test('reparar mantiene el límite de durabilidad y devuelve la selección a movi
   assert.deepEqual(f.calls.slice(1),['save','render']);
 });
 
-test('recoger munición conserva los lotes por rango y la bonificación de Rebuscar',()=>{
-  const f=fixture();
-  f.setTalentRank(3);
-  assert.deepEqual(f.actions.gatheredAmmo(f.player),{
-    loot:{stone:5,knife:5,shuriken:2},label:'5 piedras, 5 cuchillos y 2 shurikens'
-  });
-  f.actions.collectStones();
-  assert.deepEqual(f.player.inventory,{stone:5,knife:5,shuriken:2,tomahawk:0});
-  assert.equal(f.player.baScavenged,true);
-  assert.deepEqual(f.calls,[
-    ['pay','collectStones'],'Ada recoge 5 piedras, 5 cuchillos y 2 shurikens.',
-    'physical','Ada · Rebuscar permite una acción física adicional este turno.','save','render'
-  ]);
-});
-
 test('los consumibles gratuitos y los proyectiles mantienen cada secuencia',()=>{
   const f=fixture(),{context,player,actions,calls}=f;
   Object.assign(context,{personalUsable:()=>true,evBonus:()=>0,

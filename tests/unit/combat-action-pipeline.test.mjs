@@ -2,7 +2,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createActionPipeline} from '../../js/systems/combat-action-pipeline.mjs';
 import {createClassSystems} from '../../js/systems/combat-class-composition.mjs';
-import {createCommonActionLayers} from '../../js/systems/combat-action-layers.mjs';
 import {createBaryonTravelLayers} from '../../js/systems/baryon-travel.mjs';
 
 const base = Object.fromEntries(['canUseSkill','valid','spend','advancedAct','act']
@@ -44,18 +43,6 @@ test('el gasto conserva exactamente el orden histórico y el retorno de la base'
     'relic.spendLayer','rulesArcane.spendLayer','normalityBaryon.normSpendLayer',
     'waterBaryon.waterSpendLayer','base'
   ].map(name=>[name,actor,'fireball',3]));
-});
-
-test('recoger munición admite acciones físicas y consulta las dependencias vigentes', () => {
-  const context={personalUsable:()=>true,physicalFor:()=>1,THROW_SKILLS:{}};
-  const use=createCommonActionLayers(context).ammoUse(()=> 'base');
-  const p={actions:0};
-  assert.equal(use(p,'collectStones'),true);
-  context.physicalFor=()=>0;
-  assert.equal(use(p,'collectStones'),false);
-  p.actions=1;
-  assert.equal(use(p,'collectStones'),true);
-  assert.equal(use(p,'move'),'base');
 });
 
 test('la salida de excavación respeta disponibilidad, alcance y ocupación', () => {

@@ -115,6 +115,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Efectos visuales 3D de habilidades, estados y zonas, y su laboratorio | `js/vfx3d/`, `js/combat3d/vfx-bridge.mjs`, `vfx-lab.html`, `css/vfx-lab.css`, `scripts/vfx3d/` | `tests/unit/vfx3d-*.test.mjs`, `tests/e2e/vfx_lab.py`, `tests/e2e/combat_3d.py` |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
 | Casillas tácticas, coordenadas y eventos de selección | `js/ui/combat-tiles.mjs`, `js/ui/battle-targets.mjs` | `tests/unit/combat-board.test.mjs`, `tests/e2e/expedition.py` |
+| Menú de combate (cuatro acciones, paginación, teclado, favoritas y confirmaciones) | `js/ui/action-menu-model.mjs`, `js/ui/action-menu.mjs`, `css/action-menu.css` | `tests/unit/action-menu.test.mjs`, `tests/e2e/expedition.py` |
+| Ataque normal contextual, munición, preferencias de combate y cuchillo de turno | `js/systems/combat-basic-attack.mjs`, `ammunition.mjs`, `combat-preferences.mjs`, `turn-knife.mjs` | `tests/integration/ammo-attack.test.mjs`, `tests/integration/multiplayer-campaign.test.mjs` |
 | Contornos, áreas y estados visuales sobre el tablero | `js/ui/combat-overlays.mjs`, `js/ui/combat-markers.mjs` | `tests/unit/combat-board.test.mjs` |
 | Manual de campaña | `js/ui/manual.mjs` | `tests/unit/information-views.test.mjs`, `tests/e2e/expedition.py` |
 | Fichas de aliados, iniciativa, información de enemigos y paneles de estado | `js/ui/unit-card.mjs`, `js/ui/combat-info.mjs`, `js/ui/combat-panels.mjs` | `tests/unit/information-views.test.mjs` |

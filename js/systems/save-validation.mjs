@@ -3,6 +3,7 @@ import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 import { parseState } from '../exploration/state.mjs';
+import { validCombatPreferences } from './combat-preferences.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
 
 const radFlags=['radDeerMove','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'];
@@ -59,7 +60,7 @@ export function createSaveValidation(context, deps) {
   }
 
   function validLearned(p) {
-    return !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
+    return validCombatPreferences(p.combatPrefs) && !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
       Object.entries(p.learned).every(([k, n]) =>
         skillPool(p).includes(k) && Number.isInteger(n) && n >= 1 && n <= maxSkill26(k)) &&
       (!rank(p, 'scratch') || rank(p, 'tiger') > 0) &&

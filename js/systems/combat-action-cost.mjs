@@ -119,7 +119,7 @@ export function createPhysicalReserve(context){
   }
   function physicalFor(p,k){
    if(!p?.physical59||p.evFrozenTurn)return 0;
-   return k==='collectStones'||context.normalThrow(k)||(k==='hit'&&context.contactBasic(p))?p.physical59:0
+   return context.normalThrow(k)||(k==='hit'&&context.contactBasic(p))?p.physical59:0
   }
   function spendPhysical(p,k){
    if(!physicalFor(p,k))return false;

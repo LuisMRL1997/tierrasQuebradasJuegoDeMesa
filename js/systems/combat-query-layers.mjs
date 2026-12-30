@@ -95,7 +95,6 @@ export function createCommonQueryLayers(context){
   const leadershipReserved=delegate=>function(p){
     const {alive,physicalFor,canUseSkill,freeEchoRest,evBonus,reachable,skillDef,valid,THROW_SKILLS,state}=context;
     if(alive(p)){
-      if(physicalFor(p,'collectStones')&&canUseSkill(p,'collectStones'))return true;
       if(['radPrayer','radTransfusion'].some(k=>evBonus(p,k)&&valid(p,k,p.x,p.y)))return true;
       if(freeEchoRest(p)&&canUseSkill(p,'rest'))return true;
       if(evBonus(p,'move')&&reachable(p,skillDef(p,'move')[2]).some(a=>valid(p,'move',a.x,a.y)))return true;

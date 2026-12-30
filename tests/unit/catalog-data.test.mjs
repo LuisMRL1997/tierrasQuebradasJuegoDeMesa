@@ -105,7 +105,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.deepEqual(Object.keys(encantadorAbilities.tech32), techIds);
   assert.deepEqual(arcanistaAbilities.ARC, Object.fromEntries(arcIds.map(key => [key, abilityData.S[key]])));
   assert.deepEqual(encantadorAbilities.tech32, Object.fromEntries(techIds.map(key => [key, abilityData.S[key]])));
-  assert.deepEqual(arcIds, [...catalogs.C.arcanista.skills]);
+  // Recolectar se conserva como dato para partidas antiguas, pero ya no se puede aprender.
+  assert.deepEqual(arcIds.filter(key => key !== 'acGather'), [...catalogs.C.arcanista.skills]);
   for (const key of techIds) assert.ok(catalogs.C.encantador.skills.includes(key));
   for (const key of arcExcluded) {
     assert.ok(Object.hasOwn(abilityData.S, key));

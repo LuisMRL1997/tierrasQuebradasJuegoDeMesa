@@ -145,6 +145,12 @@ La composición es explícita y se realiza una vez por sesión en el orden hist�
 5. Las mutaciones se escriben en el estado de la sesión y se trasladan a persistencia y presentación mediante los efectos inyectados. El registrador de reproducción guarda las instantáneas escalares de la orden ya resuelta.
 6. La vista pinta el resultado y la reproducción muestra los pasos con pausa, avance o omisión. Ningún paso visual vuelve a ejecutar la orden, consume azar ni modifica la partida.
 
+### Ataque contextual y menú de acciones (9E.3)
+
+Con «mover» seleccionado, pulsar un enemigo pasa por `combat-basic-attack.mjs`: golpea si el arma llega y, si no, lanza la primera munición utilizable según `ammunition.mjs` (orden del jugador y después potencia). Las piedras no son objetos de inventario: siempre hay una. El servidor cooperativo aplica la misma regla y elige la munición. `turn-knife.mjs` entrega un cuchillo por turno a los talentos que antes recogían piedras y marca la ronda en el héroe para no repetirlo.
+
+El menú (`action-menu-model.mjs` decide las entradas y las órdenes de teclado; `action-menu.mjs` las dibuja) ejecuta las mismas acciones que ya validaba el motor. Sus órdenes son semánticas (opción, página, favorita, cancelar) para poder asignarlas a otros mandos.
+
 ### Presentación y reproducción
 
 `js/ui/game-presentation.mjs` monta las vistas con `session-presentation.mjs`, `navigation.mjs`, `library.mjs`, `home-menu.mjs`, `creator.mjs`, `camp*.mjs`, `battle*.mjs`, `combat-*.mjs`, `manual.mjs` y los compositores `character-view-composition.mjs` y `camp-view-composition.mjs`. `view-context.mjs` proyecta las dependencias compartidas entre combate y vistas sin conceder permisos nuevos.
@@ -161,7 +167,7 @@ Vistas y coordinación de interfaz:
 | `js/ui/session-presentation.mjs` | Coordinación de archivo, creador, refugio, montaje de navegación y transición entre vistas. |
 | `js/ui/creator.mjs`, `creator-steps.mjs`, `creator-cards.mjs`, `character-events.mjs`, `attributes.mjs`, `skills.mjs`, `talents.mjs`, `equipment.mjs` | Asistente por pasos, ficha de pergamino, selección de clase, atributos, habilidades, talentos y equipo. La ficha muestra el impacto calculado por el motor sin ejecutar reglas. |
 | `js/ui/camp.mjs`, `camp-party.mjs`, `camp-shop.mjs`, `camp-inventory.mjs`, `character-view-composition.mjs`, `camp-view-composition.mjs` | Refugio, diario, grupo, tienda, bolsas, reliquias, libros y rasgos. |
-| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 2.5D de estatuas, controles especializados, objetivos y escena de combate. |
+| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `action-menu.mjs`, `action-menu-model.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 2.5D de estatuas, controles especializados, objetivos y escena de combate. |
 | `js/ui/combat-tiles.mjs`, `combat-overlays.mjs`, `combat-markers.mjs` | Casillas tácticas, coordenadas, selección, contornos, áreas, estados y marcadores visuales. |
 | `js/ui/unit-card.mjs`, `combat-info.mjs`, `combat-panels.mjs`, `manual.mjs` | Fichas de aliados, iniciativa, información de enemigos, paneles de estado y manual de campaña. |
 | `js/ui/legacy-creator-view.mjs` | Creador e importación históricos para el modo sin servicios de escritorio. |
@@ -223,6 +229,7 @@ La auditoría de regresiones de esta ampliación está en
 
 - `js/systems/save-session.mjs` coordina guardado, carga local, apertura, importación y serialización con `serializeCampaign`. Antes de guardar mantiene el orden histórico de sincronización del aura, restauración de Eco, Resolución de Resonancia y comprobación de vínculos.
 - `save-initialization.mjs`, `save-class-migrations.mjs` y `save-equipment-migrations.mjs` inicializan campañas y migran habilidades, talentos, equipo y estadísticas históricas.
+- Cada héroe puede llevar `combatPrefs` (`confirm`, `favorites`, `ammo`, `uses`) y `turnKnife`; ambos son opcionales, así que las partidas anteriores cargan sin cambios. Los puntos invertidos en Recolectar (`acGather`, retirada) vuelven a quedar libres al migrar.
 - `save-validation.mjs` valida importaciones sobre una copia JSON y aplica las migraciones antes de comprobar estructura, personajes, equipo, inventario, iniciativa y progresión.
 - La [apariencia 3D del héroe](characters-3d.md#apariencia-de-campaña) se guarda aparte de su equipo y retrato. La validación de importaciones recupera apariencias dañadas en la copia; la inicialización aplica la misma recuperación a la partida que se va a utilizar.
 

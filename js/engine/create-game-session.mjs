@@ -44,6 +44,8 @@ import { ULT } from '../data/class-catalog.mjs';
 import { TAL, TALENT_GROUPS } from '../data/talents.mjs';
 import { REL } from '../data/relics.mjs';
 import { ITEMS } from '../data/items.mjs';
+import { createBasicAttack } from '../systems/combat-basic-attack.mjs';
+import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { THROW_ITEMS, THROW_SKILLS, AMMO_BAGS } from '../data/throwables.mjs';
 import { WEAPON_ATTRS } from '../data/weapons.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
@@ -94,7 +96,6 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get wisdom(){return wisdom},
  get strengthTotal(){return strengthTotal},
  get restRank(){return restRank},
- get scavenger(){return scavenger},
  get isArea58(){return isArea58},
  get zone62(){return zone62},
  get canThrow(){return canThrow},
@@ -193,6 +194,7 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get strike38(){return strike38},
  get turret58(){return turret58},
  get valid(){return valid},
+ get basicAttack(){return basicAttack},
  get weaponFamily(){return weaponFamily},
  get WILD_BLADES(){return WILD_BLADES},
  // Dependencias adicionales de Radiancia.
@@ -410,6 +412,11 @@ const {skillDef,skillDescription}=skillTextPipeline;
 const {availableSkills,abilityRange,rangePreview,pendingReserved,reachable,chooseEnemyTarget,enemyMove,enemyRange,
  zoneReach31,routes38}=queryPipeline;
 ({canUseSkill,valid,spend,advancedAct,act}=actionPipeline);
+const basicAttack=createBasicAttack({current:()=>current(),at:(x,y)=>at(x,y),alive:unit=>alive(unit),valid:(...args)=>valid(...args),canUseSkill:(...args)=>canUseSkill(...args),
+ rank:(...args)=>rank(...args),render:()=>render(),
+ get selected(){return sessionState.selected},set selected(value){sessionState.selected=value}});
+act=basicAttack.actLayer(act);
+spend=basicAttack.spendLayer(spend);
 const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
  emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
 });
@@ -517,13 +524,18 @@ function enemyBaseRound(){
 function selectBattleAction(key){
  if(key==='repair')return sessionState.repairAction();
  if(key==='rest')return sessionState.restAction();
- if(key==='collectStones')return sessionState.collectStones();
  if(key==='throwKnife')return selectKnife();
  sessionState.selected=key;render();
 }
 
 function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return sessionState.state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
 function itemUse(k){return personalActions.itemUse(k)}
+function itemEffect(p,k,conj){
+ if(conj){const a=p.conjured?.[k]||[];return CJ_ITEMS[k].kind==='fv'?'+'+(restValue(p)+a[0]+1)+' FV':'+'+a[0]+' PS'}
+ const effect=k==='water'||k==='incense'?'+'+(restValue(p)+2)+' FV':'+4 PS';
+ return effect+(k==='potion'||k==='incense'?' · sin gastar acción':'')}
+function preferenceHero(){return current()}
+function combatPreference(change){if(changeCombatPreference(preferenceHero(),change)){save();render()}}
 function bagLevel(p,k){return campOperations.bagLevel(p,k)}
 
 function canUseSkill(p,k){return combatActions.canUseBaseSkill({isUlt,BA25,EN37,rank,activeHerbal,state:sessionState.state,alive},p,k)}
@@ -596,7 +608,7 @@ const personalActions=createCombatPersonalActions({
  get freeEchoRest(){return freeEchoRest},get restRank(){return restRank},get restValue(){return restValue},
  get devotionRest(){return devotionRest},get echoRank(){return echoRank},get grantPhysical(){return grantPhysical},
  get acFade(){return acFade},get acFadeRest(){return acFadeRest},get restore(){return restore},
- get scavenger(){return scavenger},get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
+ get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
  get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render},
  get personalUsable(){return personalUsable},get evBonus(){return evBonus},THROW_ITEMS,AMMO_BAGS,THROW_SKILLS,ITEMS,WEAP,
  get bagLevel(){return bagLevel},get weapon32(){return weapon32},get combatRank(){return combatRank},get general58(){return general58},
@@ -606,8 +618,6 @@ const personalActions=createCombatPersonalActions({
 sessionState.repairAllowed=personalActions.repairAllowed;
 sessionState.repairAction=personalActions.repairAction;
 sessionState.restAction=personalActions.restAction;
-sessionState.gatheredAmmo=personalActions.gatheredAmmo;
-sessionState.collectStones=personalActions.collectStones;
 
 CJ_ITEMS.conjbread.value=4;CJ_ITEMS.conjpotion.value=4;
 CJ_ITEMS.conjwater.value=1;CJ_ITEMS.conjwill.value=1;
@@ -699,10 +709,8 @@ ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
 sessionState.repairAllowed=starsArcane.repairLayer(sessionState.repairAllowed);
-sessionState.collectStones=starsArcane.collectLayer(sessionState.collectStones);
 sessionState.restAction=starsArcane.restLayer(sessionState.restAction);
 
-function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
 
 function evBonus(p,k){return combatActions.extraActionBonus({free44,free37,physicalFor,ossFree31,freeShout,freeEchoRest,evRank},p,k)}
 function evPay(p,k){return combatActions.payExtraAction({free44,free37,spendPhysical,ossFree31,freeShout,evBonus},p,k)}
@@ -920,7 +928,7 @@ const presentation=createPresentation({
     acStarReady, adaptationFree, airLimit, allocate, allUnits, canWeapon, challenged, chaosRisk,
     chosenHead, clawCount, defaultWeapon, distCount, distExtra, earthBearReduction, earthGuard,
     echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
-    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
+    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse, itemEffect, preferenceHero, combatPreference, basicAttack, CJ_ITEMS, itemAllowed,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
@@ -944,6 +952,7 @@ const context={
   get state(){return sessionState.state}, get mode(){return sessionState.mode},
   get selected(){return sessionState.selected}, get creating(){return sessionState.creating},
   startApp, current, alive, skillDef, selectBattleAction,
+  get basicAttack(){return basicAttack},
   valid:(...args)=>valid(...args), canUseSkill:(...args)=>canUseSkill(...args),
   render:()=>render(), save:()=>save(), act:(x,y)=>act(x,y), endTurn:()=>endTurn()
 };

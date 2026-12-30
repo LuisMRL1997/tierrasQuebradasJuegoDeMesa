@@ -50,7 +50,6 @@ test('Arcano limita los rangos de talentos a su clase y conserva el coste especi
   assert.equal(rules.acR(p,'acDestiny'),3);
   assert.equal(rules.acR({...p,cls:'barbaro'},'acDestiny'),0);
   assert.equal(rules.acActions(p,'acWish'),4);
-  assert.equal(rules.acActions(p,'acGather'),0);
   assert.equal(rules.acActions(p,'acVamp'),0);
   assert.equal(rules.acActions(p,'acTeleport'),1);
   assert.equal(rules.acActions({...p,acUsed:{}},'acTeleport'),0);
@@ -463,17 +462,17 @@ test('el gasto de técnicas descuenta taquiones propios y respeta acciones y alc
   const {c,rules}=fixture();
   const calls=[];
   Object.assign(c,{
-    ARC:{acWish:['Deseo'],acGather:['Recolectar'],acSheep:['Polimorfia'],acTeleport:['Teletransporte']},
+    ARC:{acWish:['Deseo'],acVamp:['Vampirismo'],acSheep:['Polimorfia'],acTeleport:['Teletransporte']},
     AC_ULT:['acWish'],
     AC_ONCE:['acSheep'],
     AC_TURN:['acTeleport'],
     skillDef:()=>['Técnica','enemy',4],
   });
-  const p=hero({actions:5,acTachions:4,learned:{acWish:1,acGather:1,acSheep:1,acTeleport:1}});
+  const p=hero({actions:5,acTachions:4,learned:{acWish:1,acVamp:1,acSheep:1,acTeleport:1}});
   const spend=rules.spendLayer((owner,key)=>calls.push([owner.id,key]));
   spend(p,'acWish');
   assert.deepEqual([p.actions,p.acTachions,p.acCastRange],[2,4,4]);
-  spend(p,'acGather');
+  spend(p,'acVamp');
   assert.equal(p.actions,3);
   p.acTachions=2;
   spend(p,'acSheep');
@@ -492,7 +491,7 @@ test('el gasto de técnicas descuenta taquiones propios y respeta acciones y alc
 test('la clasificación de técnicas genera una carga solo en generadores y una vez por ejecución',()=>{
   const generators=['acDis','acSing','acDrain','acPush','acPull','acCollision','acGravity','acSwap','acCollapse','acHug','acTouch','acHyper','acDrainForce','acDrainWill'];
   const consumers=['acSheep','acClone','acHole','acPhotonGeyser','acTransfusion','acStrangle','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
-  const neutrals=['acVoid','acGather','acVolley','acExtract','acEmbed','acTeleport','acSlow','acHaste','acZone','acVamp','acChrono','acWish','acOmni','acUbi','acSleep'];
+  const neutrals=['acVoid','acVolley','acExtract','acEmbed','acTeleport','acSlow','acHaste','acZone','acVamp','acChrono','acWish','acOmni','acUbi','acSleep'];
   for(const key of generators){
     const {p,exec}=harness();
     p.learned[key]=1;
@@ -635,7 +634,7 @@ test('Gravedad, Distorsión, Polimorfia y Reflejo respetan marcas, rangos y lím
   assert.equal(new Set(ubiCopies.map(f=>f.x+','+f.y)).size,5);
 });
 
-test('Aceleración, Recoger y Teletransporte aplican acciones, botín, viaje y emboscada',()=>{
+test('Aceleración y Teletransporte aplican acciones, viaje y emboscada',()=>{
   const haste=harness({learned:{acHaste:1},talents:['acDilation2'],actions:2});
   haste.exec('acHaste',haste.p);
   assert.deepEqual([haste.p.actions,haste.p.acHasteMove,haste.p.acOverload],[4,2,undefined]);
@@ -646,12 +645,6 @@ test('Aceleración, Recoger y Teletransporte aplican acciones, botín, viaje y e
   assert.deepEqual(ally.acHaste,{actions:2,move:2});
   allyHaste.turns.beginArcaneTurn(()=>{},ally);
   assert.deepEqual([ally.actions,ally.acHasteMove,ally.acHaste,ally.acUsed,ally.acHungerUsed],[3,2,undefined,{},true],'el inicio de turno de un no Arcanista conserva su Hambre');
-  const gather=harness({learned:{acGather:1}});
-  gather.exec('acGather',gather.t);
-  assert.equal(gather.p.inventory.stone,5);
-  gather.p.talents=['acCarve'];
-  gather.exec('acGather',gather.t);
-  assert.deepEqual([gather.p.inventory.stone,gather.p.inventory.knife,gather.p.acOverload],[5,5,undefined]);
   const tp=harness({learned:{acTeleport:1},talents:['acAmbush'],x:1,y:1});
   tp.exec('acTeleport',{x:3,y:2});
   assert.deepEqual([tp.p.x,tp.p.y,tp.p.acTravel,tp.p.acAmbush,tp.p.talTurn.acAmbush],[3,2,2,true,true]);

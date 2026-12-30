@@ -191,13 +191,13 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
   // Solo cambian las opciones de Martirio y Entereza; la referencia anterior se conserva sin ellas.
   const newTalents=new Set(['radMartyr','radMartyr2','radFortitude','radFortitude2','radFortitude3','radFortitude4','radFortitude5']);
   const historic=entries.map(e=>e[0]==='aruspice'?e.map((v,i)=>i===9?v.filter(([k])=>!newTalents.has(k)):v):e);
-  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'70f301ae37263e98312cca3feb4e071caeba604ea54aa75bf472fb7b87ba2347');
+  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'66e083e046585e98b626d79d6647d7eac5e9429af1ea02811a9222692135aa6e');
   const unchanged=historic.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
    .map(e=>e[0]==='equipment'?[e[0],e[1].filter(w=>WEAPON_FAMILY[w[0]]!==3),...e.slice(2)]:e);
   assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'96df29ca34ab07e2c36d6f74921f511725ed08304ca13940df515fedad67300f');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'200ef6878c8f1e43a79317d2e455c93a7624d35bb5efd45eabef9884ab522ad2'
+   entries:150,randomCalls:0,hash:'73d525c3ec9d37aee4651c09d4b9118ce33ab94afaf88d803c312ccd2c4729d4'
   });
   console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}

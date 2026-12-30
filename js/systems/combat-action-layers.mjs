@@ -1,5 +1,6 @@
 // Adaptadores de las acciones comunes históricas: delegan en las capas
 // anteriores y consultan las dependencias vigentes de la sesión.
+import { consumeAmmo } from './ammunition.mjs';
 export function createCommonActionLayers(context) {
   function itemValidation(delegate) {
     return function(p,k,x,y) {
@@ -80,7 +81,6 @@ export function createCommonActionLayers(context) {
 
   function ammoUse(delegate) {
     return function(p,k) {
-      if (k==='collectStones') return (0,context.personalUsable)(p) && (p.actions>0 || !!(0,context.physicalFor)(p,k));
       if (k==='throwKnife') return (0,context.canThrow)(p,k) || (0,context.canThrow)(p,'throwConj');
       if (k==='throwConj' || Object.hasOwn(context.THROW_SKILLS,k)) return (0,context.canThrow)(p,k);
       return delegate(p,k);
@@ -89,7 +89,6 @@ export function createCommonActionLayers(context) {
 
   function ammoValidation(delegate) {
     return function(p,k,x,y) {
-      if (k==='collectStones') return (0,context.canUseSkill)(p,k) && (0,context.at)(x,y)===p;
       if (k==='throwConj' || Object.hasOwn(context.THROW_SKILLS,k)) {
         const t = (0,context.at)(x,y);
         return (0,context.canThrow)(p,k) && !!t && (0,context.alive)(t) && t.id.startsWith('e') &&
@@ -103,17 +102,12 @@ export function createCommonActionLayers(context) {
     return function(x,y) {
       const p = (0,context.current)();
       const k = context.selected;
-      if (k==='collectStones') {
-        if ((0,context.valid)(p,k,x,y)) (0,context.collectStones)();
-        return;
-      }
       if (k!=='throwConj' && !Object.hasOwn(context.THROW_SKILLS,k)) return delegate(x,y);
       if (!(0,context.valid)(p,k,x,y)) return;
       const t = (0,context.at)(x,y);
       const n = Math.max(0,(0,context.ammoDamage)(p,k)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p));
       const item = context.THROW_SKILLS[k];
-      if (k==='throwConj') p.conjured.conjknives.shift();
-      else p.inventory[item]--;
+      consumeAmmo(p, k);
       (0,context.evPay)(p,k);
       (0,context.powerProgress)(p,k);
       const d = (0,context.strike38)(p,t,n+(0,context.ecoRecover)(p)+(0,context.rawFlesh)(p));
