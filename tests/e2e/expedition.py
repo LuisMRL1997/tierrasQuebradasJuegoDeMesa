@@ -22,6 +22,9 @@ class Server(ThreadingHTTPServer):
 
 
 def fit(page):
+    # La altura visible se actualiza con el evento resize, un fotograma después de cambiar la ventana.
+    page.wait_for_function("""() => document.documentElement.style.getPropertyValue('--visible-height')
+      === `${visualViewport.height}px`""")
     assert page.evaluate("""() => document.documentElement.scrollHeight <= innerHeight+1
       && document.documentElement.scrollWidth <= innerWidth+1"""), "Document overflows"
     for selector in ["#console > header", "#controls:not([hidden])", "#console > footer:not([hidden])"]:
