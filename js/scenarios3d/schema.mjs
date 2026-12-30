@@ -1,0 +1,199 @@
+// Formato de mapa. El JSON externo no es de confianza: se valida entero y se rechazan campos desconocidos.
+import { catalog } from './catalog/index.mjs';
+import { materials } from './materials.mjs';
+
+export const MAP_VERSION = 1;
+export const WEATHER = Object.freeze(['smoke', 'fog', 'rain', 'ash']);
+export const TIMES = Object.freeze(['day', 'night', 'interior']);
+export const TERRAINS = Object.freeze(['wood', 'stone', 'cobble', 'pavement', 'dirt', 'sand', 'grass', 'water']);
+export const NPC_PRESETS = Object.freeze(['herrero_cazal', 'exploradora_alba']);
+
+const ID = /^[a-z0-9]+(?:[_-][a-z0-9]+)*$/;
+const COLOR = /^#[0-9a-f]{6}$/i;
+const LIMITS = { terrain: 400, objects: 800, colliders: 200, list: 80, models: 24 };
+
+const fail = (path, message) => { throw new Error(`${path}: ${message}`); };
+const isObject = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+const number = (min, max) => (value, path) => {
+  if (!Number.isFinite(value) || value < min || value > max) fail(path, `debe estar entre ${min} y ${max}.`);
+};
+const text = max => (value, path) => {
+  if (typeof value !== 'string' || !value.trim() || value.length > max) fail(path, `texto de 1 a ${max} caracteres.`);
+};
+const id = (value, path) => {
+  if (typeof value !== 'string' || value.length > 64 || !ID.test(value)) fail(path, 'identificador no válido.');
+};
+const color = (value, path) => { if (typeof value !== 'string' || !COLOR.test(value)) fail(path, 'color #RRGGBB.'); };
+const boolean = (value, path) => { if (typeof value !== 'boolean') fail(path, 'debe ser verdadero o falso.'); };
+const oneOf = values => (value, path) => {
+  if (!values.includes(value)) fail(path, `debe ser uno de: ${values.join(', ')}.`);
+};
+const vector = (value, path) => {
+  if (!Array.isArray(value) || value.length !== 3) fail(path, 'se esperaban [ancho, alto, fondo].');
+  value.forEach((item, index) => number(0.02, 40)(item, `${path}[${index}]`));
+};
+
+// Las claves acabadas en «?» son opcionales.
+function shape(fields) {
+  return (value, path) => {
+    if (!isObject(value)) fail(path, 'se esperaba un objeto.');
+    const names = Object.keys(fields).map(key => key.replace('?', ''));
+    for (const key of Object.keys(value)) if (!names.includes(key)) fail(path, `campo desconocido «${key}».`);
+    for (const [key, check] of Object.entries(fields)) {
+      const name = key.replace('?', '');
+      if (value[name] === undefined) {
+        if (!key.endsWith('?')) fail(path, `falta «${name}».`);
+      } else check(value[name], `${path}.${name}`);
+    }
+  };
+}
+
+const list = (check, max) => (value, path) => {
+  if (!Array.isArray(value) || value.length > max) fail(path, `lista de hasta ${max} elementos.`);
+  value.forEach((item, index) => check(item, `${path}[${index}]`));
+};
+
+const coordinate = number(-100, 100);
+const point = { id, x: coordinate, z: coordinate };
+const rect = { x: coordinate, z: coordinate, width: number(0.1, 100), depth: number(0.1, 100) };
+const overrides = (value, path) => {
+  if (!isObject(value)) fail(path, 'se esperaba un objeto.');
+  for (const [slot, tint] of Object.entries(value)) {
+    if (!Object.hasOwn(materials, slot)) fail(path, `material desconocido «${slot}».`);
+    color(tint, `${path}.${slot}`);
+  }
+};
+
+const model = shape({
+  url: (value, path) => {
+    // Solo rutas relativas del propio sitio: un mapa importado no puede pedir recursos ajenos.
+    if (typeof value !== 'string' || !/^assets\/[A-Za-z0-9_\-./]+\.(glb|gltf)$/.test(value) || value.includes('..')) {
+      fail(path, 'ruta relativa dentro de assets/ a un .glb o .gltf.');
+    }
+  },
+  size: vector, 'solid?': boolean, 'occludes?': boolean
+});
+
+const lighting = shape({
+    'time?': oneOf(TIMES), 'sky?': color, 'ambient?': color, 'ambientIntensity?': number(0, 6),
+    'sun?': color, 'sunIntensity?': number(0, 6)
+  });
+const atmosphere = shape({
+    'effects?': list(oneOf(WEATHER), WEATHER.length), 'fogColor?': color,
+    'fogNear?': number(0, 200), 'fogFar?': number(1, 400)
+  });
+
+const tile = { column: number(0, 39), row: number(0, 39) };
+const combat = shape({
+  region: shape({
+    x: coordinate, z: coordinate, columns: number(2, 40), rows: number(2, 40), 'cell?': number(0.5, 4)
+  }),
+  'obstacles?': list(shape({ ...tile, kind: text(64) }), LIMITS.objects),
+  'spawns?': list(shape({ id, side: oneOf(['ally', 'enemy']), ...tile }), LIMITS.list),
+  'obstacleKind?': text(64),
+  'variants?': (value, path) => {
+    if (!isObject(value) || Object.keys(value).length > LIMITS.models) fail(path, 'objeto de variantes no válido.');
+    for (const [key, entry] of Object.entries(value)) {
+      id(key, `${path}.${key}`);
+      shape({ 'lighting?': lighting, 'atmosphere?': atmosphere })(entry, `${path}.${key}`);
+    }
+  }
+});
+
+const mapShape = shape({
+  version: oneOf([MAP_VERSION]),
+  id,
+  name: text(80),
+  size: shape({ width: number(4, 100), depth: number(4, 100) }),
+  'ground?': oneOf(TERRAINS),
+  'models?': (value, path) => {
+    if (!isObject(value) || Object.keys(value).length > LIMITS.models) fail(path, 'objeto de modelos no válido.');
+    for (const [key, entry] of Object.entries(value)) {
+      id(key, `${path}.${key}`);
+      if (Object.hasOwn(catalog, key)) fail(path, `«${key}» ya existe en el catálogo.`);
+      model(entry, `${path}.${key}`);
+    }
+  },
+  'terrain?': list(shape({ type: oneOf(TERRAINS), ...rect, 'elevation?': number(0, 10) }), LIMITS.terrain),
+  'objects?': list(shape({
+    ...point, type: text(64), 'y?': number(-5, 30), 'rotation?': number(-360, 360), 'scale?': number(0.1, 10),
+    'size?': vector, 'colors?': overrides, 'solid?': boolean, 'occludes?': boolean, 'light?': boolean
+  }), LIMITS.objects),
+  'colliders?': list(shape({ id, ...rect }), LIMITS.colliders),
+  'spawns': list(shape({ ...point, 'rotation?': number(-360, 360) }), LIMITS.list),
+  'npcs?': list(shape({
+    ...point, name: text(60), preset: oneOf(NPC_PRESETS), 'rotation?': number(-360, 360), 'interaction?': id
+  }), LIMITS.list),
+  'interactions?': list(shape({
+    ...point, radius: number(0.3, 6), prompt: text(80), title: text(80), text: text(600), 'hidden?': boolean
+  }), LIMITS.list),
+  'transitions?': list(shape({
+    ...point, radius: number(0.3, 6), prompt: text(80), 'target?': id, 'spawn?': id
+  }), LIMITS.list),
+  'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
+  'lighting?': lighting,
+  'atmosphere?': atmosphere,
+  'combat?': combat
+});
+
+const LISTS = ['terrain', 'objects', 'colliders', 'spawns', 'npcs', 'interactions', 'transitions', 'combatZones'];
+
+// Coherencia interna de los datos tácticos; la relación con el decorado la revisa combatIssues.
+function checkCombat(map) {
+  const { region, obstacles = [], spawns = [], obstacleKind } = map.combat;
+  const { x, z, columns, rows, cell = 1 } = region;
+  if (!Number.isInteger(columns) || !Number.isInteger(rows)) fail('mapa.combat.region', 'columnas y filas enteras.');
+  if (x < -map.size.width / 2 || z < -map.size.depth / 2
+    || x + columns * cell > map.size.width / 2 || z + rows * cell > map.size.depth / 2) {
+    fail('mapa.combat.region', 'la región de batalla se sale del mapa.');
+  }
+  for (const [name, list] of [['obstacles', obstacles], ['spawns', spawns]]) {
+    const used = new Set();
+    for (const { column, row } of list) {
+      if (!Number.isInteger(column) || !Number.isInteger(row) || column >= columns || row >= rows) {
+        fail(`mapa.combat.${name}`, `casilla ${column},${row} fuera de la región.`);
+      }
+      if (used.has(`${column},${row}`)) fail(`mapa.combat.${name}`, `casilla ${column},${row} repetida.`);
+      used.add(`${column},${row}`);
+    }
+  }
+  if (new Set(spawns.map(item => item.id)).size !== spawns.length) {
+    fail('mapa.combat.spawns', 'identificadores repetidos.');
+  }
+  for (const kind of [obstacleKind, ...obstacles.map(item => item.kind)]) {
+    if (kind && !Object.hasOwn(catalog, kind)) fail('mapa.combat', `obstáculo desconocido «${kind}».`);
+  }
+}
+
+export function validateMap(input) {
+  mapShape(input, 'mapa');
+  const map = structuredClone(input);
+  map.ground ??= 'stone';
+  map.models ??= {};
+  map.lighting ??= {};
+  map.atmosphere ??= {};
+  for (const key of LISTS) map[key] ??= [];
+  for (const key of LISTS.filter(name => name !== 'terrain')) {
+    const ids = map[key].map(item => item.id);
+    if (new Set(ids).size !== ids.length) fail(`mapa.${key}`, 'identificadores repetidos.');
+  }
+  for (const object of map.objects) {
+    if (!Object.hasOwn(catalog, object.type) && !Object.hasOwn(map.models, object.type)) {
+      fail(`mapa.objects.${object.id}`, `recurso desconocido «${object.type}».`);
+    }
+  }
+  if (!map.spawns.length) fail('mapa.spawns', 'se necesita al menos un punto de aparición.');
+  if (map.combat) checkCombat(map);
+  const known = new Set(map.interactions.map(item => item.id));
+  for (const npc of map.npcs) {
+    if (npc.interaction && !known.has(npc.interaction)) fail(`mapa.npcs.${npc.id}`, 'interacción inexistente.');
+  }
+  return map;
+}
+
+export const parseMap = textValue => {
+  if (textValue.length > 1_000_000) throw new Error('El mapa supera 1 MB.');
+  return validateMap(JSON.parse(textValue));
+};
+export const serializeMap = map => `${JSON.stringify(validateMap(map), null, 2)}\n`;

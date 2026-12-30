@@ -13,6 +13,13 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/testing.md](docs/testing.md) | Comandos, suites, requisitos de Playwright, determinismo, persistencia, integración continua y criterios de interfaz. |
 | [docs/refactoring-history.md](docs/refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
+| [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
+| [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
+| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor y exploración. |
+| [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
+| [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
+| [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
+| [docs/combat-3d.md](docs/combat-3d.md) | Tablero experimental en 3D, proyección de unidades, reproducción y regreso al clásico. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
@@ -53,6 +60,14 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Migrar equipo, encantamientos y estadísticas históricas de enemigos | `js/systems/save-equipment-migrations.mjs` | `tests/unit/save-migrations.test.mjs` y equivalencia 3.5 |
 | Navegación y coordinación de vistas | `js/ui/navigation.mjs` | `tests/unit/navigation.test.mjs` y `tests/e2e/expedition.py` |
 | Menú principal, modos y tutorial | `js/ui/home-menu.mjs`, `css/home-menu.css` | `tests/unit/home-menu.test.mjs`, `tests/e2e/expedition.py` |
+| Visor, ficha JSON y activos modulares de personajes 3D | `character-viewer.html`, `js/characters3d/`, `scripts/characters3d/` | `tests/unit/characters3d-schema.test.mjs`, `tests/integration/characters3d-assets.test.mjs`, `tests/e2e/character_viewer.py` |
+| Apariencia cosmética de héroes y proyección del equipo jugable | `js/characters3d/appearance-contract.mjs`, `js/combat3d/unit-mapper.mjs` | `tests/unit/appearance-contract.test.mjs`, `tests/integration/appearance-persistence.test.mjs`, `tests/unit/combat3d-projection.test.mjs` |
+| Catálogo visual, anclajes y GLB de equipamiento modular | `js/characters3d/equipment-catalog.mjs`, `scripts/characters3d/build-equipment-assets.mjs` | `tests/unit/characters3d-schema.test.mjs`, `tests/integration/characters3d-assets.test.mjs` |
+| Visor, ficha JSON, rigs y piezas de criaturas 3D | `creature-viewer.html`, `js/creatures3d/`, `scripts/characters3d/build-creatures-assets.mjs`, `scripts/characters3d/{quadruped,rigs,components}/` | `tests/unit/creatures3d-schema.test.mjs`, `tests/integration/creatures3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
+| Fichas, piezas y rigs de monstruos y construcciones 3D | `js/monsters3d/`, `scripts/characters3d/build-monster-assets.mjs`, `scripts/characters3d/monsters/` | `tests/unit/monsters3d-catalog.test.mjs`, `tests/integration/monsters3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
+| Catálogo, reproducción de animaciones 3D y laboratorio | `animation-lab.html`, `js/animations3d/`, `css/animation-lab.css` | `tests/unit/animations3d-*.test.mjs`, `tests/e2e/animation_lab.py` |
+| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py` |
+| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,combat-registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat*` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
@@ -74,9 +89,12 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Composición de vistas y eventos de personajes y refugio | `js/ui/character-view-composition.mjs`, `js/ui/camp-view-composition.mjs` | `tests/unit/system-composition.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
 | Fuente aleatoria por sesión y ejecución reproducible | `js/systems/random-source.mjs`, inyectada desde `createGame(platform)` | `tests/unit/random-source.test.mjs`, `tests/integration/deterministic-random.test.mjs` y equivalencias históricas |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |
+| Controles cosméticos y vista previa en Identidad y Equipo | `js/ui/creator-appearance.mjs`, `js/ui/creator-preview.mjs`, `js/characters3d/creator-preview-scene.mjs`, `css/creator-appearance.css` | `tests/unit/creator-appearance.test.mjs`, `tests/e2e/creator_3d.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
 | Turno libre, panel de acciones y tablero 2.5D de estatuas | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs`, `js/ui/miniature-art.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/unit/miniatures.test.mjs`, `tests/e2e/expedition.py` |
+| Representación experimental del combate individual en 3D | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
+| Efectos visuales 3D de habilidades, estados y zonas, y su laboratorio | `js/vfx3d/`, `js/combat3d/vfx-bridge.mjs`, `vfx-lab.html`, `css/vfx-lab.css`, `scripts/vfx3d/` | `tests/unit/vfx3d-*.test.mjs`, `tests/e2e/vfx_lab.py`, `tests/e2e/combat_3d.py` |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
 | Casillas tácticas, coordenadas y eventos de selección | `js/ui/combat-tiles.mjs`, `js/ui/battle-targets.mjs` | `tests/unit/combat-board.test.mjs`, `tests/e2e/expedition.py` |
 | Contornos, áreas y estados visuales sobre el tablero | `js/ui/combat-overlays.mjs`, `js/ui/combat-markers.mjs` | `tests/unit/combat-board.test.mjs` |

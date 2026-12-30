@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Laboratorio de animaciones · Tierras Quebradas</title>
+  <link rel="stylesheet" href="./css/character-viewer.css">
+  <link rel="stylesheet" href="./css/animation-lab.css">
+  <link rel="icon" href="data:,">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+  <script type="module">
+    import("./js/animations3d/lab-app.mjs").then(({ startLab }) => startLab()).catch(() => {
+      const status = document.getElementById("status");
+      status.textContent = "No se pudo iniciar el laboratorio. Comprueba el CDN y el soporte de WebGL 2.";
+      status.dataset.state = "error";
+    });
+  </script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span aria-hidden="true">❖</span> Tierras Quebradas</div>
+    <nav aria-label="Laboratorio gráfico">
+      <a class="edition" href="./character-viewer.html">Personajes 3D</a>
+      <a class="edition" href="./creature-viewer.html">Criaturas 3D</a>
+    </nav>
+    <span class="edition">Laboratorio gráfico / Fase 5</span>
+  </header>
+  <main>
+    <section class="intro" aria-labelledby="page-title">
+      <p class="eyebrow">Estudio de movimiento · Biblioteca 3D</p>
+      <h1 id="page-title">Laboratorio de animaciones</h1>
+      <p>Ensaya gestos y secuencias de combate sin modificar ninguna partida.</p>
+    </section>
+    <div class="studio lab-studio">
+      <section class="panel lab-preview" aria-labelledby="stage-title">
+        <div class="preview-head">
+          <h2 id="stage-title">Escenario de ensayo</h2>
+          <span class="metrics" id="stage-mode">Humanoide solo</span>
+        </div>
+        <div class="viewport lab-viewport" id="viewport">
+          <canvas aria-label="Escenario 3D de animación"></canvas>
+        </div>
+        <div class="tools lab-tools">
+          <label>Cámara
+            <select id="camera">
+              <option value="isometric">Isométrica</option>
+              <option value="duel">Duelo</option>
+              <option value="closeup">Primer plano</option>
+              <option value="front">Frontal</option>
+              <option value="side">Lateral</option>
+            </select>
+          </label>
+          <label class="check"><input type="checkbox" id="show-anchors" checked> Anclajes</label>
+          <label class="check"><input type="checkbox" id="show-skeleton"> Esqueleto</label>
+        </div>
+        <p class="hint lab-orbit">Arrastra para orbitar. Usa la rueda o pellizca para acercarte.</p>
+        <p id="status" class="lab-status" role="status" data-state="loading">Cargando el escenario…</p>
+        <section class="lab-events" aria-labelledby="events-title">
+          <h3 id="events-title">Registro de señales</h3>
+          <p class="hint">Los indicadores marcan el origen del lanzamiento o el destino del impacto.</p>
+          <ol id="cue-log" aria-live="polite" aria-relevant="additions" aria-label="Señales de animación"></ol>
+        </section>
+      </section>
+      <section class="panel lab-controls" aria-labelledby="controls-title">
+        <h2 id="controls-title">Mesa de dirección</h2>
+        <fieldset id="cast-controls" disabled>
+          <legend>Reparto</legend>
+          <label>Modo
+            <select id="mode">
+              <option value="humanoid">Humanoide solo</option>
+              <option value="creature">Criatura sola</option>
+              <option value="demo">Escena de demostración (ambos)</option>
+            </select>
+          </label>
+          <div class="lab-fields" id="humanoid-controls">
+            <label>Humanoide <select id="humanoid-preset"></select></label>
+            <label>Arma <select id="weapon"></select></label>
+            <label>Equipo auxiliar <select id="offhand"></select></label>
+            <label>Armadura <select id="armor"></select></label>
+          </div>
+          <label id="creature-control" hidden>Especie y anatomía <select id="creature"></select></label>
+        </fieldset>
+        <fieldset id="animation-controls" disabled>
+          <legend>Animación individual</legend>
+          <label>Categoría <select id="category"></select></label>
+          <label>Animación <select id="animation"></select></label>
+          <div class="lab-buttons">
+            <button type="button" id="play">Reproducir</button>
+            <button type="button" id="skip" disabled>Omitir</button>
+            <button type="button" id="replay" disabled>Repetir</button>
+          </div>
+        </fieldset>
+        <fieldset id="timing-controls" disabled>
+          <legend>Reproducción</legend>
+          <label class="lab-slider" for="transition">Transición <output id="transition-value" for="transition">0.15 s</output>
+            <input id="transition" type="range" min="0" max="0.6" step="0.05" value="0.15">
+          </label>
+          <label class="lab-slider" for="speed">Velocidad <output id="speed-value" for="speed">1.00×</output>
+            <input id="speed" type="range" min="0.25" max="2" step="0.05" value="1">
+          </label>
+          <label class="lab-slider" for="visual-height">Altura visual <output id="visual-height-value" for="visual-height">0.55 m</output>
+            <input id="visual-height" type="range" min="0" max="1.6" step="0.05" value="0.55">
+          </label>
+        </fieldset>
+        <fieldset id="demo-controls" disabled>
+          <legend>Secuencias ensayadas</legend>
+          <label>Demostración <select id="demo"></select></label>
+          <button type="button" class="lab-primary" id="run-demo">Reproducir secuencia</button>
+        </fieldset>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

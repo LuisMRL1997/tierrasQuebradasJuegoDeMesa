@@ -47,6 +47,10 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
+| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, mapas JSON, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
+| `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
+| `js/vfx3d/`, `vfx-lab.html` | Efectos visuales declarativos, su catálogo y [laboratorio](vfx-3d.md); solo observan el combate resuelto. |
 | `js/data/` | Catálogos estáticos, definiciones de clases, habilidades, talentos, equipo, mapas, enemigos, reliquias, objetos y reglas de personaje. |
 | `tests/` | Pruebas unitarias, de integración, ayudantes de sesión y recorrido E2E en navegador. |
 | `scripts/ci/` y `.github/workflows/` | Comprobación de límites de líneas y ejecución continua de las suites. |
@@ -218,6 +222,7 @@ La auditoría de regresiones de esta ampliación está en
 - `js/systems/save-session.mjs` coordina guardado, carga local, apertura, importación y serialización con `serializeCampaign`. Antes de guardar mantiene el orden histórico de sincronización del aura, restauración de Eco, Resolución de Resonancia y comprobación de vínculos.
 - `save-initialization.mjs`, `save-class-migrations.mjs` y `save-equipment-migrations.mjs` inicializan campañas y migran habilidades, talentos, equipo y estadísticas históricas.
 - `save-validation.mjs` valida importaciones sobre una copia JSON y aplica las migraciones antes de comprobar estructura, personajes, equipo, inventario, iniciativa y progresión.
+- La [apariencia 3D del héroe](characters-3d.md#apariencia-de-campaña) se guarda aparte de su equipo y retrato. La validación de importaciones recupera apariencias dañadas en la copia; la inicialización aplica la misma recuperación a la partida que se va a utilizar.
 
 Flujo de guardado, apertura e importación:
 

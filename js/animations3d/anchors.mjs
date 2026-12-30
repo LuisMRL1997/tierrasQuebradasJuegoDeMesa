@@ -1,0 +1,50 @@
+const humanoid = {
+  hand_r: "socket_hand_r", hand_l: "socket_hand_l", back: "socket_back", chest: "socket_torso",
+  head: "socket_head", foot_l: "socket_foot_l", foot_r: "socket_foot_r",
+};
+const creature = {
+  quadruped: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
+  avian: { chest: "chest", foot_l: "foot_l", foot_r: "foot_r", jaw: "socket_beak" },
+  arthropod: { chest: "thorax", foot_l: "leg_l_1c", foot_r: "leg_r_1c", jaw: "head" },
+  hydra: { chest: "chest", head: "socket_head_1", jaw: "socket_head_1" },
+  dragon: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
+  turret: { chest: "yaw", jaw: "socket_muzzle" },
+  drone: { chest: "hull", jaw: "head" },
+  crawler: { chest: "segment_1", jaw: "head" },
+  static: { chest: "core", jaw: "crown" },
+};
+const zero = Object.freeze([0, 0, 0]);
+const weaponAnchors = {
+  one_hand: ["socket_hand_r", [0, 0, 0.56]],
+  two_hand: ["socket_hand_r", [0, 0, 0.82]],
+  bow: ["socket_hand_l", [0, 0, 0.17]],
+  pistol: ["socket_hand_r", [0, 0.05, 0.26]],
+  rifle: ["socket_hand_r", [0, 0.06, 0.68]],
+  staff: ["socket_hand_r", [0, 0, 0.81]],
+  focus: ["socket_hand_r", [0, 0, 0.14]],
+  blowgun: ["socket_hand_r", [0, 0.04, 0.6]],
+};
+
+export function getAnchor(name, { anatomy = "humanoid", grip, weaponAnchors: overrides } = {}) {
+  if (name === "target" || name === "tile") return { name, type: name, socket: null, offset: zero };
+  if (typeof name !== "string" || !name) return null;
+  if (name === "weapon_tip" || name === "weapon_muzzle") {
+    if (anatomy !== "humanoid") return null;
+    const fallback = name === "weapon_tip" ? weaponAnchors.one_hand : weaponAnchors.pistol;
+    const [socket, offset] = overrides?.[name] ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
+    return { name, type: "socket", socket, offset: [...offset] };
+  }
+  const sockets = anatomy === "humanoid" ? humanoid : {
+    back: "socket_back", head: "socket_head", ...(Object.hasOwn(creature, anatomy) && creature[anatomy]),
+  };
+  const socket = name.startsWith("socket_") ? name : Object.hasOwn(sockets, name) ? sockets[name] : null;
+  return socket ? { name, type: "socket", socket, offset: zero } : null;
+}
+
+export function resolveAnchor(name, { getSocket, root, target, tile, ...options } = {}) {
+  const anchor = getAnchor(name, options);
+  if (!anchor) return null;
+  const node = anchor.type === "target" ? target : anchor.type === "tile" ? tile
+    : getSocket?.(anchor.socket) ?? root?.getObjectByName?.(anchor.socket);
+  return node == null ? null : { ...anchor, node };
+}

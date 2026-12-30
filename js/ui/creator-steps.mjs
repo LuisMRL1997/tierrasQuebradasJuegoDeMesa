@@ -161,7 +161,7 @@ function helpButton({ title, tag = '', body = '', escape: e }) {
   return `<button type="button" class="card-help-btn" data-card-info-title="${e(title)}" data-card-info-tag="${e(tag)}" data-card-info-body="${e(body)}" aria-label="Información sobre ${e(title)}" title="Ver información">?</button>`;
 }
 
-export function renderIdentityStep({ hero, classes, portraits, escape: e }) {
+export function renderIdentityStep({ hero, classes, portraits, appearanceOptions = '', escape: e }) {
   const selectedClass = classes[hero.cls];
   const loreIntro = selectedClass.loreIntro || selectedClass.lore;
   const loreDetails = [
@@ -201,6 +201,7 @@ export function renderIdentityStep({ hero, classes, portraits, escape: e }) {
         <button type="button" id="genName" class="btn-secondary">Generar nombre</button>
       </div>
     </div>
+    ${appearanceOptions}
     <div class="creator-section">
       <div class="creator-field-label">Selección de Clase</div>
       <div class="class-grid">${classCards}</div>

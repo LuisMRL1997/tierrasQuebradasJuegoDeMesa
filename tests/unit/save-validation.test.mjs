@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSaveValidation, validTimeline51 } from '../../js/systems/save-validation.mjs';
+import { defaultAppearanceForClass } from '../../js/characters3d/appearance-contract.mjs';
 
 function campaign() {
   return {
@@ -87,6 +88,20 @@ test('la validación rechaza atributos, acciones físicas e inventarios incompat
     assert.equal(v.validImport(input), false);
     assert.equal(v.context.state, v.active);
   }
+});
+
+test('la importación admite la apariencia opcional y exige un retrato clásico válido', () => {
+  const v = validator();
+  const input = campaign();
+  input.party[0].appearance3d = defaultAppearanceForClass('barbaro');
+  assert.equal(v.validImport(input), true);
+  input.party[0].appearance3d.weapon = 'pistola';
+  assert.equal(v.validImport(input), true);
+  assert.equal(input.party[0].appearance3d.weapon, 'pistola');
+  delete input.party[0].appearance3d;
+  assert.equal(v.validImport(input), true);
+  input.party[0].portrait = 9;
+  assert.equal(v.validImport(input), false);
 });
 
 test('si una regla de validación lanza un error se restaura la partida activa y el aura', () => {
