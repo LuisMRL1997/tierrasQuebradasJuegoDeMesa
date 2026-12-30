@@ -8,7 +8,7 @@ export const EDITABLE = Object.freeze([
 const HISTORY = 80;
 const TURNABLE = ['objects', 'spawns', 'npcs', 'pois'];
 
-export const tidy = value => Math.round(value * 1000) / 1000 || 0;
+export const tidy = value => Math.round(value * 1000) / 1000 + 0;
 
 export function centreOf(items) {
   const middle = axis => (Math.min(...items.map(item => item[axis])) + Math.max(...items.map(item => item[axis]))) / 2;

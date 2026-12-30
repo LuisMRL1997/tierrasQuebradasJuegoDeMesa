@@ -191,6 +191,11 @@ test('la terminal valida mapas sueltos, devuelve error y coloca prefabs', () => 
     writeFileSync(file, JSON.stringify(base()));
     execFileSync('node', [script('place-prefab'), file, 'ruinas', '-3', '-3']);
     assert.match(execFileSync('node', [script('validate'), file], { encoding: 'utf8' }), /0 errores/);
+    const placed = readFileSync(file, 'utf8');
+    for (const args of [['abc', '0'], ['0', 'abc'], ['0', '0', 'abc']]) {
+      assert.throws(() => execFileSync('node', [script('place-prefab'), file, 'ruinas', ...args], { stdio: 'pipe' }));
+    }
+    assert.equal(readFileSync(file, 'utf8'), placed);
     writeFileSync(file, JSON.stringify(base({ spawns: [{ id: 'a', x: 40, z: 0 }] })));
     assert.throws(() => execFileSync('node', [script('validate'), file], { stdio: 'pipe' }),
       error => /fuera del mapa/.test(error.stdout.toString()));
