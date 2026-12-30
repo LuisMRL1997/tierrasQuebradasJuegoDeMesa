@@ -134,10 +134,10 @@ test('Render no permite propietarios independientes de salas e invitados',()=>{
 const railwayDomain='tq-beta.up.railway.app';
 const railwayOrigin='https://'+railwayDomain;
 const railwayHeaders={Host:railwayDomain,'X-Forwarded-Proto':'https'};
-function railwayApp(repository,limits) {
+function railwayApp(repository,limits,rulesVersion='test') {
   return createMultiplayerServer({mode:'railway',railwayEdge:true,railwayDomain,
     allowedOrigins:[origin],accessKey:key,limits,
-    roomPersistence:{repository,leased:true,rulesVersion:'test'}});
+    roomPersistence:{repository,leased:true,rulesVersion}});
 }
 
 // Fetch de Node 24 reescribe Host; simular la solicitud HTTP que emite el edge
@@ -189,6 +189,50 @@ test('Railway mantiene exclusividad, bloquea HTTP directo y comparte cuota de in
   }
   assert.equal((await railwayRequest(base,'/api/v1/guests',{accessKey:key},undefined,
     {...railwayHeaders,'X-Forwarded-For':'203.0.113.3'})).status,429);
+});
+
+test('Railway conserva el registro anterior al publicar otro build en main',async t=>{
+  const storage=store();
+  const oldVersion='a'.repeat(40);
+  const nextVersion='b'.repeat(40);
+  const launch=(repository,version)=>{
+    const instance=railwayApp(repository,undefined,version);
+    t.after(()=>instance.close());
+    return instance;
+  };
+  const old=launch(storage.create('old'),oldVersion);
+  const {port}=await old.listen({port:0,host:'0.0.0.0'});
+  const base='http://127.0.0.1:'+port;
+  const token=(await (await railwayRequest(base,'/api/v1/guests',{accessKey:key},undefined,
+    railwayHeaders)).json()).token;
+  const created=await (await railwayRequest(base,'/api/v1/commands',{
+    protocol:1,commandId:'make',type:'room.create',payload:{name:'Beta anterior'}
+  },token,railwayHeaders)).json();
+  assert.equal(created.accepted,true);
+
+  const concurrent=launch(storage.create('concurrent'),nextVersion);
+  await assert.rejects(concurrent.listen({port:0,host:'0.0.0.0'}),{code:'PERSISTENCE_UNAVAILABLE'});
+  await concurrent.close();
+  assert.equal(await old.close(),true);
+
+  const incompatible=launch(storage.create('incompatible'),nextVersion);
+  await assert.rejects(incompatible.listen({port:0,host:'0.0.0.0'}),{code:'PERSISTENCE_UNAVAILABLE'});
+  await incompatible.close();
+
+  const restored=launch(storage.create('restored'),oldVersion);
+  const restoredAddress=await restored.listen({port:0,host:'0.0.0.0'});
+  const response=await railwayRequest('http://127.0.0.1:'+restoredAddress.port,
+    '/api/v1/rooms/'+created.snapshot.id,undefined,token,railwayHeaders);
+  assert.equal(response.status,200);
+  assert.deepEqual((await response.json()).snapshot,created.snapshot);
+  assert.equal(await restored.close(),true);
+
+  const fresh=launch(store().create('fresh'),nextVersion);
+  const freshAddress=await fresh.listen({port:0,host:'0.0.0.0'});
+  const newBase='http://127.0.0.1:'+freshAddress.port;
+  assert.equal((await railwayRequest(newBase,'/health/ready',undefined,undefined,railwayHeaders)).status,200);
+  assert.equal((await railwayRequest(newBase,'/api/v1/rooms/'+created.snapshot.id,
+    undefined,token,railwayHeaders)).status,401);
 });
 
 test('smoke Railway comprueba el servidor HTTP/SSE real tras un edge simulado',async t=>{

@@ -26,7 +26,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
 | [docs/multiplayer-security.md](docs/multiplayer-security.md) | Perfiles de red, clave de alta privada, confianza del proxy, límites y requisitos previo al despliegue (10.6A). |
-| [docs/multiplayer-railway.md](docs/multiplayer-railway.md) | Alternativa Railway, frontera aislada, crédito y smoke remoto. |
+| [docs/multiplayer-railway.md](docs/multiplayer-railway.md) | Railway desde main, releases manuales, frontera aislada y smoke remoto. |
 | [docs/multiplayer-deployment.md](docs/multiplayer-deployment.md) | Perfil Render Free, lease de escritor, migraciones y verificación remota (10.6C). |
 | [docs/multiplayer-operations.md](docs/multiplayer-operations.md) | Preflight, liveness/readiness, logs privados, métricas agregadas y cierre controlado (10.6B). |
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |

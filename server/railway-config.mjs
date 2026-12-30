@@ -3,8 +3,8 @@
 export function railwayDeploymentFromEnv(env) {
   if (env.TQ_RAILWAY_ISOLATED_EDGE!=='1'||!env.RAILWAY_PROJECT_ID||
       !env.RAILWAY_ENVIRONMENT_ID||!env.RAILWAY_SERVICE_ID||!env.RAILWAY_DEPLOYMENT_ID||
-      env.RAILWAY_ENVIRONMENT_NAME!=='production'||env.RAILWAY_GIT_BRANCH!=='develop')
-    throw new TypeError('Railway requiere un entorno production aislado desde develop');
+      env.RAILWAY_ENVIRONMENT_NAME!=='production'||env.RAILWAY_GIT_BRANCH!=='main')
+    throw new TypeError('Railway requiere un entorno production aislado desde main');
   if (env.RENDER==='true'||env.TQ_RENDER_FREE_EDGE==='1'||
       env.RAILWAY_TCP_PROXY_DOMAIN||env.RAILWAY_TCP_PROXY_PORT||env.RAILWAY_TCP_APPLICATION_PORT)
     throw new TypeError('Railway requiere solamente ingreso HTTP HTTPS del proveedor');
