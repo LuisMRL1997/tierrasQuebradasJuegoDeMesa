@@ -19,7 +19,7 @@ import { SaveRepository } from '../../js/storage/saves.mjs';
 
 const read = name => JSON.parse(fs.readFileSync(new URL(`../../assets/scenarios/${name}.json`, import.meta.url)));
 const load = name => validateMap(read(name));
-const MAPS_IDS = ['alveric-office', 'cazal-streets', 'academy-classroom', 'shipwreck-beach', 'desert-outpost'];
+const MAPS_IDS = ['alveric-office', 'cazal-streets', 'cazal-warehouse', 'academy-classroom', 'shipwreck-beach', 'desert-outpost'];
 const group = () => ['Ada', 'Luz', 'Ena'].reduce(
   (state, name, index) => join(state, { id: `p${index + 1}`, name, x: index, z: 0, rotation: 0 }),
   createState('cazal-streets'));

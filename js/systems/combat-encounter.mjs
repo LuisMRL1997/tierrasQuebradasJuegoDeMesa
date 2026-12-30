@@ -140,15 +140,15 @@ function deploy(units,cells=[]) {
 
 export const enemyCount=(map,partySize)=>Math.max(1,map.count+partySize-3);
 
-function createEnemies(state,map) {
+function createEnemies(state,map,foe) {
   const n=enemyCount(map,state.party.length);
   return Array.from({length:n},(_,i)=>({
     id:'e'+i,
-    name:(state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
+    name:(foe?foe+' '+(i+1):state.stage>=2&&i===0?['','','Custodio mayor','Capataz de hierro','Guardián de las profundidades'][state.stage]:map.enemy+' '+(i+1)),
     x:8-(i%2),y:1+i*2,hp:map.hp+(state.stage>=2&&i===0?5:0),
     max:map.hp+(state.stage>=2&&i===0?5:0),dmg:map.dmg,
     armor:state.stage>1?2:state.stage===1?1:0,stun:0,root:0,
-    aberration:!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0
+    aberration:!foe&&!(state.stage>=2&&i===0),range:state.stage>=1&&i===1?3:1,corrupt:0
   }));
 }
 
@@ -188,12 +188,17 @@ export function createEncounterSystem(context,{
       // Una armadura rota no vuelve a proteger.
       if(intact&&unit.armorDur<=0){unit.armor=0;unit.armorBroken=true}
     });
-    state.enemies=createEnemies(state,map);
+    // Un reintento del mismo encuentro explorado se enfrenta a la misma composición.
+    const saved=deployment?.key?state.encounterRosters?.[deployment.key]:null;
+    state.enemies=saved?structuredClone(saved):createEnemies(state,map,deployment?.foe);
     deploy(state.party,deployment?.party);
     deploy(state.enemies,deployment?.enemies);
-    assignEnemies50(state.enemies,state.stage);
-    for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
-    init57();
+    if(!saved){
+      assignEnemies50(state.enemies,state.stage);
+      for(const e of state.enemies)(0,context.normInitEnemy)(e,state.stage);
+      init57();
+      if(deployment?.key)(state.encounterRosters??={})[deployment.key]=structuredClone(state.enemies);
+    }
     order51();
     state.active=0;
     context.selected='move';

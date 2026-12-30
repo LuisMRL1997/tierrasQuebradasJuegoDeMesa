@@ -429,12 +429,17 @@
    "id": "desde-oficina",
    "x": -1,
    "z": -2.4
+  },
+  {
+   "id": "desde-almacen",
+   "x": 5.5,
+   "z": -2
   }
  ],
  "npcs": [
   {
    "id": "obrera",
-   "name": "Obrera (provisional)",
+   "name": "Obrera",
    "x": -5.5,
    "z": -1.4,
    "rotation": 60,
@@ -443,12 +448,39 @@
   },
   {
    "id": "herrero",
-   "name": "Herrero (provisional)",
+   "name": "Herrero",
    "x": 8,
    "z": -1.6,
    "rotation": -30,
    "preset": "herrero_cazal",
    "interaction": "herrero"
+  },
+  {
+   "id": "vendedora",
+   "name": "Vendedora",
+   "x": -7.5,
+   "z": 1.6,
+   "rotation": 120,
+   "preset": "exploradora_alba",
+   "interaction": "vendedora"
+  },
+  {
+   "id": "sereno",
+   "name": "Sereno",
+   "x": 2,
+   "z": 2.2,
+   "rotation": 180,
+   "preset": "herrero_cazal",
+   "interaction": "sereno"
+  },
+  {
+   "id": "transeunte",
+   "name": "Transeúnte",
+   "x": -9.5,
+   "z": -1.2,
+   "rotation": 90,
+   "preset": "herrero_cazal",
+   "interaction": "transeunte"
   }
  ],
  "interactions": [
@@ -458,13 +490,13 @@
    "z": -1.2,
    "radius": 1.2,
    "prompt": "Hablar con la obrera",
-   "title": "Obrera (provisional)",
-   "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+   "title": "Obrera",
+   "text": "«Las calderas no han parado en toda la noche, y yo tampoco he pegado ojo.»",
    "kind": "conversation",
    "nodes": [
     {
      "id": "saludo",
-     "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+     "text": "«Las calderas no han parado en toda la noche, y yo tampoco he pegado ojo.»",
      "options": [
       {
        "text": "Buscamos a un niño.",
@@ -498,8 +530,8 @@
    "z": -1.4,
    "radius": 1.2,
    "prompt": "Hablar con el herrero",
-   "title": "Herrero (provisional)",
-   "text": "«No te alejes de los faroles.» Diálogo de demostración.",
+   "title": "Herrero",
+   "text": "«No os alejéis de los faroles. Si necesitáis acero o vendas, tengo de sobra.»",
    "kind": "merchant"
   },
   {
@@ -509,7 +541,7 @@
    "radius": 1.1,
    "prompt": "Examinar",
    "title": "Cofre escondido",
-   "text": "Un cofre olvidado al fondo del callejón. Demostración técnica, sin inventario.",
+   "text": "Un cofre olvidado al fondo del callejón, vacío salvo por un zapato pequeño.",
    "hidden": true,
    "kind": "chest",
    "effects": [
@@ -523,7 +555,7 @@
    "radius": 1,
    "prompt": "Examinar",
    "title": "Nota entre las cajas",
-   "text": "Una nota ilegible, manchada de hollín. Demostración técnica.",
+   "text": "Una nota manchada de hollín: «Llevad el paquete al almacén de la esquina antes del amanecer».",
    "hidden": true,
    "kind": "clue",
    "effects": [
@@ -538,7 +570,7 @@
    "prompt": "Leer el bando",
    "title": "Bando municipal",
    "kind": "examine",
-   "text": "«Se ruega no salir tras el toque de calderas.» Texto provisional."
+   "text": "«Se ruega no salir tras el toque de calderas. La guardia no responde de los ausentes.»"
   },
   {
    "id": "acecho",
@@ -551,6 +583,88 @@
    "hidden": true,
    "encounter": "acecho-cazal",
    "text": "Algo se mueve entre el humo."
+  },
+  {
+   "id": "vendedora",
+   "x": -7.5,
+   "z": 1.4,
+   "radius": 1.2,
+   "prompt": "Hablar con la vendedora",
+   "title": "Vendedora",
+   "text": "«Pan de ayer y ungüentos de hoy. ¿Qué va a ser?»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Pan de ayer y ungüentos de hoy. ¿Qué va a ser?»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sereno",
+   "x": 2,
+   "z": 2,
+   "radius": 1.2,
+   "prompt": "Hablar con el sereno",
+   "title": "Sereno",
+   "text": "«Mi ronda acaba en el cruce. Más allá no respondo de nadie.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Mi ronda acaba en el cruce. Más allá no respondo de nadie.»",
+     "options": [
+      {
+       "text": "¿Has visto a un niño?",
+       "next": "pista",
+       "requires": [
+        "quest:nino-desaparecido:accepted"
+       ],
+       "effects": [
+        "set:testimonio-sereno"
+       ]
+      },
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    },
+    {
+     "id": "pista",
+     "text": "«Dos hombres cargaban un bulto que pataleaba. Entraron en el almacén, junto a la fábrica.»",
+     "options": [
+      {
+       "text": "Gracias."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "transeunte",
+   "x": -9.5,
+   "z": -1,
+   "radius": 1.2,
+   "prompt": "Hablar con el transeúnte",
+   "title": "Transeúnte",
+   "text": "«Con este humo ya no se distingue el día de la noche. Disculpad, tengo turno.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Con este humo ya no se distingue el día de la noche. Disculpad, tengo turno.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
   }
  ],
  "transitions": [
@@ -568,8 +682,13 @@
    "x": 5.5,
    "z": -3,
    "radius": 0.9,
-   "prompt": "Entrar en la fábrica",
-   "lockedText": "La fábrica está cerrada. Su interior queda para otra fase."
+   "prompt": "Entrar en el almacén",
+   "target": "cazal-warehouse",
+   "spawn": "desde-calle",
+   "requires": [
+    "encounter:acecho-cazal"
+   ],
+   "lockedText": "La puerta está atrancada y alguien vigila la calle. Despejadla primero."
   }
  ],
  "combatZones": [
@@ -760,7 +879,8 @@
   {
    "id": "acecho-cazal",
    "title": "Acecho en el cruce",
-   "stage": 0
+   "stage": 0,
+   "foe": "Matón"
   }
  ]
 }

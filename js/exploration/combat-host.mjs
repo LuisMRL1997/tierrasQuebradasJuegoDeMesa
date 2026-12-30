@@ -29,7 +29,9 @@ function begin(request, state, domain) {
     walls: plan.obstacles,
     party: plan.participants.map(item => item.cell),
     enemies: plan.enemies,
-    vitals
+    vitals,
+    key: request.key,
+    foe: request.foe
   });
   state.exploration = { ...exploration, combat: { ...exploration.combat, encounterId: state.encounterId, stage, goldBefore } };
 }

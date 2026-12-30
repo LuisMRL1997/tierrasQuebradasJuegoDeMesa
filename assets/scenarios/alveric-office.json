@@ -371,12 +371,12 @@
    "radius": 1.3,
    "prompt": "Hablar con Alveric",
    "title": "Alveric",
-   "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+   "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
    "kind": "quest",
    "nodes": [
     {
      "id": "saludo",
-     "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+     "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
      "options": [
       {
        "text": "Aceptamos el encargo.",
@@ -407,7 +407,7 @@
     },
     {
      "id": "detalle",
-     "text": "«Cerca de las calderas. Preguntad a la obrera de la calle.» Texto provisional.",
+     "text": "«Nadie lo ha visto desde el toque de calderas. Preguntad a la obrera, y no descartéis a los que miran desde las esquinas.»",
      "options": [
       {
        "text": "Volver.",
@@ -417,7 +417,7 @@
     },
     {
      "id": "aceptado",
-     "text": "«Bien. La salida a las calles está a vuestra espalda.» Texto provisional.",
+     "text": "«Bien. La puerta a las calles está a vuestra espalda. Volved enteros.»",
      "options": [
       {
        "text": "En marcha."
@@ -426,7 +426,7 @@
     },
     {
      "id": "informe",
-     "text": "«Entonces alguien no quiere que preguntéis. Seguid buscando.» La investigación continuará en otra fase.",
+     "text": "«Así que alguien no quiere preguntas. Si las pistas señalan un almacén, entrad juntos.»",
      "options": [
       {
        "text": "De acuerdo."

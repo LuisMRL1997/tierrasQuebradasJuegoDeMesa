@@ -1,0 +1,316 @@
+{
+ "version": 1,
+ "id": "cazal-warehouse",
+ "name": "Almacén de la esquina",
+ "size": {
+  "width": 12,
+  "depth": 12
+ },
+ "ground": "wood",
+ "objects": [
+  {
+   "type": "wall",
+   "x": -4,
+   "z": -6,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-n1"
+  },
+  {
+   "type": "wall",
+   "x": 0,
+   "z": -6,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-n2"
+  },
+  {
+   "type": "wall",
+   "x": 4,
+   "z": -6,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-n3"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": -4,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s1"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": 0,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s2"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": 4,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s3"
+  },
+  {
+   "type": "wall",
+   "x": 6,
+   "z": -4,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s4"
+  },
+  {
+   "type": "wall",
+   "x": 6,
+   "z": 0,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s5"
+  },
+  {
+   "type": "wall",
+   "x": 6,
+   "z": 4,
+   "rotation": 90,
+   "size": [
+    4,
+    2.4,
+    0.2
+   ],
+   "id": "wall-s6"
+  },
+  {
+   "type": "wall",
+   "x": -3.5,
+   "z": 6,
+   "size": [
+    5,
+    0.6,
+    0.2
+   ],
+   "id": "wall-f1"
+  },
+  {
+   "type": "wall",
+   "x": 3.5,
+   "z": 6,
+   "size": [
+    5,
+    0.6,
+    0.2
+   ],
+   "id": "wall-f2"
+  },
+  {
+   "type": "door",
+   "x": 0,
+   "z": 6,
+   "id": "door-1",
+   "size": [
+    2,
+    1.6,
+    0.22
+   ]
+  },
+  {
+   "type": "crate",
+   "x": -4.5,
+   "z": -4.5,
+   "id": "crate-2"
+  },
+  {
+   "type": "crate",
+   "x": -3.5,
+   "z": -4.5,
+   "id": "crate-3"
+  },
+  {
+   "type": "container",
+   "x": 3,
+   "z": -4.8,
+   "id": "container-4"
+  },
+  {
+   "type": "barrel",
+   "x": 5.2,
+   "z": -3,
+   "id": "barrel-5"
+  },
+  {
+   "type": "barrel",
+   "x": 5.2,
+   "z": -2.2,
+   "id": "barrel-6"
+  },
+  {
+   "type": "table",
+   "x": -3,
+   "z": -1,
+   "id": "table-7"
+  },
+  {
+   "type": "chair",
+   "x": -3,
+   "z": -1.8,
+   "id": "chair-8"
+  },
+  {
+   "type": "candelabrum",
+   "x": -3,
+   "z": -1,
+   "id": "candelabrum-9",
+   "y": 0.54
+  },
+  {
+   "type": "machine",
+   "x": 4.5,
+   "z": 1,
+   "id": "machine-10"
+  },
+  {
+   "type": "crate",
+   "x": -4.8,
+   "z": 2,
+   "id": "crate-11"
+  },
+  {
+   "type": "crate",
+   "x": 1,
+   "z": -1.5,
+   "id": "crate-12"
+  },
+  {
+   "type": "lamp",
+   "x": -5,
+   "z": 5,
+   "id": "lamp-13"
+  },
+  {
+   "type": "lamp",
+   "x": 5,
+   "z": 5,
+   "id": "lamp-14"
+  },
+  {
+   "type": "lamp",
+   "x": 0,
+   "z": -5,
+   "id": "lamp-15"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "desde-calle",
+   "x": 0,
+   "z": 4.6,
+   "rotation": 180
+  }
+ ],
+ "npcs": [],
+ "interactions": [
+  {
+   "id": "jergon",
+   "x": -4.5,
+   "z": -2.8,
+   "radius": 1.1,
+   "prompt": "Examinar",
+   "title": "Jergón",
+   "kind": "clue",
+   "text": "Un jergón y una gorra de niño. Estuvo aquí hace poco.",
+   "effects": [
+    "set:gorra-del-nino"
+   ]
+  },
+  {
+   "id": "banda",
+   "x": 0,
+   "z": 0,
+   "radius": 2.2,
+   "prompt": "Plantar cara",
+   "title": "La banda del almacén",
+   "kind": "encounter",
+   "hidden": true,
+   "encounter": "banda-almacen",
+   "text": "Voces tras las cajas: os han visto."
+  }
+ ],
+ "transitions": [
+  {
+   "id": "puerta-salida",
+   "x": 0,
+   "z": 5.5,
+   "radius": 0.9,
+   "prompt": "Volver a la calle",
+   "target": "cazal-streets",
+   "spawn": "desde-almacen"
+  }
+ ],
+ "combatZones": [
+  {
+   "id": "nave",
+   "x": 0,
+   "z": 0,
+   "width": 10,
+   "depth": 10
+  }
+ ],
+ "combat": {
+  "keepScenery": true,
+  "region": {
+   "x": -5,
+   "z": -5,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacleKind": "crate",
+  "obstacles": []
+ },
+ "encounters": [
+  {
+   "id": "banda-almacen",
+   "title": "La banda del almacén",
+   "stage": 1,
+   "foe": "Delincuente"
+  }
+ ],
+ "lighting": {
+  "time": "interior"
+ },
+ "atmosphere": {
+  "effects": []
+ }
+}

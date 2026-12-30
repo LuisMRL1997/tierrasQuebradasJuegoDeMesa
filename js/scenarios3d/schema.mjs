@@ -187,7 +187,7 @@ const mapShape = shape({
   }), LIMITS.list),
   'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
   'encounters?': list(shape({
-    id, title: text(60), stage: oneOf([0, 1, 2, 3, 4]), 'region?': id, 'requires?': conditions
+    id, title: text(60), stage: oneOf([0, 1, 2, 3, 4]), 'region?': id, 'requires?': conditions, 'foe?': text(40)
   }), LIMITS.list),
   'lighting?': lighting,
   'atmosphere?': atmosphere,
