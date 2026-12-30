@@ -84,7 +84,7 @@ export function findPath(map, walker, from, goal) {
 
 // Inundación que avanza como camina el jugador, resbalando: entra en huecos más estrechos que la rejilla.
 // Junto al origen da pasos cortos, para poder salir de un rincón arrimado a las paredes.
-function walksTo(walker, start, goal) {
+function* flood(walker, start, goal) {
   const stride = place => Math.hypot(place.x - start.x, place.z - start.z) < NOOK ? NUDGE : STRIDE;
   const key = place => `${stride(place)}:${Math.round(place.x / stride(place))},${Math.round(place.z / stride(place))}`;
   const remaining = place => Math.hypot(place.x - goal.x, place.z - goal.z);
@@ -103,6 +103,19 @@ function walksTo(walker, start, goal) {
       seen.add(key(next));
       queue.push({ place: next, score: remaining(next) });
     }
+    yield;
+  }
+  return false;
+}
+
+// Avanza las búsquedas por turnos: la que sale de un rincón no espera a que la otra agote el mapa.
+function anyArrives(searches) {
+  while (searches.length) {
+    for (const search of [...searches]) {
+      const { done, value } = search.next();
+      if (value) return true;
+      if (done) searches.splice(searches.indexOf(search), 1);
+    }
   }
   return false;
 }
@@ -114,8 +127,10 @@ export function reachable(map, walker, from, goal) {
   if (Math.hypot(end.x - goal.x, end.z - goal.z) < 0.05) return true;
   // El camino vale en los dos sentidos, y desde dentro de un hueco es fácil salir pero no acertar a entrar.
   // La vuelta desde la salida solo hace falta si es ella la que está arrimada: así un destino cerrado cuesta poco.
-  return walker.free(goal.x, goal.z) && (walksTo(walker, goal, start)
-    || !walker.free(start.x, start.z, undefined, PLAYER_RADIUS + 0.05) && walksTo(walker, start, goal));
+  if (!walker.free(goal.x, goal.z)) return false;
+  const searches = [flood(walker, goal, start)];
+  if (!walker.free(start.x, start.z, undefined, PLAYER_RADIUS + 0.05)) searches.push(flood(walker, start, goal));
+  return anyArrives(searches);
 }
 
 // Desde cada giro salta al punto más lejano que se ve en línea recta.
