@@ -9,7 +9,7 @@ import { createPeers } from '../exploration/peers.mjs';
 import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
-import { steering } from '../exploration/shared-control.mjs';
+import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
 import { createActor } from './actors.mjs';
@@ -408,6 +408,10 @@ export function createExploration({
     overlay.spin(dt);
   }
 
+  const spring = ambushSpring({
+    remote, encounter, start: startEncounter, pose: () => party.pose(story.controlled)
+  });
+
   function sense() {
     const position = leader().root.position;
     const found = discover(story, map, position);
@@ -418,10 +422,9 @@ export function createExploration({
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
     const ambush = trigger?.item.kind === 'encounter' && trigger.item.encounter ? trigger.item : null;
     if (!ambush) ignored = null;
-    else if (ambush.hidden && ignored !== ambush.id && !dialogue.open && encounter) {
+    else if (ambush.hidden && ignored !== ambush.id && !dialogue.open && spring && able) {
       ignored = ambush.id;
-      if (remote) remote.near(party.pose(story.controlled));
-      else startEncounter(ambush.encounter);
+      spring(ambush);
     }
   }
 
