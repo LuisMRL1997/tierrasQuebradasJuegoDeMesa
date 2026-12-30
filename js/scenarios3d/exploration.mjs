@@ -9,6 +9,7 @@ import { createPeers } from '../exploration/peers.mjs';
 import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
+import { steering } from '../exploration/shared-control.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
 import { createActor } from './actors.mjs';
@@ -41,6 +42,7 @@ export function createExploration({
   let route = [];
   let approach = null;
   let down = new Set();
+  let able = true;
   let ignored = null;
   let active = false;
   let busy = false;
@@ -88,11 +90,12 @@ export function createExploration({
     approach = null;
   };
 
-  // Aparta de la marcha a los caídos y pasa el mando a quien siga en pie.
+  // Aparta de la marcha a los caídos.
   function muster() {
     down = fallen();
-    const ids = present();
-    if (ids.length && !ids.includes(story.controlled)) commit(control(story, ids[0]));
+    const lead = steering(story.controlled, present(), Boolean(remote));
+    able = lead.able;
+    if (lead.controlled !== story.controlled) commit(control(story, lead.controlled));
     party.highlight(story.controlled);
     for (const id of connected()) if (down.has(id)) party.down(id);
   }
@@ -219,6 +222,10 @@ export function createExploration({
     if (!active || busy || paused()) return;
     if (dialogue.open) return remote ? remote.choose(-1) : close();
     if (!trigger) return;
+    if (!able) {
+      ui.status.textContent = 'Tu héroe está caído: necesita que el grupo descanse.';
+      return;
+    }
     const { kind, item } = trigger;
     if (remote) {
       remember();
@@ -364,7 +371,7 @@ export function createExploration({
 
   function step(dt) {
     const input = controls.read();
-    const heading = !dialogue.open && !busy && !paused() ? steer(input) : null;
+    const heading = able && !dialogue.open && !busy && !paused() ? steer(input) : null;
     if (heading) {
       const speed = (heading.run ? SPEED.run : SPEED.walk) * heading.pace;
       // En una ruta no se pasa de largo del siguiente punto.
@@ -381,7 +388,7 @@ export function createExploration({
     } else if (!busy) {
       // Al detenerse se guarda dónde queda cada uno.
       if (leader().animation !== 'idle') remember();
-      party.idle(story.controlled);
+      if (able) party.idle(story.controlled);
       if (!remote) party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
     }
     if (remote) {
@@ -440,6 +447,9 @@ export function createExploration({
   // Estado confirmado por el servidor: la posición propia solo se corrige al entrar en un escenario.
   function sync(next) {
     story = { ...next, controlled: story.controlled };
+    // Un descanso puede haber levantado a alguien.
+    down = fallen();
+    able = steering(story.controlled, present(), true).able;
     for (const item of next.participants) {
       if (item.id !== story.controlled) peers.aim(item.id, item);
     }
