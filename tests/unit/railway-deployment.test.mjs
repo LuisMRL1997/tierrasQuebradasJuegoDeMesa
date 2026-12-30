@@ -8,15 +8,15 @@ const hostname='tq-beta.up.railway.app';
 const env={
   TQ_SERVER_MODE:'railway',TQ_RAILWAY_ISOLATED_EDGE:'1',RAILWAY_PUBLIC_DOMAIN:hostname,
   RAILWAY_PROJECT_ID:'project',RAILWAY_ENVIRONMENT_ID:'environment',RAILWAY_ENVIRONMENT_NAME:'production',
-  RAILWAY_SERVICE_ID:'service',RAILWAY_DEPLOYMENT_ID:'deployment',RAILWAY_GIT_BRANCH:'develop',
+  RAILWAY_SERVICE_ID:'service',RAILWAY_DEPLOYMENT_ID:'deployment',RAILWAY_GIT_BRANCH:'main',
   RAILWAY_GIT_COMMIT_SHA:'a'.repeat(40),
   PORT:'8080',TQ_SERVER_HOST:'0.0.0.0',TQ_ALLOWED_ORIGINS:'https://game.example',
-  TQ_ROOM_PERSISTENCE:'supabase',TQ_ROOM_STORE_ID:'render-railway-beta',
+  TQ_ROOM_PERSISTENCE:'supabase',TQ_ROOM_STORE_ID:'render-railway-main-beta',
   SUPABASE_URL:'https://example.invalid',SUPABASE_SECRET_KEY:'sb_secret_test_not_real',
   TQ_SERVER_ACCESS_KEY:'a'.repeat(43)
 };
 
-test('Railway usa configuración explícita, build inmutable y las RPC del lease existente',()=>{
+test('Railway publica main con build inmutable y las RPC del lease existente',()=>{
   const config=serverConfigFromEnv(env);
   assert.equal(config.mode,'railway');
   assert.equal(config.railwayDomain,hostname);
@@ -31,7 +31,7 @@ test('Railway rechaza configuración incompatible, TCP público y otros perfiles
   for (const patch of [
     {TQ_RAILWAY_ISOLATED_EDGE:''},{RAILWAY_PROJECT_ID:''},{RAILWAY_SERVICE_ID:''},
     {RAILWAY_DEPLOYMENT_ID:''},{RAILWAY_ENVIRONMENT_ID:''},{RAILWAY_ENVIRONMENT_NAME:'preview'},
-    {RAILWAY_GIT_BRANCH:'feature'},{RAILWAY_GIT_COMMIT_SHA:'x'},{TQ_ROOM_RULES_VERSION:'other'},
+    {RAILWAY_GIT_BRANCH:'develop'},{RAILWAY_GIT_BRANCH:'feature'},{RAILWAY_GIT_BRANCH:''},{RAILWAY_GIT_COMMIT_SHA:'x'},{TQ_ROOM_RULES_VERSION:'other'},
     {RAILWAY_PUBLIC_DOMAIN:'example.com'},{RAILWAY_PUBLIC_DOMAIN:'https://tq-beta.up.railway.app'},
     {RAILWAY_TCP_PROXY_DOMAIN:'proxy.example'},{RAILWAY_TCP_PROXY_PORT:'1234'},
     {RAILWAY_TCP_APPLICATION_PORT:'8080'},{TQ_ROOM_STORE_ID:'render-tq-beta'},
