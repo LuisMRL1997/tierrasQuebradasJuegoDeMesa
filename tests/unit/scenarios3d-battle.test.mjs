@@ -67,7 +67,8 @@ test('los datos tácticos no válidos se rechazan y las variantes solo cambian l
     { region: { ...region, x: 0 } }, { region: { ...region, columns: 9.5 } },
     { region, obstacles: [{ column: 10, row: 0, kind: 'crate' }] },
     { region, obstacles: [{ column: 1, row: 1, kind: 'crate' }, { column: 1, row: 1, kind: 'barrel' }] },
-    { region, obstacleKind: 'inexistente' }, { region, regla: true }
+    { region, obstacleKind: 'inexistente' }, { region, regla: true },
+    { region, spawns: [{ id: 'a', side: 'ally', column: 1, row: 1 }, { id: 'a', side: 'enemy', column: 2, row: 2 }] }
   ]) assert.throws(() => validateMap(base({ combat })));
   const map = validateMap(base({ combat: { region, variants: { bruma: { atmosphere: { effects: ['fog'] } } } } }));
   assert.deepEqual(parseMap(serializeMap(map)).combat, map.combat);

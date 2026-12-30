@@ -158,6 +158,9 @@ function checkCombat(map) {
       used.add(`${column},${row}`);
     }
   }
+  if (new Set(spawns.map(item => item.id)).size !== spawns.length) {
+    fail('mapa.combat.spawns', 'identificadores repetidos.');
+  }
   for (const kind of [obstacleKind, ...obstacles.map(item => item.kind)]) {
     if (kind && !Object.hasOwn(catalog, kind)) fail('mapa.combat', `obstáculo desconocido «${kind}».`);
   }
