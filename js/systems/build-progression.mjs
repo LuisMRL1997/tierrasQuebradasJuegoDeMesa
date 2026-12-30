@@ -10,7 +10,7 @@ export function createBuildProgression({ rules, skills, talents, classSkills, cl
   weaponHands, maxRank, requiredSkillLevel, isUlt }) {
   const nameOf = (kind, key) => (kind === 'skill' ? skills : talents)[key]?.[0] ?? key;
   const requirements = createCreationRequirements({
-    rules, remaining, hasLearned, initialTalent, canWeapon, skillPool, rank, wisdomFree,
+    rules, remaining, hasLearned, initialTalent, canWeapon, classSkills, rank, wisdomFree,
     skillName: key => nameOf('skill', key)
   });
   const recommendations = createBuildRecommendations({

@@ -93,3 +93,11 @@ test('el refugio no avanza con atributos sin repartir, pero sí con puntos de ha
   state.party[0].upgrade = 0;
   assert.equal(game.campOperations.advanceMission(state), 'encounter');
 });
+
+test('otra escuela no permite saltarse la ofensiva inicial del Zahorí', () => {
+  const game = createCombatSession({progressionMetadata: {skills: {immolate: {categories: ['initialOffense']}}}});
+  const zahori = (school, learned) => barbarian({cls: 'conjurador', talents: [school], learned});
+  assert.ok(codes(game, zahori('water', {conjbread: 1})).includes('INITIAL_OFFENSE'));
+  assert.ok(codes(game, zahori('fire', {conjbread: 1})).includes('INITIAL_OFFENSE'));
+  assert.ok(!codes(game, zahori('fire', {immolate: 1})).includes('INITIAL_OFFENSE'));
+});

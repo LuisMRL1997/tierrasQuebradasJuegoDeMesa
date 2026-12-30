@@ -1,9 +1,9 @@
 // Qué le falta a un héroe para empezar. Lo comparten el creador, el inicio de campaña y el servidor.
 export function createCreationRequirements({ rules, remaining, hasLearned, initialTalent, canWeapon,
-  skillPool, rank, wisdomFree, skillName }) {
-  // Una clase solo exige ofensiva inicial cuando su catálogo marca alguna.
+  classSkills, rank, wisdomFree, skillName }) {
+  // Una clase solo exige ofensiva inicial cuando su catálogo marca alguna, sea cual sea la escuela elegida.
   function initialOffenses(player) {
-    const catalog = skillPool(player);
+    const catalog = classSkills(player);
     return rules.keys('skill').filter(key =>
       rules.categories('skill', key).includes('initialOffense') && catalog.includes(key));
   }
