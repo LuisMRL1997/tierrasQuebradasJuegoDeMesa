@@ -4,6 +4,7 @@ import {createRecoverableRoomService, restoreRecoverableRoomService} from '../..
 import {scenarioMaps} from '../../server/scenario-maps.mjs';
 import {freeSpot} from '../../js/exploration/path.mjs';
 import {createWalker} from '../../js/scenarios3d/collision.mjs';
+import {createCampaignCommandSession} from '../../js/engine/campaign-command-session.mjs';
 
 const options = {rulesVersion: 'test', makeSeed: () => 'semilla'};
 const hero = name => ({name, cls: 'barbaro', portrait: 1, weapon: 0, attrs: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0],
@@ -86,6 +87,30 @@ test('las puertas trasladan a todo el grupo y el estado se recupera sin repetir 
   assert.deepEqual(restored.snapshot('s2', room.roomId()).snapshot, service.snapshot('s2', room.roomId()).snapshot);
 });
 
+// Con «mover» sobre un enemigo el servidor ataca y elige él la munición.
+function assertNormalAttack({game, actorId}) {
+  const state = structuredClone(game);
+  const hero = state.party.find(item => item.id === actorId);
+  const [foe] = state.enemies.filter(enemy => enemy.hp > 0);
+  Object.assign(hero, {x: 0, y: 5});
+  const click = x => {
+    Object.assign(foe, {x, y: 5});
+    const session = createCampaignCommandSession({
+      random: () => 0.5, maps: scenarioMaps(), restored: {state, revision: 1}
+    });
+    const result = session.dispatch({type: 'game.campaign', actorId,
+      intent: {kind: 'act', action: 'move', target: {x, y: 5}, choices: {}}});
+    return {result, after: session.snapshot()};
+  };
+  assert.equal(click(9).result.code, 'ILLEGAL_ACTION', 'fuera de alcance no ocurre nada');
+  const thrown = click(2);
+  assert.equal(thrown.result.ok, true, thrown.result.code);
+  const after = thrown.after.party.find(item => item.id === actorId);
+  assert.deepEqual([after.x, after.y], [0, 5]);
+  assert.ok(after.actions < hero.actions);
+  assert.equal(after.inventory.stone, hero.inventory.stone);
+}
+
 test('el acecho de la calle empieza un único combate con turnos exclusivos y se recupera', () => {
   const service = createRecoverableRoomService(options);
   const room = table(service);
@@ -107,9 +132,15 @@ test('el acecho de la calle empieza un único combate con turnos exclusivos y se
 
   const actor = service.snapshot('s1', room.roomId()).snapshot.actorId;
   const owner = actor === 'p0' ? 1 : 2;
+  assertNormalAttack(service.snapshot('s1', room.roomId()).snapshot);
   assert.equal(room.act(3 - owner, {kind: 'endTurn'}).error, 'NOT_YOUR_TURN');
   assert.equal(room.act(owner, {kind: 'act', action: 'move', target: {x: 0, y: 0}, choices: {state: 1}}).error,
     'INVALID_COMMAND');
+  // Cada jugador guarda sus preferencias aunque no sea su turno.
+  assert.equal(room.act(3 - owner, {kind: 'prefs', op: 'confirm', value: false}).accepted, true);
+  assert.equal(room.act(3 - owner, {kind: 'prefs', op: 'confirm', value: 'no'}).error, 'INVALID_COMMAND');
+  assert.deepEqual(room.game().party[2 - owner].combatPrefs, {confirm: false});
+  assert.equal(room.game().party[owner - 1].combatPrefs, undefined);
   assert.equal(room.act(owner, {kind: 'endTurn'}).accepted, true);
 
   const restored = restoreRecoverableRoomService(JSON.parse(JSON.stringify(service.checkpoint())), options);

@@ -31,6 +31,8 @@ async function start(api) {
   const order = intent => { if (mine()) send(intent); };
   const act = (x, y) => order({ kind: 'act', action: session.ports.sessionState.selected, target: { x, y }, choices: choices() });
   const endTurn = () => order({ kind: 'endTurn' });
+  const combatPreference = ({ op, value }) => send({ kind: 'prefs', op, value });
+  const preferenceHero = () => session.context.state.party.find(item => item.id === hero);
   // Los arrojadizos y el gel solo eligen objetivo; la orden sale al pulsar la casilla.
   let aimItem;
   const itemUse = key => {
@@ -49,7 +51,7 @@ async function start(api) {
   session = mountOnlineSession((domain, options) => {
     chooseLocal = domain.selectBattleAction;
     aimItem = domain.itemUse;
-    for (const [name, value] of Object.entries({ act, endTurn, itemUse, useConjItem, selectBattleAction })) {
+    for (const [name, value] of Object.entries({ act, endTurn, itemUse, useConjItem, selectBattleAction, combatPreference, preferenceHero })) {
       Object.defineProperty(domain, name, { value, enumerable: true, configurable: true });
     }
     Object.defineProperty(domain, 'save', { value: () => true, enumerable: true, configurable: true });

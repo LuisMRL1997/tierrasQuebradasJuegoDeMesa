@@ -1,4 +1,6 @@
 // Campaña compartida sin navegador: exploración y combate sobre una sola partida autoritativa.
+import { AMMO_SKILLS } from '../systems/ammunition.mjs';
+import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { createCampaignExploration } from './campaign-exploration.mjs';
 import { createCampaignManage, shareCoins } from './campaign-manage.mjs';
 import { createCommandCharacter, hasFields, isRecord } from './command-character.mjs';
@@ -23,7 +25,8 @@ const intentFields = Object.freeze({
   item: ['kind', 'key'],
   conjItem: ['kind', 'key'],
   endTurn: ['kind'],
-  manage: ['kind', 'op', 'args']
+  manage: ['kind', 'op', 'args'],
+  prefs: ['kind', 'op', 'value']
 });
 
 const canonical = state => JSON.stringify(state);
@@ -114,9 +117,20 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       return null;
     }
     sessionState.selected = action;
-    if (!context.valid(hero, action, intent.target.x, intent.target.y)) return 'ILLEGAL_ACTION';
+    const { x, y } = intent.target;
+    // Con «mover», un enemigo recibe el ataque normal y la munición que elija el servidor.
+    const attacks = action === 'move' && context.basicAttack.attackSkill(hero, x, y);
+    if (!attacks && !context.valid(hero, action, x, y)) return 'ILLEGAL_ACTION';
     context.act(intent.target.x, intent.target.y);
     return null;
+  }
+
+  // Cada jugador ajusta su propio héroe, sea o no su turno.
+  function preference(hero, { op, value }) {
+    const valid = op === 'confirm' ? typeof value === 'boolean'
+      : typeof value === 'string' && value.length <= 64 &&
+        (op === 'favorite' ? !!context.skillDef(hero, value) : AMMO_SKILLS.includes(value));
+    return valid && changeCombatPreference(hero, { op, value }) ? null : 'INVALID_COMMAND';
   }
 
   function play({ actorId, intent }) {
@@ -130,6 +144,8 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     let error;
     if (['act', 'select', 'endTurn', 'item', 'conjItem'].includes(intent.kind)) {
       error = combatTurn(actorId, intent);
+    } else if (intent.kind === 'prefs') {
+      error = preference(game.party[index], intent);
     } else if (game.phase === 'battle') {
       error = 'INVALID_PHASE';
     } else if (intent.kind === 'manage') {
