@@ -208,6 +208,29 @@ export function createWalker(map) {
       && (fromElevation === undefined || Math.abs(ground.elevation - fromElevation) <= MAX_STEP);
   }
 
+  // Recorre el tramo de borde en borde del terreno: así no se salta ni la punta de una zona.
+  function passableLine(x, z, toX, toZ, fromElevation) {
+    const dx = toX - x;
+    const dz = toZ - z;
+    const crossings = [];
+    for (const rect of map.terrain) {
+      for (const side of [-0.5, 0.5]) {
+        const edgeX = rect.x + side * rect.width;
+        const edgeZ = rect.z + side * rect.depth;
+        const alongX = (edgeX - x) / dx;
+        const alongZ = (edgeZ - z) / dz;
+        if (alongX > 0 && alongX < 1) crossings.push({ along: alongX, x: edgeX, z: z + dz * alongX });
+        if (alongZ > 0 && alongZ < 1) crossings.push({ along: alongZ, x: x + dx * alongZ, z: edgeZ });
+      }
+    }
+    let previous = 0;
+    return crossings.sort((a, b) => a.along - b.along).every(point => {
+      const middle = (previous + point.along) / 2;
+      previous = point.along;
+      return passable(x + dx * middle, z + dz * middle, fromElevation) && passable(point.x, point.z, fromElevation);
+    }) && passable(x + dx * (previous + 1) / 2, z + dz * (previous + 1) / 2, fromElevation);
+  }
+
   function free(x, z, fromElevation, radius = PLAYER_RADIUS) {
     if (Math.abs(x) > halfW - radius || Math.abs(z) > halfD - radius) return false;
     return passable(x, z, fromElevation) && !solids.some(box => hits(box, x, z, radius));
@@ -219,16 +242,17 @@ export function createWalker(map) {
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
     for (let step = 0; step < steps; step++) {
       const elevation = terrainAt(map, x, z).elevation;
+      const nx = x + dx / steps;
+      const nz = z + dz / steps;
       // Primero en línea recta: probar un eje y luego otro se sale de ella y roza esquinas que no toca.
-      // Con los dos lados cortados, la diagonal se colaría entre dos aguas o desniveles que se tocan.
-      if (free(x + dx / steps, z + dz / steps, elevation)
-        && (passable(x + dx / steps, z, elevation) || passable(x, z + dz / steps, elevation))) {
-        x += dx / steps;
-        z += dz / steps;
+      if (free(nx, nz, elevation) && passableLine(x, z, nx, nz, elevation)) {
+        x = nx;
+        z = nz;
         continue;
       }
-      if (free(x + dx / steps, z, elevation)) x += dx / steps;
-      if (free(x, z + dz / steps, terrainAt(map, x, z).elevation)) z += dz / steps;
+      if (free(nx, z, elevation) && passableLine(x, z, nx, z, elevation)) x = nx;
+      const level = terrainAt(map, x, z).elevation;
+      if (free(x, nz, level) && passableLine(x, z, x, nz, level)) z = nz;
     }
     return { x, z, y: terrainAt(map, x, z).elevation };
   }

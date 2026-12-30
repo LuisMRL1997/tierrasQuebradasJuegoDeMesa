@@ -456,6 +456,27 @@ test('two water zones that touch at a corner leave no way through', () => {
   }
 });
 
+test('a narrow dry diagonal corridor between two water zones can be walked', () => {
+  const water = (x, z) => ({ type: 'water', x, z, width: 2, depth: 2 });
+  const map = {
+    size: { width: 4, depth: 4 }, ground: 'stone', terrain: [water(1.005, -1.005), water(-1.005, 1.005)],
+    objects: [], npcs: [], colliders: []
+  };
+  const walker = createWalker(map);
+  const from = { x: -1, z: -1 };
+  const goal = { x: 1, z: 1 };
+  assert.ok(clearLine(walker, from, goal));
+  const route = findPath(map, walker, from, goal);
+  assert.deepEqual(route, [goal]);
+  let at = from;
+  for (let frame = 0; frame < 90; frame++) {
+    const distance = Math.hypot(goal.x - at.x, goal.z - at.z);
+    const stride = Math.min(0.11, distance);
+    if (stride) at = walker.move(at, (goal.x - at.x) / distance * stride, (goal.z - at.z) / distance * stride);
+  }
+  assert.ok(Math.hypot(at.x - goal.x, at.z - goal.z) < 0.01);
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);
