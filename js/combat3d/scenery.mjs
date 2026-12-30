@@ -7,7 +7,8 @@ import { buildMap } from '../scenarios3d/builder.mjs';
 import { segmentHitsBox } from '../scenarios3d/collision.mjs';
 import { loadCombatMap, loadRegistry, resolveScenario } from '../scenarios3d/combat-registry.mjs';
 import { LIGHTING } from '../scenarios3d/materials.mjs';
-import { softDot } from '../scenarios3d/view.mjs';
+import { ISOMETRIC_DISTANCE, softDot } from '../scenarios3d/view.mjs';
+import { CAMERA_DISTANCE } from './board-camera.mjs';
 
 const PARTICLE_LEVEL = { off: 'off', low: 'reduced', medium: 'full', high: 'full' };
 
@@ -30,11 +31,21 @@ export function createScenery(scene) {
       points.material.dispose();
     }
     particles = [];
+    scene.fog = null;
+  }
+
+  // El mapa mide la niebla desde la cámara del editor; se traslada a la del tablero y a su escala.
+  function applyFog() {
+    const { effects = [], fogColor = current.lighting.sky, fogNear = 40, fogFar = 70 } = current.map.atmosphere;
+    if (!effects.includes('fog') || level === 'off') return;
+    const depth = value => CAMERA_DISTANCE + (value - ISOMETRIC_DISTANCE) * current.transform.scale;
+    scene.fog = new THREE.Fog(fogColor, depth(fogNear), depth(fogFar));
   }
 
   function spawnParticles() {
     clearParticles();
     if (!current) return;
+    applyFog();
     const effects = current.map.atmosphere.effects ?? [];
     for (const kind of effects.filter(name => PARTICLES[name])) {
       const system = createParticles(kind, current.map.size, level);

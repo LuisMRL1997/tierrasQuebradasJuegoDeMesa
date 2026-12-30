@@ -64,6 +64,28 @@ def check_release(page):
     assert counts[3] == [0, 0, 0], counts
 
 
+def check_fog(page):
+    fog = page.evaluate("""async () => {
+        const THREE = await import('three');
+        const { createScenery } = await import('/js/combat3d/scenery.mjs');
+        const scene = new THREE.Scene();
+        const scenery = createScenery(scene);
+        const seen = [];
+        const note = () => seen.push(scene.fog && scene.fog.far > scene.fog.near);
+        await scenery.update('auto', 4, []);
+        note();
+        scenery.setQuality('off');
+        note();
+        scenery.setQuality('high');
+        note();
+        await scenery.update('generic', 4, []);
+        note();
+        scenery.dispose();
+        return seen;
+    }""")
+    assert fog == [True, None, True, None], fog
+
+
 def combat(page, errors):
     page.goto(URL)
     base = create_encounter(page)
@@ -178,6 +200,11 @@ def combat(page, errors):
     page.unroute("**/assets/scenarios/combat/calle-cazal.json")
     page.locator(SCENARIO).select_option("auto")
     check_release(page)
+    foggy = json.loads((ROOT / "assets/scenarios/combat/interior.json").read_text())
+    foggy["combat"]["variants"]["pozo"]["atmosphere"]["effects"] = ["fog"]
+    page.route("**/assets/scenarios/combat/interior.json", lambda route: route.fulfill(json=foggy))
+    check_fog(page)
+    page.unroute("**/assets/scenarios/combat/interior.json")
     assert not errors, errors
 
 

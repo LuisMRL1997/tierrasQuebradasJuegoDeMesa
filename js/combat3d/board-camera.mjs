@@ -1,5 +1,6 @@
 // Encuadre del tablero: giro, zoom y desplazamiento. No conoce Three.js ni el combate.
 const OFFSET = Object.freeze({ x: 10, y: 15.55, z: 15 });
+export const CAMERA_DISTANCE = Math.hypot(OFFSET.x, OFFSET.y, OFFSET.z);
 const TARGET_HEIGHT = 0.45;
 export const ZOOM = Object.freeze({ min: 0.7, max: 3, focus: 1.8 });
 export const TURN = Math.PI / 4;

@@ -5,6 +5,8 @@ import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
 
 // Disco difuso: sin él las partículas se ven como cuadrados.
+export const ISOMETRIC_DISTANCE = 40;
+
 export function softDot() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 64;
@@ -67,7 +69,7 @@ export function createView(viewport) {
 
   function aim() {
     const direction = { top: [0, 1, 0.001], isometric: [1, 1, 1], perspective: [0.35, 0.75, 1] }[mode];
-    const distance = mode === 'perspective' ? zoom * 1.5 : 40;
+    const distance = mode === 'perspective' ? zoom * 1.5 : ISOMETRIC_DISTANCE;
     const offset = new THREE.Vector3(...direction).normalize().multiplyScalar(distance);
     camera().position.copy(focus).add(offset);
     camera().lookAt(focus);
