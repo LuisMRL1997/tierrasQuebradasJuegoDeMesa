@@ -209,7 +209,7 @@ export function createWalker(map) {
   }
 
   // Recorre el tramo de borde en borde del terreno: así no se salta ni la punta de una zona.
-  function passableLine(x, z, toX, toZ, fromElevation) {
+  function passableLine(x, z, toX, toZ) {
     const dx = toX - x;
     const dz = toZ - z;
     const crossings = [];
@@ -224,11 +224,21 @@ export function createWalker(map) {
       }
     }
     let previous = 0;
-    return crossings.sort((a, b) => a.along - b.along).every(point => {
+    const samples = [];
+    for (const point of crossings.sort((a, b) => a.along - b.along)) {
       const middle = (previous + point.along) / 2;
+      samples.push({ x: x + dx * middle, z: z + dz * middle }, point);
       previous = point.along;
-      return passable(x + dx * middle, z + dz * middle, fromElevation) && passable(point.x, point.z, fromElevation);
-    }) && passable(x + dx * (previous + 1) / 2, z + dz * (previous + 1) / 2, fromElevation);
+    }
+    const last = (previous + 1) / 2;
+    samples.push({ x: x + dx * last, z: z + dz * last }, { x: toX, z: toZ });
+    // Cada desnivel se mide contra el tramo anterior, no contra el de partida: dos peldaños se suben.
+    let level = terrainAt(map, x, z).elevation;
+    return samples.every(sample => {
+      if (!passable(sample.x, sample.z, level)) return false;
+      level = terrainAt(map, sample.x, sample.z).elevation;
+      return true;
+    });
   }
 
   function free(x, z, fromElevation, radius = PLAYER_RADIUS) {
@@ -241,18 +251,16 @@ export function createWalker(map) {
     let { x, z } = position;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
     for (let step = 0; step < steps; step++) {
-      const elevation = terrainAt(map, x, z).elevation;
       const nx = x + dx / steps;
       const nz = z + dz / steps;
       // Primero en línea recta: probar un eje y luego otro se sale de ella y roza esquinas que no toca.
-      if (free(nx, nz, elevation) && passableLine(x, z, nx, nz, elevation)) {
+      if (free(nx, nz) && passableLine(x, z, nx, nz)) {
         x = nx;
         z = nz;
         continue;
       }
-      if (free(nx, z, elevation) && passableLine(x, z, nx, z, elevation)) x = nx;
-      const level = terrainAt(map, x, z).elevation;
-      if (free(x, nz, level) && passableLine(x, z, x, nz, level)) z = nz;
+      if (free(nx, z) && passableLine(x, z, nx, z)) x = nx;
+      if (free(x, nz) && passableLine(x, z, x, nz)) z = nz;
     }
     return { x, z, y: terrainAt(map, x, z).elevation };
   }
@@ -273,7 +281,7 @@ export function createWalker(map) {
     return null;
   }
 
-  return { free, move, nearestFree, unobstructed, solids };
+  return { free, move, nearestFree, passableLine, unobstructed, solids };
 }
 
 export function nearestTrigger(map, { x, z }) {

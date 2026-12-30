@@ -477,6 +477,26 @@ test('a narrow dry diagonal corridor between two water zones can be walked', () 
   assert.ok(Math.hypot(at.x - goal.x, at.z - goal.z) < 0.01);
 });
 
+test('two consecutive stair steps are climbed in a single stride', () => {
+  const step = (x, width, elevation) => ({ type: 'stone', x, z: 0, width, depth: 4, elevation });
+  const map = {
+    size: { width: 4, depth: 4 }, ground: 'stone', terrain: [step(0.02, 0.04, 0.3), step(1.02, 1.96, 0.6)],
+    objects: [], npcs: [], colliders: []
+  };
+  const walker = createWalker(map);
+  const low = { x: -0.02, z: 0 };
+  const high = { x: 0.07, z: 0 };
+  const up = walker.move(low, 0.09, 0);
+  assert.ok(Math.abs(up.x - high.x) < 1e-9);
+  assert.equal(up.y, 0.6);
+  assert.ok(Math.abs(walker.move(high, -0.09, 0).x - low.x) < 1e-9);
+  const route = findPath(map, walker, { x: -1, z: 0 }, { x: 1, z: 0 });
+  assert.deepEqual(route, [{ x: 1, z: 0 }]);
+  // Sin el peldaño intermedio el salto sigue siendo demasiado alto.
+  const wall = createWalker({ ...map, terrain: [step(1.02, 1.96, 0.6)] });
+  assert.ok(wall.move(low, 0.09, 0).x < 0.04);
+});
+
 test('click routes go around obstacles and never cross them', () => {
   const map = validateMap({ ...read('cazal-streets') });
   const walker = createWalker(map);

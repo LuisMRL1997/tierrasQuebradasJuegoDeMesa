@@ -22,9 +22,10 @@ export function clearLine(walker, from, to) {
 }
 
 // Sin nada alrededor del tramo corto no hace falta recorrerlo, que es lo caro.
-function openLeg(walker, from, to, level) {
+function openLeg(walker, from, to) {
   const half = Math.hypot(to.x - from.x, to.z - from.z) / 2;
-  return walker.free((from.x + to.x) / 2, (from.z + to.z) / 2, level, PLAYER_RADIUS + half)
+  return walker.free((from.x + to.x) / 2, (from.z + to.z) / 2, undefined, PLAYER_RADIUS + half)
+    && walker.passableLine(from.x, from.z, to.x, to.z)
     || clearLine(walker, from, to);
 }
 
@@ -55,18 +56,17 @@ export function findPath(map, walker, from, goal) {
       break;
     }
     if (!open && remaining(node.place) <= CELL) break;
-    const level = elevation(map, node.place);
     for (const [dx, dz] of NEIGHBOURS) {
       const column = node.column + dx;
       const row = node.row + dz;
       const place = point(column, row);
       const cost = node.cost + Math.hypot(dx, dz) * CELL;
       const key = `${column},${row}`;
-      if (seen.get(key)?.cost <= cost || !walker.free(place.x, place.z, level)
-        || !openLeg(walker, node.place, place, level)) continue;
+      if (seen.get(key)?.cost <= cost || !walker.free(place.x, place.z)
+        || !openLeg(walker, node.place, place)) continue;
       // En diagonal no se recortan esquinas.
-      if (dx && dz && !(walker.free(point(column, node.row).x, point(column, node.row).z, level)
-        && walker.free(point(node.column, row).x, point(node.column, row).z, level))) continue;
+      if (dx && dz && !(walker.free(point(column, node.row).x, point(column, node.row).z)
+        && walker.free(point(node.column, row).x, point(node.column, row).z))) continue;
       const next = { column, row, cost, score: cost + remaining(place), place, parent: node };
       seen.set(key, next);
       queue.push(next);
