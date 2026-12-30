@@ -168,12 +168,20 @@ export function createRoomService({
       response = reject(command.commandId,'STALE_SEQ',room.seq);
     } else {
       const error = room.execute(subject,command);
+      if (!error && command.type==='room.close' && room.kind==='campaign') discard(record);
       response = error ? reject(command.commandId,error,room.seq) : accept(command.commandId,room,
         command.type==='room.invite' ? {inviteCode:reissue(command.roomId,command.payload.open)} : {});
     }
     remember(receipts,subject,command,fingerprint,response);
     if (room.kind==='campaign') trim(receipts);
     return response;
+  }
+
+  // Los recibos anteriores llevan copias de la partida: se van con ella.
+  function discard({room,receipts}) {
+    room.discardGame(createSession({randomSeed:makeSeed(),kind:'campaign'}));
+    receiptCount-=receipts.size;
+    receipts.clear();
   }
 
   function trim(receipts) {

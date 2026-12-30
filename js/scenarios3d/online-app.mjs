@@ -76,8 +76,8 @@ function start(api) {
         } else if (!resting || Math.hypot(resting.x - pose.x, resting.z - pose.z) > 0.05) {
           // Al detenerse se confirma dónde queda: es lo que se guarda.
           resting = pose;
-          const saved = game().exploration.participants.find(item => item.id === own);
-          if (Math.hypot(saved.x - pose.x, saved.z - pose.z) > 0.05) {
+          const saved = game()?.exploration.participants.find(item => item.id === own);
+          if (saved && Math.hypot(saved.x - pose.x, saved.z - pose.z) > 0.05) {
             api.presence({ ...at(pose), moving, scenario });
             send({ kind: 'move', ...at(pose) });
           }
@@ -107,7 +107,7 @@ function start(api) {
             view, loadMap, events, remote, service, openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),
             initial: { ...next, controlled: own },
-            fallen: () => new Set((['victory', 'won'].includes(game().phase) ? game().party : [])
+            fallen: () => new Set((['victory', 'won'].includes(game()?.phase) ? game().party : [])
               .flatMap((unit, index) => (unit.hp > 0 ? [] : [`p${index + 1}`]))),
             ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
           });
@@ -118,7 +118,8 @@ function start(api) {
         resting = null;
         await exploration.enter(await loadMap(next.scenario), undefined,
           next.participants.map(({ id, x, z, rotation }) => ({ id, x, z, rotation })));
-        exploration.sync(game().exploration);
+        // La sala puede cerrarse, y con ella la partida, mientras carga el mapa.
+        if (game()) exploration.sync(game().exploration);
       } finally {
         loading = false;
       }

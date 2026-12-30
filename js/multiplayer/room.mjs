@@ -43,6 +43,16 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
     return null;
   }
 
+  // Una campaña cerrada no se reanuda: conservar la partida solo engorda el registro guardado.
+  function discardGame(blank) {
+    game = blank;
+    stableGame = checkpointable ? game.checkpoint() : null;
+    confirmed = null;
+    gameRevision = 0;
+    actorId = null;
+    assignments = new Map();
+  }
+
   function authorizeActor(member,requested) {
     if (status!=='active') return 'INVALID_ROOM_PHASE';
     if (assignments.get(requested)!==member.id) return 'NOT_YOUR_HERO';
@@ -183,7 +193,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
 
   // Los métodos internos no son la interfaz de transporte; el servicio comprueba identidad y secuencia.
   return Object.freeze({
-    snapshot,join,execute,legalTargets,
+    snapshot,join,execute,legalTargets,discardGame,
     ...(checkpointable ? {checkpoint} : {}),
     kind,
     hasMember:subject=>members.has(subject),

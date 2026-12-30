@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {createCampaignExploration} from '../../js/engine/campaign-exploration.mjs';
 import {createRoomService} from '../../js/multiplayer/room-service.mjs';
 import {scenarioMaps} from '../../server/scenario-maps.mjs';
-import {createMemorySession} from '../../server/session-factory.mjs';
+import {createMemorySession, recoverableSessions} from '../../server/session-factory.mjs';
 import {table} from '../helpers/campaign-room.mjs';
 
 test('el servidor no admite saltar a un hueco libre al que no se puede llegar andando', () => {
@@ -42,4 +42,25 @@ test('el combate cooperativo admite la dirección que la barra envía aunque la 
     assert.ok(move({acDirection}).every(result => result.error === 'INVALID_COMMAND'));
   }
   assert.ok(move({acDirection: [1, 0]}).some(result => result.accepted));
+});
+
+test('cerrar una campaña descarta su partida del registro guardado', () => {
+  const rulesVersion = 'a'.repeat(40);
+  const options = {...recoverableSessions({rulesVersion}), makeSeed: () => 13};
+  let id = 0;
+  const makeId = kind => `${kind}${++id}`;
+  const service = createRoomService({...options, makeId});
+  const room = table(service);
+  room.toStreet();
+  const open = JSON.stringify(service.checkpoint()).length;
+  const closed = room.send('s1', 'room.close');
+  assert.equal(closed.accepted, true);
+  assert.equal(closed.snapshot.game, null);
+  const saved = JSON.parse(JSON.stringify(service.checkpoint()));
+  assert.equal(saved.rooms[0].room.game.state, null);
+  assert.equal(saved.rooms[0].receipts.length, 1);
+  assert.ok(JSON.stringify(saved).length < open / 4);
+  const restored = createRoomService({...options, makeId, record: saved});
+  assert.equal(restored.snapshot('s2', room.roomId()).snapshot.status, 'closed');
+  assert.deepEqual(restored.dispatch('s1', closed.command), service.dispatch('s1', closed.command));
 });
