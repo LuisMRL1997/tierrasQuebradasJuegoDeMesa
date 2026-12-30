@@ -1,8 +1,8 @@
+import { createAdventureStore } from '../exploration/adventure-store.mjs';
 import { fightInOverlay } from '../exploration/combat-overlay.mjs';
 import { createEncounterRunner } from '../exploration/encounter.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
-import { endCombat, parseState, STORAGE_KEY } from '../exploration/state.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
@@ -13,28 +13,24 @@ const view = createView($('viewport'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
 const groups = [demoGroup(), ...campaignGroups(new SaveRepository(() => window.localStorage))];
+const adventures = createAdventureStore(() => window.localStorage);
 let exploration = null;
 let group = groups[0];
 let registry = null;
 
 function readSaved() {
   try {
-    const text = window.localStorage.getItem(STORAGE_KEY);
-    if (!text) return null;
-    const saved = JSON.parse(text);
-    const state = parseState(JSON.stringify(saved.state));
-    // Un combate interrumpido por recargar la página queda pendiente.
-    return { group: saved.group, state: endCombat(state, false) };
+    return adventures.load(group.id);
   } catch {
     $('status').textContent = 'No se pudo recuperar la aventura guardada; se empieza de nuevo.';
     return null;
   }
 }
 
-function persist(state) {
+function persist(owner, state) {
   journal(state);
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify({ group: group.id, state }));
+    adventures.save(owner, state);
   } catch {
     $('status').textContent = 'No se puede guardar la aventura en este navegador.';
   }
@@ -64,9 +60,11 @@ function matches(state) {
 
 async function begin(mapId, saved = null) {
   exploration?.dispose();
-  const initial = saved && matches(saved) ? saved : null;
+  const initial = saved && matches(saved) && mapsFor(registry, 'exploration').some(([id]) => id === saved.scenario)
+    ? saved : null;
+  const owner = group.id;
   exploration = createExploration({
-    view, loadMap, events, encounter, persist, initial, members: group.members,
+    view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });
   window.scenarioExplorer = exploration;
@@ -106,11 +104,11 @@ $('switch-member').addEventListener('click', () => exploration?.switchMember());
 $('map-select').addEventListener('change', guard(() => jump($('map-select').value)));
 $('party-select').addEventListener('change', guard(async () => {
   group = groups.find(item => item.id === $('party-select').value) ?? groups[0];
-  await begin($('map-select').value);
+  await begin($('map-select').value, readSaved());
 }));
 $('restart').addEventListener('click', guard(async () => {
-  if (!window.confirm('¿Borrar el progreso de la exploración y empezar de nuevo?')) return;
-  window.localStorage.removeItem(STORAGE_KEY);
+  if (!window.confirm('¿Borrar el progreso de exploración de este grupo y empezar de nuevo?')) return;
+  adventures.clear(group.id);
   await begin(registry.campaigns.cazal.start);
 }));
 
@@ -125,12 +123,12 @@ async function start() {
     if (options.children.length) $('map-select').append(options);
   }
   $('party-select').append(...groups.map(item => new Option(item.label, item.id)));
-  const saved = readSaved();
-  group = groups.find(item => item.id === saved?.group) ?? groups[0];
+  group = groups.find(item => item.id === adventures.lastGroup()) ?? groups[0];
   $('party-select').value = group.id;
+  const saved = readSaved();
   const known = id => maps.some(([entry]) => entry === id);
   const requested = new URLSearchParams(location.search).get('map');
-  const state = saved && known(saved.state.scenario) ? saved.state : null;
+  const state = saved && known(saved.scenario) ? saved : null;
   // Un enlace a un escenario concreto manda sobre la posición guardada, no sobre el progreso.
   if (known(requested) && state && state.scenario !== requested) {
     await begin(state.scenario, state);

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
+import { createAdventureStore } from '../../js/exploration/adventure-store.mjs';
 import { applyEffects, meets } from '../../js/exploration/conditions.mjs';
 import { planDeployment, MIN_SEPARATION } from '../../js/exploration/deployment.mjs';
 import { prepareEncounter } from '../../js/exploration/encounter.mjs';
@@ -157,4 +158,24 @@ test('events carry their detail to subscribers', () => {
   bus.emit('door', { id: 'x' });
   off?.();
   assert.equal(heard[0].id, 'x');
+});
+
+test('each party keeps its own saved adventure', () => {
+  const values = new Map();
+  const store = createAdventureStore(() => ({
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  }));
+  assert.equal(store.load('demo'), null);
+  const demo = applyEffects(group(), ['give:llave']);
+  store.save('demo', demo);
+  store.save('campaign', createState('albrecht-office'));
+  assert.equal(store.lastGroup(), 'campaign');
+  assert.deepEqual(store.load('demo'), demo);
+  store.clear('campaign');
+  assert.equal(store.load('campaign'), null);
+  assert.deepEqual(store.load('demo'), demo);
+  store.save('demo', beginCombat(demo, 'e', []));
+  assert.equal(store.load('demo').combat, null);
 });

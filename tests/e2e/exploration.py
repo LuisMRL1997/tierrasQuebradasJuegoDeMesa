@@ -13,6 +13,16 @@ BASE = "http://127.0.0.1:8000"
 SHOTS = os.getenv("TQ_SCENARIO_SCREENSHOTS")
 CAMPAIGNS = "Object.keys(localStorage).filter(key => key.startsWith('tq:campaign:')).length"
 
+SEED_CAMPAIGN = """async () => {
+  const { createCommandSession } = await import('./js/engine/command-session.mjs');
+  const { DEMO_HEROES } = await import('./js/exploration/party-members.mjs');
+  const { SaveRepository } = await import('./js/storage/saves.mjs');
+  const session = createCommandSession();
+  const result = session.dispatch({ type: 'game.create', party: DEMO_HEROES.slice(0, 1).map(hero => ({ ...hero })) });
+  if (!result.ok) throw new Error(result.code);
+  new SaveRepository(window.localStorage).write('prueba', result.snapshot, 'Grupo de prueba');
+}"""
+
 
 def shot(page, name):
     if SHOTS:
@@ -134,6 +144,21 @@ def battle(page):
     entered(page, "cazal-streets")
     again = story(page)
     assert again["encounters"] == ["acecho-cazal"] and again["quests"] and again["items"]
+    switch_party(page, again)
+
+
+def switch_party(page, demo):
+    # Cada grupo conserva su aventura al alternar entre ellos.
+    page.evaluate(SEED_CAMPAIGN)
+    page.reload()
+    entered(page, "cazal-streets")
+    page.select_option("#party-select", "prueba")
+    page.wait_for_function("() => window.scenarioExplorer.story?.participants.length === 1")
+    assert story(page)["encounters"] == [] and story(page)["items"] == []
+    page.select_option("#party-select", "demo")
+    page.wait_for_function("() => window.scenarioExplorer.story?.participants.length === 3")
+    for key in ("encounters", "quests", "items"):
+        assert story(page)[key] == demo[key], (key, story(page)[key])
 
 
 def others(page):

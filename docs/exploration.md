@@ -125,7 +125,7 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 
 ## Estado, guardado y multijugador
 
-El estado (`version: 1`) es JSON plano y se guarda en `localStorage['tq:exploration:v1']`. No toca las campañas guardadas ni Supabase. Los grupos de campañas guardadas se leen para usar su apariencia y equipo; el combate trabaja sobre una copia en memoria, sin recompensas, experiencia ni daño persistente.
+El estado (`version: 1`) es JSON plano y se guarda por grupo en `localStorage['tq:exploration:v1:<grupo>']` (`adventure-store.mjs`); `tq:exploration:v1` recuerda el último grupo. Cambiar de grupo no borra el progreso de los demás. No toca las campañas guardadas ni Supabase. Los grupos de campañas guardadas se leen para usar su apariencia y equipo; el combate trabaja sobre una copia en memoria, sin recompensas, experiencia ni daño persistente.
 
 Para una futura integración con el servidor autoritativo, las operaciones son puras y por participante: `join`, `leave`, `setConnected` (conserva la posición), `control`, `move` (posición y orientación), `travel` (el grupo cambia a la vez), `beginCombat` (participan los conectados) y `endCombat`. La presentación solo lee ese estado. No hay sincronización de red todavía.
 
