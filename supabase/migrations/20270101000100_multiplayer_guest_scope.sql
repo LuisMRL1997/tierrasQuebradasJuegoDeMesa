@@ -1,6 +1,8 @@
 -- 9E.2: las identidades obtenidas con un código de sala quedan limitadas a ella (scope).
 -- Aplicar antes de desplegar el servidor que las emite.
-create or replace function public.tq_commit_guest_registry(p_store_id text,p_expected_revision bigint,p_checkpoint jsonb)
+-- Solo cambia la implementación privada: las envolturas públicas de 10.6C
+-- siguen exigiendo lease en los stores render-.
+create or replace function private.tq_commit_guest_registry(p_store_id text,p_expected_revision bigint,p_checkpoint jsonb)
 returns boolean language plpgsql security definer set search_path = ''
 as $$
 begin

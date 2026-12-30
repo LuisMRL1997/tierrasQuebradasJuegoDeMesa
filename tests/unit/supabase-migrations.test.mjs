@@ -71,7 +71,8 @@ test('la migración de alcance de invitados sigue a la de persistencia y conserv
   const files = fs.readdirSync(MIGRATIONS_DIR).filter(file => file.endsWith('.sql')).sort();
   assert.equal(files.at(-1), name);
   const sql = fs.readFileSync(path.join(MIGRATIONS_DIR, name), 'utf8');
-  assert.match(sql, /create or replace function public\.tq_commit_guest_registry/i);
+  assert.match(sql, /create or replace function private\.tq_commit_guest_registry/i);
+  assert.doesNotMatch(sql, /function public\./i);
   assert.match(sql, /scope/);
   assert.match(sql, /security definer set search_path = ''/);
   assert.match(sql, /'hash','subject','expiresAt','scope'/);
