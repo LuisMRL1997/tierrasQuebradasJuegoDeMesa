@@ -223,6 +223,28 @@ test('the adventure travels inside the campaign record and restarting it keeps t
   assert.equal(store.game('demo'), null);
 });
 
+test('practice victories of an older save do not hide the campaign encounter', () => {
+  const storage = new Map();
+  const port = {
+    getItem: key => storage.get(key) ?? null,
+    setItem: (key, value) => storage.set(key, value),
+    removeItem: key => storage.delete(key),
+    key: index => [...storage.keys()][index] ?? null,
+    get length() { return storage.size; }
+  };
+  const repository = new SaveRepository(() => port);
+  const store = createAdventureStore(() => port, repository);
+  const { visited, ...old } = { ...travel(group(), 'cazal-streets', []), encounters: ['acecho-cazal'], items: ['nota'] };
+  for (const id of ['demo', 'real']) port.setItem(`tq:exploration:v1:${id}`, JSON.stringify(old));
+  repository.write('real', campaign(), 'Mi campaña');
+  for (const id of ['demo', 'real']) {
+    assert.deepEqual(store.load(id).encounters, []);
+    assert.deepEqual(store.load(id).items, ['nota']);
+  }
+  store.save('real', { ...store.load('real'), encounters: ['acecho-cazal'] });
+  assert.deepEqual(store.load('real').encounters, ['acecho-cazal']);
+});
+
 test('older exploration saves gain the list of visited scenarios', () => {
   const { visited, ...old } = travel(group(), 'cazal-streets', []);
   assert.deepEqual(parseState(JSON.stringify(old)).visited, ['cazal-streets']);

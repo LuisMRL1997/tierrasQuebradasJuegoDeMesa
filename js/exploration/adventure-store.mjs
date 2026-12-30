@@ -20,7 +20,10 @@ export function createAdventureStore(getStorage, repository) {
     load(group) {
       const embedded = game(group)?.exploration;
       const text = embedded ? JSON.stringify(embedded) : getStorage().getItem(keyOf(group));
-      return text ? parseState(text) : null;
+      if (!text) return null;
+      const state = parseState(text);
+      // Fuera de una campaña no hay victorias reales: las de práctica de versiones anteriores no cuentan.
+      return embedded ? state : { ...state, encounters: [] };
     },
     save(group, state) {
       const campaign = game(group);
