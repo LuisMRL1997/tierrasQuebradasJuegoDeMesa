@@ -2,7 +2,7 @@ import {MAX_MEMBERS} from './room-protocol.mjs';
 import {validateRoomState} from './room-checkpoint-state.mjs';
 
 // Agregado por sala. La sesión de comandos es privada y nunca se devuelve a un cliente.
-export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
+export function createRoom({id,owner,game,checkpointable=false,restored=null,kind=restored?.game?.kind??'combat'}) {
   if (restored) validateRoomState(restored,game);
   const ownerMemberId = restored ? restored.ownerMemberId : owner.id;
   const members = new Map(restored ? restored.members.map(member=>[member.subject,member]) : [[owner.subject,owner]]);
@@ -22,7 +22,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
 
   function snapshot() {
     return structuredClone({
-      id,seq,status,ownerMemberId,
+      id,kind,seq,status,ownerMemberId,
       members:[...members.values()].map(member=>({
         id:member.id,name:member.name,ready:member.ready,
         hero:status==='lobby'?member.hero:null
@@ -139,6 +139,12 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
         case 'room.start':
           error = start(member);
           break;
+        case 'game.campaign':
+          if (status!=='active') return 'INVALID_ROOM_PHASE';
+          if (kind!=='campaign') return 'UNKNOWN_COMMAND';
+          if (assignments.get(payload.actorId)!==member.id) return 'NOT_YOUR_HERO';
+          error = applyGame({type,...payload});
+          break;
         case 'game.startEncounter':
           if (status!=='active') return 'INVALID_ROOM_PHASE';
           if (member.id!==ownerMemberId) return 'FORBIDDEN';
@@ -146,6 +152,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
           break;
         case 'game.action':
         case 'game.endTurn':
+          if (kind==='campaign') return 'UNKNOWN_COMMAND';
           error = authorizeActor(member,payload.actorId);
           if (!error) error = applyGame({type,...payload});
           break;
@@ -178,6 +185,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
   return Object.freeze({
     snapshot,join,execute,legalTargets,
     ...(checkpointable ? {checkpoint} : {}),
+    kind,
     hasMember:subject=>members.has(subject),
     hasUsedMemberId:memberId=>usedMemberIds.has(memberId),
     get seq(){return seq},

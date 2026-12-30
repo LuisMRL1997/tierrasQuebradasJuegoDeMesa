@@ -7,6 +7,9 @@ import {isEntryCommand, MAX_MEMBERS, parseRoomCommand, validSubject, validToken}
 // El gateway entrega el subject autenticado como argumento separado.
 // Diez símbolos sin ambiguos (I, L, O, U): 50 bits, dictables entre amigos.
 const CODE_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+// Una campaña admite muchas órdenes: solo se recuerdan las últimas de cada sala. Una orden
+// antigua repetida no vuelve a ejecutarse porque su secuencia ya no es la actual.
+const CAMPAIGN_RECEIPTS = 64;
 const inviteCode = () => Array.from(globalThis.crypto.getRandomValues(new Uint8Array(10)),
   byte => CODE_ALPHABET[byte % 32]).join('');
 const secureId = kind => kind === 'invite' ? inviteCode() : globalThis.crypto.randomUUID();
@@ -72,7 +75,7 @@ export function createRoomService({
     return response;
   }
 
-  function create(subject,{commandId,payload}) {
+  function create(subject,{commandId,type,payload}) {
     if (rooms.size>=maxRooms) return reject(commandId,'ROOM_CAPACITY');
     const roomId = uniqueId('room',id=>rooms.has(id));
     const inviteCode = uniqueId('invite',code=>invitations.has(code));
@@ -81,9 +84,10 @@ export function createRoomService({
     if (!(typeof randomSeed==='string' && randomSeed.length) && !Number.isFinite(randomSeed)) {
       throw new Error('Semilla de sala inválida');
     }
+    const kind = type==='room.createCampaign' ? 'campaign' : 'combat';
     const room = createRoom({
       id:roomId,owner:newMember(subject,payload.name,memberId),
-      game:createSession({randomSeed}),checkpointable
+      game:createSession({randomSeed,kind}),kind,checkpointable
     });
     rooms.set(roomId,{room,receipts:new Map()});
     invitations.set(inviteCode,{roomId,expiresAt:now()+invitationTtlMs});
@@ -125,7 +129,7 @@ export function createRoomService({
     if (!entryReceipts.has(subject)) entryReceipts.set(subject,receipts);
     let response;
     try {
-      response = command.type==='room.create' ? create(subject,command) : join(subject,command);
+      response = command.type!=='room.join' ? create(subject,command) : join(subject,command);
     } catch {
       response = reject(command.commandId,'SERVICE_FAILED');
     }
@@ -163,7 +167,17 @@ export function createRoomService({
       response = error ? reject(command.commandId,error,room.seq) : accept(command.commandId,room,
         command.type==='room.invite' ? {inviteCode:reissue(command.roomId,command.payload.open)} : {});
     }
-    return remember(receipts,subject,command,fingerprint,response);
+    remember(receipts,subject,command,fingerprint,response);
+    if (room.kind==='campaign') trim(receipts);
+    return response;
+  }
+
+  function trim(receipts) {
+    for (const commandId of receipts.keys()) {
+      if (receipts.size<=CAMPAIGN_RECEIPTS) return;
+      receipts.delete(commandId);
+      receiptCount--;
+    }
   }
 
   function dispatch(subject,input) {

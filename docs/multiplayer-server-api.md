@@ -191,3 +191,13 @@ El perfil railway conserva las mismas rutas y contrato, con dominio propio y com
 - El anfitrión usa `room.invite` con `{"open":true}` para renovar el código o `{"open":false}` para anularlo.
 - Con persistencia remota hay que aplicar antes `supabase/migrations/20270101000100_multiplayer_guest_scope.sql`; sin ella, el primer alta por código fallaría y dejaría el servidor en `PERSISTENCE_UNAVAILABLE`.
 - El cliente web entra con solo el código: pide la identidad limitada antes de `room.join`.
+
+## Campaña compartida (9E.2)
+
+- `room.createCampaign {name}` crea una sala de campaña; `room.create` sigue creando la sala de combate anterior.
+- `game.campaign {actorId, intent}` solo admite el héroe asignado al jugador. Intenciones:
+  `move {x,z,rotation}`, `interact {x,z,rotation,target}`, `choose {option}` (`-1` cierra la conversación),
+  `act {action,target,choices}`, `select {action,choices}` y `endTurn {}`.
+- El servidor valida posiciones, alcance, accesos, turnos y casillas. El azar, los encuentros y las recompensas son suyos.
+- El checkpoint de una campaña guarda el estado confirmado y el número de tiradas consumidas, no el historial de
+  órdenes. Cada sala recuerda sus 64 últimos recibos; una orden antigua repetida responde `STALE_SEQ`.

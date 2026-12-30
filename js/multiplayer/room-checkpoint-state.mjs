@@ -47,10 +47,11 @@ export function validateRoomState(state,game) {
     if (state.assignments.length) invalid();
     return;
   }
+  const campaign=state.game.kind==='campaign';
   const firstCommand=state.game.commands?.[0];
   const roster=state.members.map(member=>member.hero);
   // Protocol-normalized JSON may reorder keys in storage; compare data, not serialization order.
-  if (firstCommand?.type!=='game.create' || !sameJson(firstCommand.party,roster)) invalid();
+  if (!campaign && (firstCommand?.type!=='game.create' || !sameJson(firstCommand.party,roster))) invalid();
   if (!Array.isArray(snapshot.party) || snapshot.party.length!==memberIds.length ||
     state.assignments.length!==memberIds.length ||
     !snapshot.party.every((hero,i)=>state.assignments[i][0]===hero.id && state.assignments[i][1]===memberIds[i]) ||
@@ -73,7 +74,7 @@ function receiptMap(items,{subject,room,roomId,rooms,add}) {
     if (!isRecord(response) || response.commandId!==commandId || typeof response.accepted!=='boolean') invalid();
     if (response.accepted) {
       const extra = room ? (parsed.command.type==='room.invite'?['inviteCode']:[]) :
-        parsed.command.type==='room.create'?['memberId','inviteCode']:['memberId'];
+        parsed.command.type!=='room.join'?['memberId','inviteCode']:['memberId'];
       if (!hasFields(response,['commandId','accepted','seq','snapshot',...extra]) ||
         !count(response.seq) || response.seq<1 || !isRecord(response.snapshot) ||
         response.snapshot.seq!==response.seq) invalid();

@@ -10,6 +10,7 @@ import {createServerSecurity,DEFAULT_ORIGINS,requestUrl} from './server-security
 import {createServerTelemetry} from './server-telemetry.mjs';
 import {createServerLifecycle} from './server-lifecycle.mjs';
 import {createWriterLease} from './writer-lease.mjs';
+import {createMemorySession} from './session-factory.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
@@ -96,7 +97,7 @@ export function createMultiplayerServer({
     maxPending:roomPersistence.maxPending,
     onUnavailable:persistenceUnavailable
   });
-  const rooms = durable || createRoomService(options);
+  const rooms = durable || createRoomService({createSession:createMemorySession(),...options});
   const guestOptions={now,ttlMs:guestTtlMs,maxGuests:config.maxGuests};
   const guestRepository=roomPersistence&&(roomPersistence.guestRepository??roomPersistence.repository);
   const durableGuests=guestRepository && createDurableGuestRegistry({
