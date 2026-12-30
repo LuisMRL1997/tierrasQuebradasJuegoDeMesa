@@ -1,0 +1,37 @@
+# Plantilla opcional para una beta cerrada. Revisar el coste y el plan Free
+# antes de confirmar la creación de recursos; no definir una base en Render.
+services:
+  - type: web
+    name: tierras-quebradas-beta
+    runtime: node
+    plan: free
+    branch: develop
+    autoDeployTrigger: off
+    buildCommand: node --version
+    startCommand: node server/start.mjs
+    healthCheckPath: /health/ready
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: TQ_SERVER_MODE
+        value: render
+      - key: TQ_RENDER_FREE_EDGE
+        value: "1"
+      - key: TQ_SERVER_HOST
+        value: "0.0.0.0"
+      - key: TQ_ROOM_PERSISTENCE
+        value: supabase
+      - key: TQ_ROOM_STORE_ID
+        value: render-tq-beta
+      - key: TQ_ALLOWED_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: TQ_SERVER_ACCESS_KEY
+        sync: false
+      - key: TQ_LOG_LEVEL
+        value: summary
+      - key: TQ_SHUTDOWN_TIMEOUT_MS
+        value: "25000"

@@ -1,5 +1,6 @@
 import {createCommandSession} from '../engine/command-session.mjs';
 import {createRoom} from './room.mjs';
+import {restoreRoomRegistry} from './room-checkpoint-state.mjs';
 import {isEntryCommand, MAX_MEMBERS, parseRoomCommand, validSubject, validToken} from './room-protocol.mjs';
 
 // Identidades generadas por el servicio, no por el mensaje del jugador.
@@ -13,10 +14,31 @@ export function createRoomService({
   now = Date.now,
   invitationTtlMs = Infinity,
   maxRooms = Infinity,
-  maxReceipts = Infinity
+  maxReceipts = Infinity,
+  restoreSession,
+  record
 } = {}) {
   const rooms = new Map(), invitations = new Map(), entryReceipts = new Map();
   let busy = false, receiptCount = 0;
+  const checkpointable = typeof restoreSession==='function';
+  if (record!==undefined) {
+    if (!checkpointable) throw new TypeError('Se requiere un adaptador privado de recuperación');
+    receiptCount = restoreRoomRegistry(structuredClone(record),{
+      rooms,invitations,entryReceipts,restoreSession,maxRooms,maxReceipts,
+      restoreRoom: (state,game)=>createRoom({id:state.id,game,checkpointable,restored:state})
+    });
+  }
+
+  function checkpoint() {
+    if (busy) throw new Error('No se puede guardar un servicio ocupado');
+    return structuredClone({
+      rooms:[...rooms.values()].map(({room,receipts})=>({room:room.checkpoint(),receipts:[...receipts]})),
+      invitations:[...invitations].map(([code,invite])=>[
+        code,{roomId:invite.roomId,expiresAt:invite.expiresAt===Infinity?null:invite.expiresAt}
+      ]),
+      entryReceipts:[...entryReceipts].map(([subject,receipts])=>[subject,[...receipts]])
+    });
+  }
 
   function uniqueId(kind, exists) {
     for(let attempt=0;attempt<8;attempt++) {
@@ -57,7 +79,7 @@ export function createRoomService({
     }
     const room = createRoom({
       id:roomId,owner:newMember(subject,payload.name,memberId),
-      game:createSession({randomSeed})
+      game:createSession({randomSeed}),checkpointable
     });
     rooms.set(roomId,{room,receipts:new Map()});
     invitations.set(inviteCode,{roomId,expiresAt:now()+invitationTtlMs});
@@ -160,5 +182,5 @@ export function createRoomService({
     }
   }
 
-  return Object.freeze({dispatch,snapshot,legalTargets});
+  return Object.freeze({dispatch,snapshot,legalTargets,...(checkpointable ? {checkpoint} : {})});
 }

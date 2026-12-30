@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSaveValidation, validTimeline51 } from '../../js/systems/save-validation.mjs';
+import { createState } from '../../js/exploration/state.mjs';
 import { defaultAppearanceForClass } from '../../js/characters3d/appearance-contract.mjs';
 
 function campaign() {
@@ -124,4 +125,11 @@ test('la iniciativa heredada es admisible y se rechazan duplicados, IDs ajenos y
   }
   assert.equal(validTimeline51({ ...x, timeline51: [{ id: 'p0', ag: 0 }, { id: 'e0', ag: NaN }] }), false);
   assert.equal(validTimeline51({ ...x, enemies: [{ id: 'e0', agility: -1 }] }), false);
+});
+
+test('la exploración guardada en la campaña es opcional, pero debe ser válida al importar', () => {
+  const v = validator();
+  assert.equal(v.validImport(campaign()), true);
+  assert.equal(v.validImport({ ...campaign(), exploration: createState('cazal-streets') }), true);
+  assert.equal(v.validImport({ ...campaign(), exploration: { version: 1 } }), false);
 });

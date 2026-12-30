@@ -1,4 +1,5 @@
 import {createRoomClient, normalizeServerUrl} from '../multiplayer/room-client.mjs';
+import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-session.mjs';
 import {heroPresets,createPresetHero} from './multiplayer-presets.mjs';
 import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
 import {MINIATURES,miniatureImagePath} from '../data/miniatures.mjs';
@@ -11,6 +12,15 @@ const statusLabels={
   offline:'Sin conexión',unavailable:'Sesión no disponible',closed:'Sala cerrada'
 };
 const errors={
+  ACCESS_DENIED:'La clave privada del servidor no es válida o falta. Introdúcela para acceder.',
+  HTTPS_REQUIRED:'La clave privada y el servidor de Internet requieren HTTPS.',
+  INVALID_PROXY:'El servidor no pudo comprobar su proxy HTTPS.',
+  ORIGIN_FORBIDDEN:'Este servidor no permite conectarse desde esta página.',
+  REQUEST_TIMEOUT:'La petición tardó demasiado. Comprueba la conexión e inténtalo de nuevo.',
+  SESSION_STORAGE_FAILED:'No se pudo guardar la sesión en esta pestaña. Reintenta el mismo comando después de habilitar el almacenamiento.',
+  TOKEN_EXPIRED:'La credencial ha caducado. Se necesita una sesión nueva.',
+  PERSISTENCE_UNAVAILABLE:'El almacenamiento del servidor no está disponible. Conserva tu sesión y vuelve a intentar más tarde.',
+  SERVER_DRAINING:'El servidor se está apagando. Conserva tu sesión y vuelve a intentar cuando se reinicie.',
   ACK_UNKNOWN:'No se recibió confirmación. Reintenta el mismo comando; no se enviará una acción nueva.',
   CONNECTION_LOST:'Se perdió la conexión con el servidor. Comprueba la dirección y reconecta.',
   STALE_SEQ:'La sala cambió. Revisa el estado actualizado antes de repetir tu acción.',
@@ -32,7 +42,32 @@ const errors={
 
 let client=null, unsubscribe=null, current=null, note='', preset=heroPresets[0].id;
 let selection=null, chosen=null, querySerial=0, querying=false;
-let initializedRoom=null;
+let initializedRoom=null,clientBase=null,remember=false,rememberFailure=false,replaceRemembered=false;
+const storage=kind=>{try{return window[kind];}catch{return null;}};
+const readTab=()=>readRoomSession(storage('sessionStorage'),SESSION_KEY,location.protocol);
+const readRemembered=()=>readRoomSession(storage('localStorage'),REMEMBERED_KEY,location.protocol);
+const sessionStore={save(record){
+  const serialized=JSON.stringify({...record,remember});
+  const tab=storage('sessionStorage');
+  if (!tab) throw new Error('SESSION_STORAGE_FAILED');
+  tab.setItem(SESSION_KEY,serialized);
+  rememberFailure=false;
+  if (remember) {
+    try {
+      const device=storage('localStorage');
+      if (!device) throw new Error('SESSION_STORAGE_FAILED');
+      const old=readRemembered();
+      if (old && old.token!==record.token && !replaceRemembered) throw new Error('OTHER_REMEMBERED_SESSION');
+      device.setItem(REMEMBERED_KEY,serialized);
+      replaceRemembered=false;
+    } catch {rememberFailure=true;}
+  }
+}};
+function clearSession(){
+  const old=readTab(), stored=readRemembered();
+  if (old && stored?.token===old.token) storage('localStorage')?.removeItem(REMEMBERED_KEY);
+  storage('sessionStorage')?.removeItem(SESSION_KEY);
+}
 
 function list(id,rows) {
   $(id).replaceChildren(...rows.map(({title,detail,kind})=>{
@@ -75,14 +110,19 @@ function render() {
   $('online-message').textContent=v.error?(errors[v.error]??'El servidor respondió: '+v.error):note;
   show('retry',!!v.pending && v.connection!=='unavailable');
   disabled('retry',v.busy);
-  show('reconnect',!!s && ['offline','reconnecting'].includes(v.connection));
+  show('reconnect',!!v.hasRoom && !v.pending && ['offline','reconnecting'].includes(v.connection));
   disabled('reconnect',v.busy);
-  show('new-session',s?.status==='closed'||v.connection==='unavailable');
+  show('new-session',!!(v.hasRoom||v.pending||v.connection==='unavailable'||v.saved));
   disabled('new-session',v.busy);
   show('entry',!s);
   show('room',!!s);
-  const entryLocked=v.busy||v.pending;
-  for(const id of ['create-room','join-room','server-url','player-name','invite-input']) disabled(id,entryLocked);
+  const entryLocked=v.busy||v.pending||v.hasRoom||v.connection==='unavailable';
+  show('recover-session',!entryLocked&&!s&&!!readRemembered());
+  disabled('remember-session',entryLocked);
+  $('session-notice').textContent=rememberFailure?'No se actualizó la sesión recordada de este dispositivo; se conserva en esta pestaña.':
+    v.saved?'La sesión se conserva al recargar esta pestaña.':'Puedes recuperar esta sesión al recargar la pestaña si el almacenamiento está disponible.';
+  $('remember-session').checked=remember;
+  for(const id of ['create-room','join-room','server-url','player-name','invite-input','server-access-key']) disabled(id,entryLocked);
   if(!s)return;
   $('room-heading').textContent={lobby:'Sala de espera',active:'Partida compartida',failed:'Sala interrumpida',closed:'Sala cerrada'}[s.status];
   $('room-revision').textContent='Revisión '+s.seq+' · '+s.members.length+'/4 jugadores';
@@ -151,20 +191,31 @@ function update(view){
 }
 function resetClient(base){
   unsubscribe?.();client?.dispose();clearSelection();initializedRoom=null;
-  client=createRoomClient({baseUrl:base});
+  clientBase=base;
+  client=createRoomClient({baseUrl:base,sessionStore,getAccessKey:()=>{
+    const field=$('server-access-key');
+    const key=field.value.trim();
+    field.value='';
+    return key;
+  }});
   unsubscribe=client.subscribe(update);
 }
 async function entry(type){
   try{
-    if(current?.busy||current?.pending)return;
+    if(current?.busy||current?.pending||current?.hasRoom||current?.connection==='unavailable')return;
     const name=$('player-name').value.trim(), inviteCode=$('invite-input').value.trim();
     if(!name||type==='room.join'&&!inviteCode){unsubscribe?.();client?.dispose();client=null;current=null;note='Introduce tu nombre y, para unirte, el código.';render();return;}
     let base;
     try{base=normalizeServerUrl($('server-url').value,location.protocol);}
     catch(error){unsubscribe?.();client?.dispose();client=null;current=null;note=error.message;render();return;}
-    resetClient(base);
+    if (!client || clientBase!==base) {
+      // Una credencial está ligada a su origen. Nunca trasladarla a otro servidor.
+      try {storage('sessionStorage')?.removeItem(SESSION_KEY);}catch{}
+      resetClient(base);
+    }
     await client.send(type,type==='room.create'?{name}:{name,inviteCode});
   }catch(error){note=current?.error?'':error.message;render();}
+  finally{$('server-access-key').value='';}
 }
 async function dispatch(type,payload={},seq=current?.snapshot?.seq){
   try{note='';await client.send(type,payload,seq);}
@@ -209,14 +260,45 @@ $('confirm-action').onclick=()=>{
 };
 $('leave-room').onclick=()=>void dispatch('room.leave');
 $('close-room').onclick=()=>{if(confirm('¿Cerrar la sala para todos los jugadores?'))void dispatch('room.close');};
-$('new-session').onclick=()=>{unsubscribe?.();client?.dispose();client=null;current=null;note='';clearSelection();render();};
+function abandon(){
+  if ((current?.hasRoom||current?.pending) && current?.snapshot?.status!=='closed'&&
+      !confirm('¿Olvidar la credencial de esta partida? No podrás recuperar este asiento con una sesión nueva.'))return;
+  try {clearSession();}catch {note=errors.SESSION_STORAGE_FAILED;render();return;}
+  unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;
+  remember=false;rememberFailure=false;replaceRemembered=false;note='';clearSelection();render();
+}
+$('new-session').onclick=abandon;
+$('remember-session').onchange=()=>{
+  const desired=$('remember-session').checked;
+  const old=readRemembered(), tab=readTab();
+  if (desired && old && old.token!==tab?.token &&
+      !confirm('¿Reemplazar la sesión recordada de este dispositivo?')) {render();return;}
+  remember=desired;replaceRemembered=desired;
+  if (tab) {
+    if (!remember && old?.token===tab.token) {
+      try {storage('localStorage')?.removeItem(REMEMBERED_KEY);}catch{rememberFailure=true;}
+    }
+    try {sessionStore.save(tab);}catch{note=errors.SESSION_STORAGE_FAILED;}
+  }
+  render();
+};
+async function restore(record) {
+  if (!record) return;
+  remember=record.remember===true;
+  $('server-url').value=record.baseUrl;
+  resetClient(record.baseUrl);
+  try {sessionStore.save(record);await client.resume(record);}
+  catch{note=errors.SESSION_STORAGE_FAILED;render();}
+}
+$('recover-session').onclick=()=>void restore(readRemembered());
 window.addEventListener('beforeunload',event=>{
-  if(current?.pending || current?.snapshot && current.snapshot.status!=='closed'&&current.connection!=='unavailable'){
+  if(!current?.saved && (current?.pending || current?.snapshot && current.snapshot.status!=='closed'&&current.connection!=='unavailable')){
     event.preventDefault();event.returnValue='';
   }
 });
 window.addEventListener('pagehide',()=>client?.dispose());
 window.addEventListener('pageshow',event=>{
-  if(event.persisted){unsubscribe?.();client=null;current=null;clearSelection();note='La sesión anterior no se recupera al volver a esta página.';render();}
+  if(event.persisted){unsubscribe?.();client=null;current=null;clearSelection();render();void restore(readTab());}
 });
 render();
+void restore(readTab());

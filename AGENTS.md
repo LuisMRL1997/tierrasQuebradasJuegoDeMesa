@@ -14,8 +14,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/refactoring-history.md](docs/refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
 | [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
+| [docs/exploration.md](docs/exploration.md) | Exploración libre, NPC, diálogos, conexiones, encuentros y combate sobre el mismo escenario. |
 | [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
-| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor y exploración. |
+| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor, prefabs, validador, guía para crear mapas y exploración. |
 | [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
 | [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
@@ -24,7 +25,12 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
+| [docs/multiplayer-security.md](docs/multiplayer-security.md) | Perfiles de red, clave de alta privada, confianza del proxy, límites y requisitos previo al despliegue (10.6A). |
+| [docs/multiplayer-railway.md](docs/multiplayer-railway.md) | Railway desde main, releases manuales, frontera aislada y smoke remoto. |
+| [docs/multiplayer-deployment.md](docs/multiplayer-deployment.md) | Perfil Render Free, lease de escritor, migraciones y verificación remota (10.6C). |
+| [docs/multiplayer-operations.md](docs/multiplayer-operations.md) | Preflight, liveness/readiness, logs privados, métricas agregadas y cierre controlado (10.6B). |
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
+| [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B), commit transaccional (10.5C) y trabajo pendiente. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
@@ -65,11 +71,21 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Visor, ficha JSON, rigs y piezas de criaturas 3D | `creature-viewer.html`, `js/creatures3d/`, `scripts/characters3d/build-creatures-assets.mjs`, `scripts/characters3d/{quadruped,rigs,components}/` | `tests/unit/creatures3d-schema.test.mjs`, `tests/integration/creatures3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
 | Fichas, piezas y rigs de monstruos y construcciones 3D | `js/monsters3d/`, `scripts/characters3d/build-monster-assets.mjs`, `scripts/characters3d/monsters/` | `tests/unit/monsters3d-catalog.test.mjs`, `tests/integration/monsters3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
 | Catálogo, reproducción de animaciones 3D y laboratorio | `animation-lab.html`, `js/animations3d/`, `css/animation-lab.css` | `tests/unit/animations3d-*.test.mjs`, `tests/e2e/animation_lab.py` |
-| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py` |
-| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,combat-registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat*` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
+| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py`, `tests/e2e/map_editor.py` |
+| Registrar mapas, prefabs y validación de escenarios (sin tocar código; validar con `node scripts/scenarios/validate.mjs`) | `assets/scenarios/{registry,prefabs}.json`, `js/scenarios3d/{registry,prefabs,validator}.mjs`, `scripts/scenarios/` | `tests/unit/scenarios3d-authoring.test.mjs` |
+| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat/` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
+| Exploración libre, historia declarativa y paso a combate (crear contenido solo con JSON) | `js/exploration/`, `js/scenarios3d/{exploration,explore-app}.mjs`, `explore-combat.html` (copia de `index.html`: mantener su estructura) | `tests/unit/exploration.test.mjs`, `tests/unit/exploration-pointer.test.mjs`, `tests/integration/exploration-combat.test.mjs`, `tests/e2e/exploration.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
+| Checkpoints privados y recuperación reproducible del motor | `server/game-checkpoint.mjs` | `tests/integration/game-checkpoint.test.mjs` |
+| Checkpoints privados de salas, asientos, invitaciones y recibos | `server/room-checkpoint.mjs`, `js/multiplayer/room-checkpoint-state.mjs` | `tests/integration/room-checkpoint.test.mjs` |
+| Commit privado antes de ACK/SSE (10.5C) | `server/durable-room-service.mjs`, `server/supabase-room-repository.mjs`, `server/room-persistence-config.mjs`, migración `20261229000100_multiplayer_registry.sql` | `tests/integration/durable-room-service.test.mjs`, `tests/unit/supabase-room-repository.test.mjs`, `supabase/tests/multiplayer_registry_test.sql` |
+| Identidad durable y recuperación (10.5D) | `server/durable-guest-registry.mjs`, `js/multiplayer/room-session.mjs`, migración `20261229000200_multiplayer_guests.sql` | `tests/integration/multiplayer-reconnection.test.mjs`, `tests/unit/room-session.test.mjs`, `supabase/tests/multiplayer_guests_test.sql` |
+| Seguridad de red y alta privada (10.6A) | `server/server-security.mjs`, `server/request-limits.mjs`, `server/multiplayer-server.mjs`, `servir.py` | `tests/unit/server-security.test.mjs`, `tests/integration/multiplayer-server.test.mjs`, `tests/e2e/static_preview.py` |
+| Despliegue Railway aislado (10.6C) | server/railway-config.mjs, railway.json, Dockerfile.railway | tests/unit/railway-deployment.test.mjs, tests/integration/render-deployment.test.mjs, tests/unit/deployment-smoke.test.mjs |
+| Despliegue Render Free y escritor exclusivo (10.6C) | `server/render-config.mjs`, `server/writer-lease.mjs`, `render.yaml`, migración `20261230000100_multiplayer_writer_lease.sql`, `scripts/multiplayer/verify-deployment.mjs` | `tests/unit/render-deployment.test.mjs`, `tests/integration/render-deployment.test.mjs`, `tests/unit/deployment-smoke.test.mjs`, `supabase/tests/multiplayer_writer_lease_test.sql` |
+| Operación del servidor multijugador (10.6B) | `server/server-operation-config.mjs`, `server/server-lifecycle.mjs`, `server/server-telemetry.mjs`, `server/start.mjs` | `tests/unit/server-operations.test.mjs`, `tests/integration/server-operations.test.mjs` |
 | Servidor de red, identidad invitada, eventos y límites | `server/multiplayer-server.mjs`, `guest-registry.mjs`, `room-events.mjs`, `request-limits.mjs` | `tests/integration/multiplayer-server.test.mjs`, `tests/unit/server-guards.test.mjs` |
 | Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
 | Cuentas, perfiles, resultados del test, preferencias y nombres comunitarios (Supabase 10.7A) | `js/accounts/*.mjs`, `supabase/migrations/*.sql`, `.env.example` | `tests/unit/supabase-config.test.mjs`, `tests/unit/profile-validation.test.mjs`, `tests/unit/supabase-migrations.test.mjs`, `tests/integration/profile-service.test.mjs` |
@@ -200,6 +216,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 ## Guardado local (etapa actual)
 
 - Claves de `localStorage`: `tq:campaign:<id>` guarda cada campaña junto con su portada en un único registro (la biblioteca se deriva de esos registros, sin índice aparte) y `tq-cazal-v5` es el guardado anterior a la biblioteca, que se copia una vez y **nunca se borra**.
+- Una campaña puede llevar `exploration` (campo opcional, [docs/exploration.md](docs/exploration.md)): conservarlo al reescribir el registro.
 - Toda lectura y escritura de campañas pasa por `SaveRepository`. `js/main.mjs` inyecta el repositorio de la biblioteca y `save-session.mjs` coordina la sesión. El motor solo inyecta el acceso al almacenamiento heredado cuando no hay servicios, como en las pruebas de sesión con almacenamiento en memoria.
 - Los guardados pertenecen al navegador y al origen, puerto incluido. Cambiar de puerto parece «perder» las partidas: usar siempre el de `servir.py` y, para mover una partida, exportar e importar su JSON.
 - Las pruebas usan almacenamiento en memoria o un perfil vacío, con datos ficticios. No leer, modificar ni borrar partidas reales del usuario.

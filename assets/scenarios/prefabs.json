@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "prefabs": [
+    { "id": "habitacion-amueblada", "name": "Habitación amueblada", "objects": [
+      { "type": "rug", "x": 0, "z": 0 }, { "type": "bed", "x": -1.3, "z": -0.6 }, { "type": "wardrobe", "x": 1.4, "z": -1.2 },
+      { "type": "table", "x": 0.9, "z": 0.7 }, { "type": "chair", "x": 0.9, "z": 1.5, "rotation": 180 }, { "type": "chest", "x": -1.5, "z": 1 }
+    ] },
+    { "id": "fachada", "name": "Fachada", "objects": [
+      { "type": "wall", "x": -2, "z": 0 }, { "type": "window", "x": -1, "z": 0 }, { "type": "door", "x": 0, "z": 0 },
+      { "type": "window", "x": 1, "z": 0 }, { "type": "wall", "x": 2, "z": 0 }, { "type": "street_lantern", "x": 0.9, "z": 0.8 }
+    ] },
+    { "id": "edificio", "name": "Edificio", "objects": [
+      { "type": "building", "x": 0, "z": 0 }, { "type": "chimney", "x": 1.2, "z": -0.4, "y": 3, "solid": false },
+      { "type": "street_lantern", "x": -2.4, "z": 1.8 }
+    ] },
+    { "id": "seccion-fabrica", "name": "Sección de fábrica", "objects": [
+      { "type": "furnace", "x": -1.6, "z": -0.8 }, { "type": "boiler", "x": 0.4, "z": -0.9 }, { "type": "pipe", "x": 1.9, "z": -0.9 },
+      { "type": "barrel", "x": 1.8, "z": 0.6 }, { "type": "machine", "x": -0.4, "z": 1 }, { "type": "brazier", "x": -2, "z": 0.9 }
+    ] },
+    { "id": "puesto-comercial", "name": "Puesto comercial", "objects": [
+      { "type": "market_stall", "x": 0, "z": 0 }, { "type": "crate", "x": 1.4, "z": -0.1 }, { "type": "barrel", "x": -1.35, "z": 0 },
+      { "type": "street_lantern", "x": -1.9, "z": -0.6 }
+    ] },
+    { "id": "biblioteca", "name": "Biblioteca", "objects": [
+      { "type": "bookshelf", "x": -1.3, "z": -1 }, { "type": "bookshelf", "x": 0, "z": -1 }, { "type": "bookshelf", "x": 1.3, "z": -1 },
+      { "type": "table", "x": 0, "z": 0.5 }, { "type": "books", "x": 0.2, "z": 0.5, "y": 0.8, "solid": false },
+      { "type": "candelabrum", "x": 1.3, "z": 0.5 }
+    ] },
+    { "id": "pupitre-con-silla", "name": "Pupitre con silla", "objects": [
+      { "type": "school_desk", "x": 0, "z": -0.25 }, { "type": "chair", "x": 0, "z": 0.3, "rotation": 180, "scale": 0.8 }
+    ] },
+    { "id": "vegetacion", "name": "Zona de vegetación", "objects": [
+      { "type": "tree", "x": 0, "z": 0 }, { "type": "bush", "x": 1.2, "z": 0.4 }, { "type": "grass_tuft", "x": -0.9, "z": 0.7 },
+      { "type": "flowers", "x": 0.5, "z": 1.1 }, { "type": "boulder", "x": -1.2, "z": -0.5 }
+    ] },
+    { "id": "oasis", "name": "Oasis", "objects": [
+      { "type": "water_pool", "x": 0, "z": 0 }, { "type": "palm", "x": -1.7, "z": -0.5 }, { "type": "palm", "x": 1.6, "z": 0.7, "scale": 0.85 },
+      { "type": "bush", "x": 1.4, "z": -0.9 }, { "type": "grass_tuft", "x": -1.2, "z": 1 }
+    ] },
+    { "id": "ruinas", "name": "Conjunto de ruinas", "objects": [
+      { "type": "ruin_wall", "x": -1.2, "z": -1 }, { "type": "ruin_wall", "x": 1.4, "z": 0.2, "rotation": 90 },
+      { "type": "column", "x": -1.6, "z": 0.8, "size": [0.5, 1.4, 0.5] }, { "type": "boulder", "x": 0.2, "z": -0.6 }
+    ] },
+    { "id": "ruinas-arenisca", "name": "Ruinas de arenisca", "variantOf": "ruinas", "colors": { "stone": "#c49a62", "darkStone": "#9c7648", "rock": "#a98555" } },
+    { "id": "naufragio", "name": "Pequeño naufragio", "objects": [
+      { "type": "ship_hull", "x": 0, "z": 0, "rotation": 25 }, { "type": "mast", "x": 2.4, "z": -0.8 },
+      { "type": "planks", "x": -2.1, "z": 1.3 }, { "type": "planks", "x": 1.9, "z": 1.8, "rotation": 70 },
+      { "type": "barrel", "x": -2, "z": -1.2 }, { "type": "crate", "x": 2.3, "z": 0.9, "rotation": 20 }
+    ] }
+  ]
+}

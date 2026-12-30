@@ -2,6 +2,7 @@ import {validRewindState} from './arcane-rules.mjs';
 import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
+import { parseState } from '../exploration/state.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
 
 const radFlags=['radDeerMove','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'];
@@ -55,6 +56,14 @@ export function createSaveValidation(context, deps) {
       (p.cls !== 'conjurador' || validSpecs(p));
   }
 
+  function validExploration(value) {
+    try {
+      return !!parseState(JSON.stringify(value));
+    } catch {
+      return false;
+    }
+  }
+
   function validateBaseState(x) {
     if (!x || x.version !== 5 || !Array.isArray(x.party) ||
         x.party.length < 1 || x.party.length > 4 ||
@@ -63,6 +72,7 @@ export function createSaveValidation(context, deps) {
         !Array.isArray(x.log) || !x.log.every(l => typeof l === 'string')) return false;
     if (!x.party.every((p, i) => validateHero(p, i, x))) return false;
     if (x.gold !== undefined && !integer(x.gold)) return false;
+    if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
         !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||

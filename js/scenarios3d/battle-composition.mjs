@@ -24,11 +24,13 @@ function sink(object) {
 export function composeBattle(map, walls) {
   const region = regionOf(map);
   const declared = new Map((map.combat.obstacles ?? []).map(item => [`${item.column},${item.row}`, item.kind]));
-  const decor = combatDecor(map).objects.filter(object => !OVERHEAD.has(object.type));
+  const { objects: visible, covered } = combatDecor(map, walls);
+  const decor = visible.filter(object => !OVERHEAD.has(object.type));
   const objects = decor.map(sink);
   const tiles = new Map();
   for (const { x, y } of walls) {
     const key = `${x},${y}`;
+    if (covered.has(key)) continue;
     const type = declared.get(key) ?? map.combat.obstacleKind;
     if (!type) continue;
     const centre = cellToWorld(region, x, y);
@@ -38,5 +40,5 @@ export function composeBattle(map, walls) {
       scale: fitScale(catalog[type], region.cell), occludes: false
     });
   }
-  return { map: { ...map, objects }, tiles };
+  return { map: { ...map, objects }, tiles, covered };
 }

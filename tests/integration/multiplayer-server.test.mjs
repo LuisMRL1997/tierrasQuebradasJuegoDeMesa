@@ -296,3 +296,59 @@ test('la desconexión durante un cuerpo incompleto no detiene el servidor', asyn
   });
   assert.equal((await f.request('/health')).status,200);
 });
+
+test('modo privado: acceso a invitados bajo proxy explícito, clave y orígenes sin suplantación', async t=>{
+  const key='Q'.repeat(43), httpsOrigin='https://game.example';
+  const f=await fixture(t,{mode:'private',trustedProxies:['127.0.0.1'],
+    allowedOrigins:[httpsOrigin],accessKey:key});
+  const proxy={'X-Forwarded-Proto':'https','X-Forwarded-For':'203.0.113.8',Origin:httpsOrigin};
+  denied(await f.request('/health'),'HTTPS_REQUIRED',403);
+  denied(await f.request('/health',{headers:{...proxy,'X-Forwarded-Proto':'http'}}),'HTTPS_REQUIRED',403);
+  denied(await f.request('/health',{headers:{...proxy,'X-Forwarded-For':'203.0.113.8, 127.0.0.1'}}),'INVALID_PROXY',403);
+  denied(await f.request('/api/v1/guests',{headers:proxy,body:{}}),'ACCESS_DENIED',403);
+  const wrong=await f.request('/api/v1/guests',{headers:proxy,body:{accessKey:'Z'.repeat(43)}});
+  denied(wrong,'ACCESS_DENIED',403);
+  assert.equal(JSON.stringify(wrong.data).includes(key),false);
+  const issued=await f.request('/api/v1/guests',{headers:proxy,body:{accessKey:key}});
+  assert.equal(issued.status,201);
+  assert.ok(issued.headers.get('strict-transport-security'));
+  assert.equal(JSON.stringify(issued.data).includes(key),false);
+  denied(await f.request('/api/v1/commands',{headers:proxy,token:key,
+    body:f.command('room.create',{name:'Ada'})}),'UNAUTHORIZED',401);
+  const made=ok(await f.request('/api/v1/commands',{headers:proxy,token:issued.data.token,
+    body:f.command('room.create',{name:'Ada'})}));
+  assert.equal(made.snapshot.members.length,1);
+  denied(await f.request('/health',{headers:{...proxy,Origin:'https://other.example'}}),'ORIGIN_FORBIDDEN',403);
+});
+
+test('cuota global de invitados se aplica a distintas IP del proxy; salud no agota el presupuesto global',async t=>{
+  const key='P'.repeat(43);
+  const f=await fixture(t,{mode:'private',trustedProxies:['127.0.0.1'],allowedOrigins:['https://game.example'],
+    accessKey:key,limits:{globalGuestRequestsPerMinute:2,globalRequestsPerMinute:3}});
+  const headers=ip=>({'X-Forwarded-Proto':'https','X-Forwarded-For':ip});
+  for (const ip of ['203.0.113.1','203.0.113.2'])
+    assert.equal((await f.request('/api/v1/guests',{headers:headers(ip),body:{accessKey:key}})).status,201);
+  denied(await f.request('/api/v1/guests',{headers:headers('203.0.113.3'),body:{accessKey:key}}),'RATE_LIMIT',429);
+  assert.equal((await f.request('/health',{headers:headers('203.0.113.4')})).status,200);
+  denied(await f.request('/missing',{headers:headers('203.0.113.4')}),'RATE_LIMIT',429);
+});
+
+test('el cuerpo lento se corta sin procesarlo, y el proceso sigue saludable', {timeout:5000}, async t=>{
+  const f=await fixture(t,{limits:{bodyTimeoutMs:100}});
+  const response=await new Promise((resolve,reject)=>{
+    const socket=createConnection({host:'127.0.0.1',port:Number(new URL(f.base).port)});
+    let raw='';
+    socket.setEncoding('utf8');
+    socket.once('error',reject);
+    socket.on('data',data=>{raw+=data;});
+    socket.once('end',()=>{socket.destroy();resolve(raw);});
+    socket.once('connect',()=>{
+      socket.write('POST /api/v1/guests HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{');
+    });
+    t.after(()=>socket.destroy());
+  });
+  assert.match(response,/HTTP\/1\.1 408/);
+  assert.match(response,/REQUEST_TIMEOUT/);
+  assert.equal((await f.request('/health')).status,200);
+  denied(await f.request('/api/v1/guests',{body:{},headers:{'Content-Encoding':'gzip'}}),'UNSUPPORTED_MEDIA_TYPE',415);
+});

@@ -21,7 +21,10 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Laboratorio de efectos 3D (arranca `servir.py`) | `python tests/e2e/vfx_lab.py`; [efectos](vfx-3d.md#pruebas) |
 | Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
 | Escenarios 3D, editor y exploración (arranca `servir.py`) | `python tests/e2e/scenarios_3d.py`; [pruebas](scenarios-3d.md#pruebas) |
+| Editor avanzado y escenarios demostrativos (arranca `servir.py`) | `python tests/e2e/map_editor.py` |
+| Validar escenarios sin navegador | `node scripts/scenarios/validate.mjs`; [detalle](scenarios-3d.md#validar) |
 | Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
+| Exploración libre y combate en el mismo escenario (arranca `servir.py`) | `python tests/e2e/exploration.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 
@@ -58,6 +61,12 @@ identidad opaca, autorización, límites, caducidad, secuencias, recepción de
 estado en dos clientes y reconexión al proceso vivo. No accede a Internet ni
 requiere Chromium. Se incluye automáticamente en las dos suites de módulos.
 Arranque y contrato: [docs/multiplayer-server-api.md](multiplayer-server-api.md).
+
+## Recuperación de partidas (10.5A/B)
+
+`node --test tests/integration/game-checkpoint.test.mjs` comprueba la reconstrucción en otra instancia y otro proceso Node, la continuación determinista, integridad, límites y la proyección privada en una sala de tres jugadores. No utiliza Supabase.
+
+`node --test tests/integration/room-checkpoint.test.mjs` verifica la recuperación de salas y recibos JSON, lobby y combate con tres miembros, permisos, caducidad, cierres, fallos parciales, límites, incompatibilidad, corrupción y reconstrucción en otro proceso. No sustituye las futuras pruebas de credenciales, transacciones y reinicio del servidor HTTP.
 
 ## Determinismo y equivalencia
 
@@ -120,3 +129,33 @@ Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 ## Al informar de una entrega
 
 Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.
+
+### Persistencia multijugador 10.5C
+
+- `node --test tests/integration/durable-room-service.test.mjs tests/unit/supabase-room-repository.test.mjs`: orden commit/ACK/SSE, CAS, recuperación, límites, configuración privada y errores de transporte.
+- En una instancia local de Supabase con las migraciones aplicadas, `supabase test db --local` ejecuta también `supabase/tests/multiplayer_registry_test.sql` (privilegios RPC y revisión transaccional). No usar la base de producción.
+
+### Identidad y reconexión 10.5D
+
+- `node --test tests/integration/multiplayer-reconnection.test.mjs tests/unit/room-session.test.mjs`: reinicio del servidor y clientes, expiración, ACK perdido y almacenamiento previo al envío.
+- `python tests/e2e/multiplayer.py`: incluye recarga de anfitrión en lobby e invitado en combate.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_guests_test.sql` (RPC privadas, validación y CAS). Aplicar todas las migraciones a un entorno local/de pruebas.
+
+### Seguridad de red 10.6A
+
+- `node --test tests/unit/server-security.test.mjs tests/unit/server-guards.test.mjs tests/unit/room-session.test.mjs tests/integration/multiplayer-server.test.mjs`: perfiles, proxy, CORS, admisión, límites y cuerpo lento. Las pruebas emplean loopback y claves ficticias, no certificados ni proveedores reales.
+- `python tests/e2e/static_preview.py`: protección de archivos locales y recursos públicos, sin Playwright.
+- `python tests/e2e/multiplayer.py`: clave de alta en el navegador, acceso rechazado y corrección, recarga y partida cooperativa.
+
+### Preparación operativa 10.6B
+
+- `node --test tests/unit/server-operations.test.mjs tests/integration/server-operations.test.mjs`: preflight, probes con proxy, telemetría acotada, privacidad, fallo durable, cierre SSE/ACK y plazo de drenaje. No requiere una instancia real de Supabase.
+- `node server/start.mjs --check-config`: valida opciones locales sin abrir un puerto ni enviar RPC. Ver [operación](multiplayer-operations.md) para probar readiness/liveness y el cierre en el despliegue futuro.
+
+### Despliegue 10.6C
+
+- `node --test tests/unit/render-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs`: validación del perfil, cuota compartida sin XFF, RPC de lease simuladas, restauración de otro proceso, expiración, SSE y verificación remota simulada.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_writer_lease_test.sql` (permiso, CAS, transferencia y vencimiento). Requiere PostgreSQL local/CI; no usar la base real.
+- Tras fusionar, validar SQL, migrar la base de pruebas y crear el Web Service Free, ejecutar el script documentado en [despliegue](multiplayer-deployment.md) con sus orígenes reales. No considéralo verificado por las pruebas Node simuladas.
+
+- Railway: node --test tests/unit/railway-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs. Acepta main, rechaza develop y otros builds no autorizados; verifica exclusividad, rechazo de checkpoints incompatibles y recuperación del registro previo por el mismo build. Edge simulado con servidor HTTP/SSE real; repetir smoke y reinicio del mismo build remotamente tras publicar desde main. No requiere SQL nuevo.

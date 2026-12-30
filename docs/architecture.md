@@ -2,6 +2,8 @@
 
 Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
+La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
+
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
@@ -45,7 +47,8 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
-| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, mapas JSON, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, registro declarativo, mapas JSON, prefabs, validador, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `js/exploration/`, `explore-combat.html` | [Exploración libre](exploration.md): estado lógico, historia declarativa y paso al combate. La lógica no depende de Three.js; el combate usa el motor existente sobre la campaña local y la exploración viaja en su registro. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
 | `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
 | `js/vfx3d/`, `vfx-lab.html` | Efectos visuales declarativos, su catálogo y [laboratorio](vfx-3d.md); solo observan el combate resuelto. |
@@ -344,3 +347,25 @@ La marca transitoria `evSuppressStructureCharge` se comparte mediante
 `session-state.mjs` entre daño y efectos periódicos, sin persistirse.
 Los guardados anteriores sin cargas siguen siendo válidos. Véase
 [Hechicero](classes/hechicero-art.md).
+
+### Persistencia multijugador opt-in (10.5C)
+
+El servidor compone 10.5B con un repositorio privado de checkpoint completo y revisión CAS en Supabase. Una cola serializa lecturas y comandos hasta confirmar el estado y los recibos; después se publican ACK/SSE. Los errores de persistencia cierran el servicio sin volver automáticamente a memoria. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Identidad multijugador (10.5D)
+
+El registro de invitados se confirma de forma privada antes de entregar el token. Se recupera junto a las salas en el arranque; el cliente conserva una credencial por pestaña y un sobre pendiente exacto, reconstruye la vista mediante snapshot y SSE y no recupera autoridad desde almacenamiento local. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Límites de red y acceso privado (10.6A)
+
+`server/server-security.mjs` concentra perfiles de escucha, orígenes, clave de alta y confianza explícita del proxy. El servidor HTTP añade presupuesto global, validación de ruta y cuerpo, y no abre streams si un registro persistente está incierto. El cliente conserva el contrato anterior de invitado; la clave de acceso no forma parte del estado guardado. `servir.py` no permite servir archivos ocultos ni salir de su raíz por enlaces simbólicos. Véase [multiplayer-security.md](multiplayer-security.md).
+
+### Operación y cierre controlado (10.6B)
+
+`server/server-operation-config.mjs` valida configuración sin conectar ni iniciar HTTP; `server/server-telemetry.mjs` mantiene contadores de cardinalidad fija y logs con campos acotados; `server/server-lifecycle.mjs` controla la vida del servidor y drena handlers y colas durables con plazo explícito. `/health` conserva su contrato de readiness, separado de `/health/live`. El proceso único escritor conserva la autoridad; ningún dato de operación se incorpora al estado del juego. Ver [operación](multiplayer-operations.md).
+
+### Despliegue remoto privado (10.6C)
+
+El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.
+
+El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).

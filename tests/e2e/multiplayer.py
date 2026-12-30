@@ -15,7 +15,7 @@ def start_backend(origin):
     script = """
 import {createMultiplayerServer} from './server/multiplayer-server.mjs';
 const app = createMultiplayerServer({
-  allowedOrigins:[process.argv[1]],roomOptions:{makeSeed:()=>7}
+  allowedOrigins:[process.argv[1]],accessKey:'K'.repeat(43),roomOptions:{makeSeed:()=>7}
 });
 const address=await app.listen({port:0});
 console.log('http://127.0.0.1:'+address.port);
@@ -52,15 +52,26 @@ def run(browser, origin, backend):
             page.locator("#server-url").fill(backend)
         a.locator("#player-name").fill("Luis <prueba>")
         a.locator("#create-room").click()
+        expect(a.locator("#online-message")).to_contain_text("clave privada")
+        a.locator("#server-access-key").fill("K" * 43)
+        a.locator("#create-room").click()
         expect(a.locator("#connection")).to_have_text("Sincronizado")
         expect(a.locator("#invite-code")).to_be_visible()
+        assert a.locator("#server-access-key").input_value() == ""
+        assert a.evaluate("""() => !Object.values(sessionStorage).some(v => v.includes('K'.repeat(43)))""")
         code = a.locator("#invite-code").input_value()
         assert code
         b.locator("#player-name").fill("John")
+        b.locator("#server-access-key").fill("K" * 43)
         b.locator("#invite-input").fill(code)
         b.locator("#join-room").click()
         expect(b.locator("#connection")).to_have_text("Sincronizado")
         synchronized(a, b, 2)
+        a.reload()
+        expect(a.locator("#connection")).to_have_text("Sincronizado")
+        synchronized(a, b, 2)
+        expect(a.locator("#invite-code")).to_have_value(code)
+        expect(a.locator("#lobby-members")).to_contain_text("Luis <prueba> (tú)")
         expect(b.locator("#lobby-members")).to_contain_text("Luis <prueba>")
         for page, cls, name, revision in [
             (a, "barbaro", "Ada", 3), (b, "conjurador", "Zoe", 4)
@@ -91,6 +102,9 @@ def run(browser, origin, backend):
         target.click()
         expect(actor.locator("#confirm-action")).to_be_enabled()
         actor.locator("#confirm-action").click()
+        synchronized(a, b, 9)
+        b.reload()
+        expect(b.locator("#connection")).to_have_text("Sincronizado")
         synchronized(a, b, 9)
         for page in (a, b):
             expect(page.locator(f'.online-cell[data-x="{x}"][data-y="{y}"]')).to_have_class(

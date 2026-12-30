@@ -385,6 +385,37 @@
    "x": 3.9,
    "z": -6.6,
    "id": "chest-1"
+  },
+  {
+   "type": "market_stall",
+   "x": -9,
+   "z": 1.2,
+   "id": "market-stall-1",
+   "group": "puesto-comercial-1",
+   "finishes": {
+    "cloth": "toldo_ocre"
+   }
+  },
+  {
+   "type": "crate",
+   "x": -7.6,
+   "z": 1.1,
+   "id": "crate-4",
+   "group": "puesto-comercial-1"
+  },
+  {
+   "type": "barrel",
+   "x": -10.35,
+   "z": 1.2,
+   "id": "barrel-4",
+   "group": "puesto-comercial-1"
+  },
+  {
+   "type": "street_lantern",
+   "x": -10.9,
+   "z": 0.6,
+   "id": "street-lantern-6",
+   "group": "puesto-comercial-1"
   }
  ],
  "spawns": [
@@ -428,7 +459,38 @@
    "radius": 1.2,
    "prompt": "Hablar con la obrera",
    "title": "Obrera (provisional)",
-   "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración."
+   "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+     "options": [
+      {
+       "text": "Buscamos a un niño.",
+       "next": "pista",
+       "requires": [
+        "quest:nino-desaparecido:accepted"
+       ],
+       "effects": [
+        "set:testimonio-obrera"
+       ]
+      },
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    },
+    {
+     "id": "pista",
+     "text": "«Vi a alguien pequeño junto a las cajas, al oeste. Y algo que lo seguía hacia el cruce.» Texto provisional.",
+     "options": [
+      {
+       "text": "Gracias."
+      }
+     ]
+    }
+   ]
   },
   {
    "id": "herrero",
@@ -437,7 +499,8 @@
    "radius": 1.2,
    "prompt": "Hablar con el herrero",
    "title": "Herrero (provisional)",
-   "text": "«No te alejes de los faroles.» Diálogo de demostración."
+   "text": "«No te alejes de los faroles.» Diálogo de demostración; todavía no hay comercio.",
+   "kind": "merchant"
   },
   {
    "id": "cofre-callejon",
@@ -447,7 +510,11 @@
    "prompt": "Examinar",
    "title": "Cofre escondido",
    "text": "Un cofre olvidado al fondo del callejón. Demostración técnica, sin inventario.",
-   "hidden": true
+   "hidden": true,
+   "kind": "chest",
+   "effects": [
+    "set:cofre-callejon-abierto"
+   ]
   },
   {
    "id": "nota-barriles",
@@ -457,7 +524,33 @@
    "prompt": "Examinar",
    "title": "Nota entre las cajas",
    "text": "Una nota ilegible, manchada de hollín. Demostración técnica.",
-   "hidden": true
+   "hidden": true,
+   "kind": "clue",
+   "effects": [
+    "give:nota-con-hollin"
+   ]
+  },
+  {
+   "id": "bando",
+   "x": -2.6,
+   "z": -3,
+   "radius": 0.9,
+   "prompt": "Leer el bando",
+   "title": "Bando municipal",
+   "kind": "examine",
+   "text": "«Se ruega no salir tras el toque de calderas.» Texto provisional."
+  },
+  {
+   "id": "acecho",
+   "x": 3,
+   "z": 1.4,
+   "radius": 1.3,
+   "prompt": "Plantar cara",
+   "title": "Acecho en el cruce",
+   "kind": "encounter",
+   "hidden": true,
+   "encounter": "acecho-cazal",
+   "text": "Algo se mueve entre el humo."
   }
  ],
  "transitions": [
@@ -475,7 +568,8 @@
    "x": 5.5,
    "z": -3,
    "radius": 0.9,
-   "prompt": "Entrar en la fábrica"
+   "prompt": "Entrar en la fábrica",
+   "lockedText": "La fábrica está cerrada. Su interior queda para otra fase."
   }
  ],
  "combatZones": [
@@ -504,5 +598,169 @@
   "fogColor": "#1a1210",
   "fogNear": 38,
   "fogFar": 68
- }
+ },
+ "materials": {
+  "toldo_ocre": {
+   "base": "cloth",
+   "color": "#b4762c"
+  }
+ },
+ "pois": [
+  {
+   "id": "mercader",
+   "x": -9,
+   "z": 0,
+   "kind": "merchant",
+   "label": "Puesto ambulante"
+  }
+ ],
+ "combat": {
+  "keepScenery": true,
+  "region": {
+   "x": -3,
+   "z": -3,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacleKind": "crate",
+  "obstacles": [
+   {
+    "column": 3,
+    "row": 6,
+    "kind": "railing"
+   },
+   {
+    "column": 4,
+    "row": 6,
+    "kind": "railing"
+   },
+   {
+    "column": 5,
+    "row": 6,
+    "kind": "crate"
+   },
+   {
+    "column": 7,
+    "row": 6,
+    "kind": "container"
+   },
+   {
+    "column": 8,
+    "row": 6,
+    "kind": "container"
+   },
+   {
+    "column": 0,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 1,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 2,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 3,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 4,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 5,
+    "row": 7,
+    "kind": "bridge"
+   },
+   {
+    "column": 7,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 8,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 9,
+    "row": 7,
+    "kind": "crate"
+   },
+   {
+    "column": 0,
+    "row": 8,
+    "kind": "building"
+   },
+   {
+    "column": 1,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 2,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 3,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 4,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 5,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 7,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 8,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 9,
+    "row": 8,
+    "kind": "crate"
+   },
+   {
+    "column": 0,
+    "row": 9,
+    "kind": "crate"
+   },
+   {
+    "column": 1,
+    "row": 9,
+    "kind": "crate"
+   },
+   {
+    "column": 2,
+    "row": 9,
+    "kind": "crate"
+   }
+  ]
+ },
+ "encounters": [
+  {
+   "id": "acecho-cazal",
+   "title": "Acecho en el cruce",
+   "stage": 0
+  }
+ ]
 }

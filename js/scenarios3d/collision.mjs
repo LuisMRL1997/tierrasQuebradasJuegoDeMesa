@@ -50,6 +50,36 @@ export function hits(box, x, z, radius) {
   return Math.hypot(localX - nearX, localZ - nearZ) < radius;
 }
 
+// ¿Pasa el tramo a menos de radius de la caja? Exacto: un muestreo puede saltarse el pico de una esquina.
+function sweeps(box, from, to, radius) {
+  const cos = Math.cos(box.angle);
+  const sin = Math.sin(box.angle);
+  const local = ({ x, z }) => [cos * (x - box.x) - sin * (z - box.z), sin * (x - box.x) + cos * (z - box.z)];
+  const a = local(from);
+  const b = local(to);
+  const half = [box.halfW, box.halfD];
+  const delta = [b[0] - a[0], b[1] - a[1]];
+  let near = 0;
+  let far = 1;
+  for (let axis = 0; axis < 2; axis++) {
+    if (delta[axis]) {
+      const first = (-half[axis] - a[axis]) / delta[axis];
+      const second = (half[axis] - a[axis]) / delta[axis];
+      near = Math.max(near, Math.min(first, second));
+      far = Math.min(far, Math.max(first, second));
+    } else if (Math.abs(a[axis]) > half[axis]) far = -1;
+  }
+  if (near <= far || hits(box, from.x, from.z, radius) || hits(box, to.x, to.z, radius)) return true;
+  // Si no la cruza ni empieza o acaba junto a ella, lo más cercano es una de sus esquinas.
+  const length = delta[0] ** 2 + delta[1] ** 2;
+  return length > 0 && [[-1, -1], [-1, 1], [1, -1], [1, 1]].some(([sideX, sideZ]) => {
+    const x = sideX * half[0];
+    const z = sideZ * half[1];
+    const along = Math.max(0, Math.min(1, ((x - a[0]) * delta[0] + (z - a[1]) * delta[1]) / length));
+    return Math.hypot(a[0] + delta[0] * along - x, a[1] + delta[1] * along - z) < radius;
+  });
+}
+
 // El último terreno declarado en un punto es el que manda.
 export function terrainAt(map, x, z) {
   const rect = map.terrain[terrainIndexAt(map, x, z)];
@@ -171,12 +201,53 @@ export function createWalker(map) {
   const halfW = map.size.width / 2;
   const halfD = map.size.depth / 2;
 
+  // Ni agua ni un desnivel que no se pueda subir o bajar.
+  function passable(x, z, fromElevation) {
+    const ground = terrainAt(map, x, z);
+    return ground.type !== 'water'
+      && (fromElevation === undefined || Math.abs(ground.elevation - fromElevation) <= MAX_STEP);
+  }
+
+  // Recorre el tramo de borde en borde del terreno: así no se salta ni la punta de una zona.
+  function passableLine(x, z, toX, toZ) {
+    const dx = toX - x;
+    const dz = toZ - z;
+    const crossings = [];
+    for (const rect of map.terrain) {
+      for (const side of [-0.5, 0.5]) {
+        const edgeX = rect.x + side * rect.width;
+        const edgeZ = rect.z + side * rect.depth;
+        const alongX = (edgeX - x) / dx;
+        const alongZ = (edgeZ - z) / dz;
+        if (alongX > 0 && alongX < 1) crossings.push({ along: alongX, x: edgeX, z: z + dz * alongX });
+        if (alongZ > 0 && alongZ < 1) crossings.push({ along: alongZ, x: x + dx * alongZ, z: edgeZ });
+      }
+    }
+    let previous = 0;
+    const samples = [];
+    for (const point of crossings.sort((a, b) => a.along - b.along)) {
+      const middle = (previous + point.along) / 2;
+      // Dos bordes cortados a la vez son una esquina: entre ellos no hay suelo que pisar.
+      if (point.along - previous > 1e-9) samples.push({ x: x + dx * middle, z: z + dz * middle });
+      samples.push({ ...point, touch: true });
+      previous = point.along;
+    }
+    const last = (previous + 1) / 2;
+    samples.push({ x: x + dx * last, z: z + dz * last }, { x: toX, z: toZ });
+    // Cada desnivel se mide contra el tramo anterior, no contra el de partida: dos peldaños se suben.
+    let level = terrainAt(map, x, z).elevation;
+    return samples.every(sample => {
+      // Rozar un punto moja si es agua, pero ni sirve de peldaño ni cuenta como desnivel.
+      if (sample.touch) return passable(sample.x, sample.z);
+      if (!passable(sample.x, sample.z, level)) return false;
+      level = terrainAt(map, sample.x, sample.z).elevation;
+      return true;
+    });
+  }
+
   function free(x, z, fromElevation, radius = PLAYER_RADIUS) {
     if (Math.abs(x) > halfW - radius || Math.abs(z) > halfD - radius) return false;
-    const ground = terrainAt(map, x, z);
-    if (ground.type === 'water') return false;
-    if (fromElevation !== undefined && Math.abs(ground.elevation - fromElevation) > MAX_STEP) return false;
-    return !solids.some(box => hits(box, x, z, radius));
+    return passable(x, z, fromElevation) && !solids.some(box => hits(box, x, z, radius));
   }
 
   // Avanza en pasos cortos y prueba cada eje por separado para deslizarse junto a las paredes.
@@ -184,12 +255,22 @@ export function createWalker(map) {
     let { x, z } = position;
     const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.1));
     for (let step = 0; step < steps; step++) {
-      const elevation = terrainAt(map, x, z).elevation;
-      if (free(x + dx / steps, z, elevation)) x += dx / steps;
-      if (free(x, z + dz / steps, terrainAt(map, x, z).elevation)) z += dz / steps;
+      const nx = x + dx / steps;
+      const nz = z + dz / steps;
+      // Primero en línea recta: probar un eje y luego otro se sale de ella y roza esquinas que no toca.
+      if (free(nx, nz) && passableLine(x, z, nx, nz)) {
+        x = nx;
+        z = nz;
+        continue;
+      }
+      if (free(nx, z) && passableLine(x, z, nx, z)) x = nx;
+      if (free(x, nz) && passableLine(x, z, x, nz)) z = nz;
     }
     return { x, z, y: terrainAt(map, x, z).elevation };
   }
+
+  // Ningún bulto roza la recta. El terreno no cuenta.
+  const unobstructed = (from, to) => !solids.some(box => sweeps(box, from, to, PLAYER_RADIUS));
 
   // El punto libre más cercano, buscando en anillos; null si no hay ninguno.
   function nearestFree(x, z, fromElevation) {
@@ -204,7 +285,7 @@ export function createWalker(map) {
     return null;
   }
 
-  return { free, move, nearestFree, solids };
+  return { free, move, nearestFree, passableLine, unobstructed, solids };
 }
 
 export function nearestTrigger(map, { x, z }) {

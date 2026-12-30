@@ -1,24 +1,168 @@
+import { createAdventureStore } from '../exploration/adventure-store.mjs';
+import { fightInOverlay } from '../exploration/combat-overlay.mjs';
+import { createEncounterRunner } from '../exploration/encounter.mjs';
+import { checkEncounter } from '../exploration/campaign.mjs';
+import { createEventBus } from '../exploration/events.mjs';
+import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
+import { SaveRepository } from '../storage/saves.mjs';
 import { createExploration } from './exploration.mjs';
-import { BUILTIN_MAPS, loadMap } from './maps.mjs';
+import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
 
 const $ = id => document.getElementById(id);
 const view = createView($('viewport'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const exploration = createExploration({
-  view, loadMap,
-  ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
+const events = createEventBus();
+const repository = new SaveRepository(() => window.localStorage);
+const groups = [demoGroup(repository), ...campaignGroups(repository)];
+const adventures = createAdventureStore(() => window.localStorage, repository);
+let exploration = null;
+let group = groups[0];
+let registry = null;
+
+function readSaved() {
+  try {
+    return adventures.load(group.id);
+  } catch {
+    $('status').textContent = 'No se pudo recuperar la aventura guardada; se empieza de nuevo.';
+    return null;
+  }
+}
+
+function persist(owner, state) {
+  journal(state);
+  try {
+    adventures.save(owner, state);
+  } catch {
+    $('status').textContent = 'No se puede guardar la aventura en este navegador.';
+  }
+}
+
+function journal(state) {
+  const quests = Object.entries(state.quests)
+    .map(([id, status]) => `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'})`);
+  const leader = state.participants.find(item => item.id === state.controlled);
+  const game = adventures.game(group.id);
+  const down = adventures.fallen(group.id);
+  const fallen = state.participants.filter(item => down.has(item.id)).map(item => item.name);
+  $('journal').textContent = [
+    leader && `Controlas a ${leader.name}.`,
+    game && `Campaña: ${game.stage + 1}.º capítulo, ${game.gold} monedas, nivel ${Math.max(...game.party.map(p => p.level))}.`,
+    fallen.length && `Caídos: ${fallen.join(', ')}.`,
+    quests.length && `Misiones: ${quests.join(', ')}.`,
+    state.items.length && `Objetos: ${state.items.join(', ').replaceAll('-', ' ')}.`,
+    state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
+  ].filter(Boolean).join(' ');
+}
+
+events.on('enter', ({ scenario }) => { $('map-select').value = scenario; });
+
+const encounter = createEncounterRunner({
+  // Se comprueba contra la campaña para no repetir combates ni recompensas.
+  check: definition => checkEncounter(adventures.game(group.id), definition.stage),
+  fight: ({ definition, scenario, area, participants, exploration: state, resume }) =>
+    fightInOverlay(document.body, {
+      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, scenario, map: area,
+      participants, exploration: state, resume
+    }),
+  outcome: () => adventures.outcome(group.id)
 });
+
+function matches(state) {
+  const ids = group.members.map(member => member.id);
+  return state.participants.length === ids.length && state.participants.every(item => ids.includes(item.id));
+}
+
+async function begin(mapId, saved = null) {
+  exploration?.dispose();
+  const initial = saved && matches(saved) && mapsFor(registry, 'exploration').some(([id]) => id === saved.scenario)
+    ? saved : null;
+  const owner = group.id;
+  exploration = createExploration({
+    view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
+    fallen: () => adventures.fallen(owner),
+    ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
+  });
+  window.scenarioExplorer = exploration;
+  window.scenarioEvents = events;
+  exploration.start();
+  // Con un combate pendiente se vuelve a su escenario, aunque después se hubiera viajado.
+  const id = initial?.combat?.scenario ?? initial?.scenario ?? mapId;
+  const places = initial && (id === initial.scenario ? initial.participants : initial.combat.returnTo);
+  await exploration.enter(await loadMap(id), undefined,
+    places && places.map(({ id: ref, x, z, rotation = 0 }) => ({ id: ref, x, z, rotation })));
+  $('map-select').value = id;
+  journal(exploration.story);
+  // Un combate interrumpido se retoma tal como quedó guardado en la campaña.
+  const combat = exploration.story.combat;
+  if (combat) {
+    await exploration.startEncounter(combat.encounter, { resume: true });
+    journal(exploration.story);
+  }
+}
+
+// Cambiar de escenario desde la lista conserva el progreso de la aventura.
+async function jump(id) {
+  await exploration.enter(await loadMap(id));
+  $('map-select').value = id;
+}
+
+const guard = action => async () => {
+  if (exploration?.state().fighting) return;
+  try {
+    await action();
+    document.activeElement?.blur();
+  } catch (error) {
+    $('status').textContent = error.message;
+  }
+};
 
 $('effects').value = reduced ? 'reduced' : 'full';
 view.setEffects($('effects').value);
 $('effects').addEventListener('change', () => view.setEffects($('effects').value));
 $('zoom-in').addEventListener('click', () => view.setZoom(view.zoom - 2));
 $('zoom-out').addEventListener('click', () => view.setZoom(view.zoom + 2));
+$('rotate-left').addEventListener('click', () => exploration?.rotate(-1));
+$('rotate-right').addEventListener('click', () => exploration?.rotate(1));
+$('switch-member').addEventListener('click', () => exploration?.switchMember());
+$('map-select').addEventListener('change', guard(() => jump($('map-select').value)));
+$('party-select').addEventListener('change', guard(async () => {
+  group = groups.find(item => item.id === $('party-select').value) ?? groups[0];
+  await begin($('map-select').value, readSaved());
+}));
+$('restart').addEventListener('click', guard(async () => {
+  const question = group.id === 'demo'
+    ? '¿Borrar la aventura y la campaña de demostración y empezar de nuevo?'
+    : '¿Borrar el progreso de exploración de este grupo? La campaña conserva su avance.';
+  if (!window.confirm(question)) return;
+  adventures.clear(group.id);
+  await begin(registry.campaigns.cazal.start);
+}));
 
-const requested = new URLSearchParams(location.search).get('map');
-const first = Object.hasOwn(BUILTIN_MAPS, requested ?? '') ? requested : 'albrecht-office';
-exploration.start();
-loadMap(first).then(map => exploration.enter(map))
-  .catch(error => { $('status').textContent = error.message; });
-window.scenarioExplorer = exploration;
+async function start() {
+  registry = await loadRegistry();
+  const maps = mapsFor(registry, 'exploration');
+  for (const [category, label] of Object.entries(registry.categories)) {
+    const options = document.createElement('optgroup');
+    options.label = label;
+    options.append(...maps.filter(([, entry]) => entry.category === category)
+      .map(([id, entry]) => new Option(entry.label, id)));
+    if (options.children.length) $('map-select').append(options);
+  }
+  $('party-select').append(...groups.map(item => new Option(item.label, item.id)));
+  group = groups.find(item => item.id === adventures.lastGroup()) ?? groups[0];
+  $('party-select').value = group.id;
+  const saved = readSaved();
+  const known = id => maps.some(([entry]) => entry === id);
+  const requested = new URLSearchParams(location.search).get('map');
+  const state = saved && known(saved.scenario) ? saved : null;
+  // Un enlace a un escenario concreto manda sobre la posición guardada, no sobre el progreso.
+  if (known(requested) && state && !state.combat && state.scenario !== requested) {
+    await begin(state.scenario, state);
+    await jump(requested);
+  } else {
+    await begin(known(requested) && !state?.combat ? requested : registry.campaigns.cazal.start, state);
+  }
+}
+
+start().catch(error => { $('status').textContent = error.message; });

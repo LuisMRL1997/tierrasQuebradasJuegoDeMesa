@@ -5,8 +5,10 @@ import { createUnits } from '../combat3d/board-units.mjs';
 import { mapUnit } from '../combat3d/unit-mapper.mjs';
 import { composeBattle } from './battle-composition.mjs';
 import {
-  boardTransform, cellToWorld, combatIssues, ENGINE_BOARD, engineObstacles, regionOf, withVariant, worldToCell
+  boardTransform, cellToWorld, combatIssues, ENGINE_BOARD, engineObstacles, regionOf, withRegion, withVariant,
+  worldToCell
 } from './battle-region.mjs';
+import { addEntry } from './layers.mjs';
 
 const SPAWN_SIDES = { combatAlly: 'ally', combatEnemy: 'enemy' };
 const COLORS = { obstacle: '#ff4d4d', ally: '#4da3ff', enemy: '#ff8c2a' };
@@ -18,25 +20,39 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
   view.scene.add(figures);
   let previewing = false;
 
+  // Vacío es la región principal («combat»); el resto son las regiones adicionales del mapa.
+  const regionId = () => (doc.map.combatRegions.some(item => item.id === $('combat-region').value)
+    ? $('combat-region').value : '');
+  const regionMap = () => withRegion(doc.map, regionId());
+  const entryOf = map => (regionId() ? map.combatRegions.find(item => item.id === regionId()) : map.combat);
+  function edit(mutate) {
+    doc.change(map => {
+      if (!entryOf(map)) throw new Error('Primero define la región de batalla.');
+      mutate(entryOf(map), map);
+    });
+  }
+
   const variantName = () => $('combat-variant').value;
 
   function placeRegion(map, point) {
-    const corner = (value, size, cells) => Math.max(0, Math.min(size - cells, Math.floor(value + size / 2))) - size / 2;
-    map.combat = {
-      ...map.combat,
-      region: {
-        x: corner(point.x, map.size.width, ENGINE_BOARD.columns),
-        z: corner(point.z, map.size.depth, ENGINE_BOARD.rows),
-        ...ENGINE_BOARD
-      }
+    const cell = entryOf(map)?.region.cell ?? 1;
+    const corner = (value, size, cells) =>
+      Math.max(0, Math.min(Math.floor(size - cells * cell), Math.floor(value + size / 2))) - size / 2;
+    const region = {
+      x: corner(point.x, map.size.width, ENGINE_BOARD.columns),
+      z: corner(point.z, map.size.depth, ENGINE_BOARD.rows),
+      ...ENGINE_BOARD,
+      ...(cell !== 1 && { cell })
     };
+    if (regionId()) entryOf(map).region = region;
+    else map.combat = { ...map.combat, region };
   }
 
   // Pulsar una casilla marcada la desmarca.
-  function toggle(map, tool, { column, row }) {
+  function toggle(combat, tool, { column, row }) {
     const same = item => item.column === column && item.row === row;
     const name = tool === 'combatObstacle' ? 'obstacles' : 'spawns';
-    const list = map.combat[name] ??= [];
+    const list = combat[name] ??= [];
     const index = list.findIndex(same);
     if (index >= 0) {
       list.splice(index, 1);
@@ -57,12 +73,12 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
       return true;
     }
     if (tool !== 'combatObstacle' && !SPAWN_SIDES[tool]) return false;
-    const region = regionOf(doc.map);
+    const region = regionOf(regionMap());
     const cell = region && worldToCell(region, point.exact.x, point.exact.z);
     commit(() => {
       if (!region) throw new Error('Primero define la región de batalla.');
       if (!cell) throw new Error('Esa casilla está fuera de la región de batalla.');
-      doc.change(map => toggle(map, tool, cell));
+      edit(combat => toggle(combat, tool, cell));
     });
     return true;
   }
@@ -76,7 +92,8 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
   }
 
   function overlays(group) {
-    const region = regionOf(doc.map);
+    const shown = regionMap();
+    const region = regionOf(shown);
     if (!region || !$('tactical').checked) return;
     const { x, z, columns, rows, cell } = region;
     const points = [];
@@ -90,17 +107,17 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
     geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3));
     group.add(new THREE.LineSegments(geometry, new THREE.LineBasicMaterial({ color: '#ffd27a', depthTest: false })));
     if (previewing) return;
-    for (const item of doc.map.combat.obstacles ?? []) {
+    for (const item of shown.combat.obstacles ?? []) {
       quad(group, region, item.column, item.row, COLORS.obstacle, 0.7);
     }
-    for (const item of doc.map.combat.spawns ?? []) {
+    for (const item of shown.combat.spawns ?? []) {
       quad(group, region, item.column, item.row, COLORS[item.side], 0.5);
     }
   }
 
   async function showFigures() {
-    const region = previewing && regionOf(doc.map);
-    const spawns = region ? doc.map.combat.spawns ?? [] : [];
+    const region = previewing && regionOf(regionMap());
+    const spawns = region ? regionMap().combat.spawns ?? [] : [];
     if (region) {
       const transform = boardTransform(region);
       const first = transform.toMap(0, 0, 0);
@@ -117,13 +134,19 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
   }
 
   function inspector() {
-    const { combat } = doc.map;
+    const chosenRegion = regionId();
+    $('combat-region').replaceChildren(new Option('Principal', ''),
+      ...doc.map.combatRegions.map(item => new Option(item.name, item.id)));
+    $('combat-region').value = chosenRegion;
+    const { combat } = regionMap();
+    $('combat-encounter').value = combat?.encounter ?? '';
+    $('combat-cell').value = combat?.region.cell ?? 1;
     const variants = Object.keys(combat?.variants ?? {});
     const chosen = variants.includes(variantName()) ? variantName() : '';
     $('combat-variant').replaceChildren(new Option('Base', ''), ...variants.map(name => new Option(name, name)));
     $('combat-variant').value = chosen;
     $('combat-obstacle-kind').value = combat?.obstacleKind ?? '';
-    const issues = combat ? combatIssues(doc.map) : ['Sin región de batalla.'];
+    const issues = combat ? combatIssues(regionMap()) : ['Sin región de batalla.'];
     $('combat-issues').replaceChildren(...(issues.length ? issues : ['Configuración coherente.']).map(text =>
       Object.assign(document.createElement('li'), { textContent: text })));
   }
@@ -133,32 +156,51 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
     handle, overlays, inspector, showFigures,
     // En vista previa se dibuja lo mismo que en una partida, con los obstáculos declarados.
     displayMap(map) {
-      if (!previewing || !map.combat) return map;
-      const walls = engineObstacles(map).map(([x, y]) => ({ x, y }));
-      return composeBattle(withVariant(map, variantName()), walls).map;
+      const shown = previewing ? withRegion(map, regionId()) : map;
+      if (!previewing || !shown.combat) return map;
+      const walls = engineObstacles(shown).map(([x, y]) => ({ x, y }));
+      return composeBattle(withVariant(shown, variantName()), walls).map;
     },
     bind() {
       $('combat-preview').addEventListener('change', () => {
         previewing = $('combat-preview').checked;
         refresh();
       });
-      $('combat-variant').addEventListener('change', refresh);
-      $('tactical').addEventListener('change', refresh);
-      $('combat-obstacle-kind').addEventListener('change', () => commit(() => doc.change(map => {
-        if (!map.combat) throw new Error('Primero define la región de batalla.');
-        if ($('combat-obstacle-kind').value) map.combat.obstacleKind = $('combat-obstacle-kind').value;
-        else delete map.combat.obstacleKind;
+      for (const id of ['combat-region', 'combat-variant', 'tactical']) $(id).addEventListener('change', refresh);
+      $('combat-region-add').addEventListener('click', () => {
+        let id = '';
+        commit(() => doc.change(map => {
+          const corner = { x: -map.size.width / 2, z: -map.size.depth / 2 };
+          id = addEntry(map, 'combatRegions', $('combat-region-name').value, { region: { ...corner, ...ENGINE_BOARD } });
+        }));
+        if (!doc.map.combatRegions.some(item => item.id === id)) return;
+        $('combat-region').replaceChildren(new Option(id, id));
+        $('combat-region-name').value = '';
+        refresh();
+      });
+      $('combat-obstacle-kind').addEventListener('change', () => commit(() => edit(combat => {
+        if ($('combat-obstacle-kind').value) combat.obstacleKind = $('combat-obstacle-kind').value;
+        else delete combat.obstacleKind;
       })));
-      $('combat-save-variant').addEventListener('click', () => commit(() => doc.change(map => {
-        if (!map.combat) throw new Error('Primero define la región de batalla.');
+      $('combat-encounter').addEventListener('change', () => commit(() => edit(combat => {
+        if ($('combat-encounter').value.trim()) combat.encounter = $('combat-encounter').value.trim();
+        else delete combat.encounter;
+      })));
+      $('combat-cell').addEventListener('change', () => commit(() => edit(combat => {
+        combat.region.cell = Number($('combat-cell').value);
+      })));
+      $('combat-save-variant').addEventListener('click', () => commit(() => edit((combat, map) => {
         const name = $('combat-variant-name').value.trim();
         if (!name) throw new Error('Escribe un identificador para la variante.');
-        map.combat.variants = {
-          ...map.combat.variants,
+        combat.variants = {
+          ...combat.variants,
           [name]: { lighting: { ...map.lighting }, atmosphere: { effects: [], ...map.atmosphere } }
         };
       })));
-      $('combat-remove').addEventListener('click', () => commit(() => doc.change(map => { delete map.combat; })));
+      $('combat-remove').addEventListener('click', () => commit(() => doc.change(map => {
+        if (regionId()) map.combatRegions = map.combatRegions.filter(item => item.id !== regionId());
+        else delete map.combat;
+      })));
     }
   };
 }

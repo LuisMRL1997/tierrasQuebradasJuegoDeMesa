@@ -20,14 +20,18 @@
       <p id="online-message" role="status" aria-live="polite"></p>
       <button id="retry" hidden>Reintentar el mismo comando</button>
       <button id="reconnect" hidden>Reconectar</button>
-      <button id="new-session" hidden>Nueva sesión</button>
+      <button id="new-session" hidden>Olvidar sesión / empezar otra</button>
     </div>
+
+    <p id="session-notice" class="online-muted" role="status"></p>
 
     <section id="entry" class="online-panel online-entry">
       <h2>Jugar con amigos</h2>
       <p>Prueba de red para un grupo de hasta cuatro héroes. Cada invitado controla un personaje.</p>
       <label for="server-url">Servidor de partida</label>
       <input id="server-url" type="url" value="http://127.0.0.1:8080" required>
+      <label for="server-access-key">Clave privada del servidor (si corresponde)</label>
+      <input id="server-access-key" type="password" maxlength="128" autocomplete="off" spellcheck="false">
       <label for="player-name">Tu nombre</label>
       <input id="player-name" maxlength="80" autocomplete="off" placeholder="Nombre del jugador" required>
       <button id="create-room" class="primary">Crear sala</button>
@@ -35,7 +39,9 @@
       <label for="invite-input">Código de invitación</label>
       <input id="invite-input" maxlength="128" autocomplete="off" spellcheck="false">
       <button id="join-room">Unirse a sala</button>
-      <small>El servidor debe estar en ejecución. La sesión se conserva mientras esta página siga abierta; no recargues durante una partida.</small>
+      <label><input id="remember-session" type="checkbox"> Recordar sesión en este dispositivo de confianza</label>
+      <button id="recover-session" hidden>Recuperar sesión recordada</button>
+      <small>El servidor debe estar en ejecución. No recuerdes la sesión en un dispositivo compartido.</small>
     </section>
 
     <section id="room" hidden>
