@@ -217,6 +217,17 @@ def editor(page):
     assert page.evaluate("scenarioEditor.doc.map.combat.region.columns") == 10
 
 
+def variant_without_effects(page):
+    plain = {"version": 1, "id": "claro", "name": "Claro", "size": {"width": 12, "depth": 12},
+             "spawns": [{"id": "a", "x": 0, "z": 0}],
+             "combat": {"region": {"x": -5, "z": -5, "columns": 10, "rows": 10}}}
+    page.fill("#json-map", json.dumps(plain))
+    page.click("#import")
+    page.fill("#combat-variant-name", "despejado")
+    page.click("#combat-save-variant")
+    assert page.evaluate("scenarioEditor.doc.map.combat.variants.despejado.atmosphere.effects") == []
+
+
 def watch(page):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -244,6 +255,7 @@ if __name__ == "__main__":
                 edit = browser.new_page(viewport={"width": 1440, "height": 900})
                 edit_errors = watch(edit)
                 editor(edit)
+                variant_without_effects(edit)
                 assert not edit_errors, edit_errors
                 browser.close()
         finally:

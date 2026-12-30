@@ -155,7 +155,7 @@ export function createCombatEditor({ doc, view, commit, refresh, $ }) {
         if (!name) throw new Error('Escribe un identificador para la variante.');
         map.combat.variants = {
           ...map.combat.variants,
-          [name]: { lighting: { ...map.lighting }, atmosphere: { ...map.atmosphere } }
+          [name]: { lighting: { ...map.lighting }, atmosphere: { effects: [], ...map.atmosphere } }
         };
       })));
       $('combat-remove').addEventListener('click', () => commit(() => doc.change(map => { delete map.combat; })));
