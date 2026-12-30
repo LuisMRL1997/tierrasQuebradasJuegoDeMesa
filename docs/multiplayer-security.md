@@ -109,3 +109,7 @@ publicado. No usar servir.py como servidor público.
 - Queda fuera de esta fase: cuenta vinculada a Supabase Auth, revocación
   individual, limpieza de registros históricos, configuración de hosting y
   TLS real y prueba con teléfonos y redes diferentes. La observabilidad se documenta en [10.6B](multiplayer-operations.md).
+
+## Perfil Render Free (10.6C)
+
+No confiar en proxies arbitrarios ni relajar el modo private. El perfil dedicado render usa únicamente el perímetro TLS e ingreso aislado del Web Service Free documentado por el proveedor, nunca XFF/X-Forwarded-Proto, y comparte una cuota de ingreso conservadora. Requiere HTTPS exacto, clave de alta, persistencia con lease y configuración explícita. Ver [condiciones y verificación remota obligatoria](multiplayer-deployment.md).

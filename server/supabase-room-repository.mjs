@@ -1,3 +1,5 @@
+import {randomUUID} from 'node:crypto';
+
 const MAX_BYTES=8*1024*1024;
 const storePattern=/^[a-zA-Z0-9_-]{1,80}$/;
 const persistError=()=>new Error('Almacenamiento de salas Supabase no disponible');
@@ -48,7 +50,7 @@ async function readBoundedJson(response) {
 }
 
 export function createSupabaseRoomRepository({
-  url,secretKey,serviceRoleKey,storeId='default',timeoutMs=8000,
+  url,secretKey,serviceRoleKey,storeId='default',timeoutMs=8000,leased=false,
   fetch:request=globalThis.fetch
 }={}) {
   const base=serverUrl(url)+'/rest/v1/rpc/';
@@ -56,6 +58,12 @@ export function createSupabaseRoomRepository({
   if (!storePattern.test(storeId) || typeof storeId!=='string' ||
     !Number.isSafeInteger(timeoutMs) || timeoutMs<1 || timeoutMs>30000 ||
     typeof request!=='function') throw new TypeError('Configuración de persistencia inválida');
+
+  if (typeof leased!=='boolean'||(storeId.startsWith('render-')!==leased)||storeId==='render-')
+    throw new TypeError('El registro Render requiere RPC protegidas');
+  const owner=leased?randomUUID():undefined;
+  const scope={p_store_id:storeId,...(leased?{p_owner:owner}:{})};
+  const registryRpc=name=>leased?'tq_leased_'+name:'tq_'+name;
 
   async function rpc(name,body) {
     try {
@@ -73,7 +81,7 @@ export function createSupabaseRoomRepository({
   }
 
   async function load() {
-    const row=await rpc('tq_load_room_registry',{p_store_id:storeId});
+    const row=await rpc(registryRpc('load_room_registry'),scope);
     if (!row || !Number.isSafeInteger(row.revision) || row.revision<0 ||
       (row.revision===0 ? row.checkpoint!==null : !row.checkpoint))
       throw persistError();
@@ -84,26 +92,36 @@ export function createSupabaseRoomRepository({
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision<0 ||
       expectedRevision>=Number.MAX_SAFE_INTEGER || !checkpoint ||
       Buffer.byteLength(JSON.stringify(checkpoint))>MAX_BYTES) throw persistError();
-    const result=await rpc('tq_commit_room_registry',{
-      p_store_id:storeId,p_expected_revision:expectedRevision,p_checkpoint:checkpoint
+    const result=await rpc(registryRpc('commit_room_registry'),{
+      ...scope,p_expected_revision:expectedRevision,p_checkpoint:checkpoint
     });
     if (typeof result!=='boolean') throw persistError();
     return result;
   }
 
   async function loadGuests() {
-    return rpc('tq_load_guest_registry',{p_store_id:storeId});
+    return rpc(registryRpc('load_guest_registry'),scope);
   }
   async function commitGuests(expectedRevision,checkpoint) {
     if (!Number.isSafeInteger(expectedRevision) || expectedRevision<0 ||
       expectedRevision>=Number.MAX_SAFE_INTEGER || !Array.isArray(checkpoint) ||
       checkpoint.length>1024 || Buffer.byteLength(JSON.stringify(checkpoint))>262144) throw persistError();
-    const result=await rpc('tq_commit_guest_registry',{
-      p_store_id:storeId,p_expected_revision:expectedRevision,p_checkpoint:checkpoint
+    const result=await rpc(registryRpc('commit_guest_registry'),{
+      ...scope,p_expected_revision:expectedRevision,p_checkpoint:checkpoint
     });
     if (typeof result!=='boolean') throw persistError();
     return result;
   }
 
-  return Object.freeze({load,commit,loadGuests,commitGuests});
+  async function leaseRpc(name) {
+    const result=await rpc(name,scope);
+    if (typeof result!=='boolean') throw persistError();
+    return result;
+  }
+
+  return Object.freeze({load,commit,loadGuests,commitGuests,...(leased?{
+    acquireLease:()=>leaseRpc('tq_acquire_writer_lease'),
+    renewLease:()=>leaseRpc('tq_renew_writer_lease'),
+    releaseLease:()=>leaseRpc('tq_release_writer_lease')
+  }:{})});
 }

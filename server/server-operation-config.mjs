@@ -1,5 +1,6 @@
 import {roomPersistenceFromEnv} from './room-persistence-config.mjs';
 import {createServerSecurity,securityFromEnv} from './server-security.mjs';
+import {renderDeploymentFromEnv} from './render-config.mjs';
 
 function integer(raw,name,fallback,min,max) {
   if (raw===undefined) return fallback;
@@ -14,6 +15,10 @@ function integer(raw,name,fallback,min,max) {
 // No lee archivos, no conecta a Supabase ni imprime variables del entorno.
 export function serverConfigFromEnv(env=process.env) {
   const security=securityFromEnv(env);
+  const render=security.mode==='render'?renderDeploymentFromEnv(env):undefined;
+  if (render) security.renderEdge=render.renderEdge;
+  else if (env.TQ_RENDER_FREE_EDGE==='1'||env.RENDER==='true')
+    throw new TypeError('Render requiere el perfil dedicado');
   const host=env.TQ_SERVER_HOST || '127.0.0.1';
   const port=integer(env.TQ_SERVER_PORT??env.PORT,'TQ_SERVER_PORT/PORT',8080,1,65535);
   const guestTtlMs=integer(env.TQ_GUEST_TTL_MS,'TQ_GUEST_TTL_MS',43200000,60000,30*86400000);
@@ -25,8 +30,8 @@ export function serverConfigFromEnv(env=process.env) {
   if (!['summary','requests','off'].includes(logLevel))
     throw new TypeError('TQ_LOG_LEVEL debe ser summary, requests u off');
   createServerSecurity(security).validateHost(host);
-  const roomPersistence=roomPersistenceFromEnv(env);
-  if (security.mode==='private'&&!roomPersistence)
+  const roomPersistence=roomPersistenceFromEnv(env,{leased:!!render,rulesVersion:render?.rulesVersion});
+  if ((security.mode==='private'||security.mode==='render')&&!roomPersistence)
     throw new Error('El despliegue privado requiere persistencia Supabase');
   return {...security,host,port,guestTtlMs,roomPersistence,shutdownTimeoutMs,metricsIntervalMs,logLevel};
 }

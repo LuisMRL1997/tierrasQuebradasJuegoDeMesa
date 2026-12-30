@@ -179,3 +179,7 @@ y datos de prueba. Verifican que un fallo durable no parece listo, pero
 permite diagnosticar el proceso, que no se filtran secretos y que el cierre
 drena operaciones ya aceptadas o declara el timeout sin prometer ACK.
 No sustituyen la prueba de SQL/TLS y recuperación con el hosting real.
+
+## Despliegue 10.6C
+
+El [perfil Render Free](multiplayer-deployment.md) constituye una frontera de red específica y mantiene un lease de escritor en ambas colas durables. La readiness incorpora su último estado conocido y vencimiento; la renovación real de ese lease también comprueba Supabase periódicamente mientras el proceso está activo. Los eventos writer_lease_acquired, writer_lease_unavailable y writer_lease_release_failed no contienen identidad del propietario.

@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto';
 import {performance} from 'node:perf_hooks';
 
 const events=new Set(['startup_ready','startup_failed','configuration_valid','configuration_invalid',
-  'persistence_unavailable','shutdown_started','shutdown_complete','shutdown_timeout','process_fatal']);
+  'persistence_unavailable','writer_lease_acquired','writer_lease_unavailable','writer_lease_release_failed','shutdown_started','shutdown_complete','shutdown_timeout','process_fatal']);
 const routeNames=['health','live','ready','guests','commands','room','targets','events','other'];
 const safeMethods=new Set(['GET','POST','OPTIONS']);
 
@@ -111,7 +111,7 @@ export function createServerTelemetry({level='summary',write=()=>{},clock=()=>pe
   function lifecycle(event,{port,mode,persistent,reason}={}) {
     if (!events.has(event)) return;
     if (event==='startup_ready' && Number.isInteger(port) && port>0 && port<=65535 &&
-        ['local','lan','private'].includes(mode)) {
+        ['local','lan','private','render'].includes(mode)) {
       emit(event,{port,mode,persistent:persistent===true});
     } else if (event==='startup_failed' &&
         ['EADDRINUSE','EACCES','EADDRNOTAVAIL','PERSISTENCE_UNAVAILABLE'].includes(reason)) {

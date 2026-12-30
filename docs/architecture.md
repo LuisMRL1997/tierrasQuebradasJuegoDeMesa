@@ -363,3 +363,7 @@ El registro de invitados se confirma de forma privada antes de entregar el token
 ### Operación y cierre controlado (10.6B)
 
 `server/server-operation-config.mjs` valida configuración sin conectar ni iniciar HTTP; `server/server-telemetry.mjs` mantiene contadores de cardinalidad fija y logs con campos acotados; `server/server-lifecycle.mjs` controla la vida del servidor y drena handlers y colas durables con plazo explícito. `/health` conserva su contrato de readiness, separado de `/health/live`. El proceso único escritor conserva la autoridad; ningún dato de operación se incorpora al estado del juego. Ver [operación](multiplayer-operations.md).
+
+### Despliegue remoto privado (10.6C)
+
+El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.

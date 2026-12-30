@@ -151,3 +151,9 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 
 - `node --test tests/unit/server-operations.test.mjs tests/integration/server-operations.test.mjs`: preflight, probes con proxy, telemetría acotada, privacidad, fallo durable, cierre SSE/ACK y plazo de drenaje. No requiere una instancia real de Supabase.
 - `node server/start.mjs --check-config`: valida opciones locales sin abrir un puerto ni enviar RPC. Ver [operación](multiplayer-operations.md) para probar readiness/liveness y el cierre en el despliegue futuro.
+
+### Despliegue 10.6C
+
+- `node --test tests/unit/render-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs`: validación del perfil, cuota compartida sin XFF, RPC de lease simuladas, restauración de otro proceso, expiración, SSE y verificación remota simulada.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_writer_lease_test.sql` (permiso, CAS, transferencia y vencimiento). Requiere PostgreSQL local/CI; no usar la base real.
+- Tras fusionar, validar SQL, migrar la base de pruebas y crear el Web Service Free, ejecutar el script documentado en [despliegue](multiplayer-deployment.md) con sus orígenes reales. No considéralo verificado por las pruebas Node simuladas.

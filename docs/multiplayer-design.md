@@ -414,3 +414,7 @@ Perfiles explícitos de red, control de alta para prueba privada, validación de
 ### Avance 10.6B
 
 Preflight de configuración, rutas de liveness/readiness, logs estructurados acotados, métricas agregadas privadas y drenaje de handlers/colas al apagar. [Preparación operativa](multiplayer-operations.md). Pendientes 10.6C (alojamiento, proxy TLS y migraciones de prueba) y 10.6D (redes y jugadores reales).
+
+### Avance 10.6C — Preparación del alojamiento
+
+Perfil Render Free y plantilla de Web Service, lease transaccional de escritor para evitar solapamiento, verificación HTTPS/CORS/SSE y guía para desplegar sin credenciales rastreadas. Ver [despliegue](multiplayer-deployment.md). Pendientes migración SQL validada y prueba de una instancia remota antes de cerrar 10.6C; luego 10.6D con jugadores reales.
