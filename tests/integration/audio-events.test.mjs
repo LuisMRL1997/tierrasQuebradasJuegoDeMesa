@@ -102,3 +102,15 @@ test('al volver del combate compartido el mapa no repite la recompensa ya anunci
   exploring.follow({ ...won, gold: 35 }, online);
   assert.deepEqual(heard, ['ui.reward']);
 });
+
+test('teletransportarse sin perder PS suena a magia y caminar suena a pasos', () => {
+  const moved = { action: 'Movimiento', sourceId: 'a', targetId: 'a', from: 9, to: 9, moved: true,
+    fromX: 0, fromY: 0, x: 3, y: 0 };
+  const ids = event => planCombatSounds(event, units).map(cue => cue.id);
+  assert.deepEqual(ids({ ...moved, skillId: 'move' }), ['step.stone', 'step.stone']);
+  assert.deepEqual(ids(moved), ['step.stone', 'step.stone']);
+  for (const jump of [{ ...moved, skillId: 'acTeleport' }, { ...moved, x: 7 }]) {
+    assert.ok(ids(jump).includes('magic.arcanista.cast'), ids(jump).join());
+    assert.ok(!ids(jump).includes('step.stone'), ids(jump).join());
+  }
+});

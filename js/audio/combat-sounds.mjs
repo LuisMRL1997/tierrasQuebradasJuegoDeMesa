@@ -20,7 +20,8 @@ const FAMILIES = {
   'creature:shot': ['combat.throw', 'combat.impact'],
   'generic:damage': [null, 'combat.damage'],
   'generic:heal': [null, 'combat.heal'],
-  'generic:block': [null, 'combat.block']
+  'generic:block': [null, 'combat.block'],
+  'generic:teleport': ['magic.arcanista.cast', 'magic.arcanista.impact']
 };
 
 // Palabras de la habilidad que afinan la respuesta, sea cual sea su clase.
@@ -43,7 +44,8 @@ export function planCombatSounds(event, units, registry = createGameEffects()) {
   else if (/\brepara(r|ción)?(?![a-záéíóú])/i.test(words)) add('combat.repair', 0);
   const plan = planEvent(event, units, registry);
   if (!plan) return cues;
-  if (event.moved && !(event.to < event.from)) {
+  // Un teletransporte o una técnica que desplaza conserva su propio sonido; solo caminar da pasos.
+  if (plan.effect.id === 'move') {
     add('step.stone', 0, target ?? source);
     add('step.stone', IMPACT_AT, target ?? source);
     return cues;
