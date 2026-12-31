@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createParticles, PARTICLES } from './ambience.mjs';
 import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
+import { createResolutionGovernor } from './resolution.mjs';
 
 // Disco difuso: sin él las partículas se ven como cuadrados.
 export const ISOMETRIC_DISTANCE = 40;
@@ -23,7 +24,8 @@ export function softDot() {
 
 export function createView(viewport) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const resolution = createResolutionGovernor(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(resolution.ratio);
   renderer.shadowMap.enabled = true;
   renderer.domElement.setAttribute('aria-label', 'Vista 3D del escenario');
   viewport.append(renderer.domElement);
@@ -151,6 +153,10 @@ export function createView(viewport) {
       built = null;
     },
     render(dt) {
+      if (resolution.sample(performance.now())) {
+        renderer.setPixelRatio(resolution.ratio);
+        frame();
+      }
       for (const { system, points } of particles) {
         system.update(dt);
         points.geometry.attributes.position.needsUpdate = true;
