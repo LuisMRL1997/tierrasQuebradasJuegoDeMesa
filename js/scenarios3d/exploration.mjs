@@ -56,6 +56,7 @@ export function createExploration({
   let ignored = null;
   let active = false;
   let busy = false;
+  let covered = false;
   let fighting = false;
   let travelled = 0;
   let last = 0;
@@ -299,12 +300,14 @@ export function createExploration({
     halt();
     dismiss();
     busy = true;
+    covered = true;
     try {
       await service(kind, id);
     } catch (error) {
       show('No disponible', error.message);
     } finally {
       busy = false;
+      covered = false;
       muster();
     }
   }
@@ -484,7 +487,8 @@ export function createExploration({
       step(dt, elapsed);
       occlusion();
     }
-    view.render(dt);
+    // El panel tapa el escenario: dibujarlo debajo deja sin atender sus clics.
+    if (!covered) view.render(dt);
     frame = requestAnimationFrame(tick);
   }
 
