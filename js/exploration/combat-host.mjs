@@ -2,6 +2,7 @@
 // Juega sobre la campaña guardada: experiencia, recompensas, consumibles y bajas quedan registrados.
 import { beginEncounterCombat } from './begin-combat.mjs';
 import { mountCampaign } from './campaign-session.mjs';
+import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
 
 function control(label, action) {
   const button = document.createElement('button');
@@ -37,7 +38,6 @@ function start(request) {
   };
   ports.sessionState.selected = 'move';
   context.render();
-  battle.representation.select('3d');
   window.addEventListener('resize', () => battle.layout?.());
 
   return new Promise(resolve => {
@@ -70,4 +70,5 @@ function start(request) {
   });
 }
 
+watchHeroPortraits(document);
 window.tqExploreCombat = { start };

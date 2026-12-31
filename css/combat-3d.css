@@ -16,6 +16,11 @@
   padding: 2px;
 }
 
+#app .combat3d-retry {
+  font: 12px system-ui, sans-serif;
+  padding: 2px 6px;
+}
+
 .combat3d-status:not(:empty) {
   position: absolute;
   inset: calc(100% + 4px) 0 auto auto;
@@ -47,12 +52,6 @@
   position: absolute;
   opacity: 0;
   pointer-events: none;
-}
-
-#app .battle-stage .board.board--3d-proxy:focus-within {
-  z-index: 4;
-  opacity: 1;
-  pointer-events: auto;
 }
 
 .combat3d-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }

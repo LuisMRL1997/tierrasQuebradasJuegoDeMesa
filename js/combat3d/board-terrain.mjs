@@ -21,6 +21,18 @@ export function createTerrain() {
   let overlay = false;
   let blocked = new Set();
   let mood;
+  // Marco de la casilla enfocada con teclado; se ve aunque la tape una figura o un muro.
+  const frame = new THREE.RingGeometry(0.52, 0.66, 4, 1, Math.PI / 4);
+  const ink = new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: false, transparent: true });
+  const cursor = new THREE.Mesh(frame, ink);
+  cursor.rotation.x = -Math.PI / 2;
+  cursor.renderOrder = 10;
+  cursor.visible = false;
+
+  function setCursor(tile) {
+    cursor.visible = Boolean(tile);
+    if (tile) cursor.position.set(tile.x, 0.05, tile.y);
+  }
 
   function veil(color, opacity) {
     const key = `${color}:${opacity}`;
@@ -110,11 +122,13 @@ export function createTerrain() {
   }
 
   return {
-    group, grid, setBoard, setGrid, update,
+    group, grid, cursor, setBoard, setGrid, setCursor, update,
     dispose() {
       geometry.dispose();
       outline.dispose();
       lines.dispose();
+      frame.dispose();
+      ink.dispose();
       for (const surface of surfaces.values()) surface.dispose();
     }
   };

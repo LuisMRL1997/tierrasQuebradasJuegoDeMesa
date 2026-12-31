@@ -1,6 +1,14 @@
 const prefix = 'tq:campaign:';
 export const LEGACY_SAVE_KEY = 'tq-cazal-v5';
 
+// El retrato 3D necesita la apariencia y el equipo, que las portadas guardadas no tienen.
+function withLooks(cover, party) {
+  return {...cover, group: cover.group.map((member, i) => {
+    const {weapon, offhand, gear, appearance3d} = party?.[i] ?? {};
+    return {...member, weapon, offhand, gear, appearance3d};
+  })};
+}
+
 function cover(id, game, title, updated) {
   return {id, title, updated, stage:game.stage, phase:game.phase,
     group:game.party.map(({name,cls,portrait}) => ({name,cls,portrait}))};
@@ -20,7 +28,7 @@ export class SaveRepository {
       .filter(k => k?.startsWith(prefix))
       .flatMap(k => {
         const id=k.slice(prefix.length);
-        try{const c=JSON.parse(s.getItem(k)).cover;if(usable(c,id))return [c];}catch{}
+        try{const {cover:c,game}=JSON.parse(s.getItem(k));if(usable(c,id))return [withLooks(c,game?.party)];}catch{}
         this.unreadable++;return [];
       })
       .sort((a,b) => b.updated-a.updated);

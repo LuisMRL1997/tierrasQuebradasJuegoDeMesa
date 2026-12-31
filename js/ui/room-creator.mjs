@@ -10,6 +10,7 @@ import { HomeMenu } from './home-menu.mjs';
 import { library } from './library.mjs';
 import { SettingsMenu } from './menu.mjs';
 import { Shell } from './shell.mjs';
+import { watchHeroPortraits } from './hero-portraits.mjs';
 
 function memoryStorage() {
   const values = new Map();
@@ -22,12 +23,12 @@ function memoryStorage() {
   };
 }
 
-function toSheet(hero, personalized) {
+function toSheet(hero) {
   const { name, cls, portrait, weapon, attrs, learned, talents, offhand = 'none', appearance3d, discarded } = hero;
   return structuredClone({
     name: name.trim(), cls, portrait, weapon, attrs, learned, talents, offhand,
     armor: hero.gear?.armor ?? 1,
-    ...(personalized && appearance3d && { appearance3d }),
+    ...(appearance3d && { appearance3d }),
     ...(discarded && { discarded })
   });
 }
@@ -51,11 +52,11 @@ function start({ hero: sheet, playerName }) {
     const show = creator.show.bind(creator);
     const hero = draftFrom(sheet, playerName);
     hero.attrs ??= ports.domain.zeroAttrs();
-    if (hero.appearance3d) creator.personalized.add(hero);
     creator.show = api => {
       show({
         ...api,
-        start: () => resolve(toSheet(api.party[0], creator.personalized.has(api.party[0]))),
+        reviewHint: 'Revisa cada bloque antes de usar este personaje en la sala.',
+        start: () => resolve(toSheet(api.party[0])),
         exit: () => resolve(null)
       });
       const confirmButton = document.querySelector('#start');
@@ -77,4 +78,5 @@ function start({ hero: sheet, playerName }) {
   });
 }
 
+watchHeroPortraits(document);
 window.tqRoomCreator = { start };

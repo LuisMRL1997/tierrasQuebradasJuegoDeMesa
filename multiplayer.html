@@ -92,25 +92,7 @@
       <section id="encounter" class="online-panel" hidden>
         <h3 id="encounter-title"></h3>
         <p id="encounter-text"></p>
-        <button id="start-encounter" class="primary" hidden>Comenzar encuentro</button>
       </section>
-      <div id="battle" class="online-battle" hidden>
-        <section class="online-panel online-board-panel">
-          <div class="online-room-heading">
-            <h3 id="battle-title">Encuentro</h3>
-            <span id="turn-label" role="status"></span>
-          </div>
-          <div id="online-board" class="online-board" aria-label="Tablero de combate"></div>
-          <p class="online-muted">Dorado: movimiento disponible. Rojo: objetivo disponible. Selecciona una casilla y confirma.</p>
-        </section>
-        <section class="online-panel online-actions-panel">
-          <h3>Acciones del turno</h3>
-          <div id="online-actions" class="online-actions" role="group" aria-label="Acciones"></div>
-          <p id="target-hint" role="status"></p>
-          <button id="confirm-action" class="primary" disabled>Confirmar acción</button>
-          <button id="end-turn" disabled>Fin de turno</button>
-        </section>
-      </div>
       <div id="game-info" class="online-layout" hidden>
         <section class="online-panel"><h3>Héroes y enemigos</h3><ul id="unit-list" class="online-list"></ul></section>
         <section class="online-panel"><h3>Diario de combate</h3><ol id="combat-log" class="online-list online-log"></ol></section>
@@ -121,6 +103,14 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./js/ui/multiplayer-page.mjs"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./js/ui/multiplayer-page.mjs"></script>
 </body>
 </html>

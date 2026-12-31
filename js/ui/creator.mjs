@@ -1,6 +1,7 @@
 // Asistente interactivo de creación de expedición en 6 pasos.
 // Mantiene solo estado de interfaz; las reglas viven en el motor.
 import { bindAppearanceOptions, renderAppearanceOptions } from './creator-appearance.mjs';
+import { bindCreatorShortcuts } from './creator-keys.mjs';
 import { CreatorPreview } from './creator-preview.mjs';
 import {
   STEP_LABELS,
@@ -38,13 +39,14 @@ export class Creator {
   talentFilter = 'all';
   sidebarOpen = false;
   scrollMemory = { step: 0, hero: 0, bodyTop: 0, sideTop: 0 };
-  personalized = new WeakSet();
+  openGroups = new Set(['body']);
+  shortcutRoot = null;
   appearanceErrors = new WeakMap();
   preview = new CreatorPreview();
 
   reset() {
     this.preview.close();
-    this.personalized = new WeakSet();
+    this.openGroups = new Set(['body']);
     this.appearanceErrors = new WeakMap();
     this.step = 0;
     this.hero = 0;
@@ -68,7 +70,7 @@ export class Creator {
   }
 
   show(api) {
-    const { root, party, classes, portraits, escape: e, title } = api;
+    const { root, party, classes, escape: e, title } = api;
     const prevBody = root.querySelector('.creator-step-body');
     const prevSide = root.querySelector('.sidebar-scroll');
     if (prevBody && this.scrollMemory.step === this.step) {
@@ -84,9 +86,8 @@ export class Creator {
 
     const heroIndex = this.hero = Math.min(this.hero, party.length - 1);
     const hero = party[heroIndex];
-    const personalized = this.personalized.has(hero);
     const appearanceError = this.appearanceErrors.get(hero);
-    const showPreview = personalized && (this.step === 0 || this.step === 4);
+    const showPreview = !appearanceError && [0, 4, 5].includes(this.step);
     const clsDef = classes[hero.cls];
     const order = stepOrderForClass(hero.cls);
     const position = Math.max(0, order.indexOf(this.step));
@@ -126,8 +127,8 @@ export class Creator {
     if (this.step === 0) {
       stepTitle = `Paso ${position + 1}: Identidad del personaje`;
       stepHint = 'Define el nombre, clase y apariencia de tu expedicionario.';
-      const appearanceOptions = renderAppearanceOptions({ hero, personalized, error: appearanceError, escape: e });
-      stepBodyHtml = renderIdentityStep({ hero, classes, portraits, appearanceOptions, escape: e });
+      const appearanceOptions = renderAppearanceOptions({ hero, openGroups: this.openGroups, escape: e });
+      stepBodyHtml = renderIdentityStep({ hero, classes, appearanceOptions, escape: e });
     } else if (this.step === 1) {
       stepTitle = `Paso ${position + 1}: Atributos del personaje`;
       stepHint = `Distribuye tus 5 puntos disponibles para definir las capacidades de ${hero.name || 'Aprendiz'}.`;
@@ -164,19 +165,17 @@ export class Creator {
     } else if (this.step === 4) {
       stepTitle = `Paso ${position + 1}: Equipamiento jugable`;
       stepHint = `Selecciona el equipo para ${hero.name || 'Aprendiz'}. El coste de Fuerza se comparte entre las tres ranuras.`;
-      stepBodyHtml = `${appearanceError ? `<p class="creator-appearance__error" role="status">${e(appearanceError)}</p>` : ''}
-        ${renderGearStep({ gearData, stats: currentStats, escape: e })}`;
+      stepBodyHtml = renderGearStep({ gearData, stats: currentStats, escape: e });
     } else {
       stepTitle = problems.length
         ? `Revisión de ${hero.name || 'Aprendiz'} · Faltan decisiones`
         : `¡Tu expedición está lista! · Revisión de ${hero.name || 'Aprendiz'}`;
-      stepHint = 'Revisa cada bloque antes de entrar al refugio. Puedes añadir hasta 4 integrantes.';
+      stepHint = api.reviewHint || 'Revisa cada bloque antes de entrar al refugio. Puedes añadir hasta 4 integrantes.';
       stepBodyHtml = renderReviewStep({
         title,
         party,
         heroIndex,
         classes,
-        portraits,
         attrData,
         skillData,
         talentData,
@@ -207,18 +206,29 @@ export class Creator {
       ? `← Paso Anterior: ${STEP_LABELS[prevStep]}`
       : '← Volver al Archivo';
 
+    if (appearanceError) {
+      stepBodyHtml = `<p class="creator-appearance__error" role="status">${e(appearanceError)}
+        <button type="button" class="btn-secondary" data-retry-preview>Reintentar</button></p>${stepBodyHtml}`;
+    }
+    const pending = missingByHero[heroIndex].filter(([step]) => step === this.step).length;
+    const mandatory = this.step < 5 && (this.step !== 4 || pending > 0);
+    const requirement = mandatory
+      ? `<span class="creator-requirement ${pending ? 'is-pending' : ''}">Obligatorio · ${pending ? 'pendiente' : 'completo'}</span>`
+      : this.step === 4 ? '<span class="creator-requirement">Opcional</span>' : '';
+    const optional = this.step === 2 && api.points(hero) > 0
+      ? ' Los puntos que sobren son opcionales: puedes reservarlos.' : '';
+
     root.innerHTML = `<div class="creator-shell">
       ${renderStepper({ order, currentStep: this.step, missingSteps, escape: e })}
       <div class="creator-step-head">
-        <h1>${e(stepTitle)}</h1>
-        <p>${e(stepHint)}</p>
+        <h1>${e(stepTitle)}${requirement}</h1>
+        <p>${e(stepHint + optional)} <span class="creator-shortcuts">Teclas: 1–6 paso · A/S anterior/siguiente · ← → página</span></p>
       </div>
       <div class="creator-layout">
         ${renderSidebar({
           party,
           heroIndex,
           classes,
-          portraits,
           deltas,
           attrData,
           skillCount,
@@ -230,7 +240,7 @@ export class Creator {
         <section class="creator-workspace${showPreview ? ' creator-workspace--preview' : ''}" aria-label="${e(STEP_LABELS[this.step])}">
           ${showPreview ? '<div class="creator-preview-slot" data-creator-preview></div>' : ''}
           <div class="creator-step-body">
-            ${renderRoster({ party, heroIndex, classes, portraits, missingByHero, escape: e })}
+            ${renderRoster({ party, heroIndex, classes, missingByHero, escape: e })}
             ${stepBodyHtml}
           </div>
           <div class="creator-footer" role="region" aria-label="Navegación de pasos">
@@ -248,12 +258,15 @@ export class Creator {
       null
     );
 
+    if (this.shortcutRoot !== root) {
+      this.shortcutRoot = root;
+      bindCreatorShortcuts(root);
+    }
     this.bindEvents({ api, root, party, hero, heroIndex, nav, prevStep, nextStep });
     api.bind();
     if (showPreview) {
       this.preview.show(root, hero, () => {
-        this.personalized.delete(hero);
-        this.appearanceErrors.set(hero, 'No se pudo mostrar el personaje en 3D. Se conserva el retrato clásico.');
+        this.appearanceErrors.set(hero, 'No se pudo mostrar el personaje en 3D. Comprueba la conexión y WebGL 2; puedes seguir creando.');
         api.refresh();
       });
     } else {
@@ -343,14 +356,15 @@ export class Creator {
       }
     });
 
-    root.querySelectorAll('[data-appearance-mode]').forEach(btn => {
-      const mode = btn.dataset.appearanceMode;
-      btn.onclick = () => {
-        this.appearanceErrors.delete(hero);
-        if (mode === '3d') this.personalized.add(hero);
-        else this.personalized.delete(hero);
-        api.refresh();
-        root.querySelector(`[data-appearance-mode="${mode}"]`)?.focus({ preventScroll: true });
+    on('[data-retry-preview]', 'onclick', () => {
+      this.appearanceErrors.delete(hero);
+      api.refresh();
+    });
+    root.querySelectorAll('[data-appearance-group]').forEach(group => {
+      group.ontoggle = () => {
+        const name = group.dataset.appearanceGroup;
+        if (group.open) this.openGroups.add(name);
+        else this.openGroups.delete(name);
       };
     });
     bindAppearanceOptions(root, hero, () => this.preview.update(hero));
@@ -369,19 +383,12 @@ export class Creator {
           return;
         }
         const hasProgress = Object.keys(hero.learned || {}).length > 0 || (hero.talents || []).length > 0;
-        if (!hasProgress || confirm('Cambiar de clase reemplaza retrato, habilidades, talento y arma inicial. ¿Continuar?')) {
+        if (!hasProgress || confirm('Cambiar de clase reemplaza apariencia por defecto, habilidades, talento y arma inicial. ¿Continuar?')) {
           api.changeClass(hero, nextClass);
           this.skillFilter = 'all';
           this.talentFilter = 'all';
           api.refresh();
         }
-      };
-    });
-
-    root.querySelectorAll('[data-pick-portrait]').forEach(btn => {
-      btn.onclick = () => {
-        hero.portrait = Number(btn.dataset.pickPortrait);
-        api.refresh();
       };
     });
 

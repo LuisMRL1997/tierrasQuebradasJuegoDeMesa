@@ -16,8 +16,8 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Pruebas de módulos mediante el lanzador compatible | `node pruebas.cjs` |
 | Pruebas de módulos invocando Node directamente | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
 | Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
-| Creador de héroes 3D y respaldo clásico | `python tests/e2e/creator_3d.py` |
-| Combate experimental 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
+| Creador y retratos 3D, atajos y fallo de 3D | `python tests/e2e/creator_3d.py` |
+| Combate 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
 | Laboratorio de efectos 3D (arranca `servir.py`) | `python tests/e2e/vfx_lab.py`; [efectos](vfx-3d.md#pruebas) |
 | Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
 | Escenarios 3D, editor y exploración (arranca `servir.py`) | `python tests/e2e/scenarios_3d.py`; [pruebas](scenarios-3d.md#pruebas) |

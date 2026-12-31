@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from combat_3d import (ACTIVE_3D, CANVAS, MODE, ROOT, URL, create_encounter, import_encounter, pick, point,
+from combat_3d import (ACTIVE_3D, CANVAS, ROOT, URL, create_encounter, import_encounter, pick, point,
                        snapshot, start_3d)
 
 SCENARIO = 'select[aria-label="Escenario de combate"]'
@@ -106,7 +106,6 @@ def combat(page, errors):
         shot(page, f"combat-{name}")
         assert snapshot(page, title) == before
         assert page.evaluate("rngCalls") == rng, "El escenario consumió azar del juego"
-        page.locator(MODE).select_option("classic")
 
     start_3d(page)
     # Cambiar de escenario, rejilla y cámara no altera la partida.
@@ -150,14 +149,12 @@ def combat(page, errors):
     # El capítulo V comparte mapa con «Interior»: cambiar de ambientación rehace luz y atenuación.
     chapter = json.loads(json.dumps(base))
     chapter.update(stage=4, walls=walls_of(page, 4))
-    page.locator(MODE).select_option("classic")
     import_encounter(page, chapter, "Escenario pozo")
     start_3d(page)
     for choice in ["auto", "interior", "auto"]:
         page.locator(VIEWPORT).evaluate("viewport => { viewport.dataset.cutaway = ''; }")
         page.locator(SCENARIO).select_option(choice)
         page.wait_for_function("+document.querySelector('.combat3d-viewport').dataset.cutaway > 0")
-    page.locator(MODE).select_option("classic")
     import_encounter(page, {**base, "stage": 3, "walls": walls_of(page, 3)}, "Escenario final")
     start_3d(page)
 
@@ -263,9 +260,9 @@ def watch(page):
 
 if __name__ == "__main__":
     with subprocess.Popen([sys.executable, "-u", "servir.py"], cwd=ROOT, stdout=subprocess.PIPE,
-                          stderr=subprocess.PIPE, text=True) as server:
+                          stderr=subprocess.DEVNULL, text=True) as server:
         try:
-            assert "127.0.0.1:8000" in server.stdout.readline(), server.stderr.read()
+            assert "127.0.0.1:8000" in server.stdout.readline(), "servir.py no arrancó"
             with sync_playwright() as playwright:
                 browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                      args=["--enable-unsafe-swiftshader"])
