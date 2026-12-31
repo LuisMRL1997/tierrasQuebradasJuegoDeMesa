@@ -36,7 +36,7 @@ export function createEchoActions(context) {
       p.copyEnemy={id:t.id,luck:t.luck??t.attrs?.[7]??(context.state.stage+1),armor:Math.max(0,t.armor||0),agility:t.agility??Math.max(0,3*((0,context.enemyMove)(t)-1)),name:t.name,range:(0,context.enemyRange)(t),magic:context.state.stage>0&&!t.sealed};
       p.actions+=Math.max(0,(0,context.getStats)(p).actions-before-(p.ecoSpeedGranted||0));
       p.ecoSpeedGranted=Math.max(p.ecoSpeedGranted||0,(0,context.getStats)(p).actions-before);
-      (0,context.log)(p.name+' imita a '+t.name+' e inflige '+(0,context.presenceHit)(p,t,3+(0,context.rank)(p,'imitate')+(0,context.skill58)(p))+' de daño.')
+      (0,context.log)(p.name+' imita a '+t.name+' e inflige '+(0,context.presenceHit)(p,t,4+(0,context.skill58)(p))+' de daño.')
     }
     else {
       let magic=k==='echoCast';

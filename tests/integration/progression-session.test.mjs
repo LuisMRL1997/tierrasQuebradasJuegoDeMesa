@@ -8,11 +8,11 @@ import { EXAMPLE_METADATA } from '../fixtures/progression-example.mjs';
 const session = () => createCombatSession({ progressionMetadata: EXAMPLE_METADATA });
 const barbarian = (overrides = {}) => ({
   id: 'p0', name: 'Ada', cls: 'barbaro', level: 1, attrs: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0], weapon: 0,
-  gear: { armor: 1, relics: [] }, offhand: 'none', talents: ['baIra'], learned: { strike: 1 }, ...overrides
+  gear: { armor: 1, relics: [] }, offhand: 'none', talents: ['baIra'], learned: { pummel: 1 }, ...overrides
 });
 const sheet = (overrides = {}) => ({
   name: 'Ada', cls: 'barbaro', portrait: 1, weapon: 0, attrs: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0],
-  learned: { strike: 1 }, talents: ['baIra'], ...overrides
+  learned: { pummel: 1 }, talents: ['baIra'], ...overrides
 });
 const create = hero => createCommandSession({ randomSeed: 1, progressionMetadata: EXAMPLE_METADATA })
   .dispatch({ type: 'game.create', party: [hero] });
@@ -30,7 +30,7 @@ test('la creación exige una ofensiva inicial y avisa sin bloquear por los punto
 });
 
 test('sin metadatos la creación no exige ofensiva inicial', () => {
-  assert.deepEqual(codes(createCombatSession(), barbarian({ learned: { knockdown: 1 } })), []);
+  assert.deepEqual(codes(createCombatSession({progressionMetadata:{}}), barbarian({ learned: { knockdown: 1 } })), []);
 });
 
 test('el nivel del catálogo limita cada rango y cada talento', () => {
@@ -112,11 +112,11 @@ test('la técnica gratuita de una escuela respeta el nivel de su primer rango', 
 });
 
 test('las condiciones de reliquia reconocen la instancia equipada', () => {
-  const metadata = {skills: {strike: {synergies: [{when: {relic: ['beggarCore']}}]}}};
+  const metadata = {skills: {pummel: {synergies: [{when: {relic: ['beggarCore']}}]}}};
   const game = createCombatSession({progressionMetadata: metadata});
   game.state = {party: [], relicInventory: [{id: 'r1', key: 'beggarCore'}]};
   const status = relics => game.buildProgression
-    .evaluate(barbarian({gear: {armor: 1, relics}}), 'skill', 'strike').status;
+    .evaluate(barbarian({gear: {armor: 1, relics}}), 'skill', 'pummel').status;
   assert.equal(status(['r1']), 'recommended');
   assert.equal(status(['r2']), 'neutral');
   assert.equal(status([]), 'neutral');
@@ -223,18 +223,35 @@ test('Arcanista: la build cambia las recomendaciones, pero no cierra alternativa
   const game=createCombatSession();
   const hero=barbarian({cls:'arcanista',level:9,learned:{acDis:1},talents:[]});
   const status=(key,kind='skill')=>game.buildProgression.evaluate(hero,kind,key).status;
-  assert.equal(status('acVoid'),'notRecommended');
-  assert.equal(status('acVolley'),'obsolete');
+  assert.equal(status('acVoid'),'recommended');
+  assert.equal(status('acVolley'),'neutral');
   assert.equal(status('acPull'),'lowCompat');
   assert.equal(status('acCrit','talent'),'recommended');
   assert.ok(game.canRank(hero,'acVoid')&&game.canRank(hero,'acVolley')&&game.canRank(hero,'acPull'));
   hero.learned.acVoid=1;
+  assert.equal(status('acDis'),'recommended');
   assert.equal(status('acPull'),'recommended');
   hero.learned={acVolley:1,acExtract:1};
-  assert.equal(status('acDis'),'obsolete');
+  assert.equal(status('acDis'),'neutral');
   assert.equal(status('acCarve','talent'),'recommended');
+  assert.equal(status('acVolley'),'recommended');
   assert.equal(status('acEmbed'),'recommended');
   hero.discarded={skills:['acEmbed'],talents:[]};
   assert.equal(status('acEmbed'),'discarded');
   assert.ok(game.canRank(hero,'acEmbed'));
+});
+
+test('Arcanista: las tres ofensivas iniciales preceden a las técnicas bloqueadas', () => {
+  const game = createCombatSession();
+  const hero = barbarian({ id: undefined, cls: 'arcanista', level: 1, learned: {}, talents: [] });
+  const progression = game.buildProgression;
+  const keys = game.skillPool(hero);
+  assert.deepEqual(new Set(progression.sort(hero, 'skill', keys).slice(0, 3)),
+    new Set(['acDis', 'acVoid', 'acVolley']));
+  hero.learned.acDis = 1;
+  const ordered = progression.sort(hero, 'skill', keys);
+  const split = ordered.findIndex(key => progression.evaluate(hero, 'skill', key).requirements.length);
+  assert.ok(split > 0);
+  assert.ok(ordered.slice(split).every(key => progression.evaluate(hero, 'skill', key).requirements.length));
+  assert.ok(ordered.indexOf('acVoid') < split);
 });

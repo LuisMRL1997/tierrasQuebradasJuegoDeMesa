@@ -230,10 +230,10 @@ test('las definitivas y técnicas de un uso respetan nivel, reserva y contadores
     AC_ONCE:['acWish'],AC_TURN:['acTeleport','acClone'],
     personalUsable:()=>true,normBlocked:()=>false
   });
-  const p=hero({level:4,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
+  const p=hero({level:19,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
   const allowed=rules.canUseLayer(()=>true);
   assert.equal(allowed(p,'acWish'),false);
-  p.level=5;
+  p.level=20;
   assert.equal(allowed(p,'acWish'),true);
   p.actions=3;
   assert.equal(allowed(p,'acWish'),false);

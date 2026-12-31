@@ -40,7 +40,7 @@ export function createRadianceMastery(context, random = () => Math.random()) {
     if((p.talTurn.painful||0)>=n)return 0;
     p.talTurn.painful=(p.talTurn.painful||0)+1;
     (0,context.addPain)(p,t,1);
-    return n===2?1:0
+    return n>=2?1:0
   }
   function addPain(p,t,n){
     if(!(0,context.alive)(t))return;
@@ -50,10 +50,15 @@ export function createRadianceMastery(context, random = () => Math.random()) {
   }
   function holyJudgment(p,t){
     const r=(0,context.talRank)(p,'holyjudgment');
-    if(!r||p.judgmentUsed||!(0,context.rank)(p,'spiral')||!(0,context.rank)(p,'expiation')||!(0,context.alive)(t)||t.expiated||p.used?.expiation)return false;
+    const uses=p.radJudgments??Number(!!p.judgmentUsed);
+    if(!r||uses>=(r>=3?2:1)||(r>=3&&p.talTurn?.radJudgment)||!(0,context.rank)(p,'spiral')||!(0,context.rank)(p,'expiation')||!(0,context.alive)(t)||t.expiated||p.used?.expiation)return false;
     p.used??={};
     p.used.expiation=true;
     p.judgmentUsed=true;
+    if(r>=3){
+      p.radJudgments=uses+1;
+      (p.talTurn??={}).radJudgment=true;
+    }
     t.expiated=true;
     const b=p.castBonus,k=p.casting;
     p.castBonus=0;
@@ -71,9 +76,10 @@ export function createRadianceMastery(context, random = () => Math.random()) {
     }
     return true
   }
-  function nearestEnemy(p,exclude){
-    return context.state.enemies.filter(e=>e!==exclude&&(0,context.alive)(e)&&(0,context.distance)(p,e)<=(0,context.masteryRange)(p)).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b)||a.id.localeCompare(b.id))[0]
+  function nearbyEnemies(p,exclude){
+    return context.state.enemies.filter(e=>e!==exclude&&(0,context.alive)(e)&&(0,context.distance)(p,e)<=(0,context.masteryRange)(p)).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b)||a.id.localeCompare(b.id))
   }
+  function nearestEnemy(p,exclude){return nearbyEnemies(p,exclude)[0]}
   function criticalPain(p,t){
     let n=(0,context.talRank)(p,'critical');
     if(!n)return;
@@ -81,6 +87,8 @@ export function createRadianceMastery(context, random = () => Math.random()) {
     if(n===2){
       let e=(0,context.nearestEnemy)(p,t);
       if(e)(0,context.addPain)(p,e,3)
+    }else if(n>=3){
+      for(const e of nearbyEnemies(p,t).slice(0,2))(0,context.addPain)(p,e,3)
     }
   }
   function contrition(p,t,healing,n){
@@ -110,7 +118,8 @@ export function createRadianceMastery(context, random = () => Math.random()) {
     }
   }
   function rawFlesh(p){
-    return p&&(0,context.alive)(p)&&(0,context.talRank)(p,'rawFlesh')&&2*p.hp<=(0,context.getStats)(p).hp?p.level:0
+    const r=p&&(0,context.alive)(p)?(0,context.talRank)(p,'rawFlesh'):0;
+    return r&&100*p.hp<=(45+5*r)*(0,context.getStats)(p).hp?p.level:0
   }
   function sacrificeBonus(p){
     return p&&!p.tiger&&!p.bear&&!p.wolf?p.bloodPower||0:0

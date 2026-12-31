@@ -179,7 +179,7 @@ export const abilities = {
     "self",
     0,
     3,
-    "3 acciones. Requiere Disparo de pulsos y pistola. Seis disparos normales gratis durante este turno, incluso si agotas el Aura."
+    "3 acciones. Requiere Disparo de pulsos. Seis disparos normales sin acción ni FV durante este turno; consumen munición, incluso si agotas el Aura."
   ],
   "enSuit": [
     "Exotraje",
@@ -327,4 +327,49 @@ export const tech32 = Object.fromEntries(
 );
 
 // Metadatos de progresión de esta clase (docs/progression-metadata.md).
-export const skillMetadata = {};
+const anySkill=(...keys)=>({any:keys.map(skill=>({skill}))});
+const synergy=(when,reason)=>({synergies:[{when,reason}]});
+const affinity=(when,reason)=>({affinity:[{when,reason}]});
+const skill=(start,categories,advice={},ranks=5)=>({
+  levels:Array.from({length:ranks},(_,i)=>start+i*2),categories,...advice
+});
+const initial=['initialOffense','offense'];
+const support=['initialSupport','support'];
+const pistol=synergy({weaponFamily:[3]},'La pistola aporta +1 daño y +1 alcance a la munición, pero no es obligatoria.');
+const melee=affinity({not:{weaponFamily:[3]}},'Aprovecha un arma cuerpo a cuerpo.');
+export const skillMetadata={
+  pulse:skill(1,initial,pistol),
+  turret:skill(1,initial,synergy({talent:'enCollector'},'Aprovecha la munición de Recolector.')),
+  enGrenade:skill(1,initial),
+  enSuper:skill(1,initial,melee),
+  enImprove:skill(1,initial,melee),
+  enRepair:skill(1,support),
+  jet:skill(1,['mobility']),
+  enEdge:skill(1,support),
+  enFocus:skill(1,support),
+  enLife:skill(1,support),
+  enWill:skill(1,['support']),
+  enIntense:skill(3,['offense'],pistol),
+  enShoulder:skill(3,['offense'],synergy(anySkill('turret','enRepair'),'Complementa una build de artilugios.')),
+  enSkate:skill(3,['mobility'],synergy({skill:'enHarpoon'},'Permite arrastrar con Arpón.')),
+  enContact:skill(3,['offense','control']),
+  enCrit:skill(3,['support']),
+  enBlunt:skill(3,['support','control']),
+  enDrive:skill(3,['support']),
+  enInsight:skill(3,['support']),
+  enSkill:skill(3,['support']),
+  enHarpoon:skill(3,['offense','control'],synergy({skill:'enSkate'},'Combina con Patines.')),
+  overload:skill(5,['offense']),
+  enProximity:skill(5,['offense','control']),
+  enDismantle:skill(5,['control']),
+  enFlare:skill(5,['support']),
+  enChannel:skill(5,['support']),
+  enAdapt:skill(5,['support']),
+  enLight:skill(5,['support','mobility']),
+  enCharged:skill(7,['offense','control'],pistol),
+  enMissile:skill(7,['offense'],synergy(anySkill('enGrenade','enFlare'),'Combina con granadas y bengalas mediante talentos.')),
+  enHeavy:skill(7,['control']),
+  enTime:skill(20,['ultimate','offense'],pistol,1),
+  enSuit:skill(20,['ultimate','defense'],{},1),
+  enMaster:skill(20,['ultimate','support'],{},1)
+};

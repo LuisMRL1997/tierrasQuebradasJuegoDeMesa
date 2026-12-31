@@ -6,7 +6,7 @@ export function createBasicAttack(context) {
   function attackSkill(p, x, y) {
     const target = context.at(x, y);
     if (!p || !target?.id.startsWith('e') || !context.alive(target)) return null;
-    if (context.valid(p, 'hit', x, y)) return context.canUseSkill(p, 'hit') ? 'hit' : null;
+    if (context.valid(p, 'hit', x, y) && context.canUseSkill(p, 'hit')) return 'hit';
     return ammoPriority(p, AMMO_SKILLS).find(skill =>
       ammoCount(p, skill) > 0 && context.canUseSkill(p, skill) && context.valid(p, skill, x, y)) ?? null;
   }

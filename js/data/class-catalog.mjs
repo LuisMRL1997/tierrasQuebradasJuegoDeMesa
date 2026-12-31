@@ -240,7 +240,6 @@ export const C = {
       0
     ],
     "skills": [
-      "strike",
       "adrenaline",
       "disarm",
       "guardAura",
@@ -280,6 +279,7 @@ export const C = {
     ...codex("Aura externa", "Canalizan el Aura hacia objetos inanimados, otorgándoles propiedades sobrenaturales. Destacan por su ingenio y capacidad inventiva, desarrollando armas, armaduras y dispositivos tecnológicos potenciados mediante la magia."),
     "mark": "⚙",
     "role": "Artilugios y drones",
+    "innate": "Ingenio innato: dispone de 3 acciones base por turno en lugar de 2.",
     "attrs": [
       0,
       0,

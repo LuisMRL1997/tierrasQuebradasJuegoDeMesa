@@ -45,7 +45,8 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     const next = kind === 'skill' ? rank(player, key) + 1 : 1;
     if (kind === 'skill' && next > maxRank(key)) return list;
     if (kind === 'talent' && owns(player, kind, key)) return list;
-    if (initialRequirement(player,kind,key)) list.push('Aprende primero una ofensiva inicial.');
+    const initial = initialRequirement(player,kind,key);
+    if (initial) list.push(`Aprende primero una ${typeof initial==='string'?initial:'ofensiva inicial'}.`);
     const level = requiredLevel(kind, key, next);
     if ((player.level ?? 1) < level) list.push(`Requiere nivel ${level}.`);
     const needed = prerequisite(kind, key);
@@ -80,10 +81,14 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     };
   }
 
-  // Orden estable: sin metadatos ni descartes se conserva el orden del catálogo.
+  // Primero lo que cumple los requisitos; dentro de cada bloque, el consejo de build.
+  // Los puntos disponibles no afectan al orden y los empates conservan el catálogo.
   const sort = (player, kind, keys) => keys
-    .map(key => [key, STATUS_ORDER.indexOf(evaluate(player, kind, key).status)])
-    .sort((a, b) => a[1] - b[1])
+    .map(key => {
+      const advice = evaluate(player, kind, key);
+      return [key, Number(advice.requirements.length > 0), STATUS_ORDER.indexOf(advice.status)];
+    })
+    .sort((a, b) => a[1] - b[1] || a[2] - b[2])
     .map(([key]) => key);
 
   return Object.freeze({ evaluate, sort });

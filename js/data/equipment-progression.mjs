@@ -1,3 +1,5 @@
+import { POINTS } from './attributes.mjs';
+
 // Tablas históricas de progresión del equipamiento (0.9.2–0.9.5).
 // Los escalones, marcas y costes deben conservarse en este orden para que los
 // índices numéricos de las partidas guardadas sigan apuntando a las mismas piezas.
@@ -53,3 +55,6 @@ export const COSTS_55 = [
   0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22,
   25, 27, 30, 32, 35, 37, 40, 42, 45, 47, 50
 ];
+
+// El equipo inicial no ofrece grados superiores al presupuesto de atributos inicial.
+export const isStartingEquipmentCost = cost => Number.isInteger(cost) && cost >= 0 && cost <= POINTS;

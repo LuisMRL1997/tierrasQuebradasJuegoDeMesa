@@ -1,3 +1,4 @@
+import { BARYON_SPECIALIZATION_LEVELS, TEMPEST_LEVEL } from '../data/player-progression.mjs';
 // Reglas de Barión: especializaciones, creaciones y riesgo caótico.
 export function createBaryonRules(context, random = () => Math.random()) {
   function chaosCount(p){
@@ -48,10 +49,11 @@ export function createBaryonRules(context, random = () => Math.random()) {
   }
   const specs = p=>Object.keys(context.CJ_SPEC).filter(k=>(0,context.hasTalent)(p,k));
   const freeElement = (p,k)=>specs(p).some(s=>context.CJ_SPEC[s].skill===k);
-  const specLimit = p=>p.level>=7?3:p.level>=4?2:1;
-  const needsTempest = p=>p.cls==='conjurador'&&p.level>=10&&!(0,context.hasTalent)(p,'tempestSpec');
-  function validSpecs(p){
-    return specs(p).length<=specLimit(p)&&(!(0,context.hasTalent)(p,'tempestSpec')||p.level>=10)
+  const specLimit = p=>Math.max(1,BARYON_SPECIALIZATION_LEVELS.filter(level=>p.level>=level).length);
+  const needsTempest = p=>p.cls==='conjurador'&&p.level>=TEMPEST_LEVEL&&!(0,context.hasTalent)(p,'tempestSpec');
+  function validSpecs(p, legacy=false){
+    const limit=legacy?(p.level>=7?3:p.level>=4?2:1):specLimit(p);
+    return specs(p).length<=limit&&(!(0,context.hasTalent)(p,'tempestSpec')||p.level>=(legacy?10:TEMPEST_LEVEL))
   }
   const familiarOf = p=>(0,context.stormSelectedPet)(p);
   function familiarOnHit(f,t){

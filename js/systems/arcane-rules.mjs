@@ -1,3 +1,4 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 import { AC_TACHION_COST, TACHION_CAPACITY } from '../data/classes/arcanista/abilities.mjs';
 
@@ -42,7 +43,7 @@ export function createArcaneRules(context) {
     if(context.acOmni?.owner===p?.id&&k!=='acOmniNext')return false;
     if(!Object.hasOwn(context.ARC,k))return delegate(p,k);
     if(p.cls!=='arcanista'||!(0,context.personalUsable)(p)||!(0,context.rank)(p,k)||(0,context.normBlocked)(p,k)||p.actions<acActions(p,k))return false;
-    if(context.AC_ULT.includes(k)&&(p.level<5||p.ultUsed))return false;
+    if(context.AC_ULT.includes(k)&&(p.level<ULTIMATE_LEVEL||p.ultUsed))return false;
     if(context.AC_ONCE.includes(k)&&acOnce(p,k))return false;
     if(context.AC_TURN.includes(k)&&acUse(p,k)>=(k==='acTeleport'&&acR(p,'acDouble')?2:1))return false;
     const tCost=acTachionCost(k);

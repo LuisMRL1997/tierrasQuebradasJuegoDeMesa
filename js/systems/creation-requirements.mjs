@@ -1,20 +1,19 @@
-// En un borrador nuevo, la primera técnica aprendida debe ser una ofensiva inicial
-// si el catálogo de la clase lo pide. Los héroes guardados no quedan bloqueados.
-export function needsInitialOffense(player, key, catalog, rank, rules) {
+// Las clases pueden declarar ofensivas y apoyos iniciales. No bloquea guardados anteriores.
+const isInitial = (key,rules) => rules.categories('skill',key)
+  .some(category => category === 'initialOffense' || category === 'initialSupport');
+export const initialSkillLabel = (catalog,rules) => catalog.some(key =>
+  rules.categories('skill',key).includes('initialSupport')) ? 'habilidad inicial' : 'ofensiva inicial';
+
+export function needsInitialSkill(player,key,catalog,rank,rules) {
   if (!rules || player.id || (player.level??1)!==1) return false;
-  const offenses=catalog.filter(k=>rules.categories('skill',k).includes('initialOffense'));
-  return offenses.length>0 && !offenses.includes(key) && !offenses.some(k=>rank(player,k)>0);
+  const initial = catalog.filter(k=>isInitial(k,rules));
+  return initial.length>0 && !initial.includes(key) && !initial.some(k=>rank(player,k)>0);
 }
 
 // Qué le falta a un héroe para empezar. Lo comparten el creador, el inicio de campaña y el servidor.
 export function createCreationRequirements({ rules, remaining, hasLearned, initialTalent, canWeapon,
   classSkills, rank, wisdomFree, skillName }) {
-  // Una clase solo exige ofensiva inicial cuando su catálogo marca alguna, sea cual sea la escuela elegida.
-  function initialOffenses(player) {
-    const catalog = classSkills(player);
-    return rules.keys('skill').filter(key =>
-      rules.categories('skill', key).includes('initialOffense') && catalog.includes(key));
-  }
+  const initialChoices = player => classSkills(player).filter(key => isInitial(key,rules));
 
   function issues(player) {
     const list = [];
@@ -22,9 +21,9 @@ export function createCreationRequirements({ rules, remaining, hasLearned, initi
     const points = remaining(player);
     if (points) add(1, 'ATTRIBUTES', `Repartir ${points} puntos`);
     if (!hasLearned(player)) add(2, 'SKILL', 'Aprender habilidad');
-    const offenses = initialOffenses(player);
-    if (offenses.length && !offenses.some(key => rank(player, key) > 0)) {
-      add(2, 'INITIAL_OFFENSE', `Aprender una ofensiva inicial: ${offenses.map(skillName).join(', ')}`);
+    const initial = initialChoices(player);
+    if (initial.length && !initial.some(key => rank(player,key)>0)) {
+      add(2, 'INITIAL_OFFENSE', `Aprender una ${initialSkillLabel(initial,rules)}: ${initial.map(skillName).join(', ')}`);
     }
     if (!initialTalent(player)) add(3, 'TALENT', 'Elegir talento');
     if (!canWeapon(player, player.weapon)) add(4, 'WEAPON', 'Revisar el arma');

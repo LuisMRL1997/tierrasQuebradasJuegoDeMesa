@@ -13,7 +13,7 @@ export function resonanceBurst(context, mastery, center, source, charges, label,
 
 export function chargeEnemyStructures(target, owner, rank) {
   for(const [id,effect] of Object.entries(target.evPrison||{})){
-    effect.resonance=Math.min(Number.MAX_SAFE_INTEGER,(effect.resonance||0)+(rank(owner(id),'evChains')===2?2:1));
+    effect.resonance=Math.min(Number.MAX_SAFE_INTEGER,(effect.resonance||0)+(rank(owner(id),'evChains')>=2?2:1));
   }
   for(const [id,effect] of Object.entries(target.wither31||{})){
     if(rank(owner(id),'evWitherRes'))effect.resonance=Math.min(Number.MAX_SAFE_INTEGER,(effect.resonance||0)+1);
@@ -37,7 +37,7 @@ export function createInnateResonance(context, mastery) {
     const p=owner(s.owner);
     const rank=broken?(0,context.evRank)(p,'evBurst'):0;
     return burst(t,p,take(s,'resonance'),'Resonancia del escudo',
-      rank?p.level+(rank===2?2:0):0,rank===2?2:1);
+      rank?p.level+2*(rank-1):0,rank>=2?2:1);
   }
   function releaseBroken(t,shield,armor) {
     if(shield)shieldBurst(t,shield,true);

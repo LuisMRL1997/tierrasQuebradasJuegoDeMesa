@@ -12,7 +12,7 @@ export const DEMO_HEROES = Object.freeze([
   hero('Ada', 'barbaro', 0, { charge: 1 }, 'baIra'),
   hero('Luz', 'aruspice', 2, { heal: 1 }, 'wildAruspice'),
   {
-    ...hero('Ena', 'evocador', 2, { evshock: 1 }, 'evOssuary'),
+    ...hero('Ena', 'evocador', 2, { evshock: 1 }, 'evPersist'),
     attrs: [0, 0, 1, 0, 4, 0, 0, 0, 0, 0]
   }
 ]);

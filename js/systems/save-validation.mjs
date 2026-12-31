@@ -1,3 +1,4 @@
+import {migrateRadianceFury,migrateBarbarianStrike,migrateMysticRanks} from './save-class-migrations.mjs';
 import {validRewindState} from './arcane-rules.mjs';
 import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
@@ -12,7 +13,8 @@ function validRadianceHero(p){
   const hasState=radFlags.some(k=>p[k]!==undefined)||p.radGrass!==undefined||p.radTransfusionPower!==undefined;
   if(hasState&&p.cls!=='aruspice')return false;
   if(radFlags.some(k=>p[k]!==undefined&&typeof p[k]!=='boolean'))return false;
-  if(p.radDeerMove&&!p.talents?.some?.(k=>k==='deer'||k==='deer2'))return false;
+  if(p.radDeerMove&&!p.talents?.some?.(k=>k==='deer'||k==='deer2'||k==='deer3'))return false;
+  if(p.radJudgments!==undefined&&(p.cls!=='aruspice'||!integer(p.radJudgments,1,2)||!p.judgmentUsed||!p.talents?.includes?.('holyjudgment3')))return false;
   if(p.radTransfusionPower!==undefined&&!integer(p.radTransfusionPower,0,6))return false;
   const f=p.radGrass;
   return f===undefined||!!f&&integer(f.x,0,9)&&integer(f.y,0,9)&&integer(f.radius,1,3)&&
@@ -69,10 +71,11 @@ export function createSaveValidation(context, deps) {
       (!rank(p, 'scratch') || rank(p, 'tiger') > 0) &&
       ULT.every(k => rank(p, k) <= 1) &&
       ULT.filter(k => rank(p, k)).length <= 1 &&
+      // Las definitivas ya adquiridas antes de la revisión se conservan, pero solo se usan desde nivel 20.
       ULT.every(k => !rank(p, k) || p.level >= ((BA25.includes(k) || EN37.includes(k)) ? 10 : 5)) &&
       wisdomFree(p) >= 0 &&
       (hasLearned(p) || (p.cls === 'encantador' && p.refund42 === true)) &&
-      (p.cls !== 'conjurador' || validSpecs(p));
+      (p.cls !== 'conjurador' || validSpecs(p, true));
   }
 
   function validExploration(value) {
@@ -119,6 +122,8 @@ export function createSaveValidation(context, deps) {
           (x.balance === 1 ? 10 : 7)) + Number(!!combatRank(p, 'baReflex'))) &&
       validLearned(p) &&
       validRadianceHero(p) &&
+      ['equipmentTurnRound','equipmentAmmoRound','equipmentWeaponRound','equipmentFocusRound','equipmentShieldRound'].every(k=>p[k]===undefined||integer(p[k])) &&
+      (p.auxAmmoActions===undefined||integer(p.auxAmmoActions,0,3)) &&
       (p.burnPain === undefined || integer(p.burnPain)) &&
       (p.chaosLoads === undefined || integer(p.chaosLoads)) &&
       (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
@@ -160,6 +165,8 @@ export function createSaveValidation(context, deps) {
         integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
         (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
         (!u.armorDur || integer(u.armorDur)))) return false;
+    if(x.enemies.some(e=>(e.equipmentDaze!==undefined&&!integer(e.equipmentDaze,1,5))||
+      (e.equipmentBleed!==undefined&&(!isRecord(e.equipmentBleed)||!integer(e.equipmentBleed.power,1,5)||!integer(e.equipmentBleed.turns,1,2)))))return false;
     if(x.enemies.some(e=>(e.radTemptation!==undefined&&!integer(e.radTemptation,1,5))||
       (e.radSeedOwners!==undefined&&(!Array.isArray(e.radSeedOwners)||new Set(e.radSeedOwners).size!==e.radSeedOwners.length||
         e.radSeedOwners.some(id=>!x.party.some(p=>p.id===id&&p.cls==='aruspice'))))))return false;
@@ -276,6 +283,9 @@ export function createSaveValidation(context, deps) {
    if(!x||!Array.isArray(x.party))return false;
    const candidate=JSON.parse(JSON.stringify(x));
    for (const hero of candidate.party) {
+     migrateRadianceFury(hero);
+      migrateBarbarianStrike(hero);
+      migrateMysticRanks(hero);
      if (hero && !isValidAppearance(hero.appearance3d)) {
        hero.appearance3d = sanitizeAppearance(hero.appearance3d, hero.cls);
      }

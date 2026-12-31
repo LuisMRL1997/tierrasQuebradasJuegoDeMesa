@@ -466,12 +466,12 @@ function valid(p,k,x,y){
  }, p, k, x, y);
 }
 function hurt(p,t,base,ignore=0,magic=true,ability=magic,recordHit=null){
- return combatDamage.resolvePlayerHit({contactBasic,contactSkill,spectralStrike,rawFlesh,sacrificeBonus,FIXED_WEAPON_SKILLS,skillPower,getStats,claim38,basicSteps,cover44,skill58,echoMagic:sessionState.echoMagic,hasTalent,echoRank,rank,isShot33,prime45,weaponFamily,waterBonus,painfulBonus,talRank,distance,log,battlePresence,takeCry,distDamageCut,boost44,battleHit,meleeEffects,combatRank,criticalPain,fireCritical,addClaw,addGreatClaw,action24:sessionState.action24,turretActive58:sessionState.turretActive58,starTarget58:sessionState.starTarget58},p,t,base,ignore,magic,ability,recordHit)
+ return combatDamage.resolvePlayerHit({state:sessionState.state,contactBasic,contactSkill,spectralStrike,rawFlesh,sacrificeBonus,FIXED_WEAPON_SKILLS,skillPower,getStats,claim38,basicSteps,cover44,skill58,echoMagic:sessionState.echoMagic,hasTalent,echoRank,rank,isShot33,prime45,weaponFamily,waterBonus,painfulBonus,talRank,distance,log,battlePresence,takeCry,distDamageCut,boost44,battleHit,meleeEffects,combatRank,criticalPain,fireCritical,addClaw,addGreatClaw,action24:sessionState.action24,turretActive58:sessionState.turretActive58,starTarget58:sessionState.starTarget58},p,t,base,ignore,magic,ability,recordHit)
 }
 
 function spend(p,k){
  return combatActions.spendBase({
-  skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree, fireRank,
+  skillDef, useAmmo33, geniusFree, log, adaptationFree, airRank, quickFree, fireRank,
   get action24(){return sessionState.action24}, skillPool, isShout24, EN37, BA25, isShot, payShot, freePath, evBonus,
   evPay, burnPenalty, usesAura, syncPartyAura, S, acFadeGain, evOverexert, chaosCount, immune31,
   hasTalent
@@ -614,7 +614,6 @@ function earthControl(t,k,n){return combatStatusSystem.earthControl(t,k,n)}
 
 const restValue=p=>Math.max(1,Math.ceil((p.level||1)/3));
 const restRank=p=>talRank(p,'innerlight');
-RT.innerlight=['Luz interior I',TAL.innerlight[1],TAL.innerlight2[1]];
 
 const personalActions=createCombatPersonalActions({
  get state(){return sessionState.state},

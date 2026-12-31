@@ -10,6 +10,15 @@ const EXPECTED_ACTION_EQUIVALENCE = {
 import {createGame, startApp} from '../../js/game.mjs';
 
 import {fixture} from '../helpers/game-fixture.mjs';
+import {PROGRESSION_METADATA} from '../../js/data/progression-metadata.mjs';
+
+function legacyEchoFixture(f) {
+  f.platform.progressionMetadata={...PROGRESSION_METADATA,talents:{
+    ...PROGRESSION_METADATA.talents,
+    ...Object.fromEntries(['ecoSelf','ecoAdapt','ecoUsurp'].map(key=>[key,{level:1}]))
+  }};
+  return f;
+}
 
 test('el motor real puede crearse sin navegador y protege acciones sin partida', () => {
   const game = createGame({});
@@ -240,10 +249,11 @@ test('equivalencia 5.2: combate de bárbaro y encantador', () => {
     const result={entries:trace.length,randomCalls:rolls.length,
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
     assert.deepEqual(result,{
-      entries:95,randomCalls:32,
-      stateHash:'f81b781a3e26cf8a2b141aa0d4a01ad142506da637266c3e372ca7ddd90e8792',
-      randomHash:'e4383f00feae2d8729f34775aecbe32f2a0620719fb93c84f7479c0024410ca3',
-      saveHash:'b9c8a79e22fb0e2d237a21fc2676da6125f280ed7f0040ff04168d13582ae4ee'
+      // Los pulsos gastan arrojadizas y la pistola bonifica su daño y alcance: cambia el recorrido.
+      entries:69,randomCalls:28,
+      stateHash:'abc7b25a34a5c328febd0e37b6c4e41131efb6258443c04ee56d938aa2430dc7',
+      randomHash:'10ec3483b858ed1d456fc3775b04993e99566876afe343a7f7afe103223d64fb',
+      saveHash:'4420476c5480eac2da122d76d4e457655e9ec4f1ae50aac0b6b8fc6b6bf91246'
     });
     assert.ok(acted.includes('pulse'));
   } finally {Math.random=originalRandom}
@@ -469,31 +479,31 @@ for(const [school,standard] of baryonSchools){
   });
 }
 
-// Referencia de Éter tras el rediseño de Resonancia innata, contrastada con 5.5.
+// Referencia de Éter: fichas iniciales válidas con los niveles de aprendizaje nuevos.
 const etherReference={
   "evshield": {
-    "entries": 62,
-    "randomCalls": 29,
-    "stateHash": "bac3e03defe0e0adbd3648231aea6041a13d6d965919b664c1678c1969da4999",
-    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
-    "saveHash": "89088beec588af50e49655ed9ef5d96869a7576caa7026ecdf0663833f625976"
+    "entries": 57,
+    "randomCalls": 30,
+    "stateHash": "78d2fc77e9bca660cd16ef812ede43664c6387299879245c55bd8ad30629a5b0",
+    "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
+    "saveHash": "b7f78075636c54cabbf37f0dd1d63f4f803ffae213ba2f6f5c8b58aab2b5e7e3"
   },
   "evcrystal": {
-    "entries": 39,
+    "entries": 37,
     "randomCalls": 30,
-    "stateHash": "d7954906ac476d8ba68322a16ae5b0ac9ec6b194bdad4f0a4ee65070257ee75d",
+    "stateHash": "55aa677bd1a177cc3290e05dbcbac4856e5561be05cc5e1063476a91756eef56",
     "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
-    "saveHash": "6c3224b571272ea07708c956e77b0f78bae773e081eb79f114e22d56ec9fcb84"
+    "saveHash": "6e50e7290db363c39249c54ae0fede9b2f75444f2168ef43d0d1d0602586b343"
   },
   "evshock": {
     "entries": 15,
     "randomCalls": 18,
-    "stateHash": "1b7e763e09c4367cc040656e400ff6239f9b310b1513459dfd0385851d76ca15",
+    "stateHash": "4aa000d6afcc9adabde7a7476d61a0cab7a538d0abbefbc80c93c29bc0801e54",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "f81392a1d51937e6358130e7b2447a5538a9b4bbe6189afa6de2e471ad98aa2c"
+    "saveHash": "138bf6ff6a9f182098c791b1a0b31d4dc6dbfd4c44dda725a1dcbb13cae3b10c"
   }
 };
-for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'],['evshock','evOssuary']]){
+for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'],['evshock','evPersist']]){
   test('equivalencia 5.5: Éter '+skill,()=>{
     const f=fixture(),originalRandom=Math.random;
     let seed=682441;
@@ -517,7 +527,7 @@ for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'
         Object.assign(f.creator.party[1],{
         name:'Nox',cls:'evocador',weapon:0,
         attrs:[0,0,1,0,4,0,0,0,0,0],
-        learned:{evcrystal:1},talents:['evTwin']
+        learned:{evcrystal:1},talents:['evCrystalRes']
         });
       }
       f.creator.refresh();
@@ -708,7 +718,7 @@ const echoReference={
 };
 for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','ecoUsurp']]){
   test('equivalencia 5.7: Eco '+talent,()=>{
-    const f=fixture(),originalRandom=Math.random;
+    const f=legacyEchoFixture(fixture()),originalRandom=Math.random;
     let seed=682441;
     const rolls=[],trace=[],acted=[];
     Math.random=()=>{
@@ -786,7 +796,7 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
 
 // Referencia medida sobre la fase 5.7 antes de consolidar el ciclo.
 test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
-  const f=fixture(),originalRandom=Math.random;
+  const f=legacyEchoFixture(fixture()),originalRandom=Math.random;
   let seed=846137;
   const rolls=[],trace=[],actors=[];
   Math.random=()=>{

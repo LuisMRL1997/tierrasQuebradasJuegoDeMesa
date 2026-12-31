@@ -66,7 +66,7 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
       ${className ? `<small>${escapeHtml(className)}</small>` : ''}
     </div>
     <div class="bp-stats-strip" aria-label="Recursos del turno">
-      <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}</strong></span>
+      <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}${actor?.auxAmmoActions ? ` +${actor.auxAmmoActions} arroj.` : ''}</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">👣</span> Alcance <strong>${escapeHtml(stats?.move ?? actor?.move ?? '—')} cas.</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">◆</span> FV <strong>${escapeHtml(actor?.fv ?? '—')}</strong></span>
       <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong>${bar}</span>

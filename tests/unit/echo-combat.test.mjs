@@ -7,7 +7,7 @@ import {
 
 function fixture(overrides = {}) {
   const p={id:'p0',name:'Místico',cls:'mistico',hp:6,fv:3,level:5,
-    learned:{link:3,imitate:1},talents:['ecoAdapt','ecoGuard2','ecoRes2','ecoReturn2']};
+    learned:{link:1,imitate:1},talents:['ecoAdapt','ecoGuard2','ecoRes2','ecoReturn2']};
   const a={id:'p1',name:'Aliado',cls:'arcanista',hp:9,fv:2,learned:{spell:4,ultimate:1}};
   const e={id:'e0',name:'Enemigo',hp:8};
   const logs=[],calls=[];

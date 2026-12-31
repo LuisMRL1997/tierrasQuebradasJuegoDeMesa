@@ -24,8 +24,8 @@ test("catalogCounts", () => {
     skills[cls]=session.skillPool(player).length;
     talents[cls]=session.talentOptions(player).length;
    }
-   assert.deepEqual(skills,{aruspice:32,conjurador:49,evocador:33,arcanista:41,barbaro:33,encantador:34,mistico:2});
-   assert.deepEqual(talents,{aruspice:67,conjurador:179,evocador:65,arcanista:77,barbaro:80,encantador:76,mistico:60});
+   assert.deepEqual(skills,{aruspice:32,conjurador:49,evocador:33,arcanista:41,barbaro:32,encantador:34,mistico:2});
+   assert.deepEqual(talents,{aruspice:97,conjurador:179,evocador:87,arcanista:77,barbaro:107,encantador:94,mistico:60});
    console.log('Reglas de personaje: cantidades de habilidades y talentos por clase OK');
  } finally { Math.random = previousRandom; }
 });
@@ -36,7 +36,7 @@ test("equipamientoCatalogs23", () => {
  try {
 
    assert.equal(session.weaponFamily(276),30);assert.equal(session.weaponFamily(5),5);
-   for(const [weapon,adjustment] of [[0,0],[1,1],[3,1],[4,1],[9,0],[30,-2],[276,-2]])assert.equal(session.spellAdjustment({weapon}),adjustment);
+   for(const [weapon,adjustment] of [[0,0],[1,0],[3,0],[4,1],[9,0],[30,-2],[276,-2]])assert.equal(session.spellAdjustment({weapon}),adjustment);
    assert.equal(session.bagLevel({},'knife'),0);
    assert.equal(session.bagLevel({ammoBags:{knife:99,shuriken:2}},'knife'),4);
    assert.equal(session.bagLevel({ammoBags:{knife:99,shuriken:2}},'shuriken'),2);

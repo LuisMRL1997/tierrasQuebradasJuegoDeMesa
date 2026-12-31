@@ -15,15 +15,13 @@ Los rangos I–V de las habilidades normales se separan por dos niveles del pers
 
 | Nivel | Definitivas |
 | --- | --- |
-| 5 | Cronósfera, Hipernova, Omnicorte |
-| 7 | Agujero negro, Ubicuidad |
-| 9 | Deseo |
+| 20 | Cronósfera, Hipernova, Omnicorte, Agujero negro, Ubicuidad, Deseo |
 
 Los requisitos de nivel aún no definidos explícitamente por el diseñador son una propuesta de balance revisable. Todas las técnicas aprendibles tienen metadatos. Los costes en puntos y el funcionamiento de las definitivas se mantienen.
 
 ## Recomendaciones
 
-El motor usa las relaciones del catálogo en lugar de encasillar al héroe en una build. Por ejemplo, Atracción es poco compatible con un arcanista centrado en Desintegrar, pero se recomienda si también aprende una técnica de contacto. Desintegrar y Corte de vacío se marcan como ofensivas alternativas; Ráfaga o Desintegrar se consideran redundantes para la build a distancia que ya tiene la otra y no ha invertido en la especialización que faltaría. La afinidad con proyectiles, drenaje, suerte, taquiones o cuerpo a cuerpo modifica las sugerencias. Los estados, el orden y el descarte voluntario usan la interfaz de progresión existente. Las recomendaciones nunca impiden aprender una técnica o talento ni eliminan lo aprendido.
+El motor usa las relaciones del catálogo en lugar de encasillar al héroe en una build. Por ejemplo, Atracción es poco compatible con un arcanista centrado en Desintegrar, pero se recomienda si también aprende una técnica de contacto. Desintegrar y Corte de vacío se recomiendan mutuamente: permiten alternar daño a distancia y cuerpo a cuerpo. Las tres ofensivas iniciales pueden coexistir; Ráfaga se recomienda con inversión en proyectiles, sin declarar obsoleta ninguna de las otras dos. La afinidad con proyectiles, drenaje, suerte, taquiones o cuerpo a cuerpo modifica las sugerencias. Los estados, el orden y el descarte voluntario usan la interfaz de progresión existente. Las recomendaciones nunca impiden aprender una técnica o talento ni eliminan lo aprendido.
 
 ## Talentos
 

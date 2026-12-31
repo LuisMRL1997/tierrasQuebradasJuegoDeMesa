@@ -1,5 +1,6 @@
 // Operaciones personales que consumen acciones o alteran recursos en combate.
-import { ammoCount } from './ammunition.mjs';
+import { ARM } from '../data/armor.mjs';
+import { ammoCount, ammoEquipmentBonus, ammoRangeBonus } from './ammunition.mjs';
 export function createCombatPersonalActions(context) {
   function repairAllowed(p) {
     return context.state?.phase === 'battle' && context.alive(p) && p.actions > 0 &&
@@ -12,10 +13,12 @@ export function createCombatPersonalActions(context) {
     if (!repairAllowed(p)) return;
     const stats = context.getStats(p);
     const oldDurability = p.armorDur;
+    const wasBroken = p.armorBroken;
     p.actions--;
     p.armorDur = Math.min(stats.dur, oldDurability + 3);
     p.armorBroken = false;
     p.armor = stats.armor;
+    if (wasBroken && p.armorDur > 0 && ARM[p.gear?.armor]?.actions === 1) p.actions++;
     context.log(p.name + ' repara ' + (p.armorDur - oldDurability) + ' puntos de durabilidad.');
     context.selected = 'move';
     context.save();
@@ -30,7 +33,7 @@ export function createCombatPersonalActions(context) {
     const rank = context.restRank(p);
     const recovery = context.restValue(p);
     const oldWill = p.fv;
-    p.fv = Math.min(stats.fv, p.fv + recovery + (rank === 2 ? 1 : 0) + context.devotionRest(p));
+    p.fv = Math.min(stats.fv, p.fv + recovery + Math.max(0, rank - 1) + context.devotionRest(p));
     if (context.freeEchoRest(p)) p.ecoRestFreeUsed = true;
     else p.actions--;
     if (p.cls === 'mistico' && context.echoRank(p, 'ecoRest') && !p.talTurn?.echoRestUsed) {
@@ -40,7 +43,7 @@ export function createCombatPersonalActions(context) {
       context.log(p.name + ' · Introspección: +1 acción física.');
     }
     if (context.acFade(p)) context.acFadeRest(p);
-    const healed = rank ? context.restore(p, recovery + (rank === 2 ? 1 : 0)) : 0;
+    const healed = rank ? context.restore(p, recovery + Math.max(0, rank - 1)) : 0;
     context.log(p.name + ' descansa: +' + (p.fv - oldWill) + ' FV' +
       (rank ? ' · Luz interior: +' + healed + ' PS' : '') + '.');
     context.selected = 'move';
@@ -75,7 +78,7 @@ export function createCombatPersonalActions(context) {
       p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
 
   function throwGearBonus(p){
-      return (context.weaponFamily?.(p.weapon)===3||p?.frostBow)?1:0}
+      return ammoEquipmentBonus(p,context.weaponFamily)}
 
   function ammoDamage(p,k,direct=true,area=false){
       const {weapon32, combatRank, general58, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
@@ -83,7 +86,7 @@ export function createCombatPersonalActions(context) {
 
   function ammoRange(p,k){
       const {aim44, tier40, weapon32, getStats, THROW_ITEMS, THROW_SKILLS}=context;
-      return throwGearBonus(p)+(aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
+      return ammoRangeBonus(p,context.weaponFamily)+(aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
 
   function canThrow(p,k){
       const {personalUsable, evBonus, THROW_SKILLS}=context;

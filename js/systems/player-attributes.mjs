@@ -1,5 +1,6 @@
 import { bookAttributeBonus } from './books.mjs';
 import { relicAttributeBonus } from './relics.mjs';
+import { isArmorBroken } from './armor-break.mjs';
 
 const armorAttribute = { enLight: 1, enInsight: 3, enLife: 4, enWill: 5, enAdapt: 6, enSkill: 9 };
 const enchantmentScale = [0, 2, 3, 4, 5, 7];
@@ -14,7 +15,8 @@ export function createPlayerAttributes(context, rules) {
   } = rules;
 
   function equipmentBonus(p, i) {
-    const pieces = [WEAPON_ATTRS[p.weapon], ARM[p.gear?.armor ?? 1]?.attrs, offhandItem(p).attrs];
+    const armorAttrs = isArmorBroken(p) ? undefined : ARM[p.gear?.armor ?? 1]?.attrs;
+    const pieces = [WEAPON_ATTRS[p.weapon], armorAttrs, offhandItem(p).attrs];
     const total = pieces.reduce((sum, attrs) =>
       sum + (Number.isInteger(attrs?.[i]) ? Math.max(0, attrs[i]) : 0), 0);
     return total + relicAttributeBonus(equippedRelicDefs(p), i);
@@ -24,7 +26,7 @@ export function createPlayerAttributes(context, rules) {
     const key = partyAuraKeys[i];
     if (source.cls !== 'barbaro' || !source.talents?.includes(key)) return 0;
     const own = source === p || (source.id ? source.id === p.id : source.attrs === p.attrs);
-    return source.talents.includes(key + '2') ? (own ? 3 : 2) : 1;
+    return source.talents.includes(key + '3') ? (own ? 4 : 3) : source.talents.includes(key + '2') ? (own ? 3 : 2) : 1;
   }
 
   function partyAura(p, i, base = false) {
@@ -71,15 +73,16 @@ export function createPlayerAttributes(context, rules) {
     if (rank && p.id && game?.phase === 'battle') {
       for (const q of game.party) {
         const count = Number(q.weapon32?.owner === p.id) + Number(q.armor32?.owner === p.id);
-        bonus += rank === 1 ? Math.min(count, 1) : count;
+        bonus += rank === 1 ? Math.min(count, 1) : count + Number(rank >= 3 && count === 2);
       }
     }
     return bonus;
   }
 
   function forgeBonus(p, i) {
-    if (!p.forge45 || !power45(p) || p.forge45 < cap45(p) || ![1, 6, 9].includes(i)) return 0;
-    return echoRank(p, 'enPerfect') >= (i === 9 ? 1 : 2) ? 2 : 0;
+    if (!p.forge45 || !power45(p) || p.forge45 < cap45(p)) return 0;
+    const needed = ({9:1,1:2,6:2,4:3,5:3})[i];
+    return needed && echoRank(p, 'enPerfect') >= needed ? 2 : 0;
   }
 
   function linkedMastery(p, value) {
@@ -97,10 +100,18 @@ export function createPlayerAttributes(context, rules) {
     return value;
   }
 
+  function incenseSpirit(p) {
+    const game=context.loading||context.state;
+    const team=p.id&&game?.party?.some(a=>a.id===p.id)?game.party:
+      context.draft?.some(a=>a===p||a.attrs===p.attrs)?context.draft:[p];
+    return Math.max(0,...team.filter(a=>game?.phase!=='battle'||!a.id||alive(a))
+      .map(a=>{const item=offhandItem(a===p||a.id&&a.id===p.id?p:a);return item.effect==='partySpirit'?item.power:0;}));
+  }
+
   function effectiveAttr(p, i) {
     const { state, echo } = context;
     let value = forgeBonus(p, i) + (i === 3 ? enchanterCunning(p) : 0) +
-      (i === 5 ? channel40(p) : 0) + armorBonus(p, i) + (p.attrs?.[i] || 0) +
+      (i === 5 ? channel40(p) + incenseSpirit(p) : 0) + armorBonus(p, i) + (p.attrs?.[i] || 0) +
       equipmentBonus(p, i) + partyAura(p, i) + synergy(p, i);
     if(i===9&&p.cls==='barbaro')value+=p.baFrenzyState?.dexterity||0;
     if (i === 3 && state?.phase === 'battle') value += p.baOrch || 0;

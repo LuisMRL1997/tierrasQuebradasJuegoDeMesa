@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {WEAP,WREQ,ARM,OFFHAND} from '../../js/data/catalogs.mjs';
 import {createCommandSession} from '../../js/engine/command-session.mjs';
 import {createGame} from '../../js/game.mjs';
 import {createSeededRandom} from '../../js/systems/random-source.mjs';
@@ -20,7 +21,7 @@ const baryon = () => hero({
 });
 const ether = () => hero({
   name: 'Ena', cls: 'evocador', attrs: [0,0,1,0,4,0,0,0,0,0],
-  learned: {evshock: 1}, talents: ['evOssuary']
+  learned: {evshock: 1}, talents: ['evPersist']
 });
 function source(seed) {
   const next = createSeededRandom(seed), rolls = [];
@@ -74,7 +75,7 @@ test('acepta las siete clases del creador y permite de uno a cuatro héroes', ()
   const allClasses = [hero(), radiance(), baryon(), ether(),
     hero({cls:'encantador', weapon:3, attrs:[0,0,5,0,0,0,0,0,0,0], learned:{pulse:1}, talents:['enRapid']}),
     hero({cls:'arcanista', attrs:[0,0,2,0,0,0,0,0,3,0], learned:{acDis:1}, talents:['acPost']}),
-    hero({cls:'mistico', attrs:[0,0,0,0,4,0,0,0,1,0], learned:{link:1}, talents:['ecoSelf']})
+    hero({cls:'mistico', attrs:[0,0,0,0,4,0,0,0,1,0], learned:{link:1}, talents:['echoBond']})
   ];
   for (const player of allClasses) {
     const session = createCommandSession({randomSeed: 1});
@@ -345,10 +346,12 @@ test('un encuentro completo entrega la victoria, la progresión y el botín orig
 });
 
 test('la muerte del héroe en su turno no bloquea la sesión y una derrota admite reintento', () => {
-  const {session} = ready(team(),24);
+  // El abrigo versátil tiene la protección/durabilidad que tenía el chaleco
+  // anterior; sus +2 de Versatilidad no alcanzan un umbral con esta ficha.
+  const {session} = ready(team().map(p=>({...p,armor:8})),24);
   assert.ok(finishEncounter(session)>0,'La secuencia debe incluir un actor muerto');
 
-  const defeated = ready(team(),0);
+  const defeated = ready(team().map(p=>({...p,armor:8})),0);
   finishEncounter(defeated.session);
   assert.equal(defeated.session.status().phase,'lost');
   const stage = defeated.session.snapshot().stage;
@@ -356,4 +359,19 @@ test('la muerte del héroe en su turno no bloquea la sesión y una derrota admit
   const retry = accept(defeated.session,start);
   assert.equal(retry.stage,stage);
   assert.equal(retry.phase,'battle');
+});
+
+
+test('la creación por comandos acepta equipo de 5 F y rechaza grados superiores',()=>{
+  for(const cost of [5,7]){
+    const weapon=WREQ.findIndex((n,i)=>n===cost&&WEAP[i][3]===1);
+    const armor=ARM.findIndex(a=>a.req===cost);
+    const offhand=Object.keys(OFFHAND).find(k=>OFFHAND[k].req===cost);
+    for(const input of [hero({weapon}),hero({armor}),hero({offhand})]){
+      const session=createCommandSession({randomSeed:42});
+      const result=session.dispatch(create([input]));
+      assert.equal(result.ok,cost===5);
+      if(cost===7)assert.equal(result.code,'INVALID_CHARACTER');
+    }
+  }
 });

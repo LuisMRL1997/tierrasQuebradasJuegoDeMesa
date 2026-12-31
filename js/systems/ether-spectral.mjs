@@ -4,7 +4,7 @@ export function createEtherSpectral(context) {
     return k==='evpath'&&(0,context.evRank)(p,'evApparition')===2&&!p.evCombatUsed?.evpath
   }
   function grantPath(p,t,initial=false){
-    t.evPath={owner:p.id,bonus:1+Number((0,context.evRank)(p,'evTransit')>0),waiting:initial||p!==t,
+    t.evPath={owner:p.id,bonus:1+Number((0,context.evRank)(p,'evTransit')>0)+Number((0,context.evRank)(p,'evTransit')>=3),waiting:initial||p!==t,
    power:2+(0,context.area58)(p),level:p.level,chill:(0,context.evRank)(p,'evFrost'),fear:(0,context.evRank)(p,'evFear'),material:(0,context.evRank)(p,'evMaterial')};
     (0,context.log)(t.name+' · '+(initial?'Aparición':'Senda espectral')+' activa.')
   }
@@ -28,10 +28,10 @@ export function createEtherSpectral(context) {
       if(!(0,context.alive)(t))continue;
       if(path.chill)(0,context.evMist)(owner,t,path.chill);
       if(path.fear){
-        t.spFearHit=true;
-        if(path.fear===2)t.spFearMove=true
+        t.spFearHit=path.fear>=3?2:true;
+        if(path.fear>=2)t.spFearMove=true
       }
-      if(path.material&&!t.spSpent)(p.spMarks??={})[t.id]=path.material===2?3+path.level:3
+      if(path.material&&!t.spSpent)(p.spMarks??={})[t.id]=path.material>=2?3+path.level+2*Number(path.material>=3):3
     }
   }
   function spectralStrike(p,t,k){
@@ -44,8 +44,9 @@ export function createEtherSpectral(context) {
   }
   function fearCut(e){
     if(!e.spFearHit)return 0;
+    const penalty=Number(e.spFearHit);
     delete e.spFearHit;
-    return 1
+    return penalty
   }
   function breaksPath(p,k,x,y){
     if(k==='move'||k==='evpath')return false;

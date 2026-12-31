@@ -84,8 +84,11 @@ export function createCampaignManage({ domain, random, near }) {
     rest(game, hero) {
       if (!near(game, hero, 'rest')) return false;
       for (const unit of game.party) {
+        const wasBroken = unit.armorBroken;
+        if (wasBroken) unit.armorBroken = false;
         const stats = domain.getStats(unit);
         Object.assign(unit, { hp: stats.hp, fv: stats.fv, armorDur: stats.dur });
+        if (wasBroken) unit.armor = stats.armor;
       }
       return true;
     },

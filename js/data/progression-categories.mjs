@@ -1,6 +1,7 @@
 // Vocabulario de los metadatos de progresión (formato en docs/progression-metadata.md).
 export const BUILD_CATEGORIES = Object.freeze({
   initialOffense: 'Ofensiva inicial',
+  initialSupport: 'Apoyo inicial',
   offense: 'Ofensiva',
   defense: 'Defensiva',
   support: 'Apoyo',

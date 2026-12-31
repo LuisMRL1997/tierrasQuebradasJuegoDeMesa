@@ -37,7 +37,7 @@ export const talents = {
   ],
   "tempestSpec": [
     "Especialización en la Tempestad",
-    "Nivel 10 y tres elementos. Desbloquea Invocar dragón gratuitamente y los talentos de Tempestad."
+    "Nivel 16 y tres elementos. Desbloquea los talentos de Tempestad e Invocar dragón gratuitamente (utilizable a nivel 20)."
   ],
   "emberArrival": [
     "Ascua",
@@ -653,11 +653,11 @@ export const talents = {
   ],
   "multiBond": [
     "Vínculo múltiple I",
-    "Nivel 4: permite 2 familiares principales de elementos distintos."
+    "Nivel 6: permite 2 familiares principales de elementos distintos."
   ],
   "multiBond2": [
     "Vínculo múltiple II",
-    "Nivel 7: permite 3 familiares principales."
+    "Nivel 11: permite 3 familiares principales."
   ],
   "stormFlow": [
     "Confluencia superior I",

@@ -264,6 +264,15 @@ Se conservan sin cambios intencionados de balance:
 - `state.stock.weapons` se inicializa con todas las claves de `WEAP` y se conserva en guardados, pero la interfaz no lo consulta: las armas y el equipo secundario se eligen por fuerza y clase; en tienda solo se compran armaduras, consumibles y bolsas de arrojadizas.
 - No hay nombres duplicados en `WEAP`, `ARM` ni `OFFHAND`, requisitos fuera de `COSTS_55`, claves de atributo inválidas ni descripciones de equipo secundario incoherentes con sus valores.
 
+El creador de personajes (también el de las salas) ofrece únicamente los costes
+existentes hasta el límite de atributos iniciales (5 F). Para una mano y
+armadura son 0, 1, 3 y 5 F; dos manos y equipo auxiliar, 1, 3 y 5 F.
+«Dejar mano libre» es una acción independiente del filtro de grados.
+Se mantienen las restricciones de clase, manos y presupuesto compartido. Los
+selectores de campaña, tienda y guardados siguen utilizando el catálogo completo.
+El límite de creación se comparte desde `isStartingEquipmentCost` en
+`js/data/equipment-progression.mjs`; se verifica también al recibir la ficha de sala.
+
 ### Cómo ampliar los catálogos de equipamiento
 
 - **Armas**: añadir la fila a `BASE_WEAP` y su requisito en el mismo índice de `BASE_WREQ` en `js/data/weapons.mjs`; si concede atributos, añadir el índice de familia a `BASE_WEAPON_ATTRS`; si corresponde equilibrio 0.9.3, añadir la entrada en `WEAPON_BALANCE_093` o `BASE_SPELL_ADJUSTMENTS_093` de `equipment-progression.mjs`. El generador crea los grados `Mk`, la extensión 0.9.5 y el remapeo a `COSTS_55`.
@@ -449,3 +458,52 @@ Los niveles por rango y afinidades del Arcanista están en sus catálogos de hab
 
 `js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. Ver [audio.md](audio.md).
 
+## Rediseño del equipamiento
+
+Los selectores muestran las familias nuevas y ocultan las antiguas, que siguen
+siendo válidas en guardados y repertorios enemigos. Los índices anteriores
+se conservan: Espada, Bastón canalizador, Pistola y Arco moderno reutilizan sus
+familias históricas; las otras familias y auxiliares se añaden al final. El
+presupuesto de Fuerza compartido no cambia. Los arcos y bastones
+nuevos se permiten también al Encantador; no se amplía la selección de enemigos. La Varita mágica añade una familia de
+una mano con daño base 1 y Maestría pasiva mediante WEAPON_ATTRS, sin activar
+efectos por impacto. Sus 22 grados mantienen los índices anteriores y escalan
+la Maestría por los tramos de los demás efectos de equipo.
+
+El Encantador dispone de tres acciones base antes de modificadores, frente a dos
+para las otras clases. La pistola auxiliar reserva acciones solo para las
+arrojadizas normales (no habilidades, ataques básicos, movimiento ni descanso).
+La reserva se pierde al terminar el turno. Los efectos con recarga guardan la
+ronda de uso en el combatiente, disponibles al menos dos rondas después y
+reiniciados para cada encuentro. El incienso usa la mayor bonificación del grupo,
+no la suma; el medallón no resucita. Escudo, foco y armas con efectos se resuelven
+en el motor de combate compartido por solitario y online.
+
+Los efectos permanentes o por recarga crecen por tramos de Fuerza 0–7, 10–20,
+22–35, 37–47, 50: 1/2/3/4/5 (moderados: 1/1/2/2/3). Los alcances de pistola,
+arco y lanza son siempre +1. Los efectos de área no amplían su alcance con
+lanza; el foco aplica daño directo adicional únicamente en el primer impacto
+de daño de una habilidad. La daga suma progreso crítico sin cambiar el umbral.
+Las arrojadizas normales avanzan el contador al atacar. Los activos de aspecto
+3D actuales se reutilizan provisionalmente como aproximaciones; no se han
+generado modelos nuevos para los objetos añadidos.
+
+Las armaduras de jugador reutilizan los 217 índices históricos, con seis perfiles
+visibles (estándar, pesada, ultraligera, Astucia, Pericia y Versatilidad) y ropa
+sin protección. Las variantes redundantes conservan su identidad y son
+equipables si ya se poseen; el mercader y el creador muestran las familias
+representativas. El catálogo de enemigo permanece independiente y sin cambios.
+Los escalones Mk conservan costes: +2 durabilidad por escalón, protección +1
+en cada uno de los dos primeros escalones y después cada dos; la ultraligera
+siempre tiene protección 0. Los tres perfiles de atributo ganan +2 de base
+y +1 por escalón. La ultraligera pierde una acción disponible cuando se rompe,
+aunque todavía no haya actuado; repararla manualmente recupera esa acción.
+
+Las bonificaciones de atributos propias de las armaduras especializadas se
+suprimen cuando se rompen, también fuera de combate y al recuperar la partida.
+Al perder capacidad se ajustan los PS, FV y salvamentos actuales a sus nuevos
+máximos sin contar ese ajuste como otro golpe. Reparar recupera el atributo,
+pero no rellena los recursos; el descanso físico restaura primero la armadura
+y luego calcula los máximos (individual y cooperativo). Los encantamientos
+temporales mantienen sus reglas propias. Véase la tabla completa de grados
+en [equipamiento rediseñado](equipment-redesign.md).

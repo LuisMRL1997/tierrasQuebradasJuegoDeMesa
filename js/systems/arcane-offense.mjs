@@ -1,3 +1,4 @@
+import {criticalEquipmentStep} from './equipment-combat.mjs';
 import { rankedLevelBonus } from './arcane-rules.mjs';
 import {withArcaneMastery} from './arcane-mastery-damage.mjs';
 
@@ -33,7 +34,7 @@ export function createArcaneOffense(context) {
     if(!(0,context.alive)(t))return 0;
     let st=(0,context.getStats)(p),k=p.casting,crit=forced;
     if(!forced){
-      const step44=(0,context.cover44)(p,t);
+      const step44=criticalEquipmentStep(p,context.state?.round,(0,context.cover44)(p,t));
       p.attacks+=step44;
       crit=p.attacks%st.critEvery<step44||!!p.acFirstCrit;
       if(p.acFirstCrit){

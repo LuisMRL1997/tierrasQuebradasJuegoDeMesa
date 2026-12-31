@@ -40,7 +40,7 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k) {
       if(k==='rest'){
         const {restValue,restRank,devotionRest}=context;
-        return ['Descansar','self',0,0,`Recupera ${restValue(p)+(restRank(p)===2?1:0)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+(restRank(p)===2?1:0))+' PS':''}. Cuesta una acción.`];
+        return ['Descansar','self',0,0,`Recupera ${restValue(p)+Math.max(0,restRank(p)-1)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+Math.max(0,restRank(p)-1))+' PS':''}. Cuesta una acción.`];
       }
       if(k==='throwKnife'||k==='throwConj')return [
         k==='throwKnife'?'Lanzar cuchillo':'Lanzar cuchillo conjurado','enemy',
@@ -79,7 +79,7 @@ export function createSkillDefinitionLayers(context) {
         const count=ammoCount(p,k);
         const actual=k==='throwKnife'&&!count&&p.conjured?.conjknives?.length?'throwConj':k;
         return [k==='throwConj'?'Lanzar cuchillo conjurado':S[k][0],'enemy',ammoRange(p,actual),0,
-          `${ammoDamage(p,actual)} daño · ${ammoCountLabel(count||ammoCount(p,actual))} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`];
+          `${ammoDamage(p,actual)} daño · ${ammoCountLabel(count||ammoCount(p,actual))} disponibles · ${p.auxAmmoActions?'1 acción de arrojadizas':physicalFor(p,k)?'1 acción física':'1 acción'}.`];
       }
       return delegate(p,k);
     };
@@ -95,7 +95,7 @@ export function createSkillDefinitionLayers(context) {
   function movementBonus(delegate) {
     return function(p,k) {
       let s=delegate(p,k);
-      const extra=(0,context.evRank)(p,'evLead')?1:!p.copyAlly&&!p.copyEnemy&&!p.ecoSelfActive?(0,context.echoRank)(p,'ecoSolo'):0;
+      const extra=(0,context.evRank)(p,'evLead')?1+Number((0,context.evRank)(p,'evLead')>=3):!p.copyAlly&&!p.copyEnemy&&!p.ecoSelfActive?(0,context.echoRank)(p,'ecoSolo'):0;
       if(k==='move'&&extra){
         s=s.slice();
         s[2]+=extra;

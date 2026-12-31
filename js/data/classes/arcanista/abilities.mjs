@@ -415,22 +415,17 @@ export const AC_TACHION_GENERATOR_IDS = ['acDis','acSing','acDrain','acPush','ac
 const tachions = withSkills('Conviene aprender una técnica que genere taquiones para poder usar esta habilidad.',
   ...AC_TACHION_GENERATOR_IDS,'acAbyssDevour');
 const initial = ['initialOffense','offense'];
-const alternatives = (other, reason) => [{when:{skill:other},reason}];
 const projectileInvestment = {any:[{skill:'acExtract'},{skill:'acEmbed'},{talent:'acCarve'},{talent:'acCarve2'},{talent:'acCarve3'}]};
 
 export const skillMetadata = {
   acDis: technique(1, initial, {
-    redundantWith:alternatives('acVoid','Ya tienes otra ofensiva principal; Desintegrar ofrece alcance a cambio de daño de arma.'),
-    obsoletedBy:[{when:{all:[{skill:'acVolley'},{not:{skill:'acDis'}},{not:{any:[{talent:'acCrit'},{talent:'acNova'}]}}]},
-      reason:'Ráfaga ya cubre tu ofensiva a distancia; Desintegrar sería una alternativa que no necesitas aprender.'}]
+    synergies:[{when:{skill:'acVoid'},reason:'Combina una ofensiva a distancia que genera taquiones con ataques cuerpo a cuerpo.'}]
   }),
   acVoid: technique(1, initial, {
-    redundantWith:alternatives('acDis','Ya tienes una ofensiva principal a distancia. Corte de vacío exige enfrentarte cuerpo a cuerpo.'),
     synergies:withSkills('Se aprovecha al acercarte a los enemigos.','acPull','acTeleport')
   }),
   acVolley: technique(1, initial, {
-    obsoletedBy:[{when:{all:[{skill:'acDis'},{not:{skill:'acVolley'}},{not:projectileInvestment}]},
-      reason:'Desintegrar ya cubre el ataque a distancia y no has invertido en proyectiles.'}]
+    synergies:[{when:projectileInvestment,reason:'Aprovecha la especialización en proyectiles e incrustaciones.'}]
   }),
   acDrain: technique(1,['offense','support']),
   acPush: technique(1,['offense','control']),
@@ -464,10 +459,10 @@ export const skillMetadata = {
   acDrainSoul: technique(7,['offense','support'],{affinity:arcaneDrain}),
   acPetrify: technique(7,['control'],{affinity:tachions}),
   acTimeRewind: technique(7,['support','defense'],{affinity:tachions}),
-  acChrono: ultimate(5,['control']),
-  acHyper: ultimate(5,['offense']),
-  acWish: ultimate(9,['offense']),
-  acHole: ultimate(7,['offense','control'],{affinity:tachions}),
-  acOmni: ultimate(5,['offense'],{affinity:close}),
-  acUbi: ultimate(7,['defense','mobility'],{synergies:withSkills('Encaja en una build que usa copias y teletransporte.','acClone','acTeleport')})
+  acChrono: ultimate(20,['control']),
+  acHyper: ultimate(20,['offense']),
+  acWish: ultimate(20,['offense']),
+  acHole: ultimate(20,['offense','control'],{affinity:tachions}),
+  acOmni: ultimate(20,['offense'],{affinity:close}),
+  acUbi: ultimate(20,['defense','mobility'],{synergies:withSkills('Encaja en una build que usa copias y teletransporte.','acClone','acTeleport')})
 };

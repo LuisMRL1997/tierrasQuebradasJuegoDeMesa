@@ -142,24 +142,17 @@ export function pulse(previous, context) {
  previous();
  if(context.mode!=='battle'||context.state?.phase!=='battle')return;
  const p=(0,context.current)(),right=context.document.querySelector('.right');
- if(!right||p?.cls!=='encantador'||(0,context.weaponFamily)(p.weapon)!==3)return;
+ if(!right||p?.cls!=='encantador')return;
  const r=(0,context.echoRank)(p,'enRapid'),a=(0,context.echoRank)(p,'enAlt');
  if(!r&&!a)return;
  const box=context.document.createElement('section');
     box.className='panel';
- box.innerHTML='<h3>Pistola</h3>'+(r?'<p>Disparo rápido · '+(p.rapid33||0)+' / '+(r===1?4:3)+'</p>':'');
+ box.innerHTML='<h3>Disparos de pulsos</h3>'+(r?'<p>Disparo rápido · '+(p.rapid33||0)+' / '+(r===1?4:3)+'</p>':'');
  for(const k of ['pulse','enIntense'].slice(0,a)){
   if(!(0,context.rank)(p,k))continue;
-  const b=context.document.createElement('button'),on=(0,context.useAmmo33)(p,k);
-  b.disabled=!(0,context.ammoReady33)(p,k);
-      b.className=on?'primary':'';
-  b.textContent=(k==='pulse'?'Normal · Piedra':'Intensificado · Cuchillo')+(p.altUsed33?.[k]?' (usado)':on?' ✓ Volver a FV':' en vez de FV');
-  b.onclick=()=>{
-        (p.ammoChoice33??={})[k]=!on;
-        (0,context.save)();
-        (0,context.render)()
-      };
-      box.appendChild(b)
+  const info=context.document.createElement('p');
+  info.textContent=(k==='pulse'?'Normal':'Intensificado')+' · '+Math.max(0,(a>=3?2:1)-Number(p.altUsed33?.[k]||0))+' disparos sin FV restantes';
+  box.appendChild(info)
  }
  right.prepend(box)
 };

@@ -28,7 +28,17 @@ export function grantTurnKnife(context, p) {
   if (p.turnKnife === turn) return;
   p.turnKnife = turn;
   p.inventory ??= {};
-  p.inventory.knife = (p.inventory.knife || 0) + 1;
-  context.log(p.name + ' · ' + source.name + ' prepara 1 cuchillo arrojadizo.');
+  const upgraded = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector2');
+  const third = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector3');
+  const amount = upgraded || third ? 2 : 1;
+  p.inventory.knife = (p.inventory.knife || 0) + amount;
+  context.log(p.name + ' · ' + source.name + ' prepara ' + amount + (amount===1?' cuchillo arrojadizo.':' cuchillos arrojadizos.'));
+  if (third) {
+    p.enCollectorTurns = (p.enCollectorTurns || 0) + 1;
+    if (p.enCollectorTurns % 3 === 0) {
+      p.inventory.shuriken = (p.inventory.shuriken || 0) + 1;
+      context.log(p.name + ' · Recolector prepara 1 shuriken.');
+    }
+  }
   if (source.talent === 'baScavenge') scavengeOnce(context, p);
 }
