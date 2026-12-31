@@ -1,0 +1,36 @@
+// Primera región urbana: qué hay en sus mapas y con qué reglas se relaciona. La geometría y los
+// diálogos viven en assets/scenarios; misiones, encuentros y botín, en sus catálogos.
+import { STORE_RELIC_KEYS } from '../relics.mjs';
+import { THROW_ITEMS } from '../throwables.mjs';
+
+const series = (prefix, count) => Array.from({ length: count }, (_, index) => `${prefix}-${index + 1}`);
+
+export const CAZAL_REGION = Object.freeze({
+  id: 'cazal',
+  start: 'alveric-office',
+  subzones: {
+    office: 'alveric-office', city: 'cazal-streets', sewers: 'cazal-sewers', hideout: 'cazal-mafia-house',
+    warehouse: 'cazal-warehouse'
+  },
+  // Salir de la región exige reunir al grupo; las transiciones entre subzonas son individuales.
+  exit: { map: 'cazal-streets', transition: 'salida-region', target: null, requiresParty: true },
+  quests: ['nino-desaparecido', 'serpientes-alcantarillas', 'limpieza-ciudad'],
+  merchants: [
+    { npc: 'mercader-arrojadizas', sells: 'throwables', stock: Object.keys(THROW_ITEMS) },
+    { npc: 'mercader-alimentos', sells: 'food', stock: ['bread'] },
+    { npc: 'mercader-pociones', sells: 'potions', stock: ['potion'] },
+    { npc: 'mercader-reliquias', sells: 'relics', stock: STORE_RELIC_KEYS }
+  ],
+  trash: { map: 'cazal-streets', quest: 'limpieza-ciudad', interactions: series('basura', 10) },
+  containers: { map: 'cazal-streets', type: 'dumpster', interactions: series('basurero', 5) },
+  // Cada zona: la interacción que la marca, el encuentro escalable y la región de batalla del mapa.
+  encounters: [
+    { interaction: 'serpientes', map: 'cazal-sewers', region: 'camara-serpientes', encounter: 'sewerSnakes' },
+    { interaction: 'cocodrilo', map: 'cazal-sewers', region: 'guarida-cocodrilo', encounter: 'sewerCrocodile', boss: true },
+    { interaction: 'ratas-basurero', map: 'cazal-streets', region: 'basurero-ratas', encounter: 'dumpRats' },
+    { interaction: 'malandros-sur', map: 'cazal-streets', region: 'callejon-sur', encounter: 'alleyThugs' },
+    { interaction: 'ladrones-oeste', map: 'cazal-streets', region: 'atajo-oeste', encounter: 'alleyBurglars' },
+    { interaction: 'matones-este', map: 'cazal-streets', region: 'patio-este', encounter: 'alleyBruisers' },
+    { interaction: 'mafioso', map: 'cazal-mafia-house', region: 'despacho', encounter: 'mobsterBoss', boss: true }
+  ]
+});

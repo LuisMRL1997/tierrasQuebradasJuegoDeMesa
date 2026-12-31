@@ -23,6 +23,13 @@ const creatureSpecies = {
   dragon_tempestad: 'dragon_tempest',
   forma_cuervo: 'avian_falcon'
 };
+// Los enemigos de región no tienen miniatura propia: se visten con modelos que ya existen.
+const foeCreatures = {
+  serpent: { species: 'snake' },
+  rat: { species: 'rat' },
+  sewerCrocodile: { species: 'dragon_neutral', coatColor: '#4f6b3a', secondaryColor: '#a9a86a' }
+};
+const foeHumanoids = { thug: 'hostigador', knifer: 'duelista', burglar: 'auxiliar', bruiser: 'devastador', mobster: 'centinela' };
 const speciesLooks = {
   forma_cuervo: { coatColor: '#23242C', secondaryColor: '#3A3D4A', beak: 'falcon_short', tail: 'falcon_fan', claws: 'falcon_talons' }
 };
@@ -79,16 +86,20 @@ export function mapUnit(unit, side, variant, maxHealth) {
     id: unit.id, name, side, color: sideColors[side], x: unit.x, y: unit.y, hp: unit.hp,
     max: maxHealth ?? (unit.max || unit.hp || 1), ranged: (unit.range ?? 1) > 1
   };
-  const speciesId = unit.sheep || unit.polymorph ? null
-    : creatureSpecies[miniature.id] ?? (unit.radDeerMove ? 'ungulate_deer' : null);
+  const disguised = unit.sheep || unit.polymorph;
+  const foe = disguised ? undefined : foeCreatures[unit.foeKind];
+  const speciesId = disguised ? null
+    : foe?.species ?? creatureSpecies[miniature.id] ?? (unit.radDeerMove ? 'ungulate_deer' : null);
   if (speciesId) {
     const preset = Object.values(creaturePresets).find(config => config.species === speciesId);
     return {
       ...description, kind: 'creature', anatomy: species[speciesId].family,
-      config: { ...preset, ...speciesLooks[miniature.id], id: speciesId, name, species: speciesId }
+      config: { ...preset, ...speciesLooks[miniature.id], ...foe, id: speciesId, name, species: speciesId }
     };
   }
-  const disguised = unit.sheep || unit.polymorph;
+  if (!disguised && Object.hasOwn(foeHumanoids, unit.foeKind)) {
+    return { ...description, ...monsterModel(unit, foeHumanoids[unit.foeKind], name) };
+  }
   const hero = side === 'ally' && unit.cls && !disguised;
   if (hero && (miniature.category !== 'form' || miniature.id === 'exotraje')) {
     return { ...description, ...heroModel(unit, name, variant), addons: addons(unit) };

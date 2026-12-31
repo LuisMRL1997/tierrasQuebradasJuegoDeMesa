@@ -8,6 +8,8 @@ import { createEventBus } from '../exploration/events.mjs';
 import { createResultsPanel } from '../exploration/results-panel.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
+import { CAZAL_REGION } from '../data/regions/cazal.mjs';
+import { questProgress } from '../exploration/quest-progress.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
@@ -48,9 +50,15 @@ function persist(owner, state) {
   }
 }
 
+function questLine(state, id, status) {
+  const progress = status === 'accepted' && questProgress(state, id);
+  const detail = progress ? `, ${progress.done}/${progress.total} ${progress.unit}` : '';
+  return `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'}${detail})`;
+}
+
 function journal(state) {
-  const quests = Object.entries(state.quests)
-    .map(([id, status]) => `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'})`);
+  const quests = Object.entries(state.quests).map(([id, status]) => questLine(state, id, status));
+  const items = state.items.filter(item => !CAZAL_REGION.trash.interactions.includes(item));
   const leader = state.participants.find(item => item.id === state.controlled);
   const game = adventures.game(group.id);
   const down = adventures.fallen(group.id);
@@ -60,7 +68,7 @@ function journal(state) {
     game && `Campaña: ${game.stage + 1}.º capítulo, ${game.gold} monedas, nivel ${Math.max(...game.party.map(p => p.level))}.`,
     fallen.length && `Caídos: ${fallen.join(', ')}.`,
     quests.length && `Misiones: ${quests.join(', ')}.`,
-    state.items.length && `Objetos: ${state.items.join(', ').replaceAll('-', ' ')}.`,
+    items.length && `Objetos: ${items.join(', ').replaceAll('-', ' ')}.`,
     state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
   ].filter(Boolean).join(' ');
   indicate(game);

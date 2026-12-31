@@ -9,6 +9,8 @@ import { createPeers } from '../exploration/peers.mjs';
 import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
+import { createIndicatorSprites } from '../exploration/indicator-sprites.mjs';
+import { mapSigns } from '../exploration/quest-indicators.mjs';
 import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
@@ -35,6 +37,7 @@ export function createExploration({
   const loader = createAssetCache();
   const party = createPartyActors(loader);
   const overlay = createSceneOverlay(view.scene);
+  const signs = createIndicatorSprites(view.scene);
   const dialogue = createDialogueBox(ui.dialog);
   let story = initial ?? createState(null, members);
   let map = null;
@@ -87,6 +90,7 @@ export function createExploration({
     for (const npc of npcs) npc.dispose();
     npcs = [];
     overlay.clear();
+    signs.clear();
   }
 
   const halt = () => {
@@ -426,6 +430,7 @@ export function createExploration({
     if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
     trigger = nearest(story, map, position);
     overlay.mark(map, marked());
+    signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
     const ambush = trigger?.item.kind === 'encounter' && trigger.item.encounter ? trigger.item : null;
     if (!ambush) ignored = null;
@@ -524,6 +529,7 @@ export function createExploration({
       releasePointer();
       dialogue.dispose();
       overlay.dispose();
+      signs.dispose();
       party.dispose();
       loader.dispose();
       ui.action.removeEventListener('click', interact);

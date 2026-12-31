@@ -75,6 +75,8 @@ Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders
 | `quest:x:accepted`, `quest:x:done` | `quest:x:accepted`, `quest:x:done` |
 | — | `unlock:mapa/transicion` |
 
+`ready:<misión>` se cumple cuando la misión está aceptada y su objetivo (en `js/data/quests.mjs`) completo.
+
 ## Conectar dos escenarios
 
 ```json
@@ -180,6 +182,18 @@ Todavía sin mapa, NPC ni interfaz; son los datos y reglas que usarán.
 - **Nivel**: con `extra` = nivel medio redondeado − 1, enjambres +1 PS cada 2 y +1 daño cada 4; urbanos +2 PS por nivel y +1 daño cada 3; jefes +4 PS por nivel y +1 daño cada 3. Cada jefe suma además 70 % de PS por aliado, +1 daño y +1 protección cada 2 aliados y una acción extra desde 3 personajes.
 - **Piezas únicas**: se añaden al final de los catálogos, quedan fuera de tienda, creador y enemigos, y solo las usa quien las tiene en `uniqueGear`. Guantes y botas ocupan `gear.gloves` y `gear.boots`; «Destreza» es Pericia.
 - **Contenedores** (`js/campaign/containers.mjs`): `searchContainer` resuelve una sola vez y guarda el resultado en `game.containers`. Con `searcher` (online) cobra ese héroe; sin él, el dinero es común y `claimContainerItem` entrega el objeto.
+
+## Región de Cazal: mapas y definiciones
+
+`js/data/regions/cazal.mjs` declara subzonas, salida, comerciantes, bolsas, basureros y zonas de encuentro
+de la región; las misiones están en `js/data/quests.mjs`. La geometría y los diálogos siguen en
+`assets/scenarios/` (`cazal-streets`, `cazal-sewers`, `cazal-mafia-house`). Sobre cada PNJ,
+`quest-indicators.mjs` decide la señal (bocadillo, `!` dorada, `?` gris o `?` dorada) e
+`indicator-sprites.mjs` la dibuja, igual que las bolsas pendientes.
+
+Todavía es solo declaración: las zonas de encuentro no inician combate, los basureros no se registran,
+los cuatro comerciantes abren la tienda común, entregar una misión no concede su recompensa y el paso a
+la siguiente región está cerrado.
 
 ## Provisional y pendiente
 

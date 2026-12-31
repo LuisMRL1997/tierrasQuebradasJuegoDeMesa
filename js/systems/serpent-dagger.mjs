@@ -15,7 +15,7 @@ function summonSnake(owner, { state, free, distance, log }) {
   const cell = cells.sort((a, b) => distance(owner, a) - distance(owner, b))[0];
   if (!cell) return false;
   const { hp, dmg } = REGION_FOES.serpent;
-  state.fam.push({ ...cell, id: 'fSnake' + owner.id + '-' + state.round, owner: owner.id, name: 'Serpiente aliada', icon: '🐍', hp, max: hp, dmg, armor: 0, venomous: true });
+  state.fam.push({ ...cell, id: 'fSnake' + owner.id + '-' + state.round, owner: owner.id, name: 'Serpiente aliada', foeKind: 'serpent', icon: '🐍', hp, max: hp, dmg, armor: 0, venomous: true });
   log(owner.name + ' invoca una serpiente aliada.');
   return true;
 }
