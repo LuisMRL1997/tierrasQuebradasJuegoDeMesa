@@ -74,7 +74,7 @@ export function createBarbarianMastery(context) {
     p.spin25--;
     for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,p)===1)){
       if(!(0,context.alive)(p))break;
-      const hit=(0,context.hurt)(p,e,(0,context.physicalBase)(p,true),0,false,true);
+      const hit=(0,context.hurt)(p,e,(0,context.physicalBase)(p,true,true),0,false,true);
       if(hit>0&&e.armor>0)e.armor--;
     }
     if(p.spin25&&(0,context.alive)(p)&&context.state.enemies.some(context.alive)){

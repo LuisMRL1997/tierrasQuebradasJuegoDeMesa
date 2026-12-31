@@ -57,7 +57,7 @@ export function createEchoLinks(context) {
     if(!['aruspice','arcanista'].includes(cls)||p.talTurn?.echoTriggered)return;
     (p.talTurn??={}).echoTriggered=true;
     if(cls==='aruspice')(0,context.masteryStart)(p);
-    else p.ecoStars=Math.floor((0,context.effectiveAttr)(p,8)/3)
+    else p.ecoStars=0; // Adaptación hereda ahora el daño directo al atacar, no proyectiles.
   }
 
   function dissociate(p){

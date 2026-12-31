@@ -11,14 +11,14 @@ test('fórmulas base sin equipos ni efectos',()=>{
    rush:1,reflex:true,extraCrit:2,slots:3};
   const base=baseStats(values,options);
   assert.deepEqual(base,{
-   hp:23,dmg:8,fv:9,hpRegen:1,durBonus:1,general:4,single:5,area:3,
-   regen:2,actions:3,move:7,saves:2,critEvery:6,crit:13,reduction:0,relicSlots:3,armor:0
+   hp:27,dmg:8,fv:10,hpRegen:1,durBonus:2,general:4,single:5,area:3,penetration:2,
+   regen:2,actions:3,move:3,saves:2,critEvery:6,crit:13,reduction:0,relicSlots:3,armor:0
   });
   const echo=baseStats(values,{...options,cls:'mistico',agile:false});
   assert.equal(echo.dmg,11);
   assert.equal(echo.reduction,1);
   assert.equal(echo.actions,2);
-  assert.equal(echo.move,6);
+  assert.equal(echo.move,3);
 });
 
 test('requisitos de rango, especialización y Tempestad',()=>{
@@ -78,7 +78,7 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  console.log('Talentos: opciones y disponibilidad por clase y nivel OK');
 });
 
-test('567 fichas, atributos y daños: especializaciones de Barión, Maestría de Éter y resto sin cambios',()=>{
+test('567 fichas, atributos y daños: balance de atributos de las siete clases',()=>{
  const c=characterModel();
  const {C,ATTR,partyAuraKeys,effectiveAttr,getStats,strengthTotal,wisdom,armContribution,skill58,auraContext,ecoRestore}=c;
  const hash=createHash('sha256'), otherClasses=createHash('sha256');
@@ -148,10 +148,10 @@ test('567 fichas, atributos y daños: especializaciones de Barión, Maestría de
   try{record(p)}finally{ecoRestore()}
  }
  assert.equal(count,567);
- // Las cuatro clases ajenas a los rediseños conservan sus resultados históricos.
- assert.equal(otherClasses.digest('hex'),'eeef1027ee114142c1659b3f545e7ffaf87f455824b4715f34f81e2318473d22');
- assert.equal(hash.digest('hex'),'c86c51cedc37422ff93163621df7718749a9edb9672f489afe63b6cf4e122468');
- console.log('567 fichas: especializaciones de Barión, Maestría de Éter y otras cuatro clases sin cambios OK');
+ // Regresión del nuevo balance, incluido el subconjunto de cuatro clases.
+ assert.equal(otherClasses.digest('hex'),'ea0e30985b858d78599b46538820546eca14e29e0b6510cc67790572ebb6aa6f');
+ assert.equal(hash.digest('hex'),'6837b3d7b14aea7ad3ddc80b183f7d234123d5428d05f94c45f2e49315701675');
+ console.log('567 fichas: nuevo balance de atributos y daños de siete clases OK');
 });
 
 test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()=>{
@@ -191,13 +191,13 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
   // Solo cambian las opciones de Martirio y Entereza; la referencia anterior se conserva sin ellas.
   const newTalents=new Set(['radMartyr','radMartyr2','radFortitude','radFortitude2','radFortitude3','radFortitude4','radFortitude5']);
   const historic=entries.map(e=>e[0]==='aruspice'?e.map((v,i)=>i===9?v.filter(([k])=>!newTalents.has(k)):v):e);
-  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'66e083e046585e98b626d79d6647d7eac5e9429af1ea02811a9222692135aa6e');
+  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'e1612122e90fc906170304a4b75790ce1693fea66f4b38ac45cad74a638521ef');
   const unchanged=historic.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
    .map(e=>e[0]==='equipment'?[e[0],e[1].filter(w=>WEAPON_FAMILY[w[0]]!==3),...e.slice(2)]:e);
   assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'96df29ca34ab07e2c36d6f74921f511725ed08304ca13940df515fedad67300f');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'73d525c3ec9d37aee4651c09d4b9118ce33ab94afaf88d803c312ccd2c4729d4'
+   entries:150,randomCalls:0,hash:'bec96805c076e295d6d5ab99db36d5e2a19a0693df34c1f6fbc6a326f8f2f54d'
   });
   console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}

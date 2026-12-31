@@ -53,7 +53,7 @@ Cada condición tiene **una sola** clave:
 | `{ relic: ['clave'] }` | lleva alguna de esas reliquias |
 | `{ all: [ … ] }`, `{ any: [ … ] }`, `{ not: … }` | combinan condiciones |
 
-Índices de atributo: 0 Fuerza, 1 Agilidad, 2 Intelecto, 3 Astucia, 4 Aguante, 5 Espíritu, 6 Versatilidad, 7 Suerte, 8 Maestría, 9 Destreza.
+Índices de atributo: 0 Fuerza, 1 Agilidad, 2 Intelecto, 3 Astucia, 4 Aguante, 5 Espíritu, 6 Versatilidad, 7 Suerte, 8 Maestría, 9 Pericia.
 
 `synergies` e `incompatibleWith` valen en los dos sentidos cuando la condición es directamente `skill` o `talent` sin `minRank`: basta declararlas en un lado. Las demás relaciones solo afectan a quien las declara.
 

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {createRecoverableRoomService, restoreRecoverableRoomService} from '../../server/room-checkpoint.mjs';
 import {scenarioMaps} from '../../server/scenario-maps.mjs';
 import {createCampaignManage, shareCoins} from '../../js/engine/campaign-manage.mjs';
@@ -20,6 +21,29 @@ function victory() {
   assert.equal(room.game().phase, 'victory');
   return {service, room};
 }
+
+test('el grupo del E2E vence el acecho después de ceder el primer turno con el balance actual', () => {
+  const builds = JSON.parse(readFileSync(new URL('../fixtures/multiplayer-e2e-heroes.json', import.meta.url), 'utf8'));
+  const service = createRecoverableRoomService(options);
+  const room = table(service, 2, (name, index) => {
+    const cls = ['barbaro', 'conjurador'][index];
+    return {name, cls, portrait: 1, weapon: 0, ...builds[cls]};
+  });
+  for (const hero of room.game().party) {
+    assert.deepEqual(hero.attrs, builds[hero.cls].attrs);
+    assert.deepEqual(hero.learned, builds[hero.cls].learned);
+    assert.deepEqual(hero.talents, builds[hero.cls].talents);
+  }
+  room.toStreet();
+  assert.equal(room.act(1, {kind: 'move', x: 3, z: 1.4, rotation: 0}).accepted, true);
+  assert.equal(room.game().phase, 'battle');
+  const first = Number(room.snapshot().actorId.slice(1)) + 1;
+  assert.equal(room.act(first, {kind: 'endTurn'}).accepted, true);
+  room.fight();
+  assert.equal(room.game().phase, 'victory');
+  assert.ok(room.game().enemies.every(enemy => enemy.hp === 0));
+  assert.ok(room.game().party.some(hero => hero.hp > 0));
+});
 
 test('las monedas se reparten por jugador y el resto se descarta', () => {
   const game = {party: [{id: 'p0'}, {id: 'p1'}, {id: 'p2'}], gold: 20};

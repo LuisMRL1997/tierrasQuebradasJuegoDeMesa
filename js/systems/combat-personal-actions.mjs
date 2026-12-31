@@ -77,9 +77,9 @@ export function createCombatPersonalActions(context) {
   function throwGearBonus(p){
       return (context.weaponFamily?.(p.weapon)===3||p?.frostBow)?1:0}
 
-  function ammoDamage(p,k,direct=true){
-      const {weapon32, combatRank, general58, dexBonus, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
-      return throwGearBonus(p)+weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
+  function ammoDamage(p,k,direct=true,area=false){
+      const {weapon32, combatRank, general58, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
+      return throwGearBonus(p)+weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false,area)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
 
   function ammoRange(p,k){
       const {aim44, tier40, weapon32, getStats, THROW_ITEMS, THROW_SKILLS}=context;

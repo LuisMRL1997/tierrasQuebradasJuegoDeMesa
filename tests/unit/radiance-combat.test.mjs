@@ -39,14 +39,14 @@ function fixture(overrides={}) {
   return {context,calls,hero,enemy};
 }
 
-test('la Maestría usa alcance sin transformaciones y el mayor déficit de PS',()=>{
+test('la Maestría usa alcance sin transformaciones y los menores PS actuales',()=>{
   const {context:c,hero:p}=fixture();
   const a={id:'p1',name:'Luz',hp:6,x:2,y:1},b={id:'p2',name:'Rui',hp:1,x:8,y:1};
   c.state.party.push(a,b);
   p.wolf=true;
   assert.equal(c.masteryRange(p),4);
-  assert.equal(c.masteryStart(p),4);
-  assert.equal(a.hp,10);
+  assert.equal(c.masteryStart(p),2);
+  assert.equal(a.hp,8);
   assert.equal(b.hp,1);
 });
 
@@ -55,7 +55,7 @@ test('la Maestría se hereda mediante Adaptación, no por cualquier clase',()=>{
   p.cls='mistico';
   assert.equal(c.masteryHeal(p),0);
   c.adapted=()=> 'aruspice';
-  assert.equal(c.masteryHeal(p),4);
+  assert.equal(c.masteryHeal(p),2);
 });
 
 test('Sufrimiento de Heridas y efectos no letales respetan el último PS',()=>{
@@ -214,4 +214,17 @@ test('Licantropía activa ambas formas y conserva el plazo de dos turnos',()=>{
   const {context:c,hero:p}=fixture();
   c.ultimateAct(p,'wolf');
   assert.deepEqual([p.ultUsed,p.wolf,p.tiger,p.bear,p.wolfTurns,p.subtle],[true,true,true,true,2,false]);
+});
+
+test('Maestría reevalúa cada PS, sortea empates y nunca revive ni excede el máximo',()=>{
+  const {context:c,hero:p}=fixture();
+  p.hp=20;
+  const a={id:'p1',name:'A',hp:5,x:2,y:1},b={id:'p2',name:'B',hp:5,x:2,y:2},
+    dead={id:'p3',name:'C',hp:0,x:1,y:2};
+  c.state.party.push(a,b,dead);
+  assert.equal(c.masteryStart(p),2);
+  assert.deepEqual([a.hp,b.hp,dead.hp],[6,6,0]);
+  a.hp=19;b.hp=20;
+  assert.equal(c.masteryStart(p),1);
+  assert.equal(a.hp,20);
 });

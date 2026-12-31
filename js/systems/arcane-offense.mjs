@@ -1,3 +1,5 @@
+import {withArcaneMastery} from './arcane-mastery-damage.mjs';
+
 export function createArcaneOffense(context) {
   function acFV(p,n){
     p.fv=Math.min((0,context.getStats)(p).fv,p.fv+n)
@@ -37,7 +39,7 @@ export function createArcaneOffense(context) {
         p.attacks=0;
       }
     }
-    let n=base+destiny27(p)+(p.acForceBuff?.bonus||0)+(melee?(0,context.acR)(p,'acReap'):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,weaponMelee,true):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
+    let n=base+destiny27(p)+(p.acForceBuff?.bonus||0)+(melee?(0,context.acR)(p,'acReap'):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,weaponMelee,true,context.isArea58?.(p,k) ?? false):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
     p.boost=0;
     if(crit)n+=st.crit;
     if(k==='acDis'&&crit&&(0,context.acR)(p,'acCrit')){
@@ -48,7 +50,9 @@ export function createArcaneOffense(context) {
       n+=(0,context.acR)(p,'acAmbush')===2?p.level+2:2;
       p.acAmbush=false;
     }
-    let old=t.hp,v=(0,context.damage)(t,Math.max(0,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p)),ignore),real=Math.min(old,v);
+    const defense=st.penetration?{armorIgnore:ignore,penetration:st.penetration}:ignore;
+    const impact=withArcaneMastery(context,p,k,Math.max(0,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p)),defense);
+    let old=t.hp,v=(0,context.damage)(t,impact.total,impact.defense),real=Math.min(old,v);
     if(melee&&real>0)contact27(p,t);
     p.acLastCrit=crit;
     if(p.acTrackCrit)p.acExecCrit=!!p.acExecCrit||crit;

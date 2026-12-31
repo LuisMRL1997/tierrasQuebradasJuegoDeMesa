@@ -9,21 +9,22 @@ const areaDamage = value => Math.floor(value / 3);
 // Ágil modifica las estadísticas derivadas, pero no cambia el atributo almacenado.
 export function baseStats(attributes, { level, cls, weapon, agile, masteryHP, rush,
   reflex, extraCrit, slots }) {
-  const [, agility, , cunning, endurance, spirit, versatility, luck, mastery, dexterity] = attributes;
+  const [, agility, intellect, cunning, endurance, spirit, versatility, luck, mastery, dexterity] = attributes;
   const speed = agility + (agile ? 2 : 0);
   const general = versatilityDamage(versatility);
   return {
-    hp: 5 + level - 1 + 2 * endurance + general + masteryHP,
+    hp: 5 + level - 1 + 2 * endurance + 2 * general + masteryHP,
     dmg: level + weapon + (specialized.has(cls) ? 0 : Math.floor(mastery / 3)),
-    fv: 1 + spirit + Math.floor(cunning / 5),
+    fv: 1 + spirit + Math.floor(intellect / 5) + Math.floor(versatility / 4),
     hpRegen: Math.floor(endurance / 5),
-    durBonus: Math.floor(speed / 5),
+    durBonus: Math.floor(speed / 3),
     general,
     single: singleDamage(cunning),
     area: areaDamage(cunning),
+    penetration: Math.floor(cunning / 4),
     regen: Math.floor(spirit / 3),
     actions: 2 + Math.floor(speed / 7),
-    move: rush + 1 + Math.floor(speed / 3) + Math.floor(versatility / 4),
+    move: rush + 1 + Math.floor(speed / 5),
     saves: Math.floor(dexterity / 10) + Number(!!reflex),
     critEvery: Math.max(4, 7 - Math.floor(luck / 10)),
     crit: 1 + luck + extraCrit,
@@ -52,15 +53,13 @@ export function createPlayerStats(context, rules) {
 
   function weaponDamageBonus(p) {
     const frenzyBonus=p.cls==='barbaro'&&p.baFrenzyState?(combatRank(p,'baCorner')||0):0;
-    return Math.floor(effectiveAttr(p, 0) / 3) + relicWeaponDamageBonus(equippedRelicDefs(p)) +
+    return Math.floor(effectiveAttr(p, 9) / 2) + relicWeaponDamageBonus(equippedRelicDefs(p)) +
       (p.cls==='barbaro'?(p.baRageDamage||0)+frenzyBonus:0);
   }
 
-  function armContribution(p, close, spell = false) {
-    // Fuerza entra una sola vez, antes del redondeo a distancia. La lente se suma después.
-    const lens = Number(hasRelic(p, 'lens'));
-    const raw = basicWeaponPower(p) - lens + (spell ? spellAdjustment(p) : 0) + weaponDamageBonus(p);
-    return scaleArm(Math.max(0, raw), close) + lens;
+  function armContribution(p, close, spell = false, area = false) {
+    const raw = basicWeaponPower(p) + (spell ? spellAdjustment(p) : 0) + weaponDamageBonus(p);
+    return scaleArm(raw, close, area);
   }
 
   const dexBonus = p => Math.floor(effectiveAttr(p, 9) / 2);
@@ -161,7 +160,7 @@ export function createPlayerStats(context, rules) {
     s.unarmed = s.dmg - basicWeaponPower(p);
     s.weaponBase58 = (close ? power45(p) : 0) + (p.suit37 && close ? 3 : 0) +
       s.unarmed + armContribution(p, close);
-    s.directBase = s.weaponBase58 + s.general + dexBonus(p);
+    s.directBase = s.weaponBase58 + s.general;
     s.dmg = s.directBase + battlePresence(p);
     const battle = context.state?.phase === 'battle';
     if (battle && p.id?.startsWith('p')) s.reduction += (p.bone31 || 0) + zone31(p);
@@ -183,6 +182,7 @@ export function createPlayerStats(context, rules) {
       s.dmg += bonus.general;
     }
     s.weaponDamage = weaponDamageBonus(p);
+    s.weaponPower = basicWeaponPower(p) + s.weaponDamage;
     s.relicSlots = relicCap(p);
   }
 

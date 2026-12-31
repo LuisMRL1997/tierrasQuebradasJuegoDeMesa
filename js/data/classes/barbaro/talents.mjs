@@ -72,20 +72,20 @@ export const talents = {
     "Bono total de Maestría: +3 para ti y +2 para cada compañero."
   ],
   "baDexterity": [
-    "Aura de Destreza I",
-    "+1 de Destreza para ti y todo el grupo. Pasiva y acumulable. Se suspende si caes o agotas el Aura."
+    "Aura de Pericia I",
+    "+1 de Pericia para ti y todo el grupo. Pasiva y acumulable. Se suspende si caes o agotas el Aura."
   ],
   "baDexterity2": [
-    "Aura de Destreza II",
-    "Bono total de Destreza: +3 para ti y +2 para cada compañero."
+    "Aura de Pericia II",
+    "Bono total de Pericia: +3 para ti y +2 para cada compañero."
   ],
   "baPower": [
     "Potencia física I",
-    "+1 Destreza por cada 3 puntos de Fuerza."
+    "+1 Pericia por cada 3 puntos de Fuerza."
   ],
   "baPower2": [
     "Potencia física II",
-    "+1 Destreza por cada 2 puntos de Fuerza."
+    "+1 Pericia por cada 2 puntos de Fuerza."
   ],
   "baPower3": [
     "Potencia física III",

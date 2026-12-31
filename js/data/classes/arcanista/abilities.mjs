@@ -253,10 +253,10 @@ export const abilities = {
   ],
   "acStar": [
     "Lluvia de estrellas",
-    "enemy",
+    "area",
+    3,
     2,
-    0,
-    "Proyectil de Maestría: 1 daño fijo, sin acción ni FV."
+    "Inflige 3 de daño base en radio 1. +1 daño y alcance por nivel. Consume 1 taquión."
   ],
   "acSleep": [
     "Dormir",
@@ -344,20 +344,21 @@ export const abilities = {
   ]
 };
 
-// Clasificación explícita: ARC contiene las 41 habilidades aprendibles del arcanista.
+// Clasificación explícita: ARC contiene las 42 habilidades aprendibles del arcanista.
 export const ARC_IDS = [
   "acDis", "acVoid", "acSing", "acDrain", "acGather", "acVolley", "acExtract", "acEmbed",
   "acPush", "acPull", "acCollision", "acTeleport", "acSlow", "acHaste", "acZone", "acSheep",
   "acClone", "acGravity", "acSwap", "acCollapse", "acHug", "acTouch", "acVamp", "acChrono",
   "acHyper", "acWish", "acHole", "acOmni", "acUbi",
   "acSleep", "acPhotonGeyser", "acTransfusion", "acStrangle", "acDrainForce", "acDrainWill",
-  "acAbyssDevour", "acDrainSoul", "acSingularCut", "acGravityPull", "acPetrify", "acTimeRewind"
+  "acAbyssDevour", "acDrainSoul", "acSingularCut", "acGravityPull", "acPetrify", "acTimeRewind", "acStar"
 ];
 
 export const TACHION_CAPACITY = 5;
 export const TACHION_CHARGE_THRESHOLD = 3;
 
 export const AC_TACHION_COST = {
+  acStar: 1,
   acSheep: 1,
   acClone: 1,
   acHole: 2,
@@ -372,6 +373,7 @@ export const AC_TACHION_COST = {
 };
 
 export const ARC_RANGE_RULES = {
+  acStar: { move: 1, bonus: 2, perRank: 1 },
   acSleep: { move: 1, bonus: 2, perRank: 1 },
   acPhotonGeyser: { move: 1, bonus: 3, perRank: 1 },
   acTransfusion: { fixed: 0 },
@@ -387,7 +389,7 @@ export const ARC_RANGE_RULES = {
 };
 
 // Acciones auxiliares internas del arcanista: siguen en S y en sus mecanismos especiales.
-export const ARC_AUXILIARY_IDS = ["acOmniNext", "acUbiSwap", "acStar"];
+export const ARC_AUXILIARY_IDS = ["acOmniNext", "acUbiSwap"];
 
 // Nombres históricos conservados en S para migraciones y el Eco del místico.
 export const ARC_LEGACY_IDS = ["laser", "teleport", "chrono", "stars", "drain"];

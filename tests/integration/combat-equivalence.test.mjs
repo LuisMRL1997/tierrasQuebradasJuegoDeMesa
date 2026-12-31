@@ -80,9 +80,9 @@ test("action-pipeline-equivalence", () => {
   const result={entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(saves)};
   assert.deepEqual(result,{
    entries:30,randomCalls:2,
-   stateHash:'915af1f8605db1e546b34a13e8198316bd7912ab365ef8b1f1a1f2109b7f3e3b',
+   stateHash:'15933629f4ceba9f7e2a08e5d8f788a130ec0def83b45388d390d0eacef1b54b',
    randomHash:'bb843bbdd7070580483e4a1807bd229c404e1aaa819bd368d1db44dc5f34010b',
-   saveHash:'2a5f48a81aa7da6a99717e9dab91495ed23bb17cce9d911cafc4f196eeac7733'
+   saveHash:'d3731f770c7c06caa2e4b976d112ef0bd58dc58cee01850e0bccd9802fc3e4a8'
   });
   console.log('Fase 6.7: 31 entradas, 2 tiradas y guardados de acciones con nuevas afinidades OK');
  }finally{Math.random=original}
@@ -156,10 +156,10 @@ test("combat-queries-equivalence", () => {
   }
   // Referencia de consultas actualizada con Ataduras.
   const unchanged=entries.filter(x=>!['arcanista','barbaro','conjurador'].includes(x[0]));
-  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'2f4bdd6afe602d7b7f5640b7e69251ca8319ae9a84946f048e91c4a1fe6582e0');
+  assert.equal(crypto.createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'bad4d61ba29b32327bd0af300da33ab5c53a439803baad490162b84794d76e2c');
   const hash=crypto.createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:63,randomCalls:0,hash:'6352f7667776d8862b676d7cf35a7892787f32efedef365a5ac5e86398c62da4'
+   entries:63,randomCalls:0,hash:'268ff6a19229ee9736a99a18e82742a00e3ac70b94f1e906d4f3240472fc7a8b'
   });
   console.log('Fase 7.2: 63 escenarios de consultas de combate: referencia actualizada OK');
  }finally{Math.random=original}
@@ -406,12 +406,12 @@ test("damage-equivalence", () => {
 
   assert.equal(
    result.stateHash,
-   '9771c2c40f0e45c1e2656c5c271e6bef9baab122b94c6c7f29c2fd7b0790e642'
+   '0d97cabfbf21079cf8ec54657e2d400ae82b220efb396c530807c5b271e27915'
   );
 
-  assert.equal(hash(snapshots.filter(s=>s.cls!=='evocador')),'f657cd15bc20e2d0c6924330f003bc4470ca2155ef708d62f36023e477e86746');
+  assert.equal(hash(snapshots.filter(s=>s.cls!=='evocador')),'043c4c017aa2e2a1f6094fcbba0c46bdaac3e1e0ae9cb91e7b9125bd16ef9908');
   console.log(
-   'Fase 3.3: 2980 estados, 2560 ajenos a Éter y 40 tiradas conservadas OK'
+   '2980 estados de daño con el nuevo balance y 40 tiradas OK'
   );
 
  } finally {
@@ -555,8 +555,8 @@ test("effects-equivalence", () => {
   assert.equal(result.randomHash,
    '4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945');
   assert.equal(result.stateHash,
-   'bb62074a5e10d55e8051b03ae6598e7e46f20c209e4cc4ca1bb991cae9314b7e');
-  assert.equal(hash(snapshots.filter(s=>s.label[0]!=='evocador')),'c824b7c435ffda5e978fb62fcc6e4201ff0f317d525071efc12f4ca2d309e748');
+   'd3af5cb662ee8726c933671009cccb9f26f314f83bfdb3fcf62fb8ed7c83733c');
+  assert.equal(hash(snapshots.filter(s=>s.label[0]!=='evocador')),'ae16e3696f7044da381b891fb15d4c44742eadc01fb514ccb829ed5a5b33150f');
   console.log('Fase 3.4: 1193 efectos, 1025 casos con otros lanzadores, referencia actualizada OK');
  }finally{
   Math.random=originalRandom;
@@ -678,11 +678,11 @@ test("relic-combat-equivalence", () => {
   const result={entries:trace.length,randomCalls:rolls.length,stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(saves)};
   assert.deepEqual(result,{
    entries:13,randomCalls:1,
-   stateHash:'f667258a0caf05b722945354fb7267ff609ede9356123035562e4f55808eddc7',
+   stateHash:'2623959f8025382fd134a908da11736d372ef811eec5c98232fa4a24eb3b2f5c',
    randomHash:'2ed5490c2dfefb14078370b27b14f09ff35b8152b6a4582cf999b6ae7c9a3519',
-   saveHash:'cc15a5136e362a53062ec4a19c45c3a66429fde53cdd5339fd7263a708b11e43'
+   saveHash:'e568249b2b1c5cc8f52b1ae3178f165bc2b2cc8afffdd093990aea881f861d23'
   });
-  console.log('Fase 6.6: 13 estados, 1 tirada y guardados de reliquias idénticos a 6.5 OK');
+  console.log('13 estados, 1 tirada y guardados de reliquias con el nuevo balance OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });
@@ -728,16 +728,16 @@ test("skill-text-equivalence", () => {
   // El resto de textos conserva exactamente la referencia anterior al Poder del sacrificio.
   const radiancePowerTexts=new Set('spiral heal lash wounds scratch vine bindVines tearFlesh rejuvenate expiation penance seed flower corona bloodcorrupt'.split(' '));
   const unaffectedText=x=>!(x[0]==='aruspice'&&radiancePowerTexts.has(x[2]))&&!(x[0]==='arcanista'&&x[2]==='acTransfusion');
-  assert.equal(digest(entries.filter(unaffectedText)),"a5a8ec142816ae6dec51020f1c48565eb3fc3c4aca2c6156f73e173c6b5ab0b1");
+  assert.equal(digest(entries.filter(unaffectedText)),"ab50bf7a79a86e753a2af40be792fe416a8e86dfb6f679aba2f2336d575eef07");
   assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"c1b6ce5df1685c5c033a71a845ac1166360468b78c5be95eddba566175f288b4");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
-   entries:891,randomCalls:0,
-   textHash:'1bb4c41964555200925b8a0b8e0664cdd03bdf7ce678281cc6333eed02ac6af5',
-   stateHash:'e83de31069e223a3b690c76d3c1c7a9db01ac247b1719dcd8981e739c738b879',
+   entries:894,randomCalls:0,
+   textHash:'73344d6019d93a51ce6aaa4652013aede91300d334dea98417d6eb3cc24f7237',
+   stateHash:'9132356100d1013fcb2baba55bad68ae5189cf935f34083f2b723888b1e94e90',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });
-  console.log('Fase 6.8: 894 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');
+  console.log('Fase 6.8: 897 consultas de habilidades: clases ajenas al rediseño y ausencia de tiradas OK');
  }finally{Math.random=original}
  } finally { Math.random = previousRandom; }
 });

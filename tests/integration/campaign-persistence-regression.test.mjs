@@ -230,9 +230,9 @@ test("equivalenciaPersistencia35", () => {
      snapshots:1522,
      randomCalls:692,
      randomHash:'af158aa6077e07714a623a22548c29580f83f092f03a31c43ad6c23fbb3557b0',
-     stateHash:'c13a5dc638a2622a2fad86b6f1cc91060de2de5944152e4d96f09aa0827a444c'
+     stateHash:'df7313d2aed014fb7aede4027d62a96b9098e4ca0ec7afa44bb2515036d5bf34'
     });
-    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'97b935613ab70f230a74bbbdcdae8a7240307efb10ac25a0ec6bdf0ba467463e');
+    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'276ea42da19c91af4117c471acccf4ca028a71df7f933b6b8bd09c7cd98e1aba');
     console.log('EQUIVALENCIA35',JSON.stringify(result));
     console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 692 tiradas conservadas OK');
    }finally{

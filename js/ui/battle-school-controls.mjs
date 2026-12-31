@@ -478,17 +478,11 @@ export function arcane(previous, context) {
 export function arcaneMastery(previous, context) {
   return function(){
     let p=context.state?.phase==='battle'?(0,context.current)():null;
-    if((0,context.acStarReady)(p))context.selected='acStar';else if(context.selected==='acStar')context.selected='move';
     previous();
     if(context.mode!=='battle'||context.state?.phase!=='battle'||p?.cls!=='arcanista')return;
     let right=(0,context.$)('.right');
     if(!right)return;
-    (0,context.renderArcaneStatus)(p,{$:context.$,document:context.document,right,acStarCount:context.acStarCount,acStarRange:context.acStarRange,acFade:context.acFade,acStarReady:context.acStarReady,acBlind:context.acBlind,discard:()=>{
-      p.acStars=0;
-      context.selected='move';
-      (0,context.save)();
-      (0,context.render)()
-    }})
+    (0,context.renderArcaneStatus)(p,{document:context.document,right,acStarCount:context.acStarCount,acFade:context.acFade,acBlind:context.acBlind})
   };
 }
 

@@ -54,7 +54,7 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k,n=(0,context.rank)(p,k)||1) {
       let text=delegate(p,k,n);
       if(context.FIXED_WEAPON_SKILLS.has(k)||['vortex','windcut','airzone','airblast','tidal','geyser','quake','incinerate','lash','wounds','corona','bloodcorrupt','drain'].includes(k)){
-        text+=' · Arma y Fuerza: +'+(0,context.skillPower)(p,k)+' (no aumenta sanación).';
+        text+=' · Daño con armas: +'+(0,context.skillPower)(p,k)+' (no aumenta sanación).';
       }
       return text;
     };
@@ -109,10 +109,10 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k) {
       let d=delegate(p,k);
       if(k!=='hit'||!d)return d;
-      const {contactBasic,armContribution,dexBonus,general58,physicalFor,getStats}=context;
+      const {contactBasic,armContribution,general58,physicalFor,getStats}=context;
       d=d.slice();
-      d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Fuerza) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Fuerza) +'+armContribution(p,false))+
-        ' · Destreza +'+dexBonus(p)+' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];
+      d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Pericia) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Pericia) +'+armContribution(p,false))+
+        ' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];
       return d;
     };
   }
