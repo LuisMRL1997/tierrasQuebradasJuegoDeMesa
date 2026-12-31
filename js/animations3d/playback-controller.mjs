@@ -149,7 +149,7 @@ export class AnimationPlaybackController {
     const { entry, options } = track;
     while (track.cues[0]?.time <= track.elapsed + epsilon) {
       const { type, at, time } = track.cues.shift();
-      const anchorOptions = { anatomy: entry.anatomy, grip: options.grip ?? entry.grip, weaponAnchors: options.weaponAnchors };
+      const anchorOptions = { anatomy: entry.anatomy, grip: options.grip ?? entry.grip, weapon: options.weapon, weaponAnchors: options.weaponAnchors };
       const anchorNames = entry.vfxAnchors;
       const primary = type === "release" ? entry.projectileOrigin ?? anchorNames[0]
         : anchorNames.includes("target") ? "target" : anchorNames[0];

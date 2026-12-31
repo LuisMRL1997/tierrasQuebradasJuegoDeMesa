@@ -189,6 +189,7 @@ export function createViewRenderer(base, getContext) {
           state: context.state,
           p,
           stats: context.getStats(p),
+          getStats: context.getStats,
           skill: context.skillDef(p, context.selected),
           currentSkill: context.selected,
           refresh: context.render,

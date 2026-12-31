@@ -1,0 +1,168 @@
+"""Audio: activación, preferencias, escenarios, combate, silencio y archivos ausentes. Launches servir.py itself."""
+import subprocess
+import sys
+import time
+from pathlib import Path
+from urllib.request import urlopen
+
+from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+BASE = "http://127.0.0.1:8000"
+UNLOCKED = "() => window.tqAudio?.engine.unlocked === true"
+HEARD = "() => window.tqAudio.engine.history"
+
+
+def heard(page, sound, timeout=30000):
+    page.wait_for_function("id => window.tqAudio.engine.history.includes(id)", arg=sound, timeout=timeout)
+
+
+def clear(page):
+    page.evaluate("() => { window.tqAudio.engine.history = []; }")
+
+
+def settings(page, size):
+    page.set_viewport_size(size)
+    page.goto(f"{BASE}/index.html")
+    page.wait_for_function("() => Boolean(window.tqAudio)")
+    assert page.evaluate("() => window.tqAudio.engine.unlocked") is False
+    assert page.evaluate(HEARD) == []
+    page.click("#menuBtn")
+    page.wait_for_function(UNLOCKED)
+    expect(page.locator("[data-audio-channel]")).to_have_count(5)
+    page.locator("[data-audio-channel=music]").fill("20")
+    page.locator("[data-audio-mute]").check()
+    assert page.evaluate("() => window.tqAudio.engine.buses.general.gain.value") == 0
+    overflow = page.evaluate("() => { const d = document.querySelector('#menuDialog'); return d.scrollWidth - d.clientWidth; }")
+    assert overflow <= 0, f"el menú desborda {overflow}px"
+    page.reload()
+    page.click("#menuBtn")
+    expect(page.locator("[data-audio-channel=music]")).to_have_value("20")
+    expect(page.locator("[data-audio-mute]")).to_be_checked()
+    page.locator("[data-audio-mute]").uncheck()
+    page.click("#menuClose")
+    heard(page, "ui.cancel")
+
+
+def scenarios_and_combat(page):
+    page.goto(f"{BASE}/explore.html?map=alveric-office")
+    page.wait_for_function("() => window.scenarioExplorer?.state().map === 'alveric-office'", timeout=60000)
+    page.click(".audio-fab")
+    page.wait_for_function(UNLOCKED)
+    expect(page.locator(".audio-dialog [data-audio-channel]")).to_have_count(5)
+    page.click(".audio-dialog [data-audio-close]")
+    heard(page, "amb.room")
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.safe"
+    clear(page)
+    page.select_option("#map-select", "cazal-streets")
+    heard(page, "amb.wind")
+    heard(page, "world.enter")
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.exploration.cazal"
+    page.keyboard.down("d")
+    page.wait_for_function("() => window.tqAudio.engine.history.some(id => id.startsWith('step.'))", timeout=20000)
+    page.keyboard.up("d")
+    dialog_pauses_route(page)
+    clear(page)
+    page.evaluate("() => { window.scenarioExplorer.startEncounter('acecho-cazal'); }")
+    page.wait_for_selector("iframe.combat-frame.is-ready", timeout=60000)
+    inner = page.query_selector("iframe.combat-frame").content_frame()
+    inner.wait_for_function("() => window.tqExploreCombat.snapshot?.().phase === 'battle'", timeout=60000)
+    assert inner.evaluate("() => window.tqAudio === window.parent.tqAudio")
+    page.wait_for_function("() => window.tqAudio.music.track === 'music.combat.default'")
+    inner.wait_for_selector(".combat3d-viewport canvas", timeout=60000)
+    # Sincronía: el sonido se pide cuando el tablero 3D reproduce la acción ya resuelta.
+    # Los aliados ceden el turno hasta que actúa un enemigo y el tablero lo reproduce.
+    # Si el grupo cae, el combate se cierra solo.
+    fight = "iframe.combat-frame"
+    for _ in range(20):
+        if not page.query_selector(fight):
+            break
+        try:
+            inner.evaluate("() => document.querySelector('#end')?.click()")
+        except PlaywrightError:
+            break
+        page.wait_for_timeout(2000)
+        if any(sound.startswith(("step.", "combat.", "magic.")) for sound in page.evaluate(HEARD)):
+            break
+    assert any(sound.startswith(("step.", "combat.", "magic.")) for sound in page.evaluate(HEARD)), page.evaluate(HEARD)
+    # Deja terminar la reproducción en curso antes de cerrar el combate.
+    page.wait_for_timeout(8000)
+    # El azar del encuentro puede derribar al grupo antes de que se oiga la primera acción.
+    if page.query_selector(fight):
+        try:
+            inner.evaluate("() => window.tqExploreCombat.finishForTest()")
+        except PlaywrightError:
+            pass
+    page.wait_for_selector(fight, state="detached", timeout=30000)
+    page.wait_for_function("() => window.tqAudio.music.track !== 'music.combat.default'")
+
+
+def dialog_pauses_route(page):
+    page.evaluate("""() => {
+        const { x, z } = window.scenarioExplorer.state().party[0];
+        window.scenarioExplorer.walkTo({ x: x + 3, z: z + 3 });
+    }""")
+    page.click(".audio-fab")
+    where = "() => window.scenarioExplorer.state().party.map(p => [p.x, p.z])"
+    assert page.evaluate("() => window.scenarioExplorer.route.length") > 0
+    before = page.evaluate(where)[0]
+    page.wait_for_timeout(1500)
+    assert page.evaluate(where)[0] == before
+    page.click("[data-audio-close]")
+    page.wait_for_function(f"() => window.scenarioExplorer.state().party[0].x != {before[0]}")
+
+
+def silent_and_missing(page):
+    page.goto(f"{BASE}/index.html")
+    page.wait_for_function("() => Boolean(window.tqAudio)")
+    page.mouse.click(5, 5)
+    page.wait_for_function(UNLOCKED)
+    page.evaluate("""() => {
+      const { engine } = window.tqAudio;
+      engine.catalog = { ...engine.catalog,
+        'ui.select': { ...engine.catalog['ui.select'], files: ['assets/audio/ui/no-existe.ogg'] } };
+      window.tqAudio.play('ui.select');
+    }""")
+    page.wait_for_function("() => window.tqAudio.engine.missing.has('assets/audio/ui/no-existe.ogg')")
+    page.evaluate("() => window.tqAudio.engine.configure({ muted: true })")
+    clear(page)
+    page.click("#menuBtn")
+    page.click("#menuClose")
+    expect(page.locator("#menuDialog")).not_to_be_visible()
+    assert page.evaluate(HEARD) == []
+    page.evaluate("() => window.tqAudio.engine.configure({ muted: false })")
+
+
+def main():
+    server = subprocess.Popen([sys.executable, "servir.py"], cwd=ROOT,
+                              stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        for _ in range(50):
+            try:
+                urlopen(BASE, timeout=1)
+                break
+            except OSError:
+                time.sleep(0.2)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch(args=["--autoplay-policy=user-gesture-required"])
+            errors = []
+            context = browser.new_context()
+            page = context.new_page()
+            page.on("pageerror", lambda error: errors.append(str(error)))
+            settings(page, {"width": 390, "height": 844})
+            settings_context = browser.new_context()
+            desktop = settings_context.new_page()
+            desktop.on("pageerror", lambda error: errors.append(str(error)))
+            settings(desktop, {"width": 1280, "height": 800})
+            scenarios_and_combat(desktop)
+            silent_and_missing(desktop)
+            assert not errors, errors
+            browser.close()
+    finally:
+        server.terminate()
+        server.wait(timeout=10)
+    print("Audio: activación, volumen, escenarios, pasos, combate, silencio y archivos ausentes OK")
+
+
+if __name__ == "__main__":
+    main()

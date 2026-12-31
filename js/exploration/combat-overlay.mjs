@@ -37,6 +37,7 @@ async function overlay(host, request, { className, title, src, api, resumed = it
       run(screen, request);
     });
   } finally {
+    host.ownerDocument.defaultView?.tqAudio?.closed(api);
     frame.remove();
   }
 }

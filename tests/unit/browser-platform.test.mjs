@@ -9,7 +9,7 @@ test('el adaptador obtiene almacenamiento vigente y delega efectos al navegador'
   const window={
     document:{createElement:()=>anchor},
     get localStorage(){return storage},
-    crypto:{randomUUID:()=> 'id'},
+    crypto:{randomUUID:()=> 'id', getRandomValues: values => {values[0]=431; return values}},
     confirm:m=>{calls.push(m);return true},
     alert:m=>calls.push(m),
     setTimeout:(fn,delay)=>{calls.push(delay);fn();return 5},
@@ -23,6 +23,7 @@ test('el adaptador obtiene almacenamiento vigente y delega efectos al navegador'
   storage={updated:true};
   assert.equal(platform.getStorage(),storage);
   assert.equal(platform.makeId(),'id');
+  assert.equal(platform.randomSeed,431);
   assert.equal(platform.confirm('confirmar'),true);
   platform.alert('aviso');
   platform.cancelSchedule(platform.schedule(()=>calls.push('timer'),10));

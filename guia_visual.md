@@ -46,6 +46,7 @@ Los colores se comparten entre héroes y enemigos: amarillo Teurgo (`#ffda35`), 
 | Situación | Señal requerida |
 | --- | --- |
 | Actor / objetivo | Nombre y bando o etiqueta de turno / casilla seleccionada con confirmación |
+| Barras de vida (todas las unidades) | Azul brillante con los PS completos, verde por encima de la mitad, amarillo al 50 % o menos, rojo al 25 % o menos (`js/ui/health-color.mjs`); el número de PS acompaña siempre al color |
 | Daño / curación / bloqueo | PS anteriores y posteriores, signo del cambio, texto para efectos sin daño |
 | Selección / foco | Borde `--gold-bright` y estado accesible / contorno de teclado independiente (`#65badf`) |
 | Vacío / error | Una acción para empezar / mensaje legible que diga qué se conservó |

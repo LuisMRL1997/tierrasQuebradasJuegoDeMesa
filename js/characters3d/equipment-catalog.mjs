@@ -94,6 +94,16 @@ export const armorSets = Object.freeze(Object.fromEntries([
   ...Object.fromEntries(slotDefinitions.map(([slot, prefix]) => [slot, id === "none" ? "none" : `${prefix}_${id}`])),
 })])));
 
+// Sin armadura solo cambia las ranuras, nunca la personalización del usuario.
+export function armorSetPatch(id) {
+  const set = armorSets[id];
+  if (!Object.hasOwn(armorSets, id)) return null;
+  const { id: _id, label, ...patch } = set;
+  return id === "none"
+    ? Object.fromEntries(Object.keys(armorSlots).map(slot => [slot, patch[slot]]))
+    : patch;
+}
+
 export function isOffhandCompatible(weaponId, offhandId) {
   const hasWeapon = Object.hasOwn(weapons, weaponId);
   if (weaponId !== "none" && !hasWeapon) return false;

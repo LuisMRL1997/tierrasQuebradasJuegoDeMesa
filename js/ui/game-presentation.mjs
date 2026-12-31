@@ -11,6 +11,8 @@ import { renderEnemyStatusPanel, renderEchoStatus, renderEarthStatus, renderDist
 import { renderEnemyDetail, renderEnemyRoster, renderInitiative } from './combat-info.mjs';
 import { renderUnitCard } from './unit-card.mjs';
 import { renderManual } from './manual.mjs';
+import { gameOverExits, gameOverSummary, showGameOver } from './game-over.mjs';
+import { campRedirect } from './campaign-entry.mjs';
 import { combatMarkers } from './combat-markers.mjs';
 import { renderCombatTiles, bindCombatTiles } from './combat-tiles.mjs';
 import { combatOverlays } from './combat-overlays.mjs';
@@ -75,6 +77,25 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     herbalMaintenanceBadge,conjMaintenanceBadge,masteryHeal,effectBadges,burnText,chaosCount,chaosChance,rank,talRank,
     evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,sacrificeAbilityPower,symbiosis,swap29,echoRank,adapted,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
+  }
+  let progress;
+  // Creador, menú, turnos y progreso de la campaña local, según lo que se acaba de pintar.
+  function announce(){
+   const view=platform.document.defaultView;
+   const audio=view?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
+   const creating=platform.document.querySelector('.creator-step-body');
+   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:'menu'});
+   if(creating)progress?.reset();
+   else observeProgress();
+  }
+  // También lo piden los cambios de ficha que repintan el panel sin pasar por «render».
+  function observeProgress(){
+   const audio=platform.document.defaultView?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
+   progress??=audio.observer();
+   if(sessionState.state)progress.observe(sessionState.state,{id:sessionState.slot});
+   else progress.reset();
   }
   function renderBase(){
    if(!sessionState.state){setup();return}
@@ -251,7 +272,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get zone31(){return zone31},
   });
   const battleRenderer=composeBattleRenderer(renderBase,viewContext);
-  const renderView=createViewRenderer(battleRenderer,()=>({
+  const paintView=createViewRenderer(battleRenderer,()=>({
    $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
    selected:sessionState.selected,current,canUseBeggarCore,
    getStats,skillDef,render:domain.render,at,valid,exportSave,
@@ -268,7 +289,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    render,setup,camp,makeApprentice,
    normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
    getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
-    refresh:setup,rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
+    refresh:()=>{setup();announce()},rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
     allocate,resetAttrs:player=>{player.attrs=zeroAttrs()},changeClass:(player,cls)=>{player.cls=cls;player.portrait=1;player.learned={};player.talents=[];player.weapon=defaultWeapon(player)},
     missing:player=>buildProgression.creationIssues(player).map(issue=>[issue.step,issue.message]),
     warnings:player=>buildProgression.creationWarnings(player),
@@ -291,7 +312,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs, equipCap, equipLv,
    canUpgrade, gearPrice, relicCap, C, playerProgression, portrait, hasLearned, characterOperations,
    buildProgression,
-   setup, camp,
+   setup, camp, observe:()=>observeProgress(),
    getPickerState:()=>sessionState.gearPickerState,
    getState:()=>sessionState.state,
    getDraft:()=>sessionState.draft,
@@ -307,6 +328,18 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    PLAYER_PROGRESSION_RULES, traitSystem, relicCap, relicDefinition, relicRecord, equipRelic,
    unequipRelic, bookResult, addBook, progressionClamp, traitCounts, MAPS, setup, exportSave,
    campContext,
+   leaveCamp:state=>{
+    const adventure=sessionState.desktop?.adventure;
+    const redirect=campRedirect(adventure,state);
+    if(redirect==='over'){
+     $('#app').innerHTML='';
+     showGameOver(platform.document,gameOverSummary(state,sessionState.expedition),gameOverExits(platform.document.defaultView));
+     return true;
+    }
+    if(!redirect||save()===false)return false;
+    adventure.enter(sessionState.slot);
+    return true;
+   },
    getState:()=>sessionState.state,
    getDocument:()=>platform.document,
    setTab:value=>{sessionState.campTab=value},
@@ -328,5 +361,6 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    portrait,esc,previewStats,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
    bindWisdom,bindTalents,bindEquipmentExtra,renderShop,renderProgression
   };
+  const renderView=(...args)=>{paintView(...args);announce()};
   return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel, panels};
 }

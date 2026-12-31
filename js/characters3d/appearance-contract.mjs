@@ -1,3 +1,4 @@
+import { OFFHAND } from "../data/offhands.mjs";
 import { ARM } from "../data/armor.mjs";
 import { resolveClassTheme } from "../data/class-themes.mjs";
 import { WEAPON_FAMILY } from "../data/weapons.mjs";
@@ -111,7 +112,15 @@ export function mergeAppearanceWithGear(appearance, hero, name) {
   const { version, modelVariant, ...cosmetics } = sanitizeAppearance(appearance, cls);
   const weaponIndex = WEAPON_FAMILY[hero?.weapon];
   const weapon = Object.hasOwn(weaponIds, weaponIndex) ? weaponIds[weaponIndex] : "none";
-  const auxiliary = Object.hasOwn(offhandIds, hero?.offhand) ? offhandIds[hero.offhand] : "none";
+  const offhandKey = hero?.offhand;
+  const offhandFamily =
+    typeof offhandKey === "string" &&
+    Object.hasOwn(OFFHAND, offhandKey)
+      ? offhandKey.replace(/\d+$/, "")
+      : "none";
+  const auxiliary = Object.hasOwn(offhandIds, offhandFamily)
+    ? offhandIds[offhandFamily]
+    : "none";
   const armorName = ARM[hero?.gear?.armor]?.name?.split(" Mk ")[0];
   const armorTier = Object.hasOwn(armorTiers, armorName) ? armorTiers[armorName] : "none";
   const { id, label, ...armor } = armorSets[armorTier];

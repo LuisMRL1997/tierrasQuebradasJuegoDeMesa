@@ -14,6 +14,7 @@ export function createCampaignRules() {
     rest(game) {
       const state = use(game);
       if (state.phase === 'battle') throw new Error('No se puede descansar durante un combate.');
+      if (state.phase === 'lost') throw new Error('La campaña ha terminado.');
       for (const unit of state.party) {
         const stats = domain.getStats(unit);
         Object.assign(unit, { hp: stats.hp, fv: stats.fv, armorDur: stats.dur });

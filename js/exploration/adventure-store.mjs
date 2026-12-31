@@ -28,7 +28,8 @@ export function createAdventureStore(getStorage, repository) {
     },
     save(group, state) {
       const campaign = game(group);
-      if (campaign) {
+      // Recorrer una expedición clásica derrotada no la convierte: su refugio aún permite reintentar.
+      if (campaign && (campaign.exploration || campaign.phase !== 'lost')) {
         write(group, { ...campaign, exploration: state });
         getStorage().removeItem(keyOf(group));
       } else getStorage().setItem(keyOf(group), JSON.stringify(state));

@@ -14,6 +14,7 @@ from expedition import enter_archive, fit, fit_control, reach, return_to_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
+CLASSIC = f"{URL}/index.html?modo=expedicion"
 LEGACY = 'select[aria-label="Representación experimental del combate"], select[aria-label="Variante de modelos"]'
 EFFECTS = 'select[aria-label="Calidad de efectos visuales"]'
 CANVAS = ".combat3d-viewport canvas"
@@ -152,7 +153,8 @@ def run(page):
     three_requests = []
     page.on("pageerror", lambda error: errors.append(str(error)))
     page.on("request", lambda request: three_requests.append(request.url) if "three@0.170.0" in request.url else None)
-    page.add_init_script(r"""let seed=431; window.rngCalls=0;
+    page.add_init_script(r"""crypto.getRandomValues = values => { values.fill(431); return values; };
+      let seed=431; window.rngCalls=0;
       const nativeRandom = Math.random;
       Math.random = () => {
         const caller = new Error().stack.split('\n')[2];
@@ -160,11 +162,13 @@ def run(page):
         window.rngCalls++;
         return ((seed = Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
       }""")
-    page.goto(URL)
+    page.goto(CLASSIC)
     game = create_encounter(page)
     start_3d(page)
     assert three_requests, "El combate no cargó el 3D"
     hero = game["party"][0]
+    # Una prisión espectral del enemigo dejaría al héroe sin destinos de movimiento.
+    hero["prison62"] = 0
     enemy = next(unit for unit in game["enemies"] if unit["hp"] > 0)
     live = {hero["id"], enemy["id"]}
     for other in game["enemies"]:
@@ -236,6 +240,10 @@ def run(page):
     page.get_by_role("button", name="Pausar", exact=True).click()
     expect(hero_label).to_have_attribute("data-animation", re.compile("(^melee_|^ranged_|^attack_melee$)"))
     screenshot(page, "attack")
+    # Durante el último golpe el tablero anterior es solo visual.
+    expect(page.locator("#end")).to_be_disabled()
+    page.locator("#end").evaluate("(button) => button.click()")
+    expect(page.locator("#battlePlayback")).to_be_visible()
     skip(page)
     expect(page.get_by_text("Encuentro superado", exact=True)).to_be_visible()
     assert snapshot(page, strike)["phase"] == "victory"
@@ -285,7 +293,7 @@ def check_cdn_failure(page, game):
     title = "Prueba sin CDN"
     pattern = "**/three@0.170.0/**"
     page.route(pattern, lambda route: route.abort())
-    page.goto(URL)
+    page.goto(CLASSIC)
     enter_archive(page)
     page.locator('input[type=file]').set_input_files({
         "name": f"{title}.json", "mimeType": "application/json", "buffer": json.dumps(game).encode()

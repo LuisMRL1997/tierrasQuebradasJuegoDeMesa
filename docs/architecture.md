@@ -395,6 +395,7 @@ El perfil Render Free se valida en `server/render-config.mjs` y mantiene los lí
 
 El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).
 
+
 ### Balance de atributos y daños
 
 Los diez atributos conservan el orden de los guardados; Pericia sustituye el
@@ -443,3 +444,8 @@ habilidad ni pueden utilizarse. No se cambian los repertorios enemigos.
 ## Progresión del Arcanista
 
 Los niveles por rango y afinidades del Arcanista están en sus catálogos de habilidades y talentos. La primera ofensiva inicial se exige solo en borradores nuevos de clases que declaran esta categoría; los héroes guardados mantienen lo aprendido. El motor comparte los cálculos de Firmamento y daño por nivel entre los adaptadores arcanos. Ráfaga guarda piedras talladas de rango III en el mapa de proyectiles por lanzador: se extraen o incrustan como las armas existentes pero no agregan existencias de piedras infinitas. Véase [progresión del Arcanista](classes/arcanista-progression.md).
+
+## Audio
+
+`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. Ver [audio.md](audio.md).
+

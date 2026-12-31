@@ -48,8 +48,9 @@ function createActor(assembler, scene, anatomy, targetHeight) {
   const group = new THREE.Group();
   const target = new THREE.Object3D();
   target.position.y = targetHeight;
-  group.add(assembler.model, assembler.helpers ?? assembler.helper, target);
-  scene.add(group);
+  group.add(assembler.model, target);
+  // SkeletonHelper already uses the model root matrixWorld. Keep its parent untransformed.
+  scene.add(group, assembler.helpers ?? assembler.helper);
   const actor = { group, target, assembler, anatomy };
   actor.onDisplacement = point => group.position.fromArray(point);
   return actor;
@@ -144,7 +145,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
   function setSkeleton(value) {
     skeletonVisible = value;
     for (const actor of [hero, beast, echo]) {
-      if (actor) actor.assembler.helper.visible = value;
+      if (actor) actor.assembler.helper.visible = value && actor.group.visible;
     }
   }
 
@@ -168,6 +169,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
     hero.group.rotation.y = mode === "demo" ? Math.PI / 2 : 0;
     rival.group.rotation.y = mode === "demo" ? -Math.PI / 2 : 0;
     beast.group.scale.setScalar(dragon ? 0.76 : 1);
+    setSkeleton(skeletonVisible);
     setCamera(cameraName);
   }
 
@@ -176,6 +178,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
     tile.position.set(other.group.position.x, 0.08, other.group.position.z);
     markerAnchor = event.anchor && resolveAnchor(event.anchor.name, {
       anatomy: actor.anatomy, grip: settings.grip ?? getAnimation(event.animationId).grip,
+      weapon: settings.weapon,
       getSocket: actor.assembler.getSocket,
       root: actor.assembler.model, target: other.target, tile,
     });
@@ -202,6 +205,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
   }
 
   function play(id, settings) {
+    markerTime = 0;
     const entry = getAnimation(id);
     const actor = mode !== "creature" && !settings.onCreature && entry.anatomy === "humanoid" ? hero : beast;
     actor.controller.play(id, { ...settings, vfx: event => cue(actor, event, settings) });
@@ -223,8 +227,8 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
     const bind = step => {
       if (step.parallel) return { parallel: step.parallel.map(member => bind(member)) };
       const actor = step.actor === "hero" ? hero : rival;
-      const { grip, ...options } = settings;
-      const selected = { ...options, ...(actor === hero && { grip }), ...step };
+      const { grip, weapon, ...options } = settings;
+      const selected = { ...options, ...(actor === hero && { grip, weapon }), ...step };
       return {
         ...selected, driver: actor.driver, onDisplacement: actor.onDisplacement,
         vfx: event => cue(actor, event, selected),
@@ -243,6 +247,7 @@ export async function createLabScene(viewport, { onEvent, onFrame } = {}) {
     const dt = Math.min(clock.getDelta(), 0.06);
     runner?.update(dt);
     if (playing) markerTime -= dt;
+    if (!runner?.isPlaying) markerTime = 0;
     marker.visible = anchorVisible && !!markerAnchor && markerTime > 0;
     if (marker.visible) markerAnchor.node.localToWorld(marker.position.fromArray(markerAnchor.offset));
     if (playing && !runner?.isPlaying) playing = false;

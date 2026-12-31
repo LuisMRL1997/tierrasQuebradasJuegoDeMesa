@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRoomClient} from '../../js/multiplayer/room-client.mjs';
 import {REMEMBERED_KEY, SESSION_KEY} from '../../js/multiplayer/room-session.mjs';
-import {forgetHost, forgetSession, hostSession, keepHost, leaveClosedRoom, settleHost} from '../../js/multiplayer/host-session.mjs';
+import {forgetHost, forgetSession, hostSession, keepHost, leaveClosedRoom, leaveFinishedRoom, settleHost} from '../../js/multiplayer/host-session.mjs';
 
 test('la identidad del anfitrión se reutiliza solo en su servidor y mientras no caduque', () => {
   const data = new Map();
@@ -64,4 +64,27 @@ test('empezar otra sala conserva la credencial del anfitrión, no la de un invit
   guest.setItem(SESSION_KEY, 'x');
   leaveClosedRoom(guest, device, {remembered: false, owner: false, record});
   assert.equal(guest.data.size, 0);
+});
+
+test('«Nueva campaña» en una pestaña antigua no borra el asiento de una sala más reciente', () => {
+  const seat = roomId => JSON.stringify({version: 1, baseUrl: 'http://127.0.0.1:8080', token: 'a'.repeat(43),
+    expiresAt: Date.now() + 60000, roomId, memberId: 'm1', inviteCode: null, pending: null});
+  const leave = (tab, device) => leaveFinishedRoom(tab, device, {roomId: 'terminada', owner: true, protocol: 'http:'});
+
+  const tab = memory(), device = memory();
+  tab.setItem(SESSION_KEY, seat('terminada'));
+  device.setItem(REMEMBERED_KEY, seat('nueva'));
+  leave(tab, device);
+  assert.equal(tab.getItem(SESSION_KEY), null);
+  assert.equal(device.getItem(REMEMBERED_KEY), seat('nueva'));
+
+  tab.setItem(SESSION_KEY, seat('nueva'));
+  leave(tab, device);
+  assert.equal(tab.getItem(SESSION_KEY), seat('nueva'));
+  assert.equal(device.getItem(REMEMBERED_KEY), seat('nueva'));
+
+  tab.setItem(SESSION_KEY, seat('terminada'));
+  device.setItem(REMEMBERED_KEY, seat('terminada'));
+  leave(tab, device);
+  assert.equal(device.getItem(REMEMBERED_KEY), null);
 });

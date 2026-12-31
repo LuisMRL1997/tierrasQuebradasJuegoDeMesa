@@ -1,0 +1,133 @@
+// Punto de entrada del audio: un motor por pestaña, compartido por las pantallas superpuestas.
+import { AmbiencePlayer } from './ambience.mjs';
+import { SOUND_CATALOG } from './catalog/index.mjs';
+import { planCombatSounds } from './combat-sounds.mjs';
+import { AudioEngine } from './engine.mjs';
+import { MusicDirector } from './music.mjs';
+import { createStateObserver } from './state-sounds.mjs';
+import { connectUi } from './ui-sounds.mjs';
+import { mountAudioButton } from '../ui/audio-settings.mjs';
+import { resolveMiniature } from '../data/miniatures.mjs';
+import { createGameEffects } from '../vfx3d/catalog.mjs';
+
+const OUTCOME_DELAY = 0.9;
+const OUTCOME_SECONDS = 9;
+const LATE = new Set(['combat.victory', 'combat.defeat', 'ui.combatend']);
+
+export function createAudio(win, { engine = new AudioEngine({
+  catalog: SOUND_CATALOG,
+  createContext: () => new (win.AudioContext ?? win.webkitAudioContext)(),
+  storage: () => win.localStorage,
+  fetcher: url => win.fetch(url)
+}), music = new MusicDirector(engine), ambience = new AmbiencePlayer(engine) } = {}) {
+  const registry = createGameEffects();
+  const combatVoices = new Set();
+  let outcomeTimer;
+  const play = (id, options) => engine.play(id, options);
+  const fight = (id, options) => {
+    const voice = play(id, { ...options, onEnd: ended => combatVoices.delete(ended) });
+    if (voice && !voice.ended) combatVoices.add(voice);
+  };
+  const outcome = name => {
+    clearTimeout(outcomeTimer);
+    music.set('outcome', name);
+    if (name) outcomeTimer = setTimeout(() => music.set('outcome', null), OUTCOME_SECONDS * 1000);
+    outcomeTimer?.unref?.();
+  };
+
+  return {
+    engine,
+    music,
+    ambience,
+    play,
+    get pendingCombatVoices() {
+      return combatVoices.size;
+    },
+    combat(event, units) {
+      const hero = units.get(event.sourceId) ?? units.get(event.targetId);
+      if (hero) engine.listener = { x: hero.x, z: hero.y };
+      for (const cue of planCombatSounds(event, units, registry)) {
+        fight(cue.id, { delay: cue.at, position: cue.position });
+      }
+    },
+    cast(skillId) {
+      const owner = registry.ownerOf(registry.resolve(skillId, 'generic:cast').id);
+      fight(engine.catalog[`magic.${owner}.cast`] ? `magic.${owner}.cast` : 'combat.shield');
+    },
+    cancelCombat() {
+      for (const voice of combatVoices) voice.stop();
+      combatVoices.clear();
+    },
+    // Un observador por fuente de estado; el primero que recibe solo fija la base.
+    observer() {
+      const sounds = createStateObserver(id => {
+        play(id, LATE.has(id) ? { delay: OUTCOME_DELAY } : {});
+        if (id === 'combat.victory') outcome('victory');
+        if (id === 'combat.defeat') outcome('defeat');
+      });
+      return {
+        reset: () => sounds.reset(),
+        // Para pantallas que no presentan el combate: lo anuncia el tablero y al volver solo se fija la base.
+        follow(state, options) {
+          if (state.phase === 'battle') sounds.reset();
+          else this.observe(state, options);
+        },
+        observe(state, options) {
+          if (state.phase === 'battle') {
+            outcome(null);
+            music.set('combat', {
+              boss: (state.enemies ?? []).some(enemy => resolveMiniature(enemy, { isEnemy: true })?.category === 'boss'),
+              cls: state.party?.[0]?.cls
+            });
+          } else {
+            music.set('combat', null);
+          }
+          sounds.observe(state, options);
+        }
+      };
+    },
+    // Al cerrar una pantalla superpuesta no deben quedar su combate ni su escenario sonando.
+    closed(screen) {
+      this.cancelCombat();
+      music.set('combat', null);
+      if (screen === 'tqOnline') {
+        ambience.enter(null);
+        music.set('scenario', null);
+        music.set('narrative', null);
+      }
+    }
+  };
+}
+
+// Se llama una vez desde cada documento. «button» añade el acceso a las opciones donde no hay menú.
+export function installAudio(win, { button = false } = {}) {
+  if (win.tqAudio) return win.tqAudio;
+  let shared = null;
+  try {
+    if (win.parent !== win) shared = win.parent.tqAudio ?? null;
+  } catch {
+    shared = null;
+  }
+  const audio = shared ?? createAudio(win);
+  win.tqAudio = audio;
+  const unlock = () => {
+    if (!audio.engine.unlocked) audio.engine.unlock();
+  };
+  // Fuera de un navegador (pruebas) no hay documento que escuchar.
+  if (!win.document?.addEventListener) return audio;
+  for (const type of ['pointerdown', 'pointerup', 'keydown']) win.document.addEventListener(type, unlock, true);
+  connectUi(win.document, id => audio.play(id));
+  if (!shared) {
+    audio.music.set('screen', { name: 'menu' });
+    win.addEventListener('pagehide', () => {
+      audio.engine.stopAll();
+      audio.engine.unload();
+    });
+    // Otra pestaña del mismo navegador puede cambiar los volúmenes.
+    win.addEventListener('storage', event => {
+      if (event.key === 'tq:audio') audio.engine.reload();
+    });
+  }
+  if (button) mountAudioButton(win.document, audio);
+  return audio;
+}

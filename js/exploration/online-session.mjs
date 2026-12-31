@@ -14,6 +14,7 @@ import { Shell } from '../ui/shell.mjs';
 // intercept recibe las operaciones del motor y devuelve las que enviarán órdenes.
 export function mountOnlineSession(intercept) {
   const platform = createBrowserPlatform(window);
+  document.documentElement.dataset.audioRemote = 'true';
   const values = new Map();
   const storage = () => ({
     getItem: key => values.get(key) ?? null,

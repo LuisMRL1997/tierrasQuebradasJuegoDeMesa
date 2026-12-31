@@ -20,6 +20,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
 | [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
+| [docs/audio.md](docs/audio.md) | Sistema de audio, catálogo, cómo añadir sonidos y pistas, procedencia y límites. |
+| [docs/music-direction.md](docs/music-direction.md) | Identidad musical y referencias estéticas por clase. |
 | [docs/combat-3d.md](docs/combat-3d.md) | Combate en 3D, proyección de unidades y reproducción. |
 | [docs/unificacion-3d.md](docs/unificacion-3d.md) | Presentación exclusivamente 3D: cambios, legacy conservado, pruebas y limitaciones. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
@@ -103,6 +105,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Creador histórico sin servicios de escritorio | `js/ui/legacy-creator-view.mjs` | `tests/integration/character-campaign-regression.test.mjs` y `tests/integration/campaign-persistence-regression.test.mjs` |
 | Regresiones de persistencia y progresión contra sesiones reales | `tests/helpers/combat-session.mjs`, `js/systems/game-session-api.mjs` | `tests/integration/campaign-persistence-regression.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
 | Regresiones de combate contra sesiones reales | `tests/helpers/combat-session.mjs`, `js/systems/game-session-api.mjs` | `tests/integration/combat-session.test.mjs`, `tests/integration/combat-actions-regression.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
+| «Campaña» del menú hacia la exploración (`?modo=expedicion` abre el refugio clásico) | `js/ui/campaign-entry.mjs`, `js/ui/session-presentation.mjs` | `tests/unit/campaign-screens.test.mjs`, `tests/e2e/campaign.py` |
+| Victoria que repone al grupo y derrota definitiva de la campaña explorada | `js/systems/combat-outcome.mjs`, `clearCombatStates` en `combat-encounter.mjs`, `js/engine/campaign-command-session.mjs`, `js/ui/game-over.mjs` | `tests/integration/campaign-defeat.test.mjs`, `tests/unit/online-game-over.test.mjs`, `tests/e2e/campaign.py` |
+| Color de las barras de vida (tablero 3D y fichas) | `js/ui/health-color.mjs` | `tests/unit/campaign-screens.test.mjs` |
 | Archivo de campañas (crear, abrir, importar) | `js/ui/library.mjs` | `tests/unit/library.test.mjs`, `tests/e2e/expedition.py` |
 | Coordinación de sesión y presentación de campañas (archivo, creador, refugio y montaje) | `js/ui/session-presentation.mjs` | `tests/unit/session-presentation.test.mjs`, `tests/e2e/expedition.py` |
 | Estado mutable por instancia y proyecciones para combate, persistencia, jugador e interfaz | `js/systems/session-state.mjs` | `tests/unit/session-state.test.mjs`, `tests/integration/session-context.test.mjs` |
@@ -114,6 +119,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
 | Turno libre, panel de acciones y rejilla de órdenes (oculta bajo el 3D) | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/e2e/expedition.py` |
+| Audio: motor, catálogo, música adaptativa, ambiente y sonidos de combate, exploración e interfaz | `js/audio/`, `js/ui/audio-settings.mjs`, `css/audio.css`; ver [docs/audio.md](docs/audio.md) | `tests/unit/audio-*.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/e2e/audio.py` |
 | Presentación 3D del combate (única; sin selector 2.5D) | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
 | Retratos 3D de héroes (fichas, archivo, sala, gestión) | `js/ui/hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | `tests/unit/hero-portraits.test.mjs`, `tests/e2e/creator_3d.py` |
 | Atajos de teclado del creador | `js/ui/creator-keys.mjs` | `tests/unit/creator-keys.test.mjs`, `tests/e2e/creator_3d.py` |

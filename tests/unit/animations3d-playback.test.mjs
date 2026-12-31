@@ -61,6 +61,14 @@ test("el reloj visual sincroniza lanzamiento, velocidad, pausa y final de la acc
   assert.equal(player.isPlaying, false);
 });
 
+test("los cues propagan el modelo del arma hasta el origen de lanzamiento", () => {
+  const player = new AnimationPlaybackController();
+  const cues = [];
+  player.play("ranged_rifle_shoot", { weapon: "carabina_resortes", vfx: cue => cues.push(cue) });
+  player.update(3);
+  assert.deepEqual(cues.find(cue => cue.type === "release").anchor.offset, [0, 0.077, 0.56]);
+});
+
 test("los cues se emiten una sola vez inclusive en clips repetidos y en fronteras 0 y 1", () => {
   const id = "prueba_cues";
   registerAnimation({ id, label: "Prueba", anatomy: "humanoid", category: "magic", duration: 1,

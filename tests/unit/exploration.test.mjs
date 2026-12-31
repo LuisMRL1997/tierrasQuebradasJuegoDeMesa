@@ -256,7 +256,7 @@ test('a chapter is fought once: the campaign decides what can start', () => {
   assert.equal(checkEncounter(null, 0), null);
   assert.equal(checkEncounter(null, 1).done, false);
   assert.equal(checkEncounter(campaign(), 0), null);
-  assert.equal(checkEncounter(campaign({ phase: 'lost' }), 0), null);
+  assert.equal(checkEncounter(campaign({ phase: 'lost' }), 0).done, false);
   assert.equal(checkEncounter(campaign({ phase: 'victory' }), 1), null);
   assert.equal(checkEncounter(campaign({ phase: 'victory' }), 0).done, true);
   assert.equal(checkEncounter(campaign({ phase: 'won', stage: 4 }), 4).done, true);

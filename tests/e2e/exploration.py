@@ -123,7 +123,6 @@ def management(page):
 
 
 def resting(page):
-    assert campaign(page)["party"][2]["hp"] == 0
     page.select_option("#map-select", "alveric-office")
     entered(page, "alveric-office")
     place(page, -3, 2.4, "descanso")
@@ -264,7 +263,8 @@ def battle(page):
     game = campaign(page)
     assert game["phase"] == "victory" and game["gold"] >= 24 + 18, game["gold"]
     assert all(unit["level"] == 2 for unit in game["party"])
-    assert game["party"][2]["hp"] == 0 and game["party"][0]["inventory"].get("bread", 0) == bread
+    # La baja se levanta con la salud completa; lo consumido no vuelve.
+    assert game["party"][2]["hp"] > 0 and game["party"][0]["inventory"].get("bread", 0) == bread
     after = story(page)
     assert after["combat"] is None and after["encounters"] == ["acecho-cazal"], after
     assert game["exploration"]["encounters"] == ["acecho-cazal"]
@@ -272,7 +272,7 @@ def battle(page):
     moved = [abs(now["x"] - old["x"]) + abs(now["z"] - old["z"])
              for now in after["participants"] for old in origin if now["id"] == old["id"]]
     assert max(moved) > 0.5, moved
-    expect(page.locator("#journal")).to_contain_text(re.compile("Caídos: .*Ena"))
+    expect(page.locator("#journal")).not_to_contain_text("Caídos")
     page.wait_for_timeout(1800)
     shot(page, "03-consecuencias")
     # El progreso, la posición y las recompensas sobreviven a recargar, sin repetirse.
@@ -306,14 +306,14 @@ def continuation(page, first):
         page.locator("#dialog").get_by_role("button", name="Enfrentarse a quien sea.").click()
 
     page.goto(f"{BASE}/index.html")
-    # El modo clásico abre la misma campaña sin perder la exploración guardada en ella.
+    # «Campaña» vuelve al escenario guardado sin perder la exploración.
     stored = campaign(page)["exploration"]
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña (Expedición)").click()
+    page.get_by_role("button", name="Campaña").click()
     page.get_by_role("button", name="Continuar última expedición").click()
-    page.wait_for_selector("#newGame", state="detached")
+    page.wait_for_url("**/explore.html?group=*")
     page.wait_for_timeout(1000)
-    shot(page, "04-refugio-campana")
+    shot(page, "04-campana-retomada")
     assert campaign(page)["exploration"] == stored
     page.goto(f"{BASE}/explore.html?map=shipwreck-beach")
     entered(page, "shipwreck-beach")

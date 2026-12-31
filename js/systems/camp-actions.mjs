@@ -79,6 +79,8 @@ export function createCampActions(api) {
   // allowPending: al explorar, las decisiones pendientes no detienen la marcha.
   function advanceMission(game, {allowPending = false} = {}) {
     if (game.phase === 'won') return 'archive';
+    // En la campaña explorada, perder un encuentro la termina; la expedición clásica admite reintento.
+    if (game.phase === 'lost' && game.exploration) return 'over';
     if (!allowPending && hasPendingAllocations(game)) return null;
     if (!['camp','lost'].includes(game.phase)) game.stage++;
     return 'encounter';

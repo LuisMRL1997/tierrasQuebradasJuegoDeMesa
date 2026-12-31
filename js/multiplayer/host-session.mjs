@@ -1,4 +1,4 @@
-import {REMEMBERED_KEY, SESSION_KEY} from './room-session.mjs';
+import {REMEMBERED_KEY, SESSION_KEY, readRoomSession} from './room-session.mjs';
 
 // Identidad del anfitrión en esta pestaña: evita volver a pedir la clave mientras siga vigente.
 const KEY = 'tq:online:host:v1';
@@ -36,6 +36,17 @@ export function leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, r
   if (remembered) deviceStorage?.removeItem(REMEMBERED_KEY);
   tabStorage?.removeItem(SESSION_KEY);
   if (owner) keepHost(tabStorage, record);
+}
+
+// «Nueva campaña» tras la derrota: se deja la sala solo en este navegador. No se cierra,
+// para que quien se reconecte siga viendo el resumen.
+export function leaveFinishedRoom(tabStorage, deviceStorage, {roomId, owner, protocol}) {
+  const record = readRoomSession(tabStorage, SESSION_KEY, protocol);
+  // El asiento guardado puede ser ya de otra sala, con la misma identidad de anfitrión.
+  if (!record || record.roomId !== roomId) return;
+  const saved = readRoomSession(deviceStorage, REMEMBERED_KEY, protocol);
+  const remembered = saved?.roomId === roomId && saved.token === record.token;
+  leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, record});
 }
 
 // «Olvidar sesión»: el asiento de la pestaña, su copia recordada y la identidad de anfitrión.
