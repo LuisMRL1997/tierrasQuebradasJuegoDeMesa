@@ -25,8 +25,8 @@ export function createAudio(win, { engine = new AudioEngine({
   let outcomeTimer;
   const play = (id, options) => engine.play(id, options);
   const fight = (id, options) => {
-    const voice = play(id, options);
-    if (voice) combatVoices.add(voice);
+    const voice = play(id, { ...options, onEnd: ended => combatVoices.delete(ended) });
+    if (voice && !voice.ended) combatVoices.add(voice);
   };
   const outcome = name => {
     clearTimeout(outcomeTimer);
@@ -40,6 +40,9 @@ export function createAudio(win, { engine = new AudioEngine({
     music,
     ambience,
     play,
+    get pendingCombatVoices() {
+      return combatVoices.size;
+    },
     combat(event, units) {
       const hero = units.get(event.sourceId) ?? units.get(event.targetId);
       if (hero) engine.listener = { x: hero.x, z: hero.y };

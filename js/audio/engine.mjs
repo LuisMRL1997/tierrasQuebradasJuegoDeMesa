@@ -89,7 +89,7 @@ export class AudioEngine {
   }
 
   // Devuelve un manejador con stop(); null si el sonido no puede empezar.
-  play(id, { delay = 0, position, loop = false, fade = 0, volume = 1, pitch = 1 } = {}) {
+  play(id, { delay = 0, position, loop = false, fade = 0, volume = 1, pitch = 1, onEnd } = {}) {
     const sound = this.catalog[id];
     if (!sound || !this.unlocked || (this.settings.muted && !loop)) return null;
     const same = [...this.voices].filter(voice => voice.id === id);
@@ -122,14 +122,21 @@ export class AudioEngine {
     let sources = [];
     let timer = null;
     let stopped = false;
+    // Termine solo o se corte, quien guarde el manejador puede soltarlo.
+    const release = () => {
+      this.voices.delete(voice);
+      voice.ended = true;
+      onEnd?.(voice);
+    };
     const voice = {
       id,
       loop,
+      ended: false,
       stop: (seconds = FADE) => {
         if (stopped) return;
         stopped = true;
         clearTimeout(timer);
-        this.voices.delete(voice);
+        release();
         const now = context.currentTime;
         gain.gain.cancelScheduledValues?.(now);
         gain.gain.setValueAtTime(gain.gain.value, now);
@@ -146,13 +153,13 @@ export class AudioEngine {
     this.voices.add(voice);
     this.history = [...this.history.slice(-99), id];
     const finishIn = seconds => {
-      if (!loop) timer = setTimeout(() => this.voices.delete(voice), (delay + seconds) * 1000);
+      if (!loop) timer = setTimeout(release, (delay + seconds) * 1000);
       timer?.unref?.();
     };
     const rate = pitch * vary(sound.vary?.pitch);
     const synthesize = () => {
       if (!sound.synth) {
-        this.voices.delete(voice);
+        release();
         return;
       }
       sources = renderRecipe(context, sound.synth, gain, { when: Math.max(when, context.currentTime), pitch: rate, loop });

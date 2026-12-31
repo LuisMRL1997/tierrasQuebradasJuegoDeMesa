@@ -5,6 +5,8 @@ import { planCombatSounds } from '../../js/audio/combat-sounds.mjs';
 import { createAudio } from '../../js/audio/index.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
+import { AudioEngine } from '../../js/audio/engine.mjs';
+import { fakeContext, memoryStorage } from '../helpers/fake-audio.mjs';
 
 const units = new Map([
   ['a', { id: 'a', kind: 'character', grip: 'bow', ranged: true, x: 0, y: 0 }],
@@ -113,4 +115,23 @@ test('teletransportarse sin perder PS suena a magia y caminar suena a pasos', ()
     assert.ok(ids(jump).includes('magic.arcanista.cast'), ids(jump).join());
     assert.ok(!ids(jump).includes('step.stone'), ids(jump).join());
   }
+});
+
+test('los sonidos de combate terminados o cortados no quedan retenidos', async t => {
+  const storage = memoryStorage();
+  const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage });
+  await engine.unlock();
+  const audio = createAudio({}, { engine, music: { set() {} }, ambience: { enter() {} } });
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  audio.combat(shot, units);
+  assert.ok(audio.pendingCombatVoices > 0);
+  t.mock.timers.tick(60000);
+  assert.equal(audio.pendingCombatVoices, 0);
+  audio.combat(shot, units);
+  engine.stopAll();
+  assert.equal(audio.pendingCombatVoices, 0);
+  audio.combat(shot, units);
+  audio.cancelCombat();
+  assert.equal(audio.pendingCombatVoices, 0);
+  assert.equal(engine.voices.size, 0);
 });
