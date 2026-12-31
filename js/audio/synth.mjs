@@ -1,11 +1,14 @@
 // Sonidos provisionales generados con Web Audio: osciladores y ruido, sin grabaciones.
+import { createVisualRandom } from '../vfx3d/random.mjs';
+
 const noiseBuffers = new WeakMap();
 
 function noise(context) {
   if (!noiseBuffers.has(context)) {
     const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
     const data = buffer.getChannelData(0);
-    for (let index = 0; index < data.length; index++) data[index] = Math.random() * 2 - 1;
+    const random = createVisualRandom();
+    for (let index = 0; index < data.length; index++) data[index] = random() * 2 - 1;
     noiseBuffers.set(context, buffer);
   }
   return noiseBuffers.get(context);

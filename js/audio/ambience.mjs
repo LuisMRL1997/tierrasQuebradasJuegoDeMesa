@@ -1,10 +1,11 @@
 // Ambiente del escenario actual: sustituye las capas al cambiar de lugar y para al cerrarlo.
+import { createVisualRandom } from '../vfx3d/random.mjs';
 import { AMBIENCES, SCENARIO_AMBIENCE } from './catalog/ambience.mjs';
 
 export const AMBIENCE_FADE = 1.2;
 
 export class AmbiencePlayer {
-  constructor(engine, { random = Math.random, timers = globalThis } = {}) {
+  constructor(engine, { random = createVisualRandom(), timers = globalThis } = {}) {
     this.engine = engine;
     this.random = random;
     this.timers = timers;

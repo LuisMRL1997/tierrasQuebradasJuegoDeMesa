@@ -5,9 +5,10 @@ import { planCombatSounds } from '../../js/audio/combat-sounds.mjs';
 import { createAudio } from '../../js/audio/index.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
+import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
 import { AudioEngine } from '../../js/audio/engine.mjs';
 import { createCharacterEvents } from '../../js/ui/character-events.mjs';
-import { fakeContext, memoryStorage } from '../helpers/fake-audio.mjs';
+import { fakeContext, memoryStorage, settle } from '../helpers/fake-audio.mjs';
 
 const units = new Map([
   ['a', { id: 'a', kind: 'character', grip: 'bow', ranged: true, x: 0, y: 0 }],
@@ -170,4 +171,15 @@ test('un Mover largo, como con Estampida, suena a pasos y no a magia', () => {
   const run = { action: 'Estampida · Mover', skillId: 'move', sourceId: 'a', targetId: 'a', from: 9, to: 9,
     moved: true, fromX: 0, fromY: 0, x: 7, y: 0 };
   assert.deepEqual(planCombatSounds(run, units).map(cue => cue.id), ['step.stone', 'step.stone']);
+});
+
+test('el audio no consume el azar de la partida: ni ruido, ni tono, ni ambientación', async t => {
+  const game = t.mock.method(Math, 'random');
+  const storage = memoryStorage();
+  const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage });
+  await engine.unlock();
+  for (const id of Object.keys(SOUND_CATALOG)) engine.play(id)?.stop();
+  new AmbiencePlayer(engine, { timers: { setTimeout: () => 0, clearTimeout() {} } }).enter('cazal-streets');
+  await settle();
+  assert.equal(game.mock.callCount(), 0);
 });

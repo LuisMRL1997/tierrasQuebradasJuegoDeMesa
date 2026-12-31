@@ -1,4 +1,5 @@
 // Mezclador y reproductor: cinco canales, límites de voces, caché de ficheros y respaldo procedural.
+import { createVisualRandom } from '../vfx3d/random.mjs';
 import { CHANNELS, normalizeSettings, readSettings, writeSettings } from './settings.mjs';
 import { recipeLength, renderRecipe } from './synth.mjs';
 
@@ -15,7 +16,7 @@ export function positionalMix(position, listener = { x: 0, z: 0 }) {
 }
 
 export class AudioEngine {
-  constructor({ catalog, createContext, storage, fetcher, random = Math.random } = {}) {
+  constructor({ catalog, createContext, storage, fetcher, random = createVisualRandom() } = {}) {
     this.catalog = catalog;
     this.createContext = createContext;
     this.storage = storage;
