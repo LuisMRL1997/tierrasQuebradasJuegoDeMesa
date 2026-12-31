@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { audioDialogOpen } from '../../js/ui/audio-settings.mjs';
+import { audioDialogOpen, bindAudioControls } from '../../js/ui/audio-settings.mjs';
 import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
 import { AMBIENCES, SCENARIO_AMBIENCE } from '../../js/audio/catalog/ambience.mjs';
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
@@ -128,4 +128,21 @@ test('el recorrido sabe si el diálogo de audio está abierto', () => {
   assert.equal(audioDialogOpen(doc({ open: true })), true);
   assert.equal(audioDialogOpen(doc({ open: false })), false);
   assert.equal(audioDialogOpen(doc(null)), false);
+});
+
+test('si no se puede guardar el volumen se avisa, y el aviso se retira al lograrlo', () => {
+  const slider = { dataset: { audioChannel: 'music' }, value: '20', nextElementSibling: {} };
+  const warning = { dataset: { unsaved: 'No se pudo guardar.' }, textContent: '' };
+  const container = {
+    querySelector: selector => (selector === '.audio-warning' ? warning : null),
+    querySelectorAll: () => [slider]
+  };
+  let saved = false;
+  bindAudioControls(container, { configure: () => saved });
+  slider.oninput();
+  assert.equal(warning.textContent, 'No se pudo guardar.');
+  assert.equal(slider.nextElementSibling.textContent, '20%');
+  saved = true;
+  slider.oninput();
+  assert.equal(warning.textContent, '');
 });

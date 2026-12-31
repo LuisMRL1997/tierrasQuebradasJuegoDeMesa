@@ -4,11 +4,13 @@ import { CHANNELS } from '../audio/settings.mjs';
 export const AUDIO_TEXT = {
   es: {
     title: 'Audio', mute: 'Silenciar todo', close: 'Cerrar', general: 'Volumen general', music: 'Música',
-    ambience: 'Ambiente', sfx: 'Efectos sonoros', ui: 'Interfaz'
+    ambience: 'Ambiente', sfx: 'Efectos sonoros', ui: 'Interfaz',
+    unsaved: 'No se pudo guardar. Los cambios se perderán al recargar.'
   },
   en: {
     title: 'Audio', mute: 'Mute all', close: 'Close', general: 'Master volume', music: 'Music',
-    ambience: 'Ambience', sfx: 'Sound effects', ui: 'Interface'
+    ambience: 'Ambience', sfx: 'Sound effects', ui: 'Interface',
+    unsaved: 'Could not save. Changes will be lost on reload.'
   }
 };
 
@@ -21,18 +23,24 @@ export function audioControls(settings, lang = 'es') {
       <output>${value}%</output></label>`;
   }).join('');
   return `<h3>${copy.title}</h3><div class="audio-controls">${sliders}
-    <label class="audio-mute"><input type="checkbox" data-audio-mute ${settings.muted ? 'checked' : ''}> ${copy.mute}</label></div>`;
+    <label class="audio-mute"><input type="checkbox" data-audio-mute ${settings.muted ? 'checked' : ''}> ${copy.mute}</label>
+    <p class="audio-warning" role="status" data-unsaved="${copy.unsaved}"></p></div>`;
 }
 
 export function bindAudioControls(container, engine) {
+  const warning = container.querySelector('.audio-warning');
+  const configure = patch => {
+    const saved = engine.configure(patch);
+    if (warning) warning.textContent = saved ? '' : warning.dataset.unsaved;
+  };
   container.querySelectorAll('[data-audio-channel]').forEach(input => {
     input.oninput = () => {
-      engine.configure({ [input.dataset.audioChannel]: Number(input.value) / 100 });
+      configure({ [input.dataset.audioChannel]: Number(input.value) / 100 });
       input.nextElementSibling.textContent = `${input.value}%`;
     };
   });
   const mute = container.querySelector('[data-audio-mute]');
-  if (mute) mute.onchange = () => engine.configure({ muted: mute.checked });
+  if (mute) mute.onchange = () => configure({ muted: mute.checked });
 }
 
 // Mientras está abierto, el recorrido se detiene: no puede cruzar una puerta sin que se vea.

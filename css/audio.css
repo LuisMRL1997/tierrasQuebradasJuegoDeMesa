@@ -4,6 +4,8 @@
 .audio-row output { text-align: right; font-variant-numeric: tabular-nums; }
 .audio-mute { display: flex; justify-content: flex-start; gap: .5rem; align-items: center; min-height: 2.75rem; }
 .audio-mute input { flex: none; width: 1.2rem; height: 1.2rem; margin: 0; }
+.audio-warning { margin: 0; font-size: .85rem; color: #f0b45a; }
+.audio-warning:empty { display: none; }
 .audio-fab { position: fixed; left: .5rem; top: 50%; z-index: 30; width: 2.75rem; height: 2.75rem; padding: 0;
   border-radius: 50%; border: 1px solid #d9aa5b; background: #17130f; color: #f4e7cf; cursor: pointer; }
 .audio-dialog { width: min(26rem, calc(100vw - 2rem)); border: 1px solid #d9aa5b; border-radius: .75rem;
