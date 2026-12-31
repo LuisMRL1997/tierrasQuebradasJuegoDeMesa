@@ -142,10 +142,10 @@ Cada talento cuenta una vez. Los niveles se suman por separado. Se incluyen las 
 | Bárbaro | 36 | 80 | 28 |
 | Encantador | 34 | 76 | 34 |
 | Hechicero | 32 | 63 | 30 |
-| Arcanista | 31 | 56 | 29 |
+| Arcanista | 34 | 77 | 41 |
 | Teurgo | 35 | 67 | 32 |
 | Místico | 29 | 60 | 2 |
-| **Total** | 298 | 580 | 202 |
+| **Total** | 301 | 601 | 214 |
 
 ## Zahorí
 
@@ -398,9 +398,11 @@ Anclaje espiritual · Aprisionar · Armadura ósea · Choque etéreo · Cristali
 
 ### Habilidades
 
-Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · Colisión · Corte de vacío · Cronósfera · Deseo · Desintegrar · Distorsión · Drenar vida · Empuje · Extracción · Gravedad · Hipernova · Incrustar · Intercambio · Omnicorte · Polimorfia · Ráfaga · Ralentizar · Recolectar · Reflejo exacto · Singularidad · Teletransporte · Toque del vacío · Ubicuidad · Vampirismo
+Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · Colisión · Corte de vacío · Cronósfera · Deseo · Desintegrar · Distorsión · Drenar vida · Empuje · Extracción · Gravedad · Hipernova · Incrustar · Intercambio · Omnicorte · Polimorfia · Ráfaga · Ralentizar · Reflejo exacto · Singularidad · Teletransporte · Toque del vacío · Ubicuidad · Vampirismo · Dormir · Géiser fotónico · Transfusión de taquiones · Estrangulamiento · Drenar fuerza · Drenar voluntad · Devoración abisal · Drenar alma · Corte singular · Atracción gravitatoria · Petrificación · Retroceso temporal · Lluvia de estrellas
 
 ### Talentos
+
+Véase [progresión del Arcanista](docs/classes/arcanista-progression.md) para los requisitos, rangos y efectos vigentes.
 
 | Talento | Niveles |
 |---|---:|
@@ -408,33 +410,36 @@ Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · C
 | Atracción violenta | 2 |
 | Azar favorable | 1 |
 | Bloqueo temporal | 3 |
-| Consunción | 2 |
-| Desintegración crítica | 2 |
-| Dilatación temporal | 2 |
+| Consunción | 3 |
+| Convergencia taquiónica | 1 |
+| Desintegración crítica | 3 |
+| Dilatación temporal | 3 |
 | Doble desplazamiento | 1 |
-| Drenaje voraz | 2 |
-| Emboscada | 2 |
+| Drenaje voraz | 3 |
+| Emboscada | 3 |
 | Espejismo | 2 |
-| Extracción masiva | 2 |
-| Firmamento | 2 |
+| Extracción masiva | 3 |
+| Filo del Vacío | 1 |
+| Firmamento | 3 |
 | Forzar el destino | 3 |
-| Fuerza de impacto | 2 |
+| Fuerza de impacto | 3 |
 | Gravedad extrema | 2 |
-| Hambre del abismo | 2 |
+| Hambre del Abismo (taquiones) | 2 |
+| Hambre del abismo (Abrazo del vacío) | 2 |
 | Horizonte de sucesos | 2 |
-| Impacto devastador | 2 |
-| Inercia temporal | 2 |
+| Impacto devastador | 3 |
+| Inercia temporal | 3 |
 | Instante perfecto | 1 |
-| Perforación profunda | 2 |
+| Perforación profunda | 3 |
 | Presión gravitatoria | 2 |
 | Probabilidad favorable | 2 |
 | Recuperación póstuma | 1 |
-| Salto espacial | 2 |
+| Salto espacial | 3 |
 | Sed insaciable | 2 |
-| Segar | 1 |
+| Segar | 3 |
 | Supernova | 1 |
-| Tallado psíquico | 1 |
-| Vacío profundo | 2 |
+| Tallado psíquico | 3 |
+| Vacío profundo | 3 |
 
 ## Teurgo
 

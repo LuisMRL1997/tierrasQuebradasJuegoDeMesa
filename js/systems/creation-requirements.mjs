@@ -1,3 +1,11 @@
+// En un borrador nuevo, la primera técnica aprendida debe ser una ofensiva inicial
+// si el catálogo de la clase lo pide. Los héroes guardados no quedan bloqueados.
+export function needsInitialOffense(player, key, catalog, rank, rules) {
+  if (!rules || player.id || (player.level??1)!==1) return false;
+  const offenses=catalog.filter(k=>rules.categories('skill',k).includes('initialOffense'));
+  return offenses.length>0 && !offenses.includes(key) && !offenses.some(k=>rank(player,k)>0);
+}
+
 // Qué le falta a un héroe para empezar. Lo comparten el creador, el inicio de campaña y el servidor.
 export function createCreationRequirements({ rules, remaining, hasLearned, initialTalent, canWeapon,
   classSkills, rank, wisdomFree, skillName }) {

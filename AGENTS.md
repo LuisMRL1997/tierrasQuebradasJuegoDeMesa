@@ -33,6 +33,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
 | [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B), commit transaccional (10.5C) y trabajo pendiente. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
+| [docs/classes/arcanista-progression.md](docs/classes/arcanista-progression.md) | Desbloqueos de habilidades y talentos, ofensiva inicial, recomendaciones y Ráfaga. |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
 | [docs/classes/teurgo-design.md](docs/classes/teurgo-design.md) | Poder del sacrificio, Forma de ciervo, Consagración, Campo de hierba y reglas del Teurgo. |

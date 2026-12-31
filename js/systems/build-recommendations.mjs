@@ -8,7 +8,7 @@ const STATUS_ORDER = Object.keys(BUILD_STATUSES);
 const MUTUAL = ['synergies', 'incompatibleWith'];
 
 export function createBuildRecommendations({ rules, rank, attribute, weaponFamily, weaponHands,
-  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, conflict = () => undefined }) {
+  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, initialRequirement = () => false, conflict = () => undefined }) {
   const owns = (player, kind, key) =>
     kind === 'skill' ? rank(player, key) > 0 : (player.talents ?? []).includes(key);
   const build = {
@@ -45,6 +45,7 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     const next = kind === 'skill' ? rank(player, key) + 1 : 1;
     if (kind === 'skill' && next > maxRank(key)) return list;
     if (kind === 'talent' && owns(player, kind, key)) return list;
+    if (initialRequirement(player,kind,key)) list.push('Aprende primero una ofensiva inicial.');
     const level = requiredLevel(kind, key, next);
     if ((player.level ?? 1) < level) list.push(`Requiere nivel ${level}.`);
     const needed = prerequisite(kind, key);

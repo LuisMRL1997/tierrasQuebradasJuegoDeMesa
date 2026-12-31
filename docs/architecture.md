@@ -439,3 +439,7 @@ movimiento +2 (aumenta con rangos). Cuesta 1 acción y 1 taquión, no genera
 taquiones ni activa la Maestría. El daño usa la fórmula estándar de área.
 Las antiguas reservas de estrellas gratuitas no se convierten en la nueva
 habilidad ni pueden utilizarse. No se cambian los repertorios enemigos.
+
+## Progresión del Arcanista
+
+Los niveles por rango y afinidades del Arcanista están en sus catálogos de habilidades y talentos. La primera ofensiva inicial se exige solo en borradores nuevos de clases que declaran esta categoría; los héroes guardados mantienen lo aprendido. El motor comparte los cálculos de Firmamento y daño por nivel entre los adaptadores arcanos. Ráfaga guarda piedras talladas de rango III en el mapa de proyectiles por lanzador: se extraen o incrustan como las armas existentes pero no agregan existencias de piedras infinitas. Véase [progresión del Arcanista](classes/arcanista-progression.md).

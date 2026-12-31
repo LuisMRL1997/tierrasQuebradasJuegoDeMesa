@@ -73,7 +73,7 @@ export const abilities = {
     "Ráfaga",
     "enemy",
     0,
-    2,
+    3,
     "3 proyectiles (4 a rango 3, 5 a rango 5); daño normal +2, +1 a rangos 2 y 4. Una vez por turno."
   ],
   "acExtract": [
@@ -399,4 +399,75 @@ export const ARC = Object.fromEntries(
 );
 
 // Metadatos de progresión de esta clase (docs/progression-metadata.md).
-export const skillMetadata = {};
+const ranks = start => Array.from({length:5}, (_, i) => start + i*2);
+const technique = (start, categories, advice = {}) => ({levels:ranks(start), categories, ...advice});
+const ultimate = (start, categories, advice = {}) => ({levels:[start], categories:['ultimate', ...categories], ...advice});
+const withSkills = (reason, ...keys) => [{when:{any:keys.map(skill=>({skill}))}, reason}];
+const close = withSkills('Aprovechas mejor esta técnica con ataques adyacentes o acercamientos ofensivos.',
+  'acVoid','acHug','acTouch','acCollapse','acSingularCut');
+const projectiles = withSkills('Combina con Ráfaga y las técnicas que aprovechan proyectiles incrustados.',
+  'acVolley','acExtract','acEmbed');
+const arcaneDrain = withSkills('Combina con los drenajes del Abismo.',
+  'acDrain','acDrainForce','acDrainWill','acAbyssDevour','acDrainSoul');
+// Afinidad con el recurso de clase; Ráfaga y Corte de vacío no generan taquiones.
+export const AC_TACHION_GENERATOR_IDS = ['acDis','acSing','acDrain','acPush','acPull','acCollision','acGravity',
+  'acSwap','acCollapse','acHug','acTouch','acHyper','acDrainForce','acDrainWill'];
+const tachions = withSkills('Conviene aprender una técnica que genere taquiones para poder usar esta habilidad.',
+  ...AC_TACHION_GENERATOR_IDS,'acAbyssDevour');
+const initial = ['initialOffense','offense'];
+const alternatives = (other, reason) => [{when:{skill:other},reason}];
+const projectileInvestment = {any:[{skill:'acExtract'},{skill:'acEmbed'},{talent:'acCarve'},{talent:'acCarve2'},{talent:'acCarve3'}]};
+
+export const skillMetadata = {
+  acDis: technique(1, initial, {
+    redundantWith:alternatives('acVoid','Ya tienes otra ofensiva principal; Desintegrar ofrece alcance a cambio de daño de arma.'),
+    obsoletedBy:[{when:{all:[{skill:'acVolley'},{not:{skill:'acDis'}},{not:{any:[{talent:'acCrit'},{talent:'acNova'}]}}]},
+      reason:'Ráfaga ya cubre tu ofensiva a distancia; Desintegrar sería una alternativa que no necesitas aprender.'}]
+  }),
+  acVoid: technique(1, initial, {
+    redundantWith:alternatives('acDis','Ya tienes una ofensiva principal a distancia. Corte de vacío exige enfrentarte cuerpo a cuerpo.'),
+    synergies:withSkills('Se aprovecha al acercarte a los enemigos.','acPull','acTeleport')
+  }),
+  acVolley: technique(1, initial, {
+    obsoletedBy:[{when:{all:[{skill:'acDis'},{not:{skill:'acVolley'}},{not:projectileInvestment}]},
+      reason:'Desintegrar ya cubre el ataque a distancia y no has invertido en proyectiles.'}]
+  }),
+  acDrain: technique(1,['offense','support']),
+  acPush: technique(1,['offense','control']),
+  acPull: technique(1,['control','mobility'],{affinity:close}),
+  acTeleport: technique(1,['mobility','support']),
+  acTransfusion: technique(1,['support'],{affinity:tachions}),
+  acSing: technique(3,['offense','control'],{synergies:withSkills('Agrupa enemigos para ataques de área.','acStar','acGravityPull')}),
+  acExtract: technique(3,['offense'],{affinity:projectiles}),
+  acEmbed: technique(3,['offense'],{affinity:projectiles}),
+  acSlow: technique(3,['control']),
+  acClone: technique(3,['defense','control'],{affinity:tachions}),
+  acHug: technique(3,['offense'],{affinity:close}),
+  acTouch: technique(3,['offense','support'],{affinity:close}),
+  acPhotonGeyser: technique(3,['offense'],{affinity:tachions}),
+  acStar: technique(3,['offense'],{affinity:tachions,synergies:withSkills('Los enemigos agrupados reciben el daño de área.','acSing','acGravityPull')}),
+  acDrainForce: technique(3,['offense','control','support'],{affinity:arcaneDrain}),
+  acDrainWill: technique(3,['offense','control','support'],{affinity:arcaneDrain}),
+  acSleep: technique(3,['control']),
+  acCollision: technique(5,['offense','control'],{synergies:withSkills('Combina desplazamientos y choques.','acPush')}),
+  acZone: technique(5,['control'],{synergies:withSkills('Dificulta todavía más el movimiento enemigo.','acSlow','acGravity')}),
+  acGravity: technique(5,['offense','control']),
+  acSwap: technique(5,['offense','mobility'],{affinity:close}),
+  acVamp: technique(5,['support'],{affinity:close}),
+  acSheep: technique(5,['control'],{affinity:tachions}),
+  acStrangle: technique(5,['offense','control'],{affinity:tachions}),
+  acAbyssDevour: technique(5,['offense','support'],{affinity:arcaneDrain}),
+  acSingularCut: technique(5,['offense'],{affinity:close}),
+  acGravityPull: technique(5,['offense','control'],{affinity:tachions,synergies:withSkills('Atrae enemigos para golpes adyacentes o de área.','acVoid','acSing','acStar')}),
+  acHaste: technique(7,['support']),
+  acCollapse: technique(7,['offense'],{affinity:close}),
+  acDrainSoul: technique(7,['offense','support'],{affinity:arcaneDrain}),
+  acPetrify: technique(7,['control'],{affinity:tachions}),
+  acTimeRewind: technique(7,['support','defense'],{affinity:tachions}),
+  acChrono: ultimate(5,['control']),
+  acHyper: ultimate(5,['offense']),
+  acWish: ultimate(9,['offense']),
+  acHole: ultimate(7,['offense','control'],{affinity:tachions}),
+  acOmni: ultimate(5,['offense'],{affinity:close}),
+  acUbi: ultimate(7,['defense','mobility'],{synergies:withSkills('Encaja en una build que usa copias y teletransporte.','acClone','acTeleport')})
+};

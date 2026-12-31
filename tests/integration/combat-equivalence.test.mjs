@@ -727,13 +727,13 @@ test("skill-text-equivalence", () => {
   const unchanged=cls=>!["arcanista","barbaro","conjurador","evocador"].includes(cls);
   // El resto de textos conserva exactamente la referencia anterior al Poder del sacrificio.
   const radiancePowerTexts=new Set('spiral heal lash wounds scratch vine bindVines tearFlesh rejuvenate expiation penance seed flower corona bloodcorrupt'.split(' '));
-  const unaffectedText=x=>!(x[0]==='aruspice'&&radiancePowerTexts.has(x[2]))&&!(x[0]==='arcanista'&&x[2]==='acTransfusion');
-  assert.equal(digest(entries.filter(unaffectedText)),"ab50bf7a79a86e753a2af40be792fe416a8e86dfb6f679aba2f2336d575eef07");
+  const unaffectedText=x=>!(x[0]==='aruspice'&&radiancePowerTexts.has(x[2]))&&!(x[0]==='arcanista'&&['acTransfusion','acVolley'].includes(x[2]));
+  assert.equal(digest(entries.filter(unaffectedText)),"fc8655923297bcc420e67e27ccf8305ca510b0d13bca330454e76d1d45a23255");
   assert.equal(digest(states.filter(s=>unchanged(s.party[0].cls))),"c1b6ce5df1685c5c033a71a845ac1166360468b78c5be95eddba566175f288b4");
   const result={entries:entries.length,randomCalls:random.length,textHash:digest(entries),stateHash:digest(states),randomHash:digest(random)};
   assert.deepEqual(result,{
    entries:894,randomCalls:0,
-   textHash:'73344d6019d93a51ce6aaa4652013aede91300d334dea98417d6eb3cc24f7237',
+   textHash:'9bf13baa17f9a2230bf0e006f36f9217fadee1ed4bb907e922eabc43ba715bb3',
    stateHash:'9132356100d1013fcb2baba55bad68ae5189cf935f34083f2b723888b1e94e90',
    randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
   });

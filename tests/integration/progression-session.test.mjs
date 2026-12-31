@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCommandSession } from '../../js/engine/command-session.mjs';
-import { CLASS_TALENTS } from '../../js/data/progression-metadata.mjs';
+import { CLASS_TALENTS, PROGRESSION_METADATA } from '../../js/data/progression-metadata.mjs';
 import { createCombatSession } from '../helpers/combat-session.mjs';
 import { EXAMPLE_METADATA } from '../fixtures/progression-example.mjs';
 
@@ -127,4 +127,114 @@ test('el repertorio del Zahorí incluye Invocar dragón antes de Tempestad', () 
   const hero = barbarian({cls: 'conjurador', talents: [], learned: {}});
   assert.ok(game.buildProgression.repertoire(hero).skill.includes('invokedragon'));
   assert.ok(game.characterOperations.changeDiscard(hero, 'skill', 'invokedragon'));
+});
+
+test('los rangos reales del Arcanista se separan tres niveles, sin bloquear builds por afinidad', () => {
+  const game = createCombatSession();
+  const bases = {
+    acReap:1, acCrit:3, acDeep:1, acDevastate:7, acAmbush:3, acCarve:3,
+    acMass:5, acPierce:5, acForce:1, acSky:1, acJump:1, acDilation:7,
+    acInertia:3, acVoracious:1, acConsume:3, acLock:3, acDestiny:1
+  };
+  for (const [key,start] of Object.entries(bases)) {
+    const hero = barbarian({ cls:'arcanista', talents:[], learned:{acDis:1}, level:start, tp:3 });
+    for (let i=0;i<3;i++) {
+      const next=key+(i?i+1:'');
+      hero.level=start+3*i-1;
+      if (hero.level>0) assert.equal(game.characterOperations.changeTalent(hero,next,false), false,next);
+      hero.level=start+3*i;
+      assert.equal(game.characterOperations.changeTalent(hero,next,false), true,next);
+      if (i) assert.equal(game.characterOperations.changeTalent({...hero,talents:[],tp:1},next,false),false,next+' requiere el rango previo');
+      assert.ok(hero.talents.includes(next));
+    }
+  }
+  const telekinetic = barbarian({ cls:'arcanista', learned:{acVolley:1}, talents:[], level:3 });
+  assert.equal(game.buildProgression.evaluate(telekinetic,'talent','acCarve').status,'recommended');
+  assert.equal(game.buildProgression.evaluate({...telekinetic,learned:{acDis:1}},'talent','acCarve').status,'lowCompat');
+  assert.equal(game.characterOperations.changeTalent({...telekinetic,learned:{acDis:1},tp:1},'acCarve',false),true);
+});
+
+test('los guardados previos conservan Tallado I antes de nivel 3 y los rangos nuevos son importables', () => {
+  const game=createCombatSession();
+  const create=createCommandSession({randomSeed:1});
+  const result=create.dispatch({type:'game.create',party:[sheet({cls:'arcanista',attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acPost']})]});
+  assert.equal(result.ok,true);
+  const old=structuredClone(result.snapshot);
+  old.party[0].learned={acClone:2}; // Héroe creado antes de los requisitos: no borrar ni bloquear combate.
+  old.party[0].talents=['acCarve'];
+  assert.equal(game.validImport(structuredClone(old)),true);
+  const restored=game.initState(structuredClone(old)).party[0];
+  assert.deepEqual(restored.talents,['acCarve']);
+  assert.equal(restored.learned.acClone,2);
+  assert.equal(game.canRank(restored,'acTeleport'),true);
+  const updated=structuredClone(old);
+  updated.party[0].level=9;
+  updated.party[0].talents=['acCarve','acCarve2','acCarve3'];
+  assert.equal(game.validImport(structuredClone(updated)),true);
+  assert.deepEqual(game.initState(structuredClone(updated)).party[0].talents,updated.party[0].talents);
+});
+
+test('Arcanista: primera ofensiva obligatoria, también en el comando de creación', () => {
+  const game=createCombatSession();
+  const draft=barbarian({id:undefined,cls:'arcanista',learned:{},talents:['acSky'],attrs:[0,0,3,0,0,0,0,0,2,0]});
+  assert.equal(game.canRank(draft,'acTeleport'),false);
+  assert.match(game.buildProgression.evaluate(draft,'skill','acTeleport').requirements.join(' '),/ofensiva inicial/i);
+  for (const skill of ['acDis','acVoid','acVolley']) {
+    assert.equal(game.canRank(draft,skill),true);
+    const hero=sheet({cls:'arcanista',attrs:draft.attrs,learned:{acTeleport:1,[skill]:1},talents:['acSky']});
+    assert.equal(createCommandSession({randomSeed:1}).dispatch({type:'game.create',party:[hero]}).ok,true,skill);
+    assert.equal(game.canRank({...draft,learned:{[skill]:1}},'acTeleport'),true);
+  }
+  const hero=sheet({cls:'arcanista',attrs:draft.attrs,learned:{acTeleport:1},talents:['acSky']});
+  assert.equal(createCommandSession({randomSeed:1}).dispatch({type:'game.create',party:[hero]}).code,'INVALID_CHARACTER');
+  assert.equal(game.canRank({...draft,id:'saved'},'acTeleport'),true,'un guardado previo no queda bloqueado');
+});
+
+test('Arcanista: todos los rangos tienen umbrales reales y las definitivas solo uno', () => {
+  const game=createCombatSession();
+  const hero=barbarian({cls:'arcanista',learned:{},talents:[]});
+  const keys=game.skillPool(hero);
+  assert.ok(!keys.includes('acGather'));
+  assert.equal(keys.length,41);
+  for (const key of keys) {
+    const levels=PROGRESSION_METADATA.skills[key]?.levels;
+    assert.equal(levels?.length,game.maxSkill26(key),key);
+    for (let i=0;i<levels.length;i++) {
+      const level=levels[i], learned=i?{[key]:i}:{};
+      if(i) assert.equal(level,levels[i-1]+2,key);
+      if(level>1) assert.equal(game.canRank({...hero,level:level-1,learned},key),false,key);
+      assert.equal(game.canRank({...hero,level,learned},key),true,key);
+    }
+  }
+  for (const key of CLASS_TALENTS.arcanista) {
+    const level=PROGRESSION_METADATA.talents[key]?.level;
+    assert.ok(Number.isInteger(level)&&level>=1,key);
+    if (/[23]$/.test(key)) {
+      const previous=key.slice(0,-1)+(key.endsWith('3')?'2':'');
+      assert.equal(level,PROGRESSION_METADATA.talents[previous].level+3,key);
+    }
+  }
+  for (const key of ['acDrain','acPush','acPull','acTeleport','acTransfusion'])
+    assert.equal(PROGRESSION_METADATA.skills[key]?.levels[0],1,key);
+  assert.equal(PROGRESSION_METADATA.skills.acPhotonGeyser?.levels[0],3);
+});
+
+test('Arcanista: la build cambia las recomendaciones, pero no cierra alternativas', () => {
+  const game=createCombatSession();
+  const hero=barbarian({cls:'arcanista',level:9,learned:{acDis:1},talents:[]});
+  const status=(key,kind='skill')=>game.buildProgression.evaluate(hero,kind,key).status;
+  assert.equal(status('acVoid'),'notRecommended');
+  assert.equal(status('acVolley'),'obsolete');
+  assert.equal(status('acPull'),'lowCompat');
+  assert.equal(status('acCrit','talent'),'recommended');
+  assert.ok(game.canRank(hero,'acVoid')&&game.canRank(hero,'acVolley')&&game.canRank(hero,'acPull'));
+  hero.learned.acVoid=1;
+  assert.equal(status('acPull'),'recommended');
+  hero.learned={acVolley:1,acExtract:1};
+  assert.equal(status('acDis'),'obsolete');
+  assert.equal(status('acCarve','talent'),'recommended');
+  assert.equal(status('acEmbed'),'recommended');
+  hero.discarded={skills:['acEmbed'],talents:[]};
+  assert.equal(status('acEmbed'),'discarded');
+  assert.ok(game.canRank(hero,'acEmbed'));
 });

@@ -138,7 +138,7 @@ export function createPlayerStats(context, rules) {
     s.move = Math.max(1, s.move - distMoveCut(p));
     s.fv = Math.max(0, s.fv - Number(marks >= 3));
     s.actions = Math.max(1, s.actions - Number(marks >= 4));
-    s.fv += acR(p, 'acSky');
+    s.fv += Math.min(2, acR(p, 'acSky'));
     if (p.acHasteMove) s.move += p.acHasteMove;
     if (!context.rawVision && acFade(p)) s.move = Math.max(0, s.move - acFade(p));
   }

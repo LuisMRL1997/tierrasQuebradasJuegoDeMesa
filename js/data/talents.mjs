@@ -604,7 +604,24 @@ export const TAL_ORDER = [
   "radFortitude2",
   "radFortitude3",
   "radFortitude4",
-  "radFortitude5"
+  "radFortitude5",
+  "acReap2",
+  "acReap3",
+  "acCrit3",
+  "acDeep3",
+  "acDevastate3",
+  "acAmbush3",
+  "acCarve2",
+  "acCarve3",
+  "acMass3",
+  "acPierce3",
+  "acForce3",
+  "acSky3",
+  "acJump3",
+  "acDilation3",
+  "acInertia3",
+  "acVoracious3",
+  "acConsume3"
 ];
 
 export const TALENT_GROUPS = {

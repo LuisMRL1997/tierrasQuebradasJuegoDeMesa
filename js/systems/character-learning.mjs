@@ -1,4 +1,5 @@
 // Repertorio, adquisición y coste de habilidades del personaje.
+import { needsInitialOffense } from './creation-requirements.mjs';
 // Habilidades que solo pueden aprenderse después de otra.
 export const SKILL_PREREQUISITES = Object.freeze({
   enTime: 'pulse', scratch: 'tiger', radDrainingSeeds: 'radGrass', radTempt: 'expiation'
@@ -65,7 +66,8 @@ export function createCharacterLearning(context, rules) {
   const maxSkill26=k=>isUlt(k)||['invokedragon','radPrayer','radDrainingSeeds'].includes(k)?1:5;
   function canRank(p,k) {
     const needed=SKILL_PREREQUISITES[k];
-    return (!needed||rank(p,needed)>0)&&skillPool(p).includes(k)&&rank(p,k)<maxSkill26(k)&&
+    const pool=skillPool(p);
+    return !needsInitialOffense(p,k,pool,rank,rules)&&(!needed||rank(p,needed)>0)&&pool.includes(k)&&rank(p,k)<maxSkill26(k)&&
       (p.level??1)>=requiredLevel(k,rank(p,k)+1)&&
       (!isUlt(k)||!context.ULT.some(u=>rank(p,u)));
   }

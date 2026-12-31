@@ -1,6 +1,6 @@
 # Metadatos de progresión y clasificación
 
-Cómo declarar categorías, niveles y relaciones de habilidades y talentos. **Hoy las siete clases están vacías**: el juego se comporta igual hasta que se rellenen.
+Cómo declarar categorías, niveles y relaciones de habilidades y talentos. El Arcanista ya declara requisitos, categorías y afinidades de habilidades y talentos ([progresión vigente](classes/arcanista-progression.md)); las demás clases conservan sus metadatos existentes.
 
 ## Dónde se declaran
 
@@ -29,7 +29,7 @@ Todos son opcionales.
 
 Categorías: `initialOffense` (Ofensiva inicial), `offense` (Ofensiva), `defense` (Defensiva), `support` (Apoyo), `mobility` (Movilidad), `control` (Control), `ultimate` (Definitiva). Una clave puede tener varias.
 
-- `initialOffense`: si la clase marca alguna, todo héroe nuevo debe aprender al menos una. Debe poder aprenderse a nivel 1. Si no marca ninguna, no se exige. Cuenta todo el catálogo de la clase: en el Zahorí, marcar una solo en una escuela obliga a elegirla, así que conviene marcar al menos una por escuela.
+- `initialOffense`: si la clase marca alguna, todo héroe nuevo debe aprender primero al menos una; el borrador no puede adquirir otras técnicas hasta seleccionar una. Los héroes ya guardados no quedan bloqueados. Debe poder aprenderse a nivel 1. Si no marca ninguna, no se exige. Cuenta todo el catálogo de la clase: en el Zahorí, marcar una solo en una escuela obliga a elegirla, así que conviene marcar al menos una por escuela.
 - `ultimate` solo clasifica. La regla de «una definitiva, a partir de cierto nivel» sigue en `character-learning.mjs`; `levels` puede subir ese mínimo, no bajarlo.
 - En el menú de combate, `offense` e `initialOffense` van a «Ofensivas» y otra categoría (salvo `ultimate`) a «Otras». Sin categorías decide el tipo de objetivo, como antes.
 

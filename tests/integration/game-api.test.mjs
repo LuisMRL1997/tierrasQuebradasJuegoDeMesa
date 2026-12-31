@@ -610,6 +610,10 @@ const arcaneReference={
 for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acTeleport','acJump'],['acClone','acMirage']]){
   test('equivalencia 5.6: Arcano '+skill,()=>{
     const f=fixture(),originalRandom=Math.random;
+    // Estas dos fichas históricas se crearon antes de exigir una ofensiva inicial y
+    // niveles. Mantener ese contexto para verificar que sus combates no cambian.
+    // Los requisitos actuales se prueban en progression-session.test.mjs.
+    if (skill==='acTeleport'||skill==='acClone') f.platform.progressionMetadata={};
     let seed=682441;
     const rolls=[],trace=[],acted=[];
     Math.random=()=>{
@@ -690,9 +694,9 @@ const echoReference={
   "ecoAdapt": {
     "entries": 50,
     "randomCalls": 29,
-    "stateHash": "81d1a4b7a98588818fb3855484c8732500ea096662a78cae0de2395baa10f083",
+    "stateHash": "e456fc8b7683ac942cff23a0761e68ef744bd2d6efd059f912cffbbed2550d07",
     "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
-    "saveHash": "7eb200d5e1a36e2698c7f0d92d94b2651ee039598f1e528163881e0410ede2f7"
+    "saveHash": "f01bbac96d07525c60ba08c1139295bbfbd67996368ca734fa7f5a3fee3b270a"
   },
   "ecoUsurp": {
     "entries": 46,
@@ -724,7 +728,7 @@ for(const [skill,talent] of [['link','ecoSelf'],['link','ecoAdapt'],['imitate','
       if(talent==='ecoAdapt'){
         f.creator.add();
         Object.assign(f.creator.party[1],{name:'Ada',cls:'arcanista',weapon:0,
-          attrs:[0,0,0,0,2,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
+          attrs:[0,0,0,0,2,0,0,0,3,0],learned:{acDis:1},talents:['acPost']});
       }
       f.creator.refresh();
       for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
@@ -802,7 +806,7 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       attrs:[0,0,2,0,0,3,0,0,0,0],learned:{link:1},talents:['ecoAdapt']});
     f.creator.add();
     Object.assign(f.creator.party[2],{name:'Luz',cls:'arcanista',weapon:0,
-      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acPost']});
     f.creator.refresh();
     for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
     f.creator.start();
@@ -828,9 +832,9 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
     assert.deepEqual(result,{
       entries:12,randomCalls:40,
-      stateHash:'172c293eee39c28b56fe295e629dede9bfded4e094dcc80ec4ff0a56a1c388ea',
+      stateHash:'9f0eab8c0003bf199afab620ec2012a2fd58156c12029fca02e1c254ce095ed6',
       randomHash:'1fbf329d994e08aa0e500e75888fdf787a523c2cd2c58063ce67f419e197b63a',
-      saveHash:'5bbe0910393a866af032aa08ace302b1b9b58bdb883a5dac6873a58728757455',
+      saveHash:'2cf68261e363cdef66a5a1e2214cd06e99fec2c3b76f139084ffff6585c7b7ea',
       actorHash:'0b691e8cd0e48009c67f6960cf266ab671e240d2895b3fefc58621be31a9d050'
     });
   }finally{Math.random=originalRandom}
@@ -855,7 +859,7 @@ test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
       attrs:[0,0,1,0,4,0,0,0,0,0],learned:{charge:1},talents:['baIra']});
     f.creator.add();
     Object.assign(f.creator.party[1],{name:'Luz',cls:'arcanista',weapon:0,
-      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acCarve']});
+      attrs:[0,0,2,0,0,0,0,0,3,0],learned:{acDis:1},talents:['acPost']});
     f.creator.refresh();
     for(const p of f.creator.party)assert.deepEqual(f.creator.missing(p),[]);
     f.creator.start();
@@ -886,9 +890,9 @@ test('equivalencia 6.2: preparación e iniciativa de los cinco encuentros',()=>{
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
     assert.deepEqual(result,{
       entries:10,randomCalls:162,
-      stateHash:'d991fe190575da0beee08b10aba396e2d4749b54685638209ba02c231260dca6',
+      stateHash:'7971c91cafd941330617301eab39963b1569cfc678675fd63639d5ed94a666bf',
       randomHash:'0fb7fa0b2bca376fdd29dce8e69f731fa60beffd385956e073cd32d162eeb507',
-      saveHash:'ee465ebd53efc3cc71a6b4b94e46104097db2f4882489463c25180f7ead4bd28',
+      saveHash:'07897f214687cfddf7c8e1f5aed969d74cdae57be84ebc8f3b311142ed3c95c9',
       actorHash:'4c31bddca97b0d95a32c97bcfb6fefdc2b84d31a4264f360e293113443903a3d'
     });
   }finally{Math.random=originalRandom}

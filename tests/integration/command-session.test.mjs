@@ -73,7 +73,7 @@ test('la sesión de comandos valida el personaje inicial y solo expone copias', 
 test('acepta las siete clases del creador y permite de uno a cuatro héroes', () => {
   const allClasses = [hero(), radiance(), baryon(), ether(),
     hero({cls:'encantador', weapon:3, attrs:[0,0,5,0,0,0,0,0,0,0], learned:{pulse:1}, talents:['enRapid']}),
-    hero({cls:'arcanista', attrs:[0,0,2,0,0,0,0,0,3,0], learned:{acDis:1}, talents:['acCarve']}),
+    hero({cls:'arcanista', attrs:[0,0,2,0,0,0,0,0,3,0], learned:{acDis:1}, talents:['acPost']}),
     hero({cls:'mistico', attrs:[0,0,0,0,4,0,0,0,1,0], learned:{link:1}, talents:['ecoSelf']})
   ];
   for (const player of allClasses) {

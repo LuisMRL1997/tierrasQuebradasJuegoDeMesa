@@ -1,3 +1,4 @@
+import { firmamentRange } from './arcane-rules.mjs';
 export function createArcaneStars(context) {
   function acStarCount(p){
     return p?.cls==='arcanista'?Math.floor(Math.max(0,(0,context.effectiveAttr)(p,8))/3):0
@@ -20,7 +21,7 @@ export function createArcaneStars(context) {
     if(p?.cls!=='arcanista')return delegate(p,k,x,y);
     if((0,context.acBlind)(p)&&k!=='rest')return false;
     if(k==='acUbiSwap'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,9))return false;
-    if(k==='acOmniNext'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+(0,context.acR)(p,'acSky')))return false;
+    if(k==='acOmniNext'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+firmamentRange((0,context.acR)(p,'acSky'))))return false;
     return delegate(p,k,x,y)
   };
   // Impacto fijo reservado a la habilidad histórica 'stars'; no es la nueva Maestría.

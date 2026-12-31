@@ -1,8 +1,7 @@
 // Talentos que fabrican un cuchillo arrojadizo al comenzar el turno de su dueño.
 const SOURCES = [
   { cls: 'encantador', talent: 'enCollector', name: 'Recolector' },
-  { cls: 'barbaro', talent: 'baScavenge', name: 'Rebuscar' },
-  { cls: 'arcanista', talent: 'acCarve', name: 'Tallado psíquico' }
+  { cls: 'barbaro', talent: 'baScavenge', name: 'Rebuscar' }
 ];
 
 // Rebuscar II a IV conservan su botín especial: una vez por combate, con el primer cuchillo.

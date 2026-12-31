@@ -61,7 +61,7 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  const levels=[1,4,5,7,10,13,16,20];
  const expected={
   aruspice:[67,35],conjurador:[[163,84],[164,85],[164,85],[165,85],[179,93],[179,93],[179,93],[179,93]],
-  evocador:[65,33],arcanista:[60,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
+  evocador:[65,33],arcanista:[77,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
  };
  for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
   const level=levels[i];
@@ -191,13 +191,13 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
   // Solo cambian las opciones de Martirio y Entereza; la referencia anterior se conserva sin ellas.
   const newTalents=new Set(['radMartyr','radMartyr2','radFortitude','radFortitude2','radFortitude3','radFortitude4','radFortitude5']);
   const historic=entries.map(e=>e[0]==='aruspice'?e.map((v,i)=>i===9?v.filter(([k])=>!newTalents.has(k)):v):e);
-  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'e1612122e90fc906170304a4b75790ce1693fea66f4b38ac45cad74a638521ef');
+  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'1a62d3e6db1d4d790a89c94c6922db55f68e0b9b55cd0046ce9e52abee769977');
   const unchanged=historic.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
    .map(e=>e[0]==='equipment'?[e[0],e[1].filter(w=>WEAPON_FAMILY[w[0]]!==3),...e.slice(2)]:e);
   assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'96df29ca34ab07e2c36d6f74921f511725ed08304ca13940df515fedad67300f');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'bec96805c076e295d6d5ab99db36d5e2a19a0693df34c1f6fbc6a326f8f2f54d'
+   entries:150,randomCalls:0,hash:'d038bd80b8b3e3e62608b878609d0bd937585e2537caf960e58b857d814c93ef'
   });
   console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}

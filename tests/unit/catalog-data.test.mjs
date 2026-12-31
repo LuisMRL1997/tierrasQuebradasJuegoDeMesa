@@ -50,7 +50,7 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(attributes.ADESC.length, 10);
   assert.equal(Object.keys(catalogs.C).length, 7);
   assert.equal(Object.keys(catalogs.S).length, 294);
-  assert.equal(Object.keys(talents.TAL).length, 591);
+  assert.equal(Object.keys(talents.TAL).length, 608);
   assert.equal(classCatalog.ULT.length, 18);
   assert.equal(catalogs.WEAP.length, 277);
   assert.equal(catalogs.ARM.length, 217);
@@ -78,8 +78,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.equal(new Set(classTalentKeys).size, classTalentKeys.length);
   assert.deepEqual(Object.keys(talents.TAL), talents.TAL_ORDER);
   assert.deepEqual(talents.TAL, Object.fromEntries(talents.TAL_ORDER.map(key => [key, composedTalents[key]])));
-  assert.equal(classTalentKeys.length, 590);
-  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [67, 182, 65, 60, 80, 76, 60]);
+  assert.equal(classTalentKeys.length, 607);
+  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [67, 182, 65, 77, 80, 76, 60]);
 
   const abilityClassCatalogs = [
     aruspiceAbilities.abilities,
@@ -129,13 +129,16 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   // Huella de habilidades y alcances tras la actualización de Pericia y del daño con armas.
   const outsideBaryon = k => !Object.hasOwn(conjuradorAbilities.abilities,k);
   const keys = Object.keys(catalogs.S).filter(k=>outsideBaryon(k)&&!k.startsWith('rad'));
-  assert.equal(hash({keys,catalog:Object.fromEntries(keys.map(k=>[k,catalogs.S[k]]))}),
+  // Ráfaga subió de 2 a 3 FV; conserva la huella de todos los demás datos.
+  assert.equal(catalogs.S.acVolley[3],3);
+  const historicSkill = k => k==='acVolley' ? catalogs.S[k].map((v,i)=>i===3?2:v) : catalogs.S[k];
+  assert.equal(hash({keys,catalog:Object.fromEntries(keys.map(k=>[k,historicSkill(k)]))}),
     '995d37769af0184fa270eee373a047a34e24f448177f9960cdd9db6712276dfd');
   assert.equal(hash({rangeRules:Object.fromEntries(Object.entries(abilityData.RANGE_RULES).filter(([k])=>outsideBaryon(k))),
     fixedWeaponSkills:[...abilityData.FIXED_WEAPON_SKILLS].filter(outsideBaryon)}),
     '5f3d3cbe19b0fa29377aac28ac5af53b2e531c2ce27bd0c89857fd53a4e012db');
   const oldKeys=Object.keys(catalogs.S).filter(k=>!k.startsWith('rad'));
-  const abilitySnapshot = { keys: oldKeys, catalog:Object.fromEntries(oldKeys.map(k=>[k,catalogs.S[k]])) };
+  const abilitySnapshot = { keys: oldKeys, catalog:Object.fromEntries(oldKeys.map(k=>[k,historicSkill(k)])) };
   assert.equal(hash(abilitySnapshot), 'bb453f69c4ead2522a6f9b21b69e17db50e4e1d0702024589b2182c14e1963d1');
   assert.deepEqual(catalogs.S, abilityData.S);
   const abilityConfigSnapshot = {
