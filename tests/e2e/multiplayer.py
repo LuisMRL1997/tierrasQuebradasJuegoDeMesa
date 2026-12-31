@@ -11,6 +11,7 @@ from playwright.sync_api import expect, sync_playwright
 from expedition import Handler, Server
 
 ROOT = Path(__file__).resolve().parents[2]
+HEROES = json.loads((ROOT / "tests/fixtures/multiplayer-e2e-heroes.json").read_text(encoding="utf-8"))
 
 
 VIEWPORTS = [(390, 844), (844, 390), (768, 1024), (1024, 768), (1366, 768)]
@@ -69,18 +70,39 @@ def shot(page, name):
         page.screenshot(path=f"{os.environ['SHOTS']}/{name}.png", timeout=120000)
 
 
+def choose_card(creator, selector):
+    """Busca la tarjeta concreta aunque la paginación o el orden del catálogo cambien."""
+    card = creator.locator(f".creator-step-body {selector}")
+    previous = creator.locator("#older")
+    next_page = creator.locator("#newer")
+    while previous.is_enabled():
+        previous.click()
+    for _ in range(100):
+        if card.count():
+            expect(card).to_be_enabled()
+            card.click()
+            return
+        assert next_page.is_enabled(), f"No se encontró la tarjeta {selector}"
+        next_page.click()
+    raise AssertionError(f"No se encontró la tarjeta {selector} después de paginar")
+
+
 def create_hero(page, cls, name):
     page.locator("#create-hero").click()
     creator = page.frame_locator(".creator-frame")
     creator.locator("#heroName").fill(name)
     creator.locator(f'[data-pick-class="{cls}"]').click()
     creator.locator('[data-jump-step="1"]').first.click()
-    for attribute in (1, 1, 1, 0, 0):
-        creator.locator(f'[data-alloc$=",{attribute},1"]').first.click()
+    build = HEROES[cls]
+    for attribute, points in enumerate(build["attrs"]):
+        for _ in range(points):
+            creator.locator(f'[data-alloc$=",{attribute},1"]').first.click()
     creator.locator('[data-jump-step="3"]').first.click()
-    creator.locator('.creator-step-body [data-talent]:not([disabled])').first.click()
+    choose_card(creator, f'[data-talent$=",{build["talents"][0]}"]')
     creator.locator('[data-jump-step="2"]').first.click()
-    creator.locator('.creator-step-body [data-wisdom$=",1"]:not([disabled])').first.click()
+    for skill, rank in build["learned"].items():
+        for _ in range(rank):
+            choose_card(creator, f'[data-wisdom$=",{skill},1"]')
     creator.locator('[data-jump-step="5"]').first.click()
     shot(page, f"mp-creador-{cls}")
     creator.locator("#start").click()
@@ -190,7 +212,8 @@ PLAY_TURN = """async () => {
     }
     const gap = (x, y) => Math.min(...foes.map(e => Math.abs(e.x - x) + Math.abs(e.y - y)));
     const cells = [];
-    for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) if (gap(x, y) < gap(me.x, me.y)) cells.push({x, y});
+    // Mismo desempate de casillas que en tests/helpers/campaign-room.mjs.
+    for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) if (gap(x, y) < gap(me.x, me.y)) cells.push({x, y});
     cells.sort((a, b) => gap(a.x, a.y) - gap(b.x, b.y));
     for (const target of cells.slice(0, 40)) {
         if (await accepted({kind: 'act', action: 'move', target, choices: {}})) return true;

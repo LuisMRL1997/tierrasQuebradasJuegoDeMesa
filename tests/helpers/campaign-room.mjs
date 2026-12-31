@@ -7,7 +7,7 @@ import {createWalker} from '../../js/scenarios3d/collision.mjs';
 export const hero = name => ({name, cls: 'barbaro', portrait: 1, weapon: 0, attrs: [0, 5, 0, 0, 0, 0, 0, 0, 0, 0],
   learned: {charge: 1}, talents: ['baIra']});
 
-export function table(service, players = 2) {
+export function table(service, players = 2, buildHero = hero) {
   let counter = 0;
   let roomId;
   let seq;
@@ -23,7 +23,7 @@ export function table(service, players = 2) {
     send(`s${index}`, 'room.join', {name: `J${index}`, inviteCode: created.inviteCode}, {});
   }
   for (let index = 1; index <= players; index++) {
-    assert.equal(send(`s${index}`, 'party.setHero', {hero: hero(`H${index}`)}).accepted, true);
+    assert.equal(send(`s${index}`, 'party.setHero', {hero: buildHero(`H${index}`, index - 1)}).accepted, true);
     send(`s${index}`, 'room.ready', {ready: true});
   }
   const started = send('s1', 'room.start');
