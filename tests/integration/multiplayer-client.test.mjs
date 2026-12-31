@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMultiplayerServer} from '../../server/multiplayer-server.mjs';
 import {createRoomClient} from '../../js/multiplayer/room-client.mjs';
-import {releaseRoom} from '../../js/multiplayer/host-session.mjs';
+import {hostSession,leaveFinishedRoom} from '../../js/multiplayer/host-session.mjs';
 import {createPresetHero, heroPresets} from '../../js/ui/multiplayer-presets.mjs';
 import {createCommandSession} from '../../js/engine/command-session.mjs';
+import {SESSION_KEY} from '../../js/multiplayer/room-session.mjs';
+import {createCampaignGame} from '../../server/campaign-game.mjs';
 
 const wait = async predicate => {
   for(let i=0;i<400;i++){
@@ -62,22 +64,90 @@ test('dos clientes HTTP/SSE comparten sala, personajes, movimiento y turno', {ti
   assert.equal(b.view().snapshot.status,'closed');
 });
 
-test('empezar de cero cierra la sala del anfitrión y solo suelta el asiento del invitado', {timeout:15000}, async t=>{
-  const app=createMultiplayerServer({roomOptions:{makeSeed:()=>7}});
+// Almacén y página mínimos para cargar multiplayer-page.mjs sin navegador.
+function memoryStorage() {
+  const values=new Map();
+  return {getItem:key=>values.get(key)??null,setItem:(key,value)=>values.set(key,String(value)),
+    removeItem:key=>values.delete(key)};
+}
+function element() {
+  const values={dataset:{},value:'',textContent:'',children:[]};
+  const node=new Proxy(()=>node,{
+    get:(_,key)=>key in values?values[key]:key===Symbol.toPrimitive?()=>'':key==='then'?undefined:node,
+    set:(_,key,value)=>{values[key]=value;return true;}
+  });
+  return node;
+}
+
+test('tras la derrota, ni ?campana=nueva ni una campaña nueva cierran la sala', {timeout:20000}, async t=>{
+  // Campaña que termina derrotada en cuanto empieza.
+  const createSession=({randomSeed})=>{
+    const game=createCampaignGame({rulesVersion:'r',randomSeed});
+    return {...game,dispatch:command=>{
+      const result=game.dispatch(command);
+      return result.ok?{...result,snapshot:{...result.snapshot,phase:'lost'}}:result;
+    }};
+  };
+  const app=createMultiplayerServer({roomOptions:{makeSeed:()=>7,createSession}});
   const address=await app.listen({port:0});
   const baseUrl='http://127.0.0.1:'+address.port;
-  const records=new Map();
-  const open=name=>createRoomClient({baseUrl,sessionStore:{save:record=>records.set(name,structuredClone(record))}});
-  const clients=[open('host'),open('guest'),open('a'),open('b'),open('c')];
-  const [host,guest,guestCloser,hostCloser,lateCloser]=clients;
-  t.after(async()=>{clients.forEach(client=>client.dispose());await app.close();});
-  const created=await send(host,'room.create',{name:'Luis'});
+  const tab=memoryStorage(), device=memoryStorage(), records=new Map();
+  const open=sessionStore=>createRoomClient({baseUrl,sessionStore});
+  const host=open({save:record=>tab.setItem(SESSION_KEY,JSON.stringify(record))});
+  const guest=open({save:record=>records.set('guest',structuredClone(record))});
+  const later=[];
+  t.after(async()=>{[host,guest,...later].forEach(client=>client.dispose());await app.close();});
+  const created=await send(host,'room.createCampaign',{name:'Luis'});
   await wait(()=>host.view().connection==='live');
   await send(guest,'room.join',{name:'John',inviteCode:created.inviteCode});
-  await wait(()=>host.view().snapshot.seq===2);
-  assert.deepEqual(await releaseRoom(guestCloser,records.get('guest')),{released:true,owner:false});
-  assert.notEqual(host.view().snapshot.status,'closed');
-  assert.deepEqual(await releaseRoom(hostCloser,records.get('host')),{released:true,owner:true});
-  await wait(()=>host.view().snapshot.status==='closed');
-  assert.deepEqual(await releaseRoom(lateCloser,records.get('guest')),{released:true,owner:false});
+  await wait(()=>guest.view().connection==='live');
+  for(const [client,cls] of [[host,'barbaro'],[guest,'conjurador']]) {
+    await wait(()=>host.view().snapshot.seq===guest.view().snapshot.seq);
+    await send(client,'party.setHero',{hero:createPresetHero(cls,cls)});
+    await wait(()=>host.view().snapshot.seq===guest.view().snapshot.seq);
+    await send(client,'room.ready',{ready:true});
+  }
+  await wait(()=>host.view().snapshot.seq===guest.view().snapshot.seq);
+  await send(host,'room.start');
+  await wait(()=>guest.view().snapshot.game?.phase==='lost');
+  const seq=host.view().snapshot.seq;
+  host.dispose();
+
+  const posts=[], request=globalThis.fetch, nodes=new Map();
+  globalThis.fetch=(url,options)=>{if(options?.method==='POST')posts.push(String(options.body));return request(url,options);};
+  const document={getElementById:id=>nodes.get(id)??nodes.set(id,element()).get(id),
+    createElement:element,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){},
+    body:element(),head:element(),documentElement:element(),hidden:false};
+  const location={search:'?campana=nueva',pathname:'/multiplayer.html',protocol:'http:',hostname:'127.0.0.1'};
+  const listeners=new Map();
+  const window={document,location,sessionStorage:tab,localStorage:device,
+    addEventListener:(type,listener)=>listeners.set(type,listener)};
+  window.MutationObserver=class{observe(){}};
+  document.defaultView=window;
+  const globals={window,document,location,history:{replaceState(){}},
+    MutationObserver:window.MutationObserver};
+  // Cada archivo de pruebas tiene su proceso: los globales se quedan definidos hasta el final.
+  for(const [key,value] of Object.entries(globals))Object.defineProperty(globalThis,key,{value,configurable:true});
+  await import('../../js/ui/multiplayer-page.mjs');
+  await wait(()=>document.getElementById('connection').textContent==='Sincronizado');
+  globalThis.fetch=request;
+  listeners.get('pagehide')();
+  assert.ok(!posts.some(body=>body.includes('room.close')),posts.join());
+  assert.ok(tab.getItem(SESSION_KEY),'the URL does not drop the seat either');
+
+  leaveFinishedRoom(tab,device,{owner:true,protocol:'http:'});
+  const next=open({save(){}});
+  later.push(next);
+  await next.resume(hostSession(tab,baseUrl));
+  assert.ok((await next.send('room.createCampaign',{name:'Luis'})).accepted);
+
+  const returning=open({save(){}});
+  later.push(returning);
+  await returning.resume(records.get('guest'));
+  await wait(()=>returning.view().connection==='live');
+  const snapshot=returning.view().snapshot;
+  assert.equal(snapshot.status,'active');
+  assert.equal(snapshot.seq,seq);
+  assert.equal(snapshot.game.phase,'lost');
+  assert.equal(snapshot.game.party.length,2);
 });

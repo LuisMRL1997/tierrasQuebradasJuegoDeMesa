@@ -1,4 +1,4 @@
-import {REMEMBERED_KEY, SESSION_KEY} from './room-session.mjs';
+import {REMEMBERED_KEY, SESSION_KEY, readRoomSession} from './room-session.mjs';
 
 // Identidad del anfitrión en esta pestaña: evita volver a pedir la clave mientras siga vigente.
 const KEY = 'tq:online:host:v1';
@@ -38,35 +38,12 @@ export function leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, r
   if (owner) keepHost(tabStorage, record);
 }
 
-const SETTLED = ['idle', 'live', 'offline', 'unavailable', 'closed'];
-const settled = client => new Promise(resolve => {
-  let done = false;
-  let stop = null;
-  stop = client.subscribe(view => {
-    if (done || !SETTLED.includes(view.connection)) return;
-    done = true;
-    stop?.();
-    resolve(view);
-  });
-  if (done) stop();
-});
-
-// Antes de empezar de cero, el anfitrión cierra su sala para no dejarla sin dueño.
-// released: la credencial ya se puede olvidar.
-export async function releaseRoom(client, record) {
-  try {
-    await client.resume(record);
-    if (client.view().pending) await client.retry();
-    const view = await settled(client);
-    const { snapshot, connection, memberId } = view;
-    if (!snapshot) return { released: connection !== 'offline', owner: false };
-    const owner = snapshot.ownerMemberId === memberId;
-    if (!owner || snapshot.status === 'closed' || connection === 'unavailable') return { released: true, owner };
-    if (connection !== 'live') return { released: false, owner };
-    return { released: (await client.send('room.close')).accepted, owner };
-  } catch {
-    return { released: false, owner: false };
-  }
+// «Nueva campaña» tras la derrota: se deja la sala solo en este navegador. No se cierra,
+// para que quien se reconecte siga viendo el resumen.
+export function leaveFinishedRoom(tabStorage, deviceStorage, {owner, protocol}) {
+  const record = readRoomSession(tabStorage, SESSION_KEY, protocol);
+  const remembered = Boolean(record) && readRoomSession(deviceStorage, REMEMBERED_KEY, protocol)?.token === record.token;
+  leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, record});
 }
 
 // «Olvidar sesión»: el asiento de la pestaña, su copia recordada y la identidad de anfitrión.

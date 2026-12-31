@@ -3,6 +3,7 @@ import { groupExperience } from '../campaign/spoils.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { BOOKS } from '../data/books.mjs';
 import { REL } from '../data/relics.mjs';
+import { leaveFinishedRoom } from '../multiplayer/host-session.mjs';
 
 export function createOnlineResults({ dialog, api }) {
   const document = dialog.ownerDocument;
@@ -15,6 +16,21 @@ export function createOnlineResults({ dialog, api }) {
     const element = document.createElement(tag);
     element.textContent = text;
     return element;
+  }
+
+  // La pantalla cooperativa va superpuesta: se sale de la página que la contiene.
+  function lostExits() {
+    const host = document.defaultView.parent;
+    const exits = gameOverExits(host, 'multiplayer.html');
+    const restart = () => {
+      const { snapshot, memberId } = api.view();
+      try {
+        leaveFinishedRoom(host.sessionStorage, host.localStorage,
+          { owner: snapshot?.ownerMemberId === memberId, protocol: host.location.protocol });
+      } catch { /* sin almacenamiento no hay sesión que soltar */ }
+      exits.restart();
+    };
+    return { menu: exits.menu, restart };
   }
 
   function lootRow(game, item) {
@@ -54,10 +70,7 @@ export function createOnlineResults({ dialog, api }) {
   function show(game) {
     if (game.phase === 'lost') {
       dialog.close();
-      // La pantalla cooperativa va superpuesta: se sale de la página que la contiene.
-      const host = document.defaultView.parent;
-      showGameOver(document, gameOverSummary(game, 'El niño desaparecido'),
-        gameOverExits(host, 'multiplayer.html?campana=nueva'));
+      showGameOver(document, gameOverSummary(game, 'El niño desaparecido'), lostExits());
       return;
     }
     const [id, entry] = Object.entries(game.spoils ?? {}).at(-1) ?? [];

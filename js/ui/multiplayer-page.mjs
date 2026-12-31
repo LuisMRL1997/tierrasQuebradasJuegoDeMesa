@@ -3,7 +3,7 @@ import {SESSION_KEY,REMEMBERED_KEY,readRoomSession} from '../multiplayer/room-se
 import {createRoomLobby} from './multiplayer-lobby.mjs';
 import {createInOverlay,onlineInOverlay} from '../exploration/combat-overlay.mjs';
 import {createOnlineLink} from '../exploration/online-link.mjs';
-import {hostSession,settleHost,forgetSession,leaveClosedRoom,releaseRoom} from '../multiplayer/host-session.mjs';
+import {hostSession,settleHost,forgetSession,leaveClosedRoom} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import { watchHeroPortraits } from './hero-portraits.mjs';
 import { installAudio } from '../audio/index.mjs';
@@ -197,7 +197,6 @@ function fieldError(id,message){
 }
 async function entry(type){
   try{
-    await startedOver;
     if(current?.busy||current?.pending||current?.hasRoom||current?.connection==='unavailable')return;
     const name=$('player-name').value.trim(), inviteCode=$('invite-input').value.trim();
     const named=fieldError('player-name',name?'':'Escribe tu nombre de jugador.');
@@ -318,23 +317,6 @@ window.addEventListener('pagehide',()=>client?.dispose());
 window.addEventListener('pageshow',event=>{
   if(event.persisted){unsubscribe?.();client=null;current=null;render();void restore(readTab());}
 });
-// Tras una campaña perdida se empieza de cero: se cierra la sala terminada y se olvida.
-async function startOver(){
-  const record=readTab();
-  if(!record?.roomId)return;
-  remember=record.remember===true;
-  const closer=createRoomClient({baseUrl:record.baseUrl,sessionStore,getAccessKey:()=>''});
-  const {released,owner}=await releaseRoom(closer,record);
-  closer.dispose();
-  if(!released){note='No se pudo cerrar la sala terminada. Ciérrala antes de crear otra.';return;}
-  try {
-    leaveClosedRoom(storage('sessionStorage'),storage('localStorage'),
-      {remembered:isRemembered(record),owner,record});
-  }catch {note=errors.SESSION_STORAGE_FAILED;}
-}
-const startingOver=new URLSearchParams(location.search).get('campana')==='nueva';
-if(startingOver)history.replaceState(null,'',location.pathname);
 render();
-const startedOver=startingOver?startOver():Promise.resolve();
-void startedOver.then(()=>restore(readTab()));
+void restore(readTab());
 watchHeroPortraits(document);
