@@ -15,6 +15,9 @@ import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
+import {
+  containerType, EXIT_FLAG, EXIT_TEXT, isRegionExit, searchedFlag, springs, triggerOf
+} from '../exploration/region-encounters.mjs';
 import { createActor } from './actors.mjs';
 import { createWalker, segmentHitsBox, surfacePoint, terrainAt } from './collision.mjs';
 import { surfaceAt } from './floor-surface.mjs';
@@ -31,7 +34,9 @@ export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
   fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
   // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
-  remote = null
+  remote = null,
+  // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
+  region = null
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
@@ -111,7 +116,7 @@ export function createExploration({
   // Un acecho junto al que se aparece no salta hasta que el grupo se aleje y vuelva.
   function disarm() {
     const near = nearest(story, map, leader().root.position);
-    ignored = near?.item.kind === 'encounter' ? near.item.id : null;
+    ignored = near && springs(map, near.item) ? near.item.id : null;
   }
 
   // Coloca al grupo alrededor de un punto sin atravesar paredes ni subir a plataformas.
@@ -166,6 +171,9 @@ export function createExploration({
     const positions = places ?? gather(spawn, (spawn.rotation ?? 0) * Math.PI / 180);
     for (const { id, ...pose } of positions) party.place(map, id, pose);
     party.add(view.scene);
+    for (const { id } of members) {
+      if (!positions.some(item => item.id === id)) party.get(id)?.root.removeFromParent();
+    }
     commit(travel(story, map.id, positions));
     muster();
     disarm();
@@ -218,7 +226,7 @@ export function createExploration({
   function talk(item, page) {
     const offer = service && SERVICES[item.kind];
     dialogue.show(page.title, page.text, offer ? [...page.options, { text: offer, service: item.kind }] : page.options, option => {
-      if (option.service) return attend(option.service);
+      if (option.service) return attend(option.service, item.id);
       const result = choose(story, item, option);
       commit(result.state);
       if (result.encounter) return startEncounter(result.encounter);
@@ -244,11 +252,17 @@ export function createExploration({
     }
     if (kind === 'interaction') {
       events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
-      if (item.encounter) return startEncounter(item.encounter);
+      const zone = triggerOf(map, item);
+      if (zone) return startEncounter(zone);
+      if (region && containerType(map.id, item.id)) return rummage(item);
       const result = open(story, map, item);
       commit(result.state);
       talk(item, result.page);
       return;
+    }
+    if (isRegionExit(map.id, item.id)) {
+      commit(flagged(EXIT_FLAG));
+      return show(item.prompt, EXIT_TEXT);
     }
     if (!item.target) return show(item.prompt, item.lockedText ?? 'Este acceso todavía no está disponible.');
     const access = pass(story, map, item);
@@ -265,14 +279,28 @@ export function createExploration({
     }
   }
 
+  const flagged = flag => (story.flags.includes(flag) ? story : { ...story, flags: [...story.flags, flag] });
+
+  function rummage(item) {
+    const present = page => dialogue.show(page.title, page.text, page.options,
+      option => present(region.claim(map.id, item, option.hero)));
+    try {
+      const page = region.search(map.id, item);
+      commit(flagged(searchedFlag(item.id)));
+      present(page);
+    } catch (error) {
+      show('No se puede registrar', error.message);
+    }
+  }
+
   // Pausa el recorrido mientras hay un panel abierto.
-  async function attend(kind) {
+  async function attend(kind, id) {
     if (busy || !map) return;
     halt();
     dismiss();
     busy = true;
     try {
-      await service(kind);
+      await service(kind, id);
     } catch (error) {
       show('No disponible', error.message);
     } finally {
@@ -432,9 +460,9 @@ export function createExploration({
     overlay.mark(map, marked());
     signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
-    const ambush = trigger?.item.kind === 'encounter' && trigger.item.encounter ? trigger.item : null;
+    const ambush = trigger && springs(map, trigger.item) ? trigger.item : null;
     if (!ambush) ignored = null;
-    else if (ambush.hidden && ignored !== ambush.id && !dialogue.open && spring && able) {
+    else if (ignored !== ambush.id && !dialogue.open && spring && able) {
       ignored = ambush.id;
       spring(ambush);
     }
@@ -469,15 +497,25 @@ export function createExploration({
     for (const id of before) if (!down.has(id)) party.idle(id);
     able = steering(story.controlled, present(), true).able;
     for (const item of next.participants) {
-      if (item.id !== story.controlled) peers.aim(item.id, item);
+      const actor = party.get(item.id);
+      if (item.id === story.controlled || !actor) continue;
+      // Quien está en otro escenario no se ve; al llegar aparece donde está.
+      if (!item.connected) actor.root.removeFromParent();
+      else {
+        if (!actor.root.parent && map) {
+          party.place(map, item.id, item);
+          view.scene.add(actor.root);
+        }
+        peers.aim(item.id, item);
+      }
     }
   }
 
-  function talkRemote(page, kind) {
+  function talkRemote(page, kind, id) {
     if (!page) return talks.end();
     const offer = service && SERVICES[kind];
     talks.show(page.title, page.text, offer ? [...page.options, { text: offer, service: kind }] : page.options,
-      option => (option.service ? attend(option.service) : remote.choose(page.options.indexOf(option))));
+      option => (option.service ? attend(option.service, id) : remote.choose(page.options.indexOf(option))));
   }
 
   return {

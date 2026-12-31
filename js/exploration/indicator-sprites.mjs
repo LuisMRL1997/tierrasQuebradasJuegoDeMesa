@@ -6,7 +6,9 @@ const LOOKS = {
   ready: { glyph: '?', color: '#ffd23f' },
   available: { glyph: '!', color: '#ffd23f' },
   progress: { glyph: '?', color: '#b8b8c0' },
-  talk: { glyph: '…', color: '#f4efe6', bubble: true }
+  talk: { glyph: '…', color: '#f4efe6', bubble: true },
+  searched: { glyph: '✓', color: '#9aa39c' },
+  ping: { glyph: '▼', color: '#54d6ff' }
 };
 
 function texture({ glyph, color, bubble }) {

@@ -19,6 +19,11 @@ export function encounterBlock(game, stage) {
   return null;
 }
 
+export function sideBlock(game) {
+  if (game.phase === 'lost') return 'La campaña terminó con la derrota del grupo.';
+  return game.phase === 'battle' ? 'La campaña tiene otro combate en curso. Termínalo antes.' : null;
+}
+
 // Antes de entrar en combate. done: la campaña ya lo dejó atrás y se anota sin repetir recompensas.
 // Sin campaña todavía (demostración) se parte del primer capítulo.
 export function checkEncounter(game, stage) {
@@ -33,7 +38,8 @@ export function battleOutcome(game, combat) {
   const resolved = game.resolvedEncounters?.includes(combat.encounterId);
   if (game.phase === 'battle' && game.encounterId === combat.encounterId) return { pending: true };
   if (!resolved) return null;
-  const won = game.stage > combat.stage || ['victory', 'won'].includes(game.phase);
+  const won = combat.side ? game.phase !== 'lost'
+    : game.stage > combat.stage || ['victory', 'won'].includes(game.phase);
   // Las posiciones finales solo valen si no se ha jugado otro combate después.
   const units = game.encounterId === combat.encounterId ? game.party.map(({ x, y, hp }) => ({ x, y, hp })) : null;
   return { pending: false, won, units };

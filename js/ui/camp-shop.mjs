@@ -20,11 +20,15 @@ export function createCampShopView(api) {
     }).join('');
   }
 
-  function renderShop() {
+  // Puesto especializado del mercadillo: { sells, stock }. null es la tienda completa.
+  let stall = null;
+  function renderShop(next) {
+    if (next !== undefined) stall = next;
     const state = api.getState();
     const document = api.getDocument();
     const card=(kind,k,name,desc,price,owned)=>`<div class="shopitem"><h3>${name}</h3><p class="muted">${desc}</p><div class="flex between"><span class="gold">◈ ${price}</span><button data-buy="${kind},${k}" ${owned||state.gold<price?'disabled':''}>${owned?'Desbloqueado':'Comprar'}</button></div></div>`;
     $('#campbody').innerHTML=`<div class="panel"><h2>Inventarios individuales</h2><label>Comprar para <select id="buyFor">${state.party.filter(p=>!state.buyOnly||p.id===state.buyOnly).map(p=>`<option value="${p.id}" ${p.id===state.buyFor?'selected':''}>${esc(p.name)}</option>`).join('')}</select></label>${state.party.map(p=>`<div class="campsection"><strong>${esc(p.name)}</strong><div class="flex">${Object.entries(ITEMS).filter(([k])=>!Object.hasOwn(THROW_ITEMS,k)).map(([k,v])=>`<span class="badge">${v.name}: ${p.inventory[k]||0}</span>`).join('')}${Object.keys(THROW_ITEMS).map(k=>`<span class="badge">${ITEMS[k].name}: ${startingAmmo(p,k)} por combate</span>`).join('')}</div></div>`).join('')}</div><h2 style="margin-top:16px">Consumibles</h2><div class="shopgrid">${Object.entries(ITEMS).filter(([k])=>!Object.hasOwn(THROW_ITEMS,k)).map(([k,v])=>card('item',k,v.name,v.desc,v.price,false)).join('')}</div>${bagShopHTML(state)}<h2 style="margin-top:16px">Armaduras</h2><p class="muted">Comprar un modelo desbloquea su uso por todo el grupo. Equípalo en la ficha.</p>${renderArmorStore(state, card)}<h2 style="margin-top:16px">Reliquias</h2><div class="shopgrid">${relicCards(state)}</div>`;
+    if (stall) keepStall(document, state, card);
     document.querySelectorAll('[data-store54]').forEach(button => button.onclick = () => {
       armorPage = Number(button.dataset.store54);
       renderShop();
@@ -55,6 +59,19 @@ export function createCampShopView(api) {
       api.refresh();
     });
   }
+
+  function keepStall(document, state, card) {
+    const panel = document.querySelector('#campbody > .panel').outerHTML;
+    const goods = {
+      throwables: () => bagShopHTML(state),
+      food: () => itemCards(card), potions: () => itemCards(card),
+      relics: () => `<h2 style="margin-top:16px">Reliquias</h2><div class="shopgrid">${relicCards(state)}</div>`
+    };
+    $('#campbody').innerHTML = panel + goods[stall.sells]();
+  }
+
+  const itemCards = card => `<div class="shopgrid" style="margin-top:16px">${stall.stock
+    .map(k => card('item', k, ITEMS[k].name, ITEMS[k].desc, ITEMS[k].price, false)).join('')}</div>`;
 
   return renderShop;
 }

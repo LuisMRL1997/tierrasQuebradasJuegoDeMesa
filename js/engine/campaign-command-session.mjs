@@ -1,6 +1,7 @@
 // Campaña compartida sin navegador: exploración y combate sobre una sola partida autoritativa.
 import { AMMO_SKILLS } from '../systems/ammunition.mjs';
 import { changeCombatPreference } from '../systems/combat-preferences.mjs';
+import { signal } from './campaign-region.mjs';
 import { createCampaignExploration } from './campaign-exploration.mjs';
 import { createCampaignManage, shareCoins } from './campaign-manage.mjs';
 import { createCommandCharacter, hasFields, isRecord } from './command-character.mjs';
@@ -19,6 +20,8 @@ const schemas = Object.freeze({
 const intentFields = Object.freeze({
   move: ['kind', 'x', 'z', 'rotation'],
   interact: ['kind', 'x', 'z', 'rotation', 'target'],
+  search: ['kind', 'x', 'z', 'rotation', 'target'],
+  ping: ['kind', 'x', 'z', 'rotation'],
   choose: ['kind', 'option'],
   act: ['kind', 'action', 'target', 'choices'],
   select: ['kind', 'action', 'choices'],
@@ -60,7 +63,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       };
     });
   const { sessionState, domain } = ports;
-  const exploration = createCampaignExploration({ maps, domain });
+  const exploration = createCampaignExploration({ maps, domain, random: () => sessionState.random() });
   const manage = createCampaignManage({ domain, random, near: exploration.near });
   let revision = 0;
   let failed = false;
@@ -157,9 +160,13 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     } else {
       error = exploration.place(game, participant, intent);
       if (!error) {
-        error = intent.kind === 'interact'
-          ? exploration.interact(game, participant, intent.target)
-          : exploration.ambush(game, participant);
+        const actions = {
+          interact: () => exploration.interact(game, participant, intent.target),
+          search: () => exploration.search(game, participant, intent.target),
+          ping: () => signal(game, participant),
+          move: () => exploration.ambush(game, participant)
+        };
+        error = actions[intent.kind]();
       }
     }
     if (!error) exploration.resolve(context.state);

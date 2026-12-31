@@ -61,6 +61,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Si el cambio trata de… | Empezar en | Prueba que lo cubre |
 | --- | --- | --- |
 | Atributos de especialización y Adaptabilidad del Zahorí | `js/systems/baryon-affinity.mjs`, `js/systems/player-attributes.mjs` | `tests/integration/baryon-affinity.test.mjs` |
+| Encuentros, contenedores, puestos, recompensas, señales y salida de una región | `js/exploration/region-encounters.mjs`, `containers-page.mjs`, `js/engine/campaign-region.mjs`, `js/campaign/rewards.mjs` | `tests/integration/campaign-region-block3.test.mjs` |
 | Coordinar guardado, carga, apertura e importación de campañas | `js/systems/save-session.mjs` | `tests/integration/save-session.test.mjs` |
 | Guardar, leer o listar campañas | `js/storage/saves.mjs` | `tests/integration/saves.test.mjs` |
 | Inicializar campañas y aplicar migraciones en orden | `js/systems/save-initialization.mjs` | `tests/integration/campaign-persistence-regression.test.mjs` |

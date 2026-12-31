@@ -132,7 +132,7 @@ test('tras ganar en la calle, el grupo entra en el edificio y combate en el mism
   r.fight();
   assert.equal(r.game().phase, 'victory');
   r.interact(1, 'puerta-fabrica');
-  assert.equal(r.game().exploration.scenario, 'cazal-warehouse');
+  assert.equal(r.game().exploration.participants[0].scenario, 'cazal-warehouse');
   assert.equal(r.act(1, {kind: 'move', x: 0, z: 1.5, rotation: 0}).accepted, true);
   assert.equal(r.game().phase, 'battle');
   assert.equal(r.game().exploration.scenario, 'cazal-warehouse');

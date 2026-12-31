@@ -191,9 +191,14 @@ de la región; las misiones están en `js/data/quests.mjs`. La geometría y los 
 `quest-indicators.mjs` decide la señal (bocadillo, `!` dorada, `?` gris o `?` dorada) e
 `indicator-sprites.mjs` la dibuja, igual que las bolsas pendientes.
 
-Todavía es solo declaración: las zonas de encuentro no inician combate, los basureros no se registran,
-los cuatro comerciantes abren la tienda común, entregar una misión no concede su recompensa y el paso a
-la siguiente región está cerrado.
+### Cómo se juega la región
+
+- **Encuentros:** las zonas saltan al acercarse; los jefes (`boss`) se retan con E. No avanzan capítulos, se anotan en `exploration.encounters` y su composición queda guardada.
+- **Contenedores:** se registran una vez (`game.containers`, orden `search` online). Online todo es de quien registra; en solitario el dinero va al fondo común y el objeto se asigna.
+- **Puestos:** cada comerciante vende solo su especialidad y compra consumibles a mitad de precio.
+- **Recompensas:** `js/campaign/rewards.mjs` entrega las de misión una vez y vende el botín rechazado.
+- **Online:** cada jugador cruza puertas por su cuenta (`participant.scenario`) y puede «Señalar» (orden `ping`). Iniciar un combate reúne a todos junto a quien lo activa.
+- **Salida:** exige al grupo reunido; es provisional y no pide misiones opcionales.
 
 ## Provisional y pendiente
 

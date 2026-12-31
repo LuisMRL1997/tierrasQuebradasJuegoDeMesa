@@ -1,4 +1,5 @@
 // Pestaña de inventario: consumibles, libros, reliquias propias y botín pendiente de repartir.
+import { lootName } from '../campaign/loot-names.mjs';
 
 export function createInventoryTab({document, views, domain, catalogs, getState, commit, actions}) {
   const {esc} = views;
@@ -12,8 +13,8 @@ export function createInventoryTab({document, views, domain, catalogs, getState,
   function html(unit) {
     const state = getState();
     const loot = actions.unassignedLoot(state).map(item => {
-      const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
-      return row(esc(name), `<select data-loot="${esc(item.id)}" aria-label="Quién recibe ${esc(name)}"><option value="">Dar a…</option>${options(state.party)}</select>`);
+      const name = lootName(item);
+      return row(esc(name), `<select data-loot="${esc(item.id)}" aria-label="Quién recibe ${esc(name)}"><option value="">Dar a…</option>${options(state.party)}<option value="sell">Rechazar y vender</option></select>`);
     }).join('');
     const items = Object.entries(unit.inventory ?? {})
       .filter(([key, count]) => count > 0 && ITEMS[key] && !Object.hasOwn(THROW_ITEMS, key))

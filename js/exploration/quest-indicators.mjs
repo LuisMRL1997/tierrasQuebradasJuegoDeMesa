@@ -1,6 +1,7 @@
 // Qué señales muestra un mapa según el progreso de la campaña. Puro.
 import { QUESTS } from '../data/quests.mjs';
 import { CAZAL_REGION } from '../data/regions/cazal.mjs';
+import { containerType, searchedFlag } from './region-encounters.mjs';
 import { questReady } from './quest-progress.mjs';
 import { available } from './story.mjs';
 
@@ -27,4 +28,14 @@ export const trashBags = (state, map) => map.interactions
   .filter(item => CAZAL_REGION.trash.interactions.includes(item.id) && available(state, map, item))
   .map(item => ({ id: item.id, x: item.x, z: item.z, kind: 'bag' }));
 
-export const mapSigns = (state, map) => [...npcIndicators(state, map), ...trashBags(state, map)];
+const searched = (state, map) => map.interactions
+  .filter(item => containerType(map.id, item.id) && state.flags.includes(searchedFlag(item.id)))
+  .map(item => ({ id: item.id, x: item.x, z: item.z, kind: 'searched' }));
+
+// Avisos de los jugadores que señalan algo en este escenario.
+const pings = (state, map) => Object.entries(state.pings ?? {})
+  .filter(([, ping]) => ping.scenario === map.id)
+  .map(([id, ping]) => ({ id: `ping-${id}-${ping.count}`, x: ping.x, z: ping.z, kind: 'ping' }));
+
+export const mapSigns = (state, map) =>
+  [...npcIndicators(state, map), ...trashBags(state, map), ...searched(state, map), ...pings(state, map)];

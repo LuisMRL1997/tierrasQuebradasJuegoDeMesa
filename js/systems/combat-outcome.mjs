@@ -92,7 +92,9 @@ export function createCombatOutcome(context, {
     if (state.phase === 'victory' || state.phase === 'won') {
       grantVictoryRewards(state, id);
       recoverParty(state);
+      if (state.side) state.phase = state.side.returnPhase;
     }
+    delete state.side;
     save();
     return true;
   }

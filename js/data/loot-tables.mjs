@@ -22,6 +22,9 @@ export const LOOT_TABLES = Object.freeze({
   mobsterLedger: { entries: [{ weight: 1, category: 'book', key: 'talent' }] }
 });
 
+// Lo que paga un comerciante por una pieza de botín sin precio propio.
+export const SALE_VALUES = Object.freeze({ weapon: 20, armor: 18, accessory: 12, relic: 8, book: 10 });
+
 // Cofres, barriles o armarios futuros se declaran aquí con su tabla.
 export const CONTAINER_TYPES = Object.freeze({
   dumpster: { name: 'Basurero', table: 'urbanDumpster' }

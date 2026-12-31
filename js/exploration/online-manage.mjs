@@ -10,7 +10,7 @@ import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
 import { installAudio } from '../audio/index.mjs';
 
 // request: { api, mode: 'characters' | 'shop' }
-function start({ api, mode }) {
+function start({ api, mode, stock = null }) {
   const hero = api.heroId();
   // Las órdenes rechazadas devuelven false a la vista; el estado confirmado llega del servidor.
   const send = (op, ...args) => {
@@ -78,7 +78,7 @@ function start({ api, mode }) {
       select.value = votes[hero] ?? '';
       select.options[0].textContent = 'Votar por…';
       const note = document.createElement('small');
-      note.textContent = Object.entries(votes).map(([voter, to]) => `${names[voter]} → ${names[to]}`).join(' · ') || 'Sin votos';
+      note.textContent = Object.entries(votes).map(([voter, to]) => `${names[voter]} → ${names[to] ?? 'vender'}`).join(' · ') || 'Sin votos';
       select.after(note);
     });
   }
@@ -91,7 +91,7 @@ function start({ api, mode }) {
       done();
     };
     panel = createManagePanel({
-      document, views: panels, domain: ports.domain, mode, initial: hero,
+      document, views: panels, domain: ports.domain, mode, initial: hero, stock,
       catalogs: { BOOKS, ITEMS, REL, THROW_ITEMS },
       getState: () => ports.sessionState.state,
       save: () => true,
@@ -100,6 +100,11 @@ function start({ api, mode }) {
         hero,
         lootVote: (game, id, to) => !!to && send('lootVote', id, to),
         traitVote: key => send('traitVote', key),
+        gear: {
+          toggle: (game, id, key) => id === hero && send('accessory', key),
+          sell: (game, id, key) => id === hero && send('sellGear', key),
+          sellItem: (game, id, key) => id === hero && send('sellItem', key)
+        },
         actions: {
           giveItem: (game, from, to, key) => !!to && from === hero && send('giveItem', key, to),
           giveRelic: (game, id, to) => !!to && send('giveRelic', id, to),

@@ -1,6 +1,11 @@
 // Panel de personajes y tienda al explorar. Reutiliza las vistas del refugio; no calcula reglas.
+import { itemSaleValue, sellItem, sellLoot } from '../campaign/rewards.mjs';
+import { ITEMS } from '../data/items.mjs';
 import { assignLoot, giveItem, giveRelic, unassignedLoot } from '../campaign/spoils.mjs';
+import { sellGear, toggleAccessory } from '../campaign/unique-gear-actions.mjs';
 import { ATTR, S } from '../data/catalogs.mjs';
+import { gearName } from '../campaign/loot-names.mjs';
+import { ACCESSORIES } from '../data/unique-gear.mjs';
 import { createInventoryTab } from './manage-inventory.mjs';
 
 export const MANAGE_TABS = Object.freeze([
@@ -9,7 +14,7 @@ export const MANAGE_TABS = Object.freeze([
   ['relics', 'Reliquias'], ['inventory', 'Inventario']
 ]);
 
-export function createManagePanel({document, views, domain, catalogs, mode, initial, getState, save, close,
+export function createManagePanel({document, views, domain, catalogs, mode, initial, getState, save, close, stock = null,
   // Partida compartida: { hero, lootVote(id, to), traitVote(key) }. Solo se edita el héroe propio.
   online = null}) {
   const $ = selector => document.querySelector(selector);
@@ -20,7 +25,8 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
   const commit = () => { save(); render(); };
   const inventory = createInventoryTab({
     document, views, domain, catalogs, getState, commit,
-    actions: {assignLoot: online?.lootVote ?? assignLoot, giveItem, giveRelic, unassignedLoot, ...online?.actions}
+    actions: {assignLoot: online?.lootVote
+      ?? ((game, id, to) => (to === 'sell' ? sellLoot(game, id) : assignLoot(game, id, to))), giveItem, giveRelic, unassignedLoot, ...online?.actions}
   });
 
   // Las fichas ajenas se pueden consultar, no tocar.
@@ -28,6 +34,32 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
     if (!online || unit.id === online.hero) return;
     document.querySelectorAll('#campbody :is(button, select, input):not([data-loot], [data-trait-choice], #relicTarget)')
       .forEach(element => { element.disabled = true; });
+  }
+
+  // Se vende de la mochila de quien está comprando.
+  function renderSales() {
+    const game = getState();
+    const seller = game.party.find(entry => entry.id === game.buyFor) ?? game.party[0];
+    const owned = Object.keys(ITEMS).filter(key => ITEMS[key].price && seller.inventory?.[key] > 0);
+    const body = document.querySelector('#campbody');
+    body.insertAdjacentHTML('beforeend', `<h2>Vender</h2><div class="shopgrid">${owned.map(key =>
+      `<div class="shopitem"><h3>${esc(ITEMS[key].name)} ×${seller.inventory[key]}</h3>`
+      + `<button type="button" data-sell-item="${key}">Vender por ◈ ${itemSaleValue(key)}</button></div>`).join('')
+      || '<p class="muted">No hay nada que vender.</p>'}</div>`);
+    const sell = online?.gear.sellItem ?? sellItem;
+    body.querySelectorAll('[data-sell-item]').forEach(button => button.onclick = () => {
+      if (sell(getState(), seller.id, button.dataset.sellItem)) commit();
+    });
+  }
+
+  function uniques(unit) {
+    return (unit.uniqueGear ?? []).map(gearKey => {
+      const [kind, value] = gearKey.split(':');
+      const worn = kind === 'accessory' && unit.gear?.[ACCESSORIES[value].slot] === value;
+      return `<div class="alloc-row"><div><strong>${esc(gearName(gearKey))}</strong></div>${kind === 'accessory'
+        ? `<button type="button" data-accessory="${value}">${worn ? 'Quitar' : 'Equipar'}</button>` : ''}`
+        + `<button type="button" data-sell-gear="${gearKey}">Vender</button></div>`;
+    }).join('');
   }
 
   function stats(unit) {
@@ -44,7 +76,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
   }
 
   const bodies = {
-    gear: unit => `<section class="panel">${views.equipmentPicker(unit, unit.id, false)}<div class="campsection">${views.gearControls(unit)}</div></section>`,
+    gear: unit => `<section class="panel">${views.equipmentPicker(unit, unit.id, false)}<div class="campsection">${views.gearControls(unit)}</div>${uniques(unit)}</section>`,
     stats,
     known,
     learn: unit => `<section class="panel">${views.wisdomUI(unit, unit.id, false)}</section>`,
@@ -53,6 +85,13 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
   };
 
   function bind(unit) {
+    const gear = online?.gear ?? { toggle: toggleAccessory, sell: sellGear };
+    document.querySelectorAll('[data-accessory]').forEach(button => button.onclick = () => {
+      if (gear.toggle(getState(), unit.id, button.dataset.accessory)) commit();
+    });
+    document.querySelectorAll('[data-sell-gear]').forEach(button => button.onclick = () => {
+      if (gear.sell(getState(), unit.id, button.dataset.sellGear)) commit();
+    });
     views.bindEquipmentExtra(false);
     views.bindWisdom(false);
     views.bindTalents(false);
@@ -83,7 +122,10 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
         `<button type="button" role="tab" data-manage-tab="${key}" aria-selected="${key === tab}">${label}</button>`).join('')}</div>`)
       + '<div id="campbody"></div>';
     $('#manage-close').onclick = close;
-    if (shop) return views.renderShop();
+    if (shop) {
+      views.renderShop(stock);
+      return renderSales();
+    }
     $('#manage-character').onchange = event => { selected = event.target.value; render(); };
     document.querySelectorAll('[data-manage-tab]').forEach(button => button.onclick = () => {
       tab = button.dataset.manageTab;

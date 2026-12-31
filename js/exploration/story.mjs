@@ -1,5 +1,6 @@
 // Qué puede hacer el grupo en un mapa según su estado: interacciones, diálogos, accesos y encuentros.
 import { applyEffects, meets } from './conditions.mjs';
+import { triggerOf } from './region-encounters.mjs';
 
 const ONE_SHOT = new Set(['pickup']);
 
@@ -12,7 +13,7 @@ export const discoveredKey = (map, item) => `${map.id}/${item.id}`;
 export function available(state, map, item) {
   if (!meets(state, item.requires)) return false;
   if (ONE_SHOT.has(item.kind) && state.used.includes(usedKey(state, map, item))) return false;
-  return !(item.kind === 'encounter' && state.encounters.includes(item.encounter));
+  return !(item.kind === 'encounter' && state.encounters.includes(triggerOf(map, item)));
 }
 
 const inRange = (item, { x, z }) => Math.hypot(item.x - x, item.z - z) <= item.radius;
