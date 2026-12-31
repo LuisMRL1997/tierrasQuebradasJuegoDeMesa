@@ -64,6 +64,11 @@ export function createAudio(win, { engine = new AudioEngine({
       });
       return {
         reset: () => sounds.reset(),
+        // Para pantallas que no presentan el combate: lo anuncia el tablero y al volver solo se fija la base.
+        follow(state, options) {
+          if (state.phase === 'battle') sounds.reset();
+          else this.observe(state, options);
+        },
         observe(state, options) {
           if (state.phase === 'battle') {
             outcome(null);

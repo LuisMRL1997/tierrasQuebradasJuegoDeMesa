@@ -152,7 +152,7 @@ function start(api) {
       const state = api.view().snapshot?.game;
       if (!state?.exploration || loading || fight.holds()) return;
       roster(state);
-      if (state.phase !== 'battle') progress.observe(state, { id: 'online' });
+      progress.follow(state, { id: 'online' });
       notice(state);
       if (state.phase === 'battle') return fight.open();
       if (state.exploration.scenario !== scenario) return show(state);

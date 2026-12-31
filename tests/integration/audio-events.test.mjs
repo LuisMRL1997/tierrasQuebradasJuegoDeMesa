@@ -84,3 +84,21 @@ test('la armadura rota, la reparación y el aprendizaje se oyen con los campos r
   observer.observe(hero({ learned: { radPrayer: 1 }, armorDur: 0 }), { combat: true });
   assert.deepEqual(heard, ['ui.learn', 'combat.armorbreak']);
 });
+
+test('al volver del combate compartido el mapa no repite la recompensa ya anunciada por el tablero', () => {
+  const heard = [];
+  const audio = createAudio({}, {
+    engine: { play: id => { heard.push(id); }, catalog: SOUND_CATALOG },
+    music: { set() {} },
+    ambience: { enter() {} }
+  });
+  const exploring = audio.observer();
+  const online = { id: 'online' };
+  const won = state({ phase: 'victory', gold: 20, party: [{ id: 'p0', hp: 10, level: 2 }] });
+  exploring.follow(state({ phase: 'camp' }), online);
+  exploring.follow(state(), online);
+  exploring.follow(won, online);
+  assert.deepEqual(heard, []);
+  exploring.follow({ ...won, gold: 35 }, online);
+  assert.deepEqual(heard, ['ui.reward']);
+});
