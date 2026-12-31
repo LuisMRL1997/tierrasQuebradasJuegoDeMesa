@@ -63,7 +63,7 @@ export function createCampaignManage({ domain, random, near }) {
     unequipRelic: (game, hero, id) => domain.unequipRelic(hero, id),
     accessory: (game, hero, key) => toggleAccessory(game, hero.id, key),
     sellGear: (game, hero, gearKey) => sellGear(game, hero.id, gearKey),
-    sellItem: (game, hero, key) => near(game, hero, 'merchant') && sellItem(game, hero.id, key),
+    sellItem: (game, hero, key) => near(game, hero, 'merchant') && spend(game, hero, () => sellItem(game, hero.id, key)),
     book(game, hero, key) {
       if (!(hero.books?.[key] > 0)) return false;
       const used = domain.addBook(hero, key);
