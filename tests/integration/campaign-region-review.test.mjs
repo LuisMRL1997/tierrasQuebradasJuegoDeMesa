@@ -14,6 +14,7 @@ import { beginEncounterCombat } from '../../js/exploration/begin-combat.mjs';
 import { DEMO_HEROES } from '../../js/exploration/party-members.mjs';
 import { prepareEncounter } from '../../js/exploration/encounter.mjs';
 import { scenarioMaps } from '../../server/scenario-maps.mjs';
+import { SERPENT_DAGGER_ID } from '../../js/data/weapons.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -116,4 +117,26 @@ test('un combate de región antes del primero estrena armadura y después hereda
   assert.equal(game.phase, 'camp');
   side('dos');
   assert.ok(game.party[0].armorDur <= 1, 'el desgaste se hereda');
+});
+
+test('invocar una Herbal con la daga lista no deja la serpiente en la misma casilla', () => {
+  const session = startSession();
+  Object.assign(session.state.party[0], { cls: 'aruspice', learned: { herbal: 1 }, talents: [] });
+  const unit = session.state.party[0];
+  grantGear(unit, 'weapon:' + SERPENT_DAGGER_ID);
+  unit.weapon = SERPENT_DAGGER_ID;
+  const { roster, reward } = buildEncounter('dumpRats', session.state.party);
+  session.newEncounter({ walls: [], roster, reward, key: 'herbal' });
+  const state = session.state;
+  const caster = state.party[0];
+  Object.assign(caster, { x: 4, y: 4, fv: 9, actions: 3 });
+  state.enemies.forEach((enemy, i) => Object.assign(enemy, { x: 9, y: i }));
+  state.active = state.order.indexOf(caster.id);
+  // La primera casilla libre por cercanía es la que elegiría la serpiente.
+  session.selected = 'herbal';
+  session.act(3, 4);
+  const [herbal, snake] = ['fherb', 'fSnake'].map(prefix => state.fam.find(pet => pet.id.startsWith(prefix)));
+  assert.deepEqual([herbal.x, herbal.y], [3, 4]);
+  assert.ok(snake);
+  assert.notDeepEqual([snake.x, snake.y], [3, 4]);
 });

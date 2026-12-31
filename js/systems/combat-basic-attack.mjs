@@ -5,6 +5,7 @@ import { triggerSerpentDagger } from './serpent-dagger.mjs';
 
 export function createBasicAttack(context) {
   let aimed = null;
+  let aimedCell = null;
 
   function attackSkill(p, x, y) {
     const target = context.at(x, y);
@@ -18,10 +19,12 @@ export function createBasicAttack(context) {
   function actLayer(delegate) {
     return (x, y, ...args) => {
       aimed = context.at(x, y);
+      aimedCell = { x, y };
       const attack = context.selected === 'move' ? attackSkill(context.current(), x, y) : null;
       if (attack) context.selected = attack;
       const result = delegate(x, y, ...args);
       aimed = null;
+      aimedCell = null;
       if (attack && context.selected === attack) {
         context.selected = 'move';
         context.render();
@@ -39,7 +42,9 @@ export function createBasicAttack(context) {
       if (result !== false) {
         const offensive = key === 'hit' || AMMO_SKILLS.includes(key) || !!aimed?.id?.startsWith('e');
         triggerSerpentDagger(p, { offensive, skill: learned }, {
-          state: context.state, free: context.free, distance: context.distance, log: context.log
+          state: context.state, distance: context.distance, log: context.log,
+          // La casilla elegida queda para lo que la habilidad vaya a colocar.
+          free: (x, y) => !(aimedCell?.x === x && aimedCell.y === y) && context.free(x, y)
         });
       }
       return result;
