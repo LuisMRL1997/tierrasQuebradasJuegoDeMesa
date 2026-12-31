@@ -165,3 +165,9 @@ test('aprender una habilidad o un talento desde la gestión suena, y al crear el
   buttons['[data-wisdom]'][0].onclick();
   assert.deepEqual(heard, ['ui.learn', 'ui.learn']);
 });
+
+test('un Mover largo, como con Estampida, suena a pasos y no a magia', () => {
+  const run = { action: 'Estampida · Mover', skillId: 'move', sourceId: 'a', targetId: 'a', from: 9, to: 9,
+    moved: true, fromX: 0, fromY: 0, x: 7, y: 0 };
+  assert.deepEqual(planCombatSounds(run, units).map(cue => cue.id), ['step.stone', 'step.stone']);
+});
