@@ -200,3 +200,26 @@ test('cambiar de comprador en la tienda conserva la venta de su mochila', () => 
   node('#buyFor').onchange({ target: { value: 'p1' } });
   assert.match(node('#campbody').innerHTML, /<h2>Vender<\/h2>.*data-sell-item="bread"/s);
 });
+
+test('con la daga lista ningún golpe que ya fuera crítico deja de serlo', () => {
+  const hit = (attacks, dagger) => {
+    const session = startSession();
+    const unit = session.state.party[0];
+    grantGear(unit, 'weapon:' + SERPENT_DAGGER_ID);
+    unit.weapon = SERPENT_DAGGER_ID;
+    if (!dagger) unit.daggerCritRound = 99;
+    const { roster, reward } = buildEncounter('alleyThugs', session.state.party);
+    session.newEncounter({ walls: [], roster, reward, key: 'crit-sweep' });
+    const fighter = session.state.party[0];
+    const [foe] = session.state.enemies;
+    Object.assign(foe, { x: fighter.x + 1, y: fighter.y, hp: 99, max: 99, armor: 0, fv: 0 });
+    fighter.attacks = attacks;
+    session.selected = 'hit';
+    session.act(foe.x, foe.y);
+    return { damage: 99 - foe.hp, every: session.getStats(fighter).critEvery };
+  };
+  const { every } = hit(0, false);
+  for (let attacks = 0; attacks < every; attacks++) {
+    assert.ok(hit(attacks, true).damage >= hit(attacks, false).damage, 'contador ' + attacks);
+  }
+});
