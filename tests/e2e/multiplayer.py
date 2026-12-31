@@ -430,6 +430,10 @@ def run(browser, origin, backend, players):
         turns(pages, fights)
         pages[1].reload()
         fights[1] = combat(pages[1])
+        # Reconectar no repite las acciones anteriores del combate.
+        replayed = fights[1].evaluate(
+            "() => window.tqAudio.engine.history.filter(id => /^(combat|magic)\\./.test(id))")
+        assert replayed == [], replayed
         if players == 2:
             win(pages)
             results(pages)

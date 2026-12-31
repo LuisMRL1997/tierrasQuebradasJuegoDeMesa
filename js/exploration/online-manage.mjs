@@ -7,6 +7,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { createManagePanel } from '../ui/manage-panel.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
 // request: { api, mode: 'characters' | 'shop' }
 function start({ api, mode }) {
@@ -112,4 +113,5 @@ function start({ api, mode }) {
 }
 
 window.tqOnlineManage = { start };
+installAudio(window, { button: true });
 watchHeroPortraits(document);

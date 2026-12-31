@@ -395,6 +395,7 @@ El perfil Render Free se valida en `server/render-config.mjs` y mantiene los lí
 
 El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).
 
+
 ### Balance de atributos y daños
 
 Los diez atributos conservan el orden de los guardados; Pericia sustituye el
@@ -439,3 +440,9 @@ movimiento +2 (aumenta con rangos). Cuesta 1 acción y 1 taquión, no genera
 taquiones ni activa la Maestría. El daño usa la fórmula estándar de área.
 Las antiguas reservas de estrellas gratuitas no se convierten en la nueva
 habilidad ni pueden utilizarse. No se cambian los repertorios enemigos.
+
+
+## Audio
+
+`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. Ver [audio.md](audio.md).
+

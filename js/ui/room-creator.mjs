@@ -11,6 +11,7 @@ import { library } from './library.mjs';
 import { SettingsMenu } from './menu.mjs';
 import { Shell } from './shell.mjs';
 import { watchHeroPortraits } from './hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
 function memoryStorage() {
   const values = new Map();
@@ -78,5 +79,6 @@ function start({ hero: sheet, playerName }) {
   });
 }
 
+installAudio(window);
 watchHeroPortraits(document);
 window.tqRoomCreator = { start };
