@@ -137,7 +137,7 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 
 ## Entrada desde el menú
 
-«En solitario → Campaña» abre el archivo; crear (con el creador completo), continuar o importar lleva a `explore.html?group=<ranura>`, que empieza en la oficina de Alveric o recupera escenario y posición. El refugio clásico se conserva para el futuro modo infinito en `index.html?modo=expedicion` (ahí una derrota aún admite reintento). Un combate empezado en ese refugio y sin terminar se retoma en él. En línea, «Campaña» abre la sala cooperativa.
+«En solitario → Campaña» abre el archivo; crear (con el creador completo), continuar o importar lleva a `explore.html?group=<ranura>`, que empieza en la oficina de Alveric o recupera escenario y posición. El refugio clásico se conserva para el futuro modo infinito en `index.html?modo=expedicion` (ahí una derrota aún admite reintento). Un combate empezado en ese refugio y sin terminar se retoma en él, y una expedición clásica sin exploración que ya haya superado el capítulo II sigue en el refugio: los escenarios no tienen los capítulos III en adelante. En línea, «Campaña» abre la sala cooperativa.
 
 ## Campaña y combate
 

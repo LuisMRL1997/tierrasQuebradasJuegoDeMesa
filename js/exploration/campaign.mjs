@@ -5,6 +5,12 @@ export const DEMO_CAMPAIGN = 'exploracion-demo';
 // Capítulo que la campaña tiene pendiente de jugar.
 export const pendingStage = game => (['victory', 'won'].includes(game.phase) ? game.stage + 1 : game.stage);
 
+// Los escenarios solo cubren los capítulos I y II.
+const LAST_EXPLORED_STAGE = 1;
+
+// Una expedición clásica más avanzada se sigue jugando en su refugio.
+export const playsExplored = game => Boolean(game.exploration) || pendingStage(game) <= LAST_EXPLORED_STAGE;
+
 export function encounterBlock(game, stage) {
   if (game.phase === 'lost') return 'La campaña terminó con la derrota del grupo.';
   if (game.phase === 'battle') return 'La campaña tiene otro combate en curso. Termínalo antes.';

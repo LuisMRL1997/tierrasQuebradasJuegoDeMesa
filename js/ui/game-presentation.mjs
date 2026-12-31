@@ -12,6 +12,7 @@ import { renderEnemyDetail, renderEnemyRoster, renderInitiative } from './combat
 import { renderUnitCard } from './unit-card.mjs';
 import { renderManual } from './manual.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from './game-over.mjs';
+import { campRedirect } from './campaign-entry.mjs';
 import { combatMarkers } from './combat-markers.mjs';
 import { renderCombatTiles, bindCombatTiles } from './combat-tiles.mjs';
 import { combatOverlays } from './combat-overlays.mjs';
@@ -329,12 +330,13 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    campContext,
    leaveCamp:state=>{
     const adventure=sessionState.desktop?.adventure;
-    if(state.phase==='lost'&&(adventure||state.exploration)){
+    const redirect=campRedirect(adventure,state);
+    if(redirect==='over'){
      $('#app').innerHTML='';
      showGameOver(platform.document,gameOverSummary(state,sessionState.expedition),gameOverExits(platform.document.defaultView));
      return true;
     }
-    if(!adventure||save()===false)return false;
+    if(!redirect||save()===false)return false;
     adventure.enter(sessionState.slot);
     return true;
    },

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createCampaignEntry } from '../../js/ui/campaign-entry.mjs';
+import { campRedirect, createCampaignEntry } from '../../js/ui/campaign-entry.mjs';
 import { gameOverExits, gameOverSummary } from '../../js/ui/game-over.mjs';
 import { HEALTH_COLORS, healthColor } from '../../js/ui/health-color.mjs';
 import { selectCampaigns } from '../../js/ui/library.mjs';
@@ -37,4 +37,17 @@ test('lost campaigns are kept apart from the ones that can continue', () => {
   const cards = [card('a', 'camp'), card('b', 'lost'), card('c', 'won')];
   const titles = filter => selectCampaigns(cards, { filter }, []).map(item => item.title);
   assert.deepEqual([titles('active'), titles('lost'), titles('won')], [['a'], ['b'], ['c']]);
+});
+
+test('classic expeditions beyond chapter II stay in their refuge', () => {
+  const entry = {};
+  const route = game => campRedirect(entry, game);
+  assert.equal(route({ phase: 'camp', stage: 0 }), 'explore');
+  assert.equal(route({ phase: 'victory', stage: 0 }), 'explore');
+  assert.equal(route({ phase: 'victory', stage: 1 }), null);
+  assert.equal(route({ phase: 'camp', stage: 3 }), null);
+  assert.equal(route({ phase: 'won', stage: 4 }), null);
+  assert.equal(route({ phase: 'lost', stage: 3 }), null);
+  assert.equal(route({ phase: 'victory', stage: 1, exploration: {} }), 'explore');
+  assert.equal(route({ phase: 'lost', stage: 1, exploration: {} }), 'over');
 });
