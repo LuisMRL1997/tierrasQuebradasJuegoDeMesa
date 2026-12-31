@@ -224,3 +224,27 @@ test('con la daga lista ningún golpe que ya fuera crítico deja de serlo', () =
     assert.ok(hit(attacks, true).damage >= hit(attacks, false).damage, 'contador ' + attacks);
   }
 });
+
+test('el Ojo de la Negrura Silenciosa se conserva cuando la daga ya hace crítico el golpe', () => {
+  const strike = (ahead, dagger) => {
+    const session = startSession();
+    const unit = session.state.party[0];
+    grantGear(unit, 'weapon:' + SERPENT_DAGGER_ID);
+    unit.weapon = SERPENT_DAGGER_ID;
+    session.state.relicInventory = [{ id: 'r1', key: 'silentEye' }];
+    unit.gear.relics = ['r1'];
+    const { roster, reward } = buildEncounter('alleyThugs', session.state.party);
+    session.newEncounter({ walls: [], roster, reward, key: 'eye' });
+    const fighter = session.state.party[0];
+    const [foe] = session.state.enemies;
+    Object.assign(foe, { x: fighter.x + 1, y: fighter.y, hp: 99, max: 99, armor: 0, fv: 0 });
+    fighter.attacks = session.getStats(fighter).critEvery - ahead;
+    fighter.relicBattle = {};
+    if (!dagger) fighter.daggerCritRound = 99;
+    session.selected = 'hit';
+    session.act(foe.x, foe.y);
+    return !!fighter.relicBattle.silentEye;
+  };
+  assert.equal(strike(2, true), false, 'la daga ya da el crítico');
+  assert.equal(strike(2, false), true, 'sin daga el Ojo lo fuerza');
+});
