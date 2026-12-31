@@ -3,6 +3,9 @@ import test from 'node:test';
 import { isGearKey, validUniqueGear } from '../../js/systems/unique-gear.mjs';
 import { createManagePanel } from '../../js/ui/manage-panel.mjs';
 import { createCampaignManage, shareCoins } from '../../js/engine/campaign-manage.mjs';
+import { createCombatSession } from '../helpers/combat-session.mjs';
+import { CROCODILE_CUIRASS_ID } from '../../js/data/armor.mjs';
+import { grantGear, ownsGear } from '../../js/systems/unique-gear.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -30,4 +33,26 @@ test('en cooperativo una venta de una moneda la cobra quien vende', () => {
   shareCoins(game);
   assert.deepEqual(game.wallets, { p0: 0, p1: 1 });
   assert.equal(game.gold, 0);
+});
+
+const hero = (name, extra = {}) => ({ name, cls: 'barbaro', attrs: [5, 0, 0, 0, 0, 0, 0, 0, 0, 0], level: 1, portrait: 1, weapon: 0, gear: { armor: 1 }, offhand: 'none', learned: { charge: 1 }, talents: ['baIra'], ...extra });
+
+function startSession(size = 1) {
+  const session = createCombatSession();
+  session.draft = Array.from({ length: size }, (_, i) => hero('Héroe ' + i));
+  session.start();
+  return session;
+}
+
+test('online se equipa la pechera propia aunque no esté en la tienda', () => {
+  const session = startSession(2);
+  const state = session.state;
+  const [owner, other] = state.party;
+  grantGear(owner, 'armor:' + CROCODILE_CUIRASS_ID);
+  const domain = { characterOperations: { changeEquipment: (unit, slot, value) => ownsGear(unit, 'armor:' + value) && !!(unit.gear[slot] = +value) } };
+  const manage = createCampaignManage({ domain, random: () => 0, near: () => true });
+  const value = String(CROCODILE_CUIRASS_ID);
+  assert.equal(manage.apply(state, other.id, 'equip', ['armor', value]), 'ILLEGAL_ACTION');
+  assert.equal(manage.apply(state, owner.id, 'equip', ['armor', value]), null);
+  assert.equal(owner.gear.armor, CROCODILE_CUIRASS_ID);
 });

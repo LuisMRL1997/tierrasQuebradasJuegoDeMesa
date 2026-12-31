@@ -3,7 +3,7 @@ import { awardLoot, creditWallets, tallyVotes } from '../campaign/distribution.m
 import { sellItem, sellLoot } from '../campaign/rewards.mjs';
 import { sellGear, toggleAccessory } from '../campaign/unique-gear-actions.mjs';
 import { assignLoot, giveItem, giveRelic, unassignedLoot } from '../campaign/spoils.mjs';
-import { ARM } from '../data/armor.mjs';
+import { ARM, UNIQUE_ARMOR } from '../data/armor.mjs';
 import { ITEMS } from '../data/items.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { WEAP } from '../data/weapons.mjs';
@@ -55,7 +55,7 @@ export function createCampaignManage({ domain, random, near }) {
     offhand: (game, hero, value) => (domain.characterOperations.changeOffhand(hero, value), true),
     equip: (game, hero, slot, value) => ['weapon', 'armor', 'offhand'].includes(slot) &&
       (slot === 'offhand' || Object.hasOwn(slot === 'weapon' ? WEAP : ARM, value)) &&
-      (slot !== 'armor' || game.stock.armor.includes(Number(value))) &&
+      (slot !== 'armor' || UNIQUE_ARMOR.has(Number(value)) || game.stock.armor.includes(Number(value))) &&
       domain.characterOperations.changeEquipment(hero, slot, value, false),
     // Una reliquia sin dueño todavía está en reparto: nadie puede tomarla antes del voto.
     equipRelic: (game, hero, id) => game.relicInventory.some(item => item.id === id && item.owner === hero.id) &&
