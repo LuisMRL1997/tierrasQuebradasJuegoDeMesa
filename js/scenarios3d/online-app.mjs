@@ -6,6 +6,7 @@ import { combatInOverlay, onlineManageInOverlay } from '../exploration/combat-ov
 import { createEventBus } from '../exploration/events.mjs';
 import { figure } from '../exploration/party-members.mjs';
 import { createOnlineResults } from '../exploration/online-results.mjs';
+import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap } from './registry.mjs';
 import { createView } from './view.mjs';
@@ -26,7 +27,6 @@ function start(api) {
     let exploration = null;
     let scenario = null;
     let loading = false;
-    let fighting = false;
     let talking = null;
     let lastPose = 0;
     let resting = null;
@@ -126,27 +126,26 @@ function start(api) {
       apply();
     }
 
-    async function fight() {
-      fighting = true;
-      exploration?.stop();
-      scenario = null;
-      try {
-        await combatInOverlay(document.body, api);
-      } catch (error) {
-        $('status').textContent = `No se pudo abrir el combate. ${error.message}`;
-        return;
-      }
-      fighting = false;
-      exploration?.start();
-      apply();
-    }
+    const fight = createSharedFight({
+      open: () => combatInOverlay(document.body, api),
+      active: () => game()?.phase === 'battle',
+      leave: () => {
+        exploration?.stop();
+        scenario = null;
+      },
+      back: () => {
+        exploration?.start();
+        apply();
+      },
+      report: error => { $('status').textContent = `No se pudo abrir el combate. ${error.message}`; }
+    });
 
     function apply() {
       const state = api.view().snapshot?.game;
-      if (!state?.exploration || loading || fighting) return;
+      if (!state?.exploration || loading || fight.holds()) return;
       roster(state);
       notice(state);
-      if (state.phase === 'battle') return fight();
+      if (state.phase === 'battle') return fight.open();
       if (state.exploration.scenario !== scenario) return show(state);
       exploration.sync(state.exploration);
       const talk = state.exploration.talks[own];

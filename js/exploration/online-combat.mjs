@@ -12,8 +12,12 @@ const messages = {
 };
 
 async function start(api) {
+  // Otro jugador puede terminar el combate mientras esta pantalla carga o se recarga.
+  const active = () => api.view().snapshot?.game?.phase === 'battle';
+  if (!active()) return;
   const { combat: fight, scenario } = api.view().snapshot.game.exploration;
   const { region } = (await loadMap(scenario)).encounters.find(item => item.id === fight.encounter) ?? {};
+  if (!active()) return;
   // La vista 3D reconstruye el mismo escenario en el que se estaba explorando.
   document.documentElement.dataset.combatScenario = region ? `${scenario}@${region}` : scenario;
   const hero = api.heroId();
