@@ -71,13 +71,13 @@ function monsterModel(unit, id, name) {
   };
 }
 
-export function mapUnit(unit, side, variant) {
+export function mapUnit(unit, side, variant, maxHealth) {
   if (variant !== undefined) checkModelVariant(variant);
   const miniature = resolveMiniature(unit, { isEnemy: side === 'enemy', isFamiliar: side === 'familiar' });
   const name = String(unit.name || miniature.name).trim().slice(0, 80) || miniature.name;
   const description = {
     id: unit.id, name, side, color: sideColors[side], x: unit.x, y: unit.y, hp: unit.hp,
-    max: unit.max || unit.hp || 1, ranged: (unit.range ?? 1) > 1
+    max: maxHealth ?? (unit.max || unit.hp || 1), ranged: (unit.range ?? 1) > 1
   };
   const speciesId = unit.sheep || unit.polymorph ? null
     : creatureSpecies[miniature.id] ?? (unit.radDeerMove ? 'ungulate_deer' : null);
@@ -100,13 +100,14 @@ export function mapUnit(unit, side, variant) {
 }
 
 export function projectUnits(view, variant) {
-  const { state, actor, at, board } = view;
+  const { state, actor, at, board, getStats } = view;
   const units = [];
   for (const tile of board.children) {
     const unit = at(Number(tile.dataset.x), Number(tile.dataset.y));
     if (!unit || unit.hp <= 0) continue;
     const side = state.enemies.includes(unit) ? 'enemy' : state.fam.includes(unit) ? 'familiar' : 'ally';
-    const descriptor = mapUnit(unit, side, variant);
+    const maxHealth = side === 'ally' ? getStats?.(unit).hp : undefined;
+    const descriptor = mapUnit(unit, side, variant, maxHealth);
     units.push({ ...descriptor, active: unit.id === actor.id });
   }
   return units;

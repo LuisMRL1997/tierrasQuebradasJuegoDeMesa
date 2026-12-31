@@ -228,7 +228,7 @@ def check_free_combat(page, fixture):
     after_hit = active_hero()
     assert after_hit["actions"] + after_hit.get("physical59", 0) < before["actions"] + before.get("physical59", 0)
     assert page.locator(".board.is-aiming").count() == 0
-    assert page.locator(".tile.move").count() > 0
+    assert page.locator(".tile.move").count() > 0, f"Sin destinos de movimiento. Antes: {before}. Después: {after_hit}"
     destination = page.locator(".tile.move").first
     x, y = destination.evaluate("e => [+e.dataset.x, +e.dataset.y]")
     destination.dispatch_event("click")
@@ -375,14 +375,13 @@ def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
     for mode in ["automático","manual","omitir"]:
-        return_to_archive(page)
+        # Recargar reinicia la semilla de la sesión: los tres modos parten del mismo azar.
+        page.wait_for_load_state("networkidle")
+        page.reload()
+        enter_archive(page)
         name="Reproducción "+mode
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
-        # Three.js pide azar para sus identificadores: queda fuera de la secuencia del juego.
-        page.evaluate("""()=>{let seed=21;const native=Math.random;Math.random=()=>
-          new Error().stack.split('\\n')[2]?.includes('three@0.170.0')?native()
-          :((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}""")
         page.get_by_role("button",name="Finalizar turno",exact=True).click()
         if mode=="automático":
             page.clock.run_for(90000)
@@ -435,7 +434,7 @@ def run(page, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
-    page.add_init_script("let seed=431; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)")
+    page.add_init_script("crypto.getRandomValues = values => { values.fill(431); return values; };")
     page.goto(url)
     check_home(page)
     assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()
@@ -515,6 +514,8 @@ def run(page, url):
         hero = next(hero for hero in free_fixture["party"] if [hero["x"], hero["y"]] == current)
         # Con una acción de sobra el turno no avanza solo mientras se comprueba el resumen.
         hero["actions"] = max(hero["actions"], 3)
+        # Una prisión espectral heredada del encuentro impediría el movimiento que se comprueba.
+        hero["prison62"] = 0
     else:
         free_fixture = None
     page.get_by_role("button", name="Finalizar turno", exact=True).click()

@@ -89,6 +89,8 @@ def check_fog(page):
 def combat(page, errors):
     page.goto(URL)
     base = create_encounter(page)
+    # Una prisión espectral del enemigo dejaría al héroe sin destinos de movimiento.
+    base["party"][0]["prison62"] = 0
     for name, stage in CHAPTERS:
         game = json.loads(json.dumps(base))
         game.update(stage=stage, walls=walls_of(page, stage))
@@ -268,7 +270,8 @@ if __name__ == "__main__":
                                                      args=["--enable-unsafe-swiftshader"])
                 page = browser.new_page(viewport={"width": 1440, "height": 900})
                 errors = watch(page)
-                page.add_init_script(r"""let seed=431; window.rngCalls=0;
+                page.add_init_script(r"""crypto.getRandomValues = values => { values.fill(431); return values; };
+                  let seed=431; window.rngCalls=0;
                   const nativeRandom = Math.random;
                   Math.random = () => {
                     if (new Error().stack.split('\n')[2]?.includes('three@0.170.0')) return nativeRandom();

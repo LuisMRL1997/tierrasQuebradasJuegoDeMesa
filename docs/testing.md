@@ -167,3 +167,5 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 - Tras fusionar, validar SQL, migrar la base de pruebas y crear el Web Service Free, ejecutar el script documentado en [despliegue](multiplayer-deployment.md) con sus orígenes reales. No considéralo verificado por las pruebas Node simuladas.
 
 - Railway: node --test tests/unit/railway-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs. Acepta main, rechaza develop y otros builds no autorizados; verifica exclusividad, rechazo de checkpoints incompatibles y recuperación del registro previo por el mismo build. Edge simulado con servidor HTTP/SSE real; repetir smoke y reinicio del mismo build remotamente tras publicar desde main. No requiere SQL nuevo.
+
+En el navegador, la semilla de la sesión se obtiene de crypto.getRandomValues. Las pruebas deterministas del navegador inyectan esa semilla antes de cargar la página; para comparar reproducciones se reinicia la sesión con la misma semilla.

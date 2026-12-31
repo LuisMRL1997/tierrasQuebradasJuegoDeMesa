@@ -41,6 +41,7 @@ export class BattleView {
 
   reset() {
     this.stopPlayback?.(false);
+    this.terminalPlayback = false;
     this.representation.reset();
     this.tab = 'Tablero';
     this.lastSkill = null;
@@ -52,6 +53,7 @@ export class BattleView {
   }
 
   run(state, p, action, fn, done, skillId, aim) {
+    if (this.terminalPlayback) return;
     this.stopPlayback?.(false);
     const actorKey = this.turnActorKey;
     const events = this.turnEvents;
@@ -76,10 +78,15 @@ export class BattleView {
     if (batch.length && previousView && state.phase !== 'battle' && !root.querySelector('.board')) {
       const outcome = [...root.childNodes];
       root.replaceChildren(...previousView);
+      this.terminalPlayback = true;
+      // The final state is already committed. Only playback controls may be used
+      // while the preceding board is temporarily displayed.
+      this.layout = null;
       this.play(batch, state, () => {
+        this.terminalPlayback = false;
         root.replaceChildren(...outcome);
         done(actorKey);
-      });
+      }, { terminal: true });
     } else {
       this.play(batch, state, () => done(actorKey));
     }
@@ -90,7 +97,7 @@ export class BattleView {
     }
   }
 
-  play(batch, state, done) {
+  play(batch, state, done, { terminal = false } = {}) {
     if (!batch.length) {
       this.representation.sync({ resume: true });
       done();
@@ -115,6 +122,32 @@ export class BattleView {
     bar.className = host === panelBody ? 'bp-live-card' : 'battle-playback-bar';
     bar.setAttribute('role', 'status');
     host.prepend(bar);
+    const inertBranches = [];
+    const disabledControls = [];
+    if (terminal) {
+      // The shell already contains the result-screen commands. Wait until the
+      // result is actually displayed before allowing them to be used.
+      if (this.shell.tools && !this.shell.tools.inert) {
+        this.shell.tools.inert = true;
+        inertBranches.push(this.shell.tools);
+      }
+      // Keep the bar accessible, but make all other branches of the old view inert.
+      for (let node = bar; node !== this.shell.root; node = node.parentElement) {
+        for (const sibling of node.parentElement.children) {
+          if (sibling !== node && !sibling.inert) {
+            sibling.inert = true;
+            inertBranches.push(sibling);
+          }
+        }
+      }
+      // Some old controls may have handlers triggered indirectly. Disable them too.
+      for (const control of this.shell.root.querySelectorAll('button:not(:disabled), select:not(:disabled), input:not(:disabled)')) {
+        if (!bar.contains(control)) {
+          control.disabled = true;
+          disabledControls.push(control);
+        }
+      }
+    }
     if (host === panelBody) host.scrollTop = 0;
     const turnHeader = header?.innerHTML;
 
@@ -125,14 +158,21 @@ export class BattleView {
       board.querySelectorAll('.pb-float').forEach(el => el.remove());
     };
 
+    let stopped = false;
     const stop = (refresh = true) => {
+      if (stopped) return;
+      stopped = true;
       clearTimeout(timer);
+      for (const element of inertBranches) element.inert = false;
+      for (const control of disabledControls) control.disabled = false;
+      if (terminal) this.terminalPlayback = false;
       clearMarks();
       stage?.classList.remove('is-enemy-turn');
       if (header) header.innerHTML = turnHeader;
       bar.remove();
       this.stopPlayback = null;
-      if (refresh) this.representation.sync({ resume: true });
+      if (refresh && !terminal) this.representation.sync({ resume: true });
+      if (refresh && terminal) this.representation.close();
       if (refresh && board.isConnected) done();
     };
     this.stopPlayback = stop;
@@ -230,7 +270,7 @@ export class BattleView {
     draw();
   }
 
-  show({ state, p, stats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
+  show({ state, p, stats, getStats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
     const root = this.shell.root;
     const $ = s => root.querySelector(s);
     const board = $('.board');
@@ -428,7 +468,7 @@ export class BattleView {
       );
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
       this.representation.show({
-        board, center, state, actor: p, at, currentSkill,
+        board, center, state, actor: p, at, getStats, currentSkill,
         visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)
       });
     };

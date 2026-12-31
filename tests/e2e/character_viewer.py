@@ -230,9 +230,20 @@ def verify_equipment_controls(page, screenshots):
     page.locator("#armorHead").select_option("head_pesado")
     expect(ready).to_have_text("Personaje listo.")
     expect(armor).to_have_value("pesado")
+    page.locator("#armorFinish").select_option("satin")
+    expect(ready).to_have_text("Personaje listo.")
+    page.locator("#armorPrimaryColor").fill("#123456")
+    expect(ready).to_have_text("Personaje listo.")
+    before = json.loads(editor.input_value())
     armor.select_option("none")
     expect(ready).to_have_text("Personaje listo.")
-    assert all(json.loads(editor.input_value())[f"armor{slot}"] == "none" for slot in pieces)
+    after = json.loads(editor.input_value())
+    assert all(after[f"armor{slot}"] == "none" for slot in pieces)
+    for field in ("armorPrimaryColor", "armorSecondaryColor", "armorAccentColor", "armorFinish"):
+        assert after[field] == before[field]
+    page.locator("#armorChest").select_option("chest_pesado")
+    expect(ready).to_have_text("Personaje listo.")
+    assert json.loads(editor.input_value())["armorPrimaryColor"] == "#123456"
     page.locator(".armor-details summary").click()
 
     page.locator("#camera").select_option("isometric")

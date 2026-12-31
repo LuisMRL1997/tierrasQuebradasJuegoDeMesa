@@ -49,3 +49,5 @@ El recorrido 3D arranca `servir.py` en el puerto 8000; necesita Chromium con Pla
 ![Destinos de movimiento y confirmación de casilla](images/combat-3d-movement.png)
 
 ![Ataque confirmado y reproducción del impacto](images/combat-3d-attack.png)
+
+Las barras de los aliados usan los PS máximos efectivos que proporciona el motor; los auxiliares Mk se proyectan por familia. Durante el último golpe el tablero anterior es exclusivamente visual: solo los controles de reproducción siguen activos y al terminar se restaura el resultado. La sesión del navegador recibe una semilla de crypto.getRandomValues; su flujo de azar queda separado de Math.random usado por Three.js.

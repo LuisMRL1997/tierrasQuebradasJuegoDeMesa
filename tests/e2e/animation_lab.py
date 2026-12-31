@@ -69,6 +69,12 @@ def verify_lab(page):
     play_clip(page, "ranged", "ranged_pistol_shoot")
     expect(page.locator("#cue-log [data-cue=release]")).to_contain_text("weapon_muzzle → socket_hand_r")
     expect(status).to_have_attribute("data-playback", "idle")
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    completed = canvas.screenshot()
+    page.locator("#show-anchors").uncheck()
+    page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+    assert completed == canvas.screenshot(), "El marcador de lanzamiento seguía visible tras finalizar."
+    page.locator("#show-anchors").check()
 
     play_clip(page, "magic", "cast_one_hand")
     expect(page.locator("#cue-log [data-cue=release]")).to_contain_text("cast_one_hand")
@@ -90,6 +96,10 @@ def verify_lab(page):
     expect(status).to_have_attribute("data-playback", "idle")
 
     page.locator("#mode").select_option("creature")
+    page.locator("#creature").select_option("cabeza_hidra")
+    expect(page.locator("#animation option[value=hydra_attack_head_1]")).to_be_attached()
+    expect(page.locator("#animation option[value=hydra_attack_head_2]")).to_have_count(0)
+    expect(page.locator("#animation option[value=hydra_attack_head_3]")).to_have_count(0)
     for preset, clip in [
         ("lobo_gris", "quadruped_attack_bite"), ("halcon_aire", "avian_hit"),
         ("escarabajo_espinoso", "arthropod_run"), ("hidra_agua", "hydra_attack_breath"),

@@ -4,7 +4,7 @@ import test from "node:test";
 import { appearanceDefaults, normalizeCharacterConfig } from "../../js/characters3d/schema.mjs";
 import { characterPresets } from "../../js/characters3d/presets.mjs";
 import { equipmentSockets } from "../../js/characters3d/catalog.mjs";
-import { armorSets, armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
+import { armorSetPatch, armorSets, armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
 import { BASE_OFFHAND } from "../../js/data/offhands.mjs";
 import { BASE_WEAP } from "../../js/data/weapons.mjs";
 
@@ -92,6 +92,17 @@ test("los conjuntos completan las diez ranuras y declaran un acabado y colores",
       else assert.equal(pieces[set[slot]].tier, tier);
     }
   }
+});
+
+test("quitar armadura conserva los colores y el acabado personalizados", () => {
+  const custom = { ...armorSets.pesado, armorPrimaryColor: "#123456", armorFinish: "satin" };
+  const stripped = { ...custom, ...armorSetPatch("none") };
+  for (const slot of Object.keys(armorSlots)) assert.equal(stripped[slot], "none");
+  for (const field of ["armorPrimaryColor", "armorSecondaryColor", "armorAccentColor", "armorFinish"]) {
+    assert.equal(stripped[field], custom[field]);
+  }
+  assert.equal(armorSetPatch("ligero").armorFinish, armorSets.ligero.armorFinish);
+  assert.equal(armorSetPatch(""), null);
 });
 
 test("la compatibilidad visual distingue manos libres, armas a dos manos e identificadores inválidos", () => {

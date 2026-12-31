@@ -15,7 +15,7 @@ const categories = {
 };
 const specialGrips = {
   arco_compuesto: "bow", pistola: "pistol", carabina_resortes: "rifle",
-  baston_conductor: "staff", foco_canalizacion: "focus",
+  baston_conductor: "staff", foco_canalizacion: "focus", amplificador_campo: "focus",
 };
 const cueLabels = { play: "inicio", complete: "fin" };
 
@@ -89,7 +89,7 @@ export async function startLab() {
     const anatomy = category.value === "creature" ? anatomyOf(creature.value) : "humanoid";
     // Los monstruos humanoides no tienen clips propios de criatura: usan toda la biblioteca humanoide.
     const everything = anatomy === "humanoid" && category.value === "creature";
-    fill(animation, listAnimations({ ...(!everything && { category: category.value }), anatomy })
+    fill(animation, listAnimations({ ...(!everything && { category: category.value }), anatomy, headCount: creaturePresets[creature.value]?.headCount })
       .map(({ id, label }) => [id, `${label} · ${id}`]));
     controls();
   }
