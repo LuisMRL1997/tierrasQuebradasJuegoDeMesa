@@ -82,7 +82,7 @@ def screenshot(page, name):
 
 def enter_archive(page):
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña (Expedición)").click()
+    page.get_by_role("button", name="Campaña").click()
     page.wait_for_selector("#newGame")
 
 
@@ -102,10 +102,9 @@ def check_home(page):
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.matches(':focus-visible')")
     page.get_by_role("button", name="Online").click()
-    for name in ["Campaña (Expedición)", "Juego infinito"]:
-        page.get_by_role("button", name=name).click()
-        assert page.get_by_text("Próximamente", exact=True).is_visible()
-        page.get_by_role("button", name="Volver a Online").click()
+    page.get_by_role("button", name="Juego infinito").click()
+    assert page.get_by_text("Próximamente", exact=True).is_visible()
+    page.get_by_role("button", name="Volver a Online").click()
     page.get_by_role("button", name="Volver al menú principal").click()
     page.get_by_role("button", name="En solitario").click()
     page.get_by_role("button", name="Juego infinito").click()
@@ -600,7 +599,7 @@ if __name__ == "__main__":
     threading.Thread(target=server.serve_forever,daemon=True).start()
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
-        run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}")
+        run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}/index.html?modo=expedicion")
         browser.close()
     server.shutdown()
     print("Menú, tutorial, códice, expedición, combate libre y cinco ventanas OK")

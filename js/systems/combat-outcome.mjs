@@ -4,7 +4,7 @@ export function createCombatOutcome(context, {
   syncPartyAura, reconcileEcho, clearEchoAfterResult, cleanupEther,
   cleanupTempest, cleanupDistortion, restoreDistortionAfterResult, cleanupWild,
   awardCombatReward, equippedRelicDefs, relicGoldBonusCount, emitRelicEvent,
-  updateTraitChoices, save
+  updateTraitChoices, recoverParty=()=>{}, save
 }) {
   function resolveParasite(p) {
     if (!p.parasite63 || alive(p)) return;
@@ -89,7 +89,10 @@ export function createCombatOutcome(context, {
 
     if (!done) return false;
     state.resolvedEncounters.push(id);
-    if (state.phase === 'victory' || state.phase === 'won') grantVictoryRewards(state, id);
+    if (state.phase === 'victory' || state.phase === 'won') {
+      grantVictoryRewards(state, id);
+      recoverParty(state);
+    }
     save();
     return true;
   }

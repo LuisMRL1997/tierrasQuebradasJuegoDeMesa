@@ -80,6 +80,28 @@ const combatTalentStates=[
   'baTarget','baCry','baInactive','auraSpent','digs','burrow','digCritReady'
 ];
 
+// Munición y armadura quedan fuera: vencer no repone lo gastado.
+const spentStates=new Set(['ammo35','spent34','ammo32','ammoChoice33']);
+const passingValues={
+  boost:0,physBoost:0,shield:0,root:0,stun:0,tach:0,attacks:0,slow:0,taunt:0,empower:0,
+  tiger:false,bear:false,wolf:false,wolfTurns:0,burnPain:0,burnDue:0,burnCasts:0,chaosLoads:0,
+  chaosDue:false,distortionMarks:0,thorns:{},pain:{},adapted:[],renew:[],rejuv:[]
+};
+
+export function clearCombatStates(party) {
+  for(const p of party){
+    for(const key of Object.keys(p)){
+      if(key.endsWith('62')||key.endsWith('63'))delete p[key];
+    }
+    for(const key of [...deviceStates,...combatTalentStates]){
+      if(!spentStates.has(key))delete p[key];
+    }
+    for(const [key,value] of Object.entries(passingValues)){
+      if(key in p)p[key]=structuredClone(value);
+    }
+  }
+}
+
 function resetBaseEncounter(state, resetEarth) {
   state.grenades34=[];
   state.mines32=[];
@@ -189,7 +211,7 @@ export function createEncounterSystem(context,{
     deployment?.vitals?.forEach((vitals,i)=>{
       const unit=state.party[i];
       const intact=unit.armorDur>0;
-      for(const key of ['hp','fv','armorDur'])unit[key]=Math.min(unit[key],vitals[key]);
+      for(const key of ['fv','armorDur'])unit[key]=Math.min(unit[key],vitals[key]);
       // Una armadura rota no vuelve a proteger.
       if(intact&&unit.armorDur<=0){unit.armor=0;unit.armorBroken=true}
     });

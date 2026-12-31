@@ -143,6 +143,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       !hasFields(intent, intentFields[intent.kind])) return 'INVALID_COMMAND';
     const participant = `p${index + 1}`;
     let error;
+    if (game.phase === 'lost' && intent.kind !== 'prefs') return 'CAMPAIGN_OVER';
     if (['act', 'select', 'endTurn', 'item', 'conjItem'].includes(intent.kind)) {
       error = combatTurn(actorId, intent);
     } else if (intent.kind === 'prefs') {

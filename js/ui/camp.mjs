@@ -23,6 +23,9 @@ export function createCampView(api) {
     api.setMode('camp');
     const state = api.getState();
     const document = api.getDocument();
+    // En la campaña no hay refugio: se explora, o se muestra el final si el grupo cayó.
+    // La expedición clásica sigue usando esta vista.
+    if (api.leaveCamp?.(state)) return;
     const finale = state.phase === 'won';
     const lost = state.phase === 'lost';
     const first = state.phase === 'camp';

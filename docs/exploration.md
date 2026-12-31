@@ -135,14 +135,18 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 - Los acompañantes siguen en fila, rodean obstáculos y se separan si se pisan.
 - En táctil, la palanca regula la velocidad (a fondo, correr), un toque fija destino y dos dedos acercan o alejan.
 
+## Entrada desde el menú
+
+«En solitario → Campaña» abre el archivo; crear (con el creador completo), continuar o importar lleva a `explore.html?group=<ranura>`, que empieza en la oficina de Alveric o recupera escenario y posición. El refugio clásico se conserva para el futuro modo infinito en `index.html?modo=expedicion` (ahí una derrota aún admite reintento). Un combate empezado en ese refugio y sin terminar se retoma en él. En línea, «Campaña» abre la sala cooperativa.
+
 ## Campaña y combate
 
 El combate iniciado al explorar **es** un combate de la campaña local: usa el motor y sus reglas de vida, recursos, consumibles, experiencia y recompensas, y guarda en el mismo registro `tq:campaign:<id>`.
 
 - `encounters[].stage` debe ser el capítulo pendiente de la campaña. Si ya se superó (también desde el refugio), el encuentro se anota como hecho sin repetir recompensas; si aún no toca, no empieza.
 - Las decisiones de progresión pendientes no bloquean el siguiente encuentro.
-- Tras una victoria, salud, voluntad, armadura y bajas continúan en el siguiente combate; solo se recuperan descansando en un lugar `rest`. Reintentar tras una derrota sigue las reglas del motor.
-- Los caídos no se mueven ni se controlan hasta descansar.
+- Al vencer, los caídos reviven y todo el grupo recupera el 100 % de sus PS; se limpian los estados propios del combate. Voluntad, durabilidad y rotura de armadura, munición y consumibles se arrastran (descansar en un lugar `rest` repone voluntad y armadura).
+- Si cae el grupo entero, la campaña termina: se guarda como `lost`, muestra «Game Over» y ni el archivo, ni recargar, ni el servidor cooperativo permiten continuarla. El registro no se borra. Una campaña explorada que ya estuviera en `lost` cuenta como terminada.
 - Recargar o salir durante un combate no lo deshace: se retoma al volver a `explore.html` o se termina desde el refugio.
 - El grupo de demostración crea la campaña «Expedición de demostración» en su primer combate.
 
@@ -174,7 +178,7 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 - El rótulo y la plantilla de enemigos provienen del capítulo `stage`; el rótulo se oculta.
 - Las rutas son una aproximación sobre una rejilla de 0,4; no hay saltos ni cambios de planta con ruta.
 - Los consumibles se gastan en combate; al explorar se compran y se entregan.
-- El modo infinito no existe todavía; el refugio de `index.html` se conserva como su base.
+- El modo infinito no existe todavía; el refugio de `index.html?modo=expedicion` se conserva como su base.
 - La experiencia es una cifra derivada del nivel; no hay umbrales variables.
 - Dos pestañas abiertas sobre la misma campaña pueden sobrescribirse.
 - Narrativa, misiones completas, sonido y red quedan para fases posteriores.
@@ -185,4 +189,5 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 ```
 node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs tests/integration/campaign-rewards.test.mjs
 python tests/e2e/exploration.py
+python tests/e2e/campaign.py
 ```

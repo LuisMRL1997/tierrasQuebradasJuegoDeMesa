@@ -317,6 +317,11 @@ window.addEventListener('pagehide',()=>client?.dispose());
 window.addEventListener('pageshow',event=>{
   if(event.persisted){unsubscribe?.();client=null;current=null;render();void restore(readTab());}
 });
+// Tras una campaña perdida se empieza de cero: no se recupera la sala terminada.
+if (new URLSearchParams(location.search).get('campana')==='nueva') {
+  try {clearSession();}catch {note=errors.SESSION_STORAGE_FAILED;}
+  history.replaceState(null,'',location.pathname);
+}
 render();
 void restore(readTab());
 watchHeroPortraits(document);

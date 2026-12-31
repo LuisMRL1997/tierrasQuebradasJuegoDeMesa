@@ -1,5 +1,6 @@
 // Resultados compartidos de un combate: monedas por jugador y voto de cada objeto.
 import { groupExperience } from '../campaign/spoils.mjs';
+import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { BOOKS } from '../data/books.mjs';
 import { REL } from '../data/relics.mjs';
 
@@ -52,8 +53,12 @@ export function createOnlineResults({ dialog, api }) {
   // Se abre con la victoria más reciente y se actualiza con cada voto hasta que el jugador la cierra.
   function show(game) {
     if (game.phase === 'lost') {
-      return open(`lost:${game.encounterId}`, 'Derrota',
-        [line('p', 'El grupo ha caído. El encuentro sigue pendiente.')], 'Volver a explorar');
+      dialog.close();
+      // La pantalla cooperativa va superpuesta: se sale de la página que la contiene.
+      const host = document.defaultView.parent;
+      showGameOver(document, gameOverSummary(game, 'El niño desaparecido'),
+        gameOverExits(host, 'multiplayer.html?campana=nueva'));
+      return;
     }
     const [id, entry] = Object.entries(game.spoils ?? {}).at(-1) ?? [];
     if (!id) return;

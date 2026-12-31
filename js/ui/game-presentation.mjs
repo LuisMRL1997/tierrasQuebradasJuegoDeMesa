@@ -11,6 +11,7 @@ import { renderEnemyStatusPanel, renderEchoStatus, renderEarthStatus, renderDist
 import { renderEnemyDetail, renderEnemyRoster, renderInitiative } from './combat-info.mjs';
 import { renderUnitCard } from './unit-card.mjs';
 import { renderManual } from './manual.mjs';
+import { gameOverExits, gameOverSummary, showGameOver } from './game-over.mjs';
 import { combatMarkers } from './combat-markers.mjs';
 import { renderCombatTiles, bindCombatTiles } from './combat-tiles.mjs';
 import { combatOverlays } from './combat-overlays.mjs';
@@ -326,6 +327,17 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    PLAYER_PROGRESSION_RULES, traitSystem, relicCap, relicDefinition, relicRecord, equipRelic,
    unequipRelic, bookResult, addBook, progressionClamp, traitCounts, MAPS, setup, exportSave,
    campContext,
+   leaveCamp:state=>{
+    const adventure=sessionState.desktop?.adventure;
+    if(state.phase==='lost'&&(adventure||state.exploration)){
+     $('#app').innerHTML='';
+     showGameOver(platform.document,gameOverSummary(state,sessionState.expedition),gameOverExits(platform.document.defaultView));
+     return true;
+    }
+    if(!adventure||save()===false)return false;
+    adventure.enter(sessionState.slot);
+    return true;
+   },
    getState:()=>sessionState.state,
    getDocument:()=>platform.document,
    setTab:value=>{sessionState.campTab=value},

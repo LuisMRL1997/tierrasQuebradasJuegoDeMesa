@@ -6,6 +6,7 @@ export const DEMO_CAMPAIGN = 'exploracion-demo';
 export const pendingStage = game => (['victory', 'won'].includes(game.phase) ? game.stage + 1 : game.stage);
 
 export function encounterBlock(game, stage) {
+  if (game.phase === 'lost') return 'La campaña terminó con la derrota del grupo.';
   if (game.phase === 'battle') return 'La campaña tiene otro combate en curso. Termínalo antes.';
   if (game.phase === 'won' || pendingStage(game) > stage) return 'Tu campaña ya superó este combate.';
   if (pendingStage(game) < stage) return 'Tu campaña todavía no ha llegado a este combate.';
@@ -18,7 +19,7 @@ export function checkEncounter(game, stage) {
   const current = game ?? { phase: 'camp', stage: 0 };
   const message = encounterBlock(current, stage);
   if (!message) return null;
-  return { message, done: current.phase === 'won' || (current.phase !== 'battle' && pendingStage(current) > stage) };
+  return { message, done: current.phase === 'won' || (!['battle', 'lost'].includes(current.phase) && pendingStage(current) > stage) };
 }
 
 // Desenlace de un combate ya anotado en la campaña. null: el combate no llegó a empezar.

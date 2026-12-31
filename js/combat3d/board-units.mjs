@@ -4,6 +4,7 @@ import { createCreatureAssembler } from '../creatures3d/assembler.mjs';
 import { createMonsterAssembler } from '../monsters3d/assembler.mjs';
 import { createPartAttachments } from '../monsters3d/part-attachments.mjs';
 import { AnimationPlaybackController } from '../animations3d/playback-controller.mjs';
+import { healthColor } from '../ui/health-color.mjs';
 import { idleClip } from './animation-bridge.mjs';
 
 const addonPalette = { primary: '#A6824C', secondary: '#3E3528', accent: '#D99438', glow: '#8CF2C8' };
@@ -58,6 +59,7 @@ export function createUnits(group, labels, loader) {
     const setHealth = hp => {
       health.max = Math.max(1, data.max, hp);
       health.value = Math.max(0, hp);
+      health.style.setProperty('--health-color', healthColor(health.value, health.max));
       health.setAttribute('aria-label', `${hp}/${health.max} PS`);
       label.title = `${name.textContent} · ${hp}/${health.max} PS`;
     };

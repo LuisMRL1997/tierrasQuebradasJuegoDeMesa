@@ -8,7 +8,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from combat_3d import (ACTIVE_3D, CANVAS, ROOT, URL, create_encounter, import_encounter, pick, point,
+from combat_3d import (ACTIVE_3D, CANVAS, CLASSIC, ROOT, URL, create_encounter, import_encounter, pick, point,
                        snapshot, start_3d)
 
 SCENARIO = 'select[aria-label="Escenario de combate"]'
@@ -87,7 +87,7 @@ def check_fog(page):
 
 
 def combat(page, errors):
-    page.goto(URL)
+    page.goto(CLASSIC)
     base = create_encounter(page)
     # Una prisión espectral del enemigo dejaría al héroe sin destinos de movimiento.
     base["party"][0]["prison62"] = 0

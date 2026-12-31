@@ -1,3 +1,4 @@
+import { healthColor } from './health-color.mjs';
 import { C } from '../data/class-catalog.mjs';
 import { classThemeAttributes, resolveClassTheme } from '../data/class-themes.mjs';
 
@@ -54,7 +55,10 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
   const className = C[resolveClassTheme(actor).key]?.name;
   const actions = actor?.actions ?? '—';
   const physical = actor?.physical59 || 0;
-  const hp = actor?.hp == null ? '—' : `${actor.hp}/${stats?.hp ?? actor.max ?? actor.hp}`;
+  const max = stats?.hp ?? actor?.max ?? actor?.hp;
+  const hp = actor?.hp == null ? '—' : `${actor.hp}/${max}`;
+  const bar = actor?.hp == null ? '' : `<meter class="bp-health" max="${max}" value="${actor.hp}" aria-hidden="true"
+        style="--health-color:${healthColor(actor.hp, max)}"></meter>`;
   return `<div class="battle-turn ${isEnemy ? 'battle-turn--enemy' : ''}" ${classThemeAttributes(actor)}>
     <div class="battle-turn__actor">
       <span class="battle-turn__side">${isEnemy ? 'TURNO ENEMIGO' : 'TU TURNO'}</span>
@@ -65,7 +69,7 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
       <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">👣</span> Alcance <strong>${escapeHtml(stats?.move ?? actor?.move ?? '—')} cas.</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">◆</span> FV <strong>${escapeHtml(actor?.fv ?? '—')}</strong></span>
-      <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong></span>
+      <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong>${bar}</span>
     </div>
     <div class="battle-order-card" aria-label="Orden de turno">
       ${turnOrderUnit({ unit: actor, isEnemy, current: true })}
