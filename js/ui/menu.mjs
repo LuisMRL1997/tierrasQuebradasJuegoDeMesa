@@ -1,5 +1,6 @@
 // Menú global de ajustes y sesión: guardar, color, fuente, idioma y salir.
 // No accede directamente a localStorage ni importa el motor.
+import { audioControls, bindAudioControls } from './audio-settings.mjs';
 
 export const PREFS_KEY = 'tq:prefs';
 
@@ -103,7 +104,8 @@ export function applyPrefs(doc, prefs) {
 }
 
 export class SettingsMenu {
-  constructor({ storage, doc = document } = {}) {
+  constructor({ storage, doc = document, audio = () => doc.defaultView?.tqAudio } = {}) {
+    this.audio = audio;
     this.storage = storage;
     this.doc = doc;
     this.prefs = this.load();
@@ -203,6 +205,7 @@ export class SettingsMenu {
       return `<button type="button" class="menu-chip ${active ? 'is-active' : ''}" data-menu-font="${item.id}" aria-pressed="${active}">${label}</button>`;
     }).join('');
 
+    const audio = this.audio();
     dialog.innerHTML = `<div class="menu-modal">
       <header class="menu-modal__head">
         <div>
@@ -248,10 +251,12 @@ export class SettingsMenu {
             </div>
           </div>
         </section>
+        ${audio ? `<section class="menu-section" data-menu-audio>${audioControls(audio.engine.settings, this.prefs.lang)}</section>` : ''}
         <p class="menu-note">${copy.langNote}</p>
       </div>
     </div>`;
 
+    if (audio) bindAudioControls(dialog, audio.engine);
     dialog.querySelector('#menuClose').onclick = () => this.close();
     dialog.querySelector('#menuSave').onclick = () => {
       if (!this.handlers.hasGame()) {

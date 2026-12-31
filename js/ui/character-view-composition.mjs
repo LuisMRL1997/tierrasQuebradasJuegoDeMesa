@@ -16,7 +16,7 @@ export function createCharacterPresentation({
   getPickerState, getState, strengthUsed, strengthTotal, strengthFree, gearValue, pieceCost55,
   weaponPower, scaleArm, esc, weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs,
   equipCap, equipLv, canUpgrade, gearPrice, relicCap, C, playerProgression, getDocument, getDraft,
-  portrait, hasLearned, getWindow, characterOperations, setup, save, camp, buildProgression
+  portrait, hasLearned, getWindow, characterOperations, setup, save, camp, observe, buildProgression
 }) {
   const advice=buildProgression?createBuildAdvice({progression:buildProgression,escape:esc,
    owns:(p,kind,key)=>kind==='skill'?rank(p,key)>0:hasTalent(p,key)}):NO_BUILD_ADVICE;
@@ -53,7 +53,7 @@ export function createCharacterPresentation({
   const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
     picker:getPickerState(), actions:characterOperations,
     getDocument, getDraft, getState,
-    setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
+    setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a), observe,
     gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
   });
   return {

@@ -5,12 +5,14 @@ import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
 const messages = {
   NOT_YOUR_TURN: 'Es el turno de otro jugador.', ILLEGAL_ACTION: 'El servidor no admite esa acción.',
   PENDING_ACTION: 'Completa antes la acción pendiente.', ACK_UNKNOWN: 'Sin confirmación del servidor.'
 };
 
+const audio = installAudio(window);
 async function start(api) {
   // Otro jugador puede terminar el combate mientras esta pantalla carga o se recarga.
   const active = () => api.view().snapshot?.game?.phase === 'battle';
@@ -26,7 +28,10 @@ async function start(api) {
   const mine = () => api.view().snapshot.actorId === hero;
   const status = text => { document.querySelector('#turn-status').textContent = text; };
   const send = intent => api.send(intent).then(result => {
-    if (!result.accepted) status(messages[result.error] ?? `El servidor respondió: ${result.error}`);
+    if (!result.accepted) {
+      audio.play('ui.invalid');
+      status(messages[result.error] ?? `El servidor respondió: ${result.error}`);
+    }
     // Aun rechazada, se vuelve a pintar lo que el servidor tiene.
     seq = -1;
     apply(api.view());
@@ -74,13 +79,19 @@ async function start(api) {
   bar.append(turn);
   document.body.append(bar);
   let done = null;
+  const heard = audio.observer();
 
   function apply(view) {
     const snapshot = view.snapshot;
     if (!snapshot?.game) return;
-    if (snapshot.game.phase !== 'battle') return done?.();
+    if (view.connection && view.connection !== 'live') return heard.reset();
+    if (snapshot.game.phase !== 'battle') {
+      heard.observe(snapshot.game, { id: 'online', combat: true });
+      return done?.();
+    }
     if (snapshot.seq === seq) return;
     seq = snapshot.seq;
+    heard.observe(snapshot.game, { id: 'online', seq, combat: true });
     const previous = ports.sessionState.selected;
     ports.sessionState.state = structuredClone(snapshot.game);
     const actor = context.current();

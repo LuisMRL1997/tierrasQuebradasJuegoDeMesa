@@ -11,11 +11,16 @@ import { SaveRepository } from '../storage/saves.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
+import { installAudio } from '../audio/index.mjs';
+import { connectExploration } from '../audio/exploration-sounds.mjs';
+import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
 const $ = id => document.getElementById(id);
 const view = createView($('viewport'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
+const audio = installAudio(window, { button: true });
+connectExploration(events, audio);
 const repository = new SaveRepository(() => window.localStorage);
 const groups = [demoGroup(repository), ...campaignGroups(repository)];
 const adventures = createAdventureStore(() => window.localStorage, repository);
@@ -89,6 +94,7 @@ async function service(kind) {
   if (kind === 'characters') return manage('characters');
   const game = adventures.game(group.id);
   if (game) adventures.update(group.id, rules.rest(game));
+  audio.play('world.rest');
   $('status').textContent = 'El grupo descansa y recupera fuerzas.';
   journal(exploration.story);
 }
@@ -118,7 +124,7 @@ async function begin(mapId, saved = null) {
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
-    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open,
+    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || audioDialogOpen(document),
     openCharacters: () => exploration.attend('characters'),
     settled: () => { results.show(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
