@@ -76,6 +76,18 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,sacrificeAbilityPower,symbiosis,swap29,echoRank,adapted,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
   }
+  let progress;
+  // Creador, menú, turnos y progreso de la campaña local, según lo que se acaba de pintar.
+  function announce(){
+   const view=platform.document.defaultView;
+   const audio=view?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
+   const creating=platform.document.querySelector('.creator-step-body');
+   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:'menu'});
+   progress??=audio.observer();
+   if(sessionState.state&&!creating)progress.observe(sessionState.state,{id:sessionState.slot});
+   else progress.reset();
+  }
   function renderBase(){
    if(!sessionState.state){setup();return}
    if(sessionState.state.phase==='camp'){camp();return}
@@ -251,7 +263,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get zone31(){return zone31},
   });
   const battleRenderer=composeBattleRenderer(renderBase,viewContext);
-  const renderView=createViewRenderer(battleRenderer,()=>({
+  const paintView=createViewRenderer(battleRenderer,()=>({
    $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
    selected:sessionState.selected,current,canUseBeggarCore,
    getStats,skillDef,render:domain.render,at,valid,exportSave,
@@ -268,7 +280,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    render,setup,camp,makeApprentice,
    normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
    getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
-    refresh:setup,rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
+    refresh:()=>{setup();announce()},rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
     allocate,resetAttrs:player=>{player.attrs=zeroAttrs()},changeClass:(player,cls)=>{player.cls=cls;player.portrait=1;player.learned={};player.talents=[];player.weapon=defaultWeapon(player)},
     missing:player=>buildProgression.creationIssues(player).map(issue=>[issue.step,issue.message]),
     warnings:player=>buildProgression.creationWarnings(player),
@@ -328,5 +340,6 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    portrait,esc,previewStats,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
    bindWisdom,bindTalents,bindEquipmentExtra,renderShop,renderProgression
   };
+  const renderView=(...args)=>{paintView(...args);announce()};
   return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel, panels};
 }

@@ -15,6 +15,7 @@ import { control, createState, endCombat, move, travel } from '../exploration/st
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
 import { createActor } from './actors.mjs';
 import { createWalker, segmentHitsBox, surfacePoint, terrainAt } from './collision.mjs';
+import { surfaceAt } from './floor-surface.mjs';
 import { createControls } from './controls.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
@@ -232,6 +233,9 @@ export function createExploration({
     const { kind, item } = trigger;
     if (remote) {
       remember();
+      // El servidor confirma la acción; el sonido local responde a la pulsación.
+      if (kind === 'interaction') events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
+      else events.emit('door', { scenario: map.id, id: item.id });
       return remote.use(item.id, party.pose(story.controlled));
     }
     if (kind === 'interaction') {
@@ -385,7 +389,7 @@ export function createExploration({
       if (travelled >= STRIDE) {
         travelled = 0;
         const { x, z } = leader().root.position;
-        events.emit('step', { surface: terrainAt(map, x, z).type, run: heading.run });
+        events.emit('step', { surface: surfaceAt(map, x, z), run: heading.run });
       }
       if (!remote) party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
     } else if (!busy) {

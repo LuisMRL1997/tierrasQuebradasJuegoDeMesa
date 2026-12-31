@@ -6,6 +6,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { createManagePanel } from '../ui/manage-panel.mjs';
 import { mountCampaign } from './campaign-session.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
 // request: { slot, heroes?, mode: 'characters' | 'shop', character? }
 function start(request) {
@@ -27,4 +28,5 @@ function start(request) {
 }
 
 window.tqExploreManage = { start };
+installAudio(window, { button: true });
 watchHeroPortraits(document);

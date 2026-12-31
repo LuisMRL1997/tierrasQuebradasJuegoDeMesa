@@ -3,6 +3,7 @@
 import { beginEncounterCombat } from './begin-combat.mjs';
 import { mountCampaign } from './campaign-session.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
 function control(label, action) {
   const button = document.createElement('button');
@@ -70,5 +71,6 @@ function start(request) {
   });
 }
 
+installAudio(window);
 watchHeroPortraits(document);
 window.tqExploreCombat = { start };

@@ -49,6 +49,7 @@ export function createCombatScene(viewport, onError) {
   const vfx = createCombatVfx({
     scene, getUnit: id => actors.units.get(id), quality: readQuality(storage), reduced: reducedMotion
   });
+  const audio = () => viewport.ownerDocument.defaultView.tqAudio;
   let presented;
   const report = () => {
     const stats = vfx.stats();
@@ -313,6 +314,7 @@ export function createCombatScene(viewport, onError) {
           aim();
         }
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
+        audio()?.combat(event, units);
         for (const cue of playbackCues(event, units)) {
           const unit = actors.units.get(cue.id);
           startCue(unit, cue);
@@ -323,11 +325,14 @@ export function createCombatScene(viewport, onError) {
       }
     },
     cast(action) {
-      if (!closed) vfx.cast(action, { still: reducedMotion });
+      if (closed) return;
+      vfx.cast(action, { still: reducedMotion });
+      audio()?.cast(action.skillId);
     },
     skip() {
       if (closed) return;
       vfx.cancel();
+      audio()?.cancelCombat();
       gate.invalidate();
     },
     get quality() {

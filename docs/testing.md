@@ -151,6 +151,7 @@ Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la compr
 ### Seguridad de red 10.6A
 
 - `node --test tests/unit/server-security.test.mjs tests/unit/server-guards.test.mjs tests/unit/room-session.test.mjs tests/integration/multiplayer-server.test.mjs`: perfiles, proxy, CORS, admisión, límites y cuerpo lento. Las pruebas emplean loopback y claves ficticias, no certificados ni proveedores reales.
+- `python tests/e2e/audio.py`: activación por gesto, volúmenes persistentes en móvil y escritorio, ambiente y música por escenario, pasos, combate, silencio y archivo ausente.
 - `python tests/e2e/static_preview.py`: protección de archivos locales y recursos públicos, sin Playwright.
 - `python tests/e2e/multiplayer.py`: clave de alta en el navegador, acceso rechazado y corrección, recarga y partida cooperativa.
 

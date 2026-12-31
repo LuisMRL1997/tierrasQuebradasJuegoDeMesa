@@ -6,7 +6,19 @@ import {createOnlineLink} from '../exploration/online-link.mjs';
 import {hostSession,settleHost,forgetSession,leaveClosedRoom} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
 import { watchHeroPortraits } from './hero-portraits.mjs';
+import { installAudio } from '../audio/index.mjs';
 
+const audio = installAudio(window, { button: true });
+// Solo suenan las entradas y salidas vistas con la conexión viva.
+let present=null;
+function announceMembers(session,connection){
+  const next=session&&connection==='live'?new Set(session.members.map(member=>member.id)):null;
+  if(present&&next){
+    if([...next].some(id=>!present.has(id)))audio.play('ui.join');
+    if([...present].some(id=>!next.has(id)))audio.play('ui.leave');
+  }
+  present=next;
+}
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{$(id).hidden=!visible;};
 const disabled=(id,value)=>{$(id).disabled=!!value;};
@@ -116,6 +128,7 @@ function render() {
     v.saved?'La sesión se conserva al recargar esta pestaña.':'Puedes recuperar esta sesión al recargar la pestaña si el almacenamiento está disponible.';
   $('remember-session').checked=remember;
   for(const id of ['choose-create','choose-join','create-room','join-room','server-url','player-name','invite-input','server-access-key']) disabled(id,entryLocked);
+  announceMembers(s,v.connection);
   if(!s)return;
   $('room-heading').textContent={lobby:'Sala de espera',active:'Partida compartida',failed:'Sala interrumpida',closed:'Sala cerrada'}[s.status];
   $('room-revision').textContent='Revisión '+s.seq+' · '+s.members.length+'/4 jugadores';

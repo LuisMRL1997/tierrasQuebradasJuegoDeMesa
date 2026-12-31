@@ -10,6 +10,8 @@ import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap } from './registry.mjs';
 import { createView } from './view.mjs';
+import { installAudio } from '../audio/index.mjs';
+import { connectExploration } from '../audio/exploration-sounds.mjs';
 
 const POSE_INTERVAL = 160;
 const messages = {
@@ -17,11 +19,14 @@ const messages = {
   ILLEGAL_ACTION: 'Ahora no se puede hacer eso.', ACK_UNKNOWN: 'Sin confirmación del servidor: vuelve a la sala y reintenta.'
 };
 const $ = id => document.getElementById(id);
+const audio = installAudio(window, { button: true });
 
 function start(api) {
   return new Promise(resolve => {
     const view = createView($('viewport'));
     const events = createEventBus();
+    connectExploration(events, audio);
+    const progress = audio.observer();
     const hero = api.heroId();
     const own = `p${Number(hero.slice(1)) + 1}`;
     let exploration = null;
@@ -47,7 +52,10 @@ function start(api) {
     async function service(kind) {
       if (kind === 'rest') {
         const result = await send({ kind: 'manage', op: 'rest', args: [] });
-        if (result.accepted) $('status').textContent = 'El grupo descansa y recupera fuerzas.';
+        if (result.accepted) {
+          audio.play('world.rest');
+          $('status').textContent = 'El grupo descansa y recupera fuerzas.';
+        }
         return;
       }
       await onlineManageInOverlay(document.body, { api, mode: kind === 'merchant' ? 'shop' : 'characters' });
@@ -144,6 +152,7 @@ function start(api) {
       const state = api.view().snapshot?.game;
       if (!state?.exploration || loading || fight.holds()) return;
       roster(state);
+      if (state.phase !== 'battle') progress.observe(state, { id: 'online' });
       notice(state);
       if (state.phase === 'battle') return fight.open();
       if (state.exploration.scenario !== scenario) return show(state);
@@ -160,6 +169,8 @@ function start(api) {
 
     const unsubscribe = api.subscribe(current => {
       $('connection').textContent = current.connection === 'live' ? '' : 'Reconectando…';
+      // Lo ocurrido sin conexión no se repite al recuperarla.
+      if (current.connection !== 'live') progress.reset();
       apply();
     });
     const unpresence = api.onPresence(pose => {

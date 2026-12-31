@@ -11,11 +11,15 @@ import { SaveRepository } from '../storage/saves.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
+import { installAudio } from '../audio/index.mjs';
+import { connectExploration } from '../audio/exploration-sounds.mjs';
 
 const $ = id => document.getElementById(id);
 const view = createView($('viewport'));
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
+const audio = installAudio(window, { button: true });
+connectExploration(events, audio);
 const repository = new SaveRepository(() => window.localStorage);
 const groups = [demoGroup(repository), ...campaignGroups(repository)];
 const adventures = createAdventureStore(() => window.localStorage, repository);
@@ -89,6 +93,7 @@ async function service(kind) {
   if (kind === 'characters') return manage('characters');
   const game = adventures.game(group.id);
   if (game) adventures.update(group.id, rules.rest(game));
+  audio.play('world.rest');
   $('status').textContent = 'El grupo descansa y recupera fuerzas.';
   journal(exploration.story);
 }
