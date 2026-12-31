@@ -200,3 +200,19 @@ test('las vistas conservan los controles de reliquias sin modificar al heroe', (
 
   assert.deepEqual(p, before);
 });
+
+test('la armadura única solo se ofrece a quien la posee', () => {
+  const {api, p, picker, views} = fixture();
+  api.ARM.push({name: 'Pechera única', armor: 4, dur: 3, req: 0, unique: true});
+  const id = api.ARM.length - 1;
+  const option = new RegExp(`data-gear-pick="chero,armor,${id}"`);
+  picker.chero = {slot: 'armor', cost: 0};
+
+  assert.doesNotMatch(views.equipmentPicker(p, 'hero', false), option);
+
+  p.uniqueGear = [`armor:${id}`];
+  const html = views.equipmentPicker(p, 'hero', false);
+
+  assert.match(html, option);
+  assert.doesNotMatch(html.split(`armor,${id}"`)[1].split('</button>')[0], /Disponible en el mercader/);
+});
