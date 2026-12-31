@@ -568,11 +568,11 @@ test("equivalenciaTurnos32", () => {
   const assert=require('node:assert/strict');
   // Los estados sin Hechicero conservan la referencia histórica sin los campos de Ira.
   const unchanged=snapshots.filter(s=>!s.state.party.some(p=>p.cls==='evocador'));
-  assert.equal(crypto.createHash("sha256").update(JSON.stringify(unchanged,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"097f1ce8b3417555c607c500b42bf5cefa9060bb0efdf954857befefdf612164");
+  assert.equal(crypto.createHash("sha256").update(JSON.stringify(unchanged,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"0085ffa1a2afed0034557f363919c41417872685f8fccb7475dfbd6c01fb26a0");
   assert.equal(snapshots.length,1101);
   assert.equal(randomCalls,5331);
   assert.equal(hash(rolls),'25a98f9a9b8771635873cae661d5e08b07def07f007ffe76627a3969124c0d33');
-  assert.equal(hash(snapshots),'0cd12284e5ec06c15b9f7f70da14192bf96c2c71af69f48c65b93b4327d7487a');
+  assert.equal(hash(snapshots),'6af59a37bde07c52774974c379500de29b3443ae520ae6e1ea01790386566b57');
   console.log('Fase 3.2: turnos, 1101 estados, 651 ajenos a Éter (salvo Ira) OK');
  }finally{
   Math.random=originalRandom

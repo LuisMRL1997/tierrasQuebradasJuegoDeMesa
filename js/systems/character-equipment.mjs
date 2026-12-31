@@ -1,3 +1,5 @@
+import { scaleWeaponDamage } from './damage-balance.mjs';
+
 // Elección, requisitos y costes de equipo. Conserva los índices de guardados antiguos.
 export function createCharacterEquipment(context) {
   const weaponFamily=i=>context.WEAPON_FAMILY[i]??i;
@@ -62,9 +64,10 @@ export function createCharacterEquipment(context) {
       'stomp','venomslash','intoxicate','shockstrike','voltcharge','acOmni'].includes(k)||context.EV_MELEE.includes(k)||context.AC_MELEE.includes(k);
   }
   const contactBasic=p=>!!(p.tiger||p.bear||p.wolf||context.WEAP[p.weapon][2]===1);
-  const scaleArm=(n,close)=>close?n:Math.floor(n/2);
-  const physicalBase=(p,close)=>(0,context.getStats)(p).unarmed+(0,context.armContribution)(p,close);
-  const weaponPower=(p,k=null)=>(0,context.armContribution)(p,contactSkill(k),true);
+  const scaleArm=scaleWeaponDamage;
+  const physicalBase=(p,close,area=false)=>(0,context.getStats)(p).unarmed+(0,context.armContribution)(p,close,false,area);
+  const weaponPower=(p,k=p.casting)=>(0,context.armContribution)(p,contactSkill(k),true,
+    context.isArea58?.(p,k) ?? false);
   const skillPower=(p,k)=>weaponPower(p,k);
 
   function upgradeGear(p,k) {

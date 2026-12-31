@@ -57,7 +57,7 @@ export function createArcaneRules(context) {
     if(d[1]!=='self'&&!context.AC_MELEE.includes(k))r+=acR(p,'acSky');
     const tCost=acTachionCost(k);
     const tachLabel=tCost?' · '+tCost+' '+(tCost>1?'taquiones':'taquión'):'';
-    const text=newArcaneDescription(p,k,n);
+    const text=k==='acStar'?`${n+2} daño base a enemigos en radio 1 · 25 % del daño con armas y poder de área · 1 acción · 1 taquión.`:newArcaneDescription(p,k,n);
     return [d[0],d[1],r,cost+(0,context.normMax)(p,'normInterf'),text??(d[4]+' · '+acActions(p,k)+' acción(es)'+tachLabel+'.')]
   };
   const targetLayer = delegate => function(p,k,x,y){
@@ -70,6 +70,7 @@ export function createArcaneRules(context) {
     }
     if(k==='acHyper')return (0,context.distance)(p,q)>0&&(0,context.distance)(p,q)<=d[2];
     if((0,context.distance)(p,q)>d[2])return false;
+    if(k==='acStar')return Number.isInteger(x)&&Number.isInteger(y)&&x>=0&&x<10&&y>=0&&y<10&&!(0,context.wall)(x,y);
     if(d[1]==='self')return t===p;
     if(d[1]==='empty')return (0,context.free)(x,y);
     if(d[1]==='ally'){
@@ -134,6 +135,7 @@ export function createArcaneRules(context) {
   const descriptionLayer = delegate => function(p,k,n=acN(p,k)){
     if(!context.ARC[k])return delegate(p,k,n);
     let text=context.ARC[k][4];
+    if(k==='acStar')return `${n+2} daño base en radio 1 · 25 % del daño con armas y poder de área · 1 acción · 1 taquión.`;
     if(k==='acDis'||k==='acVoid')text=`${n+3} daño base + arma y Astucia`+(k==='acVoid'?'; crítico garantizado; no genera taquiones; una vez por turno.':'.');
     if(k==='acVolley')text=`${Math.min(5,3+Number(n>=3)+Number(n>=5))} proyectiles; daño normal +${2+Number(n>=2)+Number(n>=4)} cada uno; una vez por turno.`;
     if(k==='acExtract'||k==='acEmbed')text=`${n+(k==='acEmbed'?2:0)} daño por proyectil; `+(k==='acExtract'?'recupera munición.':'destruye munición.');

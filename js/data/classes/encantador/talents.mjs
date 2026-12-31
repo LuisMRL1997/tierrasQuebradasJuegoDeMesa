@@ -281,7 +281,7 @@ export const talents = {
   ],
   "enPerfect": [
     "Perfeccionamiento I",
-    "Al alcanzar el máximo de mejoras obtienes +2 Destreza hasta terminar el combate."
+    "Al alcanzar el máximo de mejoras obtienes +2 Pericia hasta terminar el combate."
   ],
   "enPerfect2": [
     "Perfeccionamiento II",

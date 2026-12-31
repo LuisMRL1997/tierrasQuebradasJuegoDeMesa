@@ -79,7 +79,7 @@ export function createBaryonFire(context) {
       return
     }
     if(k==='incinerate'){
-      (0,context.putFireBurn)(t,'incineration',p.id,n+2+(0,context.weaponPower)(p),2);
+      (0,context.putFireBurn)(t,'incineration',p.id,n+2+(0,context.weaponPower)(p,'incinerate'),2);
       (0,context.log)(t.name+' · Incinerar: '+(n+2)+' daño durante dos turnos.');
       return
     }

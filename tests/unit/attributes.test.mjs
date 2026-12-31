@@ -17,7 +17,7 @@ function fixture(overrides = {}) {
       general: 1, single: 2, area: 1,
       regen: 2, critEvery: 5, crit: 2, relicSlots: 1
     }),
-    masteryHeal: () => 4,
+    masteryHeal: () => 2,
     conjMastery: () => 2,
     evMastery: () => 3,
     acStarCount: () => 2,
@@ -83,10 +83,10 @@ test('las siete clases conservan sus descripciones de maestria', () => {
   const cases = [
     ['barbaro', /Presencia/],
     ['encantador', /Sobremarcha/],
-    ['aruspice', /cura 2 PS/],
+    ['aruspice', /sana 1 PS/],
     ['conjurador', /familiar/],
     ['evocador', /detonaciones de Resonancia/],
-    ['arcanista', /proyectil/],
+    ['arcanista', /daño directo/],
     ['mistico', /recuperas 1 FV/]
   ];
 
@@ -104,10 +104,10 @@ test('la vista previa conserva las estadisticas y extensiones de clase', () => {
   assert.match(views.previewStats(p), /Alc. distancia 4/);
 
   const cases = [
-    ['aruspice', /4 PS\/turno/],
+    ['aruspice', /2 PS\/turno/],
     ['conjurador', /2 PS propios/],
     ['evocador', /3 daño de Resonancia/],
-    ['arcanista', /2 estrellas/]
+    ['arcanista', /2 daño directo/]
   ];
 
   for (const [cls, expected] of cases) {

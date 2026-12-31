@@ -1,0 +1,12 @@
+{
+  "barbaro": {
+    "attrs": [0, 0, 0, 0, 5, 0, 0, 0, 0, 0],
+    "learned": {"charge": 1},
+    "talents": ["baEndurance"]
+  },
+  "conjurador": {
+    "attrs": [0, 0, 0, 0, 4, 1, 0, 0, 0, 0],
+    "learned": {"immolate": 1},
+    "talents": ["fire"]
+  }
+}

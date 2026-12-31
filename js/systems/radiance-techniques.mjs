@@ -189,14 +189,14 @@ export function createRadianceTechniques(context) {
         {
           let bonus=(0,context.painfulBonus)(p,t),prev=p.pain[t.id]||0;
           p.pain[t.id]=prev+1;
-          let real=(0,context.presenceHit)(p,t,1+(0,context.skill58)(p,"lash")+bonus+(0,context.spectralStrike)(p,t,'lash')+(0,context.skillPower)(p,'lash')+(0,context.sacrificeBonus)(p)+(0,context.rawFlesh)(p),999),pain=(0,context.alive)(t)?(0,context.nonlethal)(t,prev+n-1+b):0;
+          let real=(0,context.presenceHit)(p,t,1+(0,context.skill58)(p,"lash")+bonus+(0,context.spectralStrike)(p,t,'lash')+(0,context.skillPower)(p,'lash')+(0,context.sacrificeBonus)(p)+(0,context.rawFlesh)(p),{direct:Infinity}),pain=(0,context.alive)(t)?(0,context.nonlethal)(t,prev+n-1+b):0;
           (0,context.log)(p.name+' inflige '+real+' daño real y '+pain+' de sufrimiento a '+t.name+'.');
           (0,context.igniteVines)(p,t);
           break
         }
       case'wounds':
         {
-          let bonus=(0,context.painfulBonus)(p,t),v=(0,context.nonlethal)(t,Math.max(1,Math.floor((t.max-t.hp)/2))+(p.pain[t.id]||0)+n-1+b+bonus+(0,context.skill58)(p)+(0,context.weaponPower)(p)+(0,context.rawFlesh)(p));
+          let bonus=(0,context.painfulBonus)(p,t),v=(0,context.nonlethal)(t,Math.max(1,Math.floor((t.max-t.hp)/2))+(p.pain[t.id]||0)+n-1+b+bonus+(0,context.skill58)(p)+(0,context.weaponPower)(p,'wounds')+(0,context.rawFlesh)(p));
           (0,context.log)(p.name+' provoca '+v+' de sufrimiento a '+t.name+'.');
           break
         }

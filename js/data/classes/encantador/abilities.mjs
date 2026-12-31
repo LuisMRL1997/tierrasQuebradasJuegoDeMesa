@@ -165,7 +165,7 @@ export const abilities = {
     "ally",
     2,
     1,
-    "Encanta armadura · Destreza"
+    "Encanta armadura · Pericia"
   ],
   "enLight": [
     "Ligereza",
@@ -300,7 +300,7 @@ export const enchants32 = {
   "enSkill": [
     "Habilidad",
     "armadura",
-    "Destreza"
+    "Pericia"
   ],
   "enLight": [
     "Ligereza",

@@ -40,7 +40,7 @@ export function createEchoActions(context) {
     }
     else {
       let magic=k==='echoCast';
-      (0,context.hurt)(p,t,(0,context.physicalBase)(p,!magic&&p.copyEnemy.range===1)+(magic?0:(0,context.general58)(p)+(0,context.dexBonus)(p)),0,magic,magic)
+      (0,context.hurt)(p,t,(0,context.physicalBase)(p,!magic&&p.copyEnemy.range===1)+(magic?0:(0,context.general58)(p)),0,magic,magic)
     }
     context.selected='move';
     (0,context.check)();
@@ -57,17 +57,6 @@ export function createEchoActions(context) {
     try{
       if(p.cls==='mistico'){
         if(!(0,context.valid)(p,k,x,y))return;
-        if(k==='acStar'){
-          let t=(0,context.at)(x,y);
-          p.ecoStars--;
-          let v=(0,context.star58)(p,t);
-          (0,context.log)(p.name+' · Lluvia de estrellas: '+v+' de daño.');
-          context.selected='move';
-          (0,context.check)();
-          (0,context.save)();
-          (0,context.render)();
-          return
-        }
         let copied=(0,context.ecoEnemyKeys)(p).includes(k)||!!(0,context.ecoSource)(p)&&!['link','imitate'].includes(k)&&(0,context.availableSkills)(p).includes(k);
         context.echoMagic=(0,context.hasTalent)(p,'power')&&(k==='imitate'||k==='echoCast'||(copied&&(0,context.skillDef)(p,k)[3]>0));
         if(copied&&(0,context.echoRank)(p,'ecoMirror'))p.ecoNext=2*(0,context.echoRank)(p,'ecoMirror');

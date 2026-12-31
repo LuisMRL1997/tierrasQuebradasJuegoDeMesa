@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 const EXPECTED_ACTION_EQUIVALENCE = {
   entries:37,randomCalls:26,
-  stateHash:'cae5275fc23e2269453f4bf117c11f6c5792dd965657dd5fa6076333e77607ba',
+  stateHash:'ca4e81c91b24167a383ef5bd3074c67fb24544d457c5b0a0339a11889588784f',
   randomHash:'6413eeff220b172971c357e90850772f3b58edd94b6dbfc23e2a32b819c86675',
-  saveHash:'986e03f56c1a5ac1b6004e57965aebd3ca73cd18bd1211a83a14ad46590b72fa'
+  saveHash:'419abd5818a1f8a6ae06e72b2341d2f77016bdefcb1f428f80c40078929a8259'
 };
 import {createGame, startApp} from '../../js/game.mjs';
 
@@ -240,10 +240,10 @@ test('equivalencia 5.2: combate de bárbaro y encantador', () => {
     const result={entries:trace.length,randomCalls:rolls.length,
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls)};
     assert.deepEqual(result,{
-      entries:97,randomCalls:32,
-      stateHash:'8b638aaeebe8351d2fe030100e6e722d87c6fff0d26b84d2e844342c08babe35',
+      entries:95,randomCalls:32,
+      stateHash:'f81b781a3e26cf8a2b141aa0d4a01ad142506da637266c3e372ca7ddd90e8792',
       randomHash:'e4383f00feae2d8729f34775aecbe32f2a0620719fb93c84f7479c0024410ca3',
-      saveHash:'ae0fa5c9ae9e697c8b25089dbdb5e02e68f782eb70d9e1720b09f65bc4614279'
+      saveHash:'b9c8a79e22fb0e2d237a21fc2676da6125f280ed7f0040ff04168d13582ae4ee'
     });
     assert.ok(acted.includes('pulse'));
   } finally {Math.random=originalRandom}
@@ -336,53 +336,53 @@ test('equivalencia 5.3: combate de Radiancia con Poder del sacrificio', () => {
 // Referencia capturada antes de extraer las escuelas de Barión (fase 5.3).
 const baryonReference={
   "fire": {
-    "entries": 17,
-    "randomCalls": 22,
-    "stateHash": "6a17ab6122689881c39f7ec5f7b894fc95434e77d6b12c9a678e4b82d7344ddd",
-    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "9846b3116b8dad778751e2f6d8ea6b44b9483784a45716e73d871d664ea4f504"
+    "entries": 26,
+    "randomCalls": 24,
+    "stateHash": "8b9f62479c979767f4f44f4751b3f46b7b27f0e5c2d26a67c6a114967b8bc196",
+    "randomHash": "c558f3c58b74bb599a6d5ad61b3585ab0f3cf1edb1715f6e092f6b687874a198",
+    "saveHash": "31b1987eea20391c492dbb928b77b5b016662dda877d1730191f6aab451ed3b7"
   },
   "air": {
-    "entries": 28,
-    "randomCalls": 26,
-    "stateHash": "816fe1e4bc85195cb1a40e9f1c2ac8579c0496583c360bf48e9237e66b17ca56",
-    "randomHash": "2f4ce3cbd1410c2ee55537414a56e1b9be1ac436daf9f1f3f9e2117b66ee44b5",
-    "saveHash": "7cc6f6d67a6dab04022b58444c86d518cf3dd117943b84232854dce092323941"
+    "entries": 46,
+    "randomCalls": 27,
+    "stateHash": "8a91f6dc05645aa8e54671a21aae4645a6bfd583db1143f683ef89f120fd7e22",
+    "randomHash": "f72e957c63be77d108700894e85c75a1877fec075589ac4e9c980d9e892fc085",
+    "saveHash": "9e4413842ba2158445002dc42b832a8814cc5f2ada233e5d083e8f1a1259c091"
   },
   "water": {
-    "entries": 50,
-    "randomCalls": 21,
-    "stateHash": "73132831ce8ec01c13cce2371a5b718dbba27304a4f30915fd943fb6a0682d8b",
-    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "a4644815c85858e9d2245a2a02f5a9f6aea72864f64f623bd50bde6c0a81e4c1"
+    "entries": 59,
+    "randomCalls": 22,
+    "stateHash": "7ea01f75943f2587387b232ec6e46336fe2ae5edf12328b0ffa064ab9bca2cfb",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "e3267a77919fb9a058810099ccc9f9acb3a29d6a2418b7a4b2415dc1767e5218"
   },
   "earth": {
     "entries": 53,
     "randomCalls": 22,
-    "stateHash": "fc45d12b4ed3e8b83e09183f8fe7b3117b8b93f2c6fd8cfe5c0f15ac89ebe9af",
+    "stateHash": "d6cdece97bb79c1c625315a48916f3c407c7a05c413360c2957ac60331b35208",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "bd94cec3c30c7e956dd9e178fac84f3ebf8dd298aa9953ce546658086da619f0"
+    "saveHash": "2aea2e8f73978b7cd6c6955ac5995137e80a8d4c90b6944f6fab1678dfabc7a5"
   },
   "wild": {
-    "entries": 44,
-    "randomCalls": 21,
-    "stateHash": "64c3229349c31a02d1b246a2f0841d6dda8caac385c9549aea59033bb9790566",
-    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "3b1ddbe7193d09e8b54a090605d2fb0186a4c84750a61865c78bafa57911ec4b"
+    "entries": 53,
+    "randomCalls": 22,
+    "stateHash": "2a104c7ea62f35d59f0a9e93ed27e43e667e02982a2cc502bb5da8f724d939ad",
+    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
+    "saveHash": "b1a084d7c55b940ae00f62390d1e535c077ab32f11f11a353099d425fbb488a8"
   },
   "normality": {
-    "entries": 51,
-    "randomCalls": 22,
-    "stateHash": "290da9baeb2843d88f9126b2fa0cf78e45a1b882d0b9dd47574f522b38b1cca7",
-    "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "e2a7a541e61704f9851949438bf821b1c93b323c188a55114750c5dc5fd139fd"
+    "entries": 53,
+    "randomCalls": 24,
+    "stateHash": "554b1cb8627569996f9789ed020d36fb2131395409a40537a4a35178a759a012",
+    "randomHash": "c558f3c58b74bb599a6d5ad61b3585ab0f3cf1edb1715f6e092f6b687874a198",
+    "saveHash": "6a408144770c0e7a8c8433510a28f2bd721414b3f1a128449b46dc5146784e55"
   },
   "distortion": {
-    "entries": 42,
-    "randomCalls": 21,
-    "stateHash": "c4166641318b359c7070038326ace37768094658e78809b5c736cc59bbb593d4",
-    "randomHash": "fac14ae46e3b5dd503588983811fdd5feb6291f75c7f58b5dad64eded81c0d41",
-    "saveHash": "eab541623da3ae0e4a8ebac81d09cf251b92edebaaba7da496c67999054f6549"
+    "entries": 53,
+    "randomCalls": 24,
+    "stateHash": "060da6413e56b39f7388a8809857b7a848abcdddc0623df5705b857fad48dd1c",
+    "randomHash": "c558f3c58b74bb599a6d5ad61b3585ab0f3cf1edb1715f6e092f6b687874a198",
+    "saveHash": "1ab5b3c481d336c5cc41542bbb411e1501a99a39a0448e1270a696d197f9b73e"
   }
 };
 const baryonSchools=[
@@ -472,18 +472,18 @@ for(const [school,standard] of baryonSchools){
 // Referencia de Éter tras el rediseño de Resonancia innata, contrastada con 5.5.
 const etherReference={
   "evshield": {
-    "entries": 57,
-    "randomCalls": 31,
-    "stateHash": "32a0bb9e2bdccc0c85a0d766a6970a7bfcbeb274e49573348d14e46a8d1327bc",
-    "randomHash": "9a9b6414cfd2036f65ad4711997cefc9c97c9a07bbede70674fa1814a49fbcb7",
-    "saveHash": "c39850b38e4affcf36d9c58c9ee8624496ee70362ddb64701b5583d25770d89f"
+    "entries": 62,
+    "randomCalls": 29,
+    "stateHash": "bac3e03defe0e0adbd3648231aea6041a13d6d965919b664c1678c1969da4999",
+    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
+    "saveHash": "89088beec588af50e49655ed9ef5d96869a7576caa7026ecdf0663833f625976"
   },
   "evcrystal": {
-    "entries": 37,
+    "entries": 39,
     "randomCalls": 30,
-    "stateHash": "d23d54f3bc75d59610eefd47131a68aedd8a08f819fd2f3096ef15726081a051",
+    "stateHash": "d7954906ac476d8ba68322a16ae5b0ac9ec6b194bdad4f0a4ee65070257ee75d",
     "randomHash": "cf0f0d3055098a35a2f6d83c30898725a52546f5bc4f14ce57997d0bbcfdc243",
-    "saveHash": "63eb6e20a1246cd452af2fd203cbf8a11eb4d859a5c4130e789f810e19e3a3d7"
+    "saveHash": "6c3224b571272ea07708c956e77b0f78bae773e081eb79f114e22d56ec9fcb84"
   },
   "evshock": {
     "entries": 15,
@@ -579,32 +579,32 @@ for(const [skill,talent] of [['evshield','evRepair'],['evcrystal','evApparition'
 // con generación taquiónica por habilidad ofensiva clasificada.
 const arcaneReference={
   "acDis": {
-    "entries": 18,
+    "entries": 16,
     "randomCalls": 18,
-    "stateHash": "a24741bed2e22abbb2e68b461d36d7baa30de2eb448a96cb27a2195564c65d9a",
+    "stateHash": "dd6fb4af3a74be4be020dc801dc4de17a2bbc3433d62bfb6e6869bcc71a497d0",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "3312898c19e62f561c8b1714494213c73cf61e6f627536ac60ca60a53e223a74"
+    "saveHash": "378dc56f2f8a283528909eefc0e3bdab47682ce623598afe81a3adee0b0d09cb"
   },
   "acVoid": {
-    "entries": 24,
+    "entries": 22,
     "randomCalls": 18,
-    "stateHash": "ce9e835917ac82f23284863301305b6861efb49daed8c73509f47b82cd2952a3",
+    "stateHash": "2df97b208a88bfcc850420eb70f0326e86433370605ee73034f632c3cff2efa7",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "0f23c29e9139486d36a7e35b26990b760ef721135bca1735a72e6f2d8f526cf8"
+    "saveHash": "724281d362c33bdfb884d5da8f1320f529d4705995bc91e413a389c08ed30235"
   },
   "acTeleport": {
-    "entries": 30,
-    "randomCalls": 18,
-    "stateHash": "ebb1d1fee10062ed3d4472321004786b555ed882fd72b0e426977cbe5d8944e2",
-    "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "62725aee993ccaca01acb0143677c96d2a5830dce1a764104c299782988fd682"
+    "entries": 34,
+    "randomCalls": 16,
+    "stateHash": "de5f206be909768e14575acacdc8bc406b86b2e4f0d3535c7c82e405b1954401",
+    "randomHash": "756bb1a584ee69ad53cbc9326a3b62237d3cca77cd2fbec64bec3eabf004ad82",
+    "saveHash": "3b105946cbfffb9fcb931ee1226e193609327ddd9d22a0ac4cb7c626aa55a542"
   },
   "acClone": {
     "entries": 35,
     "randomCalls": 18,
-    "stateHash": "5af3e78bdcb53b80fe89c9d5231f12fa8993668baa311c82e21d7a060dcd9387",
+    "stateHash": "0f872bc56aaa089f711ce19cc20923ba1257e45863a28cf5f7456d537544f686",
     "randomHash": "ae6f9d28984fad77835783b22f94cc8b9d7c46bd63b219605404d0a21d42b3f3",
-    "saveHash": "7a2f95c0237ad0c637229fc1142acd2fe5d471cc3bf1db99ee4c9f363bb98ec1"
+    "saveHash": "29434cb4cc42a914b047c2665e01426e9568402875e1ce121e0cc663904a32cf"
   }
 };
 for(const [skill,talent] of [['acDis','acChance'],['acVoid','acDestiny'],['acTeleport','acJump'],['acClone','acMirage']]){
@@ -688,11 +688,11 @@ const echoReference={
     "saveHash": "fe5467ffff0720f4bc9779a18cee76753180d647880417f4be337bd50b22877e"
   },
   "ecoAdapt": {
-    "entries": 34,
-    "randomCalls": 28,
-    "stateHash": "dec719870b430f3a5c75a3966f5dd6b6a56bb3e47785eb949011ba495c8f88da",
-    "randomHash": "8722e127b9e92120f039272bfc928ed2718085807063ae1d454af9629303eb19",
-    "saveHash": "41e77153b8749c3ca6ffb046957d6d7e16e431e853b40277f96abbc803f54226"
+    "entries": 50,
+    "randomCalls": 29,
+    "stateHash": "81d1a4b7a98588818fb3855484c8732500ea096662a78cae0de2395baa10f083",
+    "randomHash": "bb978a5d003099d9951ca2fc9de7d96187c0f9d147622e2e97f88469bdcf0f24",
+    "saveHash": "7eb200d5e1a36e2698c7f0d92d94b2651ee039598f1e528163881e0410ede2f7"
   },
   "ecoUsurp": {
     "entries": 46,
@@ -828,9 +828,9 @@ test('equivalencia 6.1: turnos consecutivos de un grupo mixto',()=>{
       stateHash:digest(trace),randomHash:digest(rolls),saveHash:digest(f.calls),actorHash:digest(actors)};
     assert.deepEqual(result,{
       entries:12,randomCalls:40,
-      stateHash:'45e921eb6240c5b0083ef0ed55f4b90a5c4370f39e0508755f2ff3b5e9605957',
+      stateHash:'172c293eee39c28b56fe295e629dede9bfded4e094dcc80ec4ff0a56a1c388ea',
       randomHash:'1fbf329d994e08aa0e500e75888fdf787a523c2cd2c58063ce67f419e197b63a',
-      saveHash:'434d4e03c8cfb7a7d588447a13493afee5a417565b5d13af3f942e418bc733d2',
+      saveHash:'5bbe0910393a866af032aa08ace302b1b9b58bdb883a5dac6873a58728757455',
       actorHash:'0b691e8cd0e48009c67f6960cf266ab671e240d2895b3fefc58621be31a9d050'
     });
   }finally{Math.random=originalRandom}

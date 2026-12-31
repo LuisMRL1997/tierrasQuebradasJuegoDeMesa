@@ -18,11 +18,11 @@ Corazón de la Penumbra · Corazón Estancado · Daga de Hueso Translúcido · O
 | Piedra de Afilar | 14 | +1 daño con armas antes del coeficiente de alcance. |
 | Amuleto de la Voluntad | 12 | +1 FV máxima; no aporta Espíritu ni regeneración. |
 | Lente de Precisión | 12 | +1 alcance a habilidades a distancia, no a áreas ni habilidades cuerpo a cuerpo. |
-| Guante de Cuero | 10 | +1 Destreza. |
+| Guante de Cuero | 10 | +1 Pericia. |
 
 ### Libros y rasgos
 
-El refugio permite consumir manuales de Fuerza, Agilidad, Intelecto, Astucia, Aguante, Espíritu, Versatilidad, Suerte, Maestría y Destreza. Cada uno añade permanentemente +1 a su atributo; el Manual de Intelecto también aumenta en uno los puntos de habilidad. El Libro de Talentos añade un punto de talento. Los libros no otorgan puntos de atributo libres.
+El refugio permite consumir manuales de Fuerza, Agilidad, Intelecto, Astucia, Aguante, Espíritu, Versatilidad, Suerte, Maestría y Pericia. Cada uno añade permanentemente +1 a su atributo; el Manual de Intelecto también aumenta en uno los puntos de habilidad. El Libro de Talentos añade un punto de talento. Los libros no otorgan puntos de atributo libres.
 
 Al alcanzar niveles 3, 6, 9 y sucesivos, el grupo elige un rasgo entre tres opciones aleatorias. Hay 20 rasgos; sus atributos se aplican a todo el grupo y se acumulan al repetir una opción. Las elecciones pendientes se guardan.
 
@@ -275,7 +275,7 @@ Adrenalina · Aura de protección · Berserker · Carga · Conmocionar · Derrib
 | Aura de Agilidad | 2 |
 | Aura de Aguante | 2 |
 | Aura de Astucia | 2 |
-| Aura de Destreza | 2 |
+| Aura de Pericia | 2 |
 | Aura de Espíritu | 2 |
 | Aura de Fuerza | 2 |
 | Aura de Intelecto | 2 |

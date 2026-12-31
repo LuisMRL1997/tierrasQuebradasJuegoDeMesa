@@ -182,7 +182,7 @@ export function createBaryonRules(context, random = () => Math.random()) {
     }
     if(k==='vortex'){
       for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(p,e)<=st.move+2+n-1)){
-        let v=(0,context.presenceHit)(p,e,n+(0,context.area58)(p)+(p.castBonus||0));
+        let v=(0,context.presenceHit)(p,e,n+(0,context.weaponPower)(p,k)+(0,context.area58)(p)+(p.castBonus||0));
         (0,context.log)(p.name+' · Ciclón: '+v+' daño a '+e.name)
       }
       return

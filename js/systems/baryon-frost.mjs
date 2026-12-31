@@ -144,7 +144,7 @@ export function createBaryonFrost(context) {
       p.used[k] = true;
       const targets = frostConeEnemies(p, x, y);
       for (const e of targets) {
-        const dealt = context.presenceHit(p, e, n + context.area58(p) + (p.castBonus || 0));
+        const dealt = context.presenceHit(p, e, n + context.weaponPower(p,k) + context.area58(p) + (p.castBonus || 0));
         context.log(p.name + ' · Cono de hielo: ' + dealt + ' daño a ' + e.name + '.');
         if (dealt > 0 && context.alive(e)) frostChillApply(e, 1);
       }

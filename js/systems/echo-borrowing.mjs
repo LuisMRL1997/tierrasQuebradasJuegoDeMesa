@@ -31,7 +31,7 @@ export function createEchoBorrowing(context) {
 
   function ecoBorrow(p,k,fn){
     let a=ecoSource(p);
-    if(k==='acStar'||!a||!(0,context.availableSkills)(p).includes(k)||['link','imitate'].includes(k))return fn();
+    if(!a||!(0,context.availableSkills)(p).includes(k)||['link','imitate'].includes(k))return fn();
     let learned=ecoRanks(p,a),old={cls:p.cls,learned:p.learned,talents:p.talents};
     context.ecoCtx={p,old};
     Object.defineProperty(p,'ecoBorrowing',{value:true,writable:true,configurable:true});
@@ -68,7 +68,6 @@ export function createEchoBorrowing(context) {
       d[4]+=p.ecoSelfUsed?' Alter ego agotado.':' Selecciónate para activar Alter ego.';
       return d
     }
-    if(p.cls==='mistico'&&k==='acStar')return [context.S.acStar[0],'enemy',(0,context.acStarRange)(p),0,'Proyectil de Adaptación · 1 de daño fijo sin consumir acciones.'];
     if(p.cls==='mistico'&&k==='imitate'&&p.imitationUsed){
       let d=delegate(p,k).slice();
       d[3]=3;

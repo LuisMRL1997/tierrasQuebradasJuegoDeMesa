@@ -1,8 +1,8 @@
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
 import {consumeTemptation} from './radiance-expansion.mjs';
-export function createRadianceMastery(context) {
+export function createRadianceMastery(context, random = () => Math.random()) {
   function masteryHeal(p){
-    return (p.cls==='aruspice'||(0,context.adapted)(p)==='aruspice')?2*Math.floor((0,context.effectiveAttr)(p,8)/3):0
+    return (p.cls==='aruspice'||(0,context.adapted)(p)==='aruspice')?Math.floor((0,context.effectiveAttr)(p,8)/3):0
   }
   function masteryRange(p){
     return (0,context.getStats)({...p,tiger:false,bear:false,wolf:false}).move+1
@@ -11,11 +11,19 @@ export function createRadianceMastery(context) {
     const n=(0,context.masteryHeal)(p);
     if(!n||!(0,context.alive)(p))return 0;
     const range=(0,context.masteryRange)(p);
-    const t=context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=range&&a.hp<(0,context.getStats)(a).hp).sort((a,b)=>((0,context.getStats)(b).hp-b.hp)-((0,context.getStats)(a).hp-a.hp)||a.id.localeCompare(b.id))[0];
-    if(!t)return 0;
-    const h=(0,context.restore)(t,n);
-    (0,context.log)(p.name+' · Maestría de Radiancia: restaura '+h+' PS a '+t.name+'.');
-    return h
+    let total=0;
+    for(let i=0;i<n;i++){
+      const wounded=context.state.party.filter(a=>(0,context.alive)(a)&&
+        (0,context.distance)(p,a)<=range&&a.hp<(0,context.getStats)(a).hp);
+      if(!wounded.length)break;
+      const lowest=Math.min(...wounded.map(a=>a.hp));
+      const tied=wounded.filter(a=>a.hp===lowest).sort((a,b)=>a.id.localeCompare(b.id));
+      const t=tied.length===1?tied[0]:tied[Math.floor(random()*tied.length)];
+      const h=(0,context.restore)(t,1);
+      total+=h;
+      if(h)(0,context.log)(p.name+' · Maestría de Radiancia: restaura '+h+' PS a '+t.name+'.');
+    }
+    return total
   }
   function talRank(p,k){
     if(p.cls!=='aruspice')return 0;

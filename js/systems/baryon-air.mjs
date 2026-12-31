@@ -39,7 +39,7 @@ export function createBaryonAir(context) {
     }
   }
   function windCut(p,t,copy=false){
-    const r=airRank(p,'windblade'),n=(0,context.rank)(p,'windcut')||1,targets=[t,...airTargets(t,r?3:2)],base=n+1+(0,context.weaponPower)(p)+(0,context.area58)(p)+(copy?0:p.castBonus||0);
+    const r=airRank(p,'windblade'),n=(0,context.rank)(p,'windcut')||1,targets=[t,...airTargets(t,r?3:2)],base=n+1+(0,context.weaponPower)(p,'windcut')+(0,context.area58)(p)+(copy?0:p.castBonus||0);
     targets.forEach((e,i)=>(0,context.airDamage)(p,e,base+(i&&r===2?1:0),'Corte de viento'+(copy?' · copia':'')));
     tailwindProc(p,targets);
     if(!copy&&airRank(p,'repeatWind')&&!p.windRepeated){
@@ -60,7 +60,7 @@ export function createBaryonAir(context) {
     const p=context.state.party.find(a=>a.id===z.owner);
     if(!(0,context.alive)(p)||!(0,context.alive)(e)||(0,context.distance)(e,z)>1)return;
     let r=airRank(p,'stormeye'),extra=(0,context.distance)(e,z)===0&&(when==='start'&&r||when==='end'&&r===2)?p.level:0;
-    (0,context.airDamage)(p,e,airZoneBase(z.rank)+(0,context.weaponPower)(p)+extra,'Vórtice'+(when==='start'?' · inicio':when==='end'?' · final':' · Remolino'))
+    (0,context.airDamage)(p,e,airZoneBase(z.rank)+(0,context.weaponPower)(p,'airzone')+extra,'Vórtice'+(when==='start'?' · inicio':when==='end'?' · final':' · Remolino'))
   }
   function airEnemyTick(e,when){
     enforceAirZones();

@@ -196,7 +196,7 @@ function equivalentBattle(party, seed, preference) {
   assert.deepEqual(first.rolls,second.rolls, 'azar inicial');
   assert.deepEqual(begun,api.snapshot());
   const executed = new Set();
-  for(let i=0;i<32 && session.status().phase==='battle';i++){
+  for(let i=0;i<64 && session.status().phase==='battle';i++){
     const state = session.snapshot(), id = session.status().actorId;
     const p = state.party.find(p => p.id === id);
     let command = end(id);
@@ -207,6 +207,7 @@ function equivalentBattle(party, seed, preference) {
         const distance = c => Math.min(...state.enemies.filter(e=>e.hp>0)
           .map(e=>Math.max(Math.abs(c.x-e.x),Math.abs(c.y-e.y))));
         targets.sort((a,b)=>distance(a)-distance(b));
+        if(distance(targets[0])>=distance(p))continue;
       }
       command = action(id,key,targets[0]);
       break;
@@ -344,7 +345,7 @@ test('un encuentro completo entrega la victoria, la progresión y el botín orig
 });
 
 test('la muerte del héroe en su turno no bloquea la sesión y una derrota admite reintento', () => {
-  const {session} = ready(team(),2);
+  const {session} = ready(team(),24);
   assert.ok(finishEncounter(session)>0,'La secuencia debe incluir un actor muerto');
 
   const defeated = ready(team(),0);

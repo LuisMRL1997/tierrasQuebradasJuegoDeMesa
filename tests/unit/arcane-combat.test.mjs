@@ -168,17 +168,17 @@ test('el alcance pierde las cargas una sola vez incluso con consultas anidadas',
   assert.equal(c.acRawVision,0);
 });
 
-test('la lluvia de estrellas bloquea acciones normales solo mientras hay blancos válidos',()=>{
+test('la habilidad aprendida no bloquea otras acciones por una reserva antigua',()=>{
   const {c,stars}=fixture();
   const p=hero({acStars:2});
-  c.state.enemies=[hero({id:'e0',x:4})];
-  assert.equal(stars.acStarCount(p),2);
-  assert.equal(stars.acStarReady(p),true);
-  assert.equal(stars.canUseLayer(()=>true)(p,'move'),false);
-  assert.equal(stars.canUseLayer(()=>false)(p,'acStar'),true);
-  c.state.enemies[0].x=9;
+  c.canUseSkill=(p,k)=>!!p.learned?.[k];
   c.skillDef=()=>['Golpe','enemy',1];
+  assert.equal(stars.acStarCount(p),2);
   assert.equal(stars.acStarReady(p),false);
+  assert.equal(stars.canUseLayer(()=>true)(p,'move'),true);
+  assert.equal(stars.canUseLayer(()=>false)(p,'acStar'),false);
+  p.learned={acStar:1};
+  assert.equal(stars.acStarReady(p),true);
   assert.equal(stars.canUseLayer(()=>true)(p,'hit'),true);
 });
 
@@ -690,7 +690,8 @@ test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimient
   pull.t.x=4;
   pull.exec('acPull',pull.t);
   assert.equal(pull.t.x,2,'Atracción se detiene antes de la casilla del Arcanista');
-  assert.deepEqual(hits,[['e0',2]]);
+  assert.deepEqual(hits,[['e0',4]]); // 2 base + 2 de Maestría
+  assert.equal(pull.p.talTurn.acMasteryUsed,true);
   const collision=harness({learned:{acCollision:1},talents:['acForce2']});
   let collisionHit=null;
   const pres=[];

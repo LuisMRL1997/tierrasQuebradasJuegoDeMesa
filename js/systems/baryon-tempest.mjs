@@ -52,7 +52,7 @@ export function createBaryonTempest(context) {
     }
     if(els.includes('frost')){
       if(a){
-        base+=(0,context.ammoDamage)(p,a,false)+r('frost')-1-(0,context.weaponPower)(p);
+        base+=(0,context.ammoDamage)(p,a,false,air)+r('frost')-1-(0,context.weaponPower)(p,'stormCombined');
         (0,context.frostAmmoConsume)(p,a);
       }else{
         base+=r('frost');
@@ -68,7 +68,7 @@ export function createBaryonTempest(context) {
     }
     if(area.includes(t))base+=airBase;
     (0,context.log)(p.name+' · '+(breath?'Aliento de tempestad':'Confluencia elemental')+': '+els.map(e=>context.CJ_SPEC[e].name).join(' + ')+'.');
-    if(!breath&&(0,context.contactSkill)(stormBaseKey(k)))base+=(0,context.spectralStrike)(p,t,k)+(0,context.skillPower)(p,stormBaseKey(k))-(0,context.weaponPower)(p);
+    if(!breath&&(0,context.contactSkill)(stormBaseKey(k)))base+=(0,context.spectralStrike)(p,t,k)+(!air?(0,context.skillPower)(p,stormBaseKey(k))-(0,context.weaponPower)(p,'stormCombined'):0);
     base+=resonance;
     let v=0,rawPrimary=0;
     if(base>0){
@@ -102,7 +102,7 @@ export function createBaryonTempest(context) {
       }
     }
     for(const e of area){
-      if(e!==t&&(0,context.alive)(e))(0,context.airDamage)(p,e,airBase+(0,context.weaponPower)(p)+(0,context.area58)(p)+(p.castBonus||0),'Ciclón');
+      if(e!==t&&(0,context.alive)(e))(0,context.airDamage)(p,e,airBase+(0,context.weaponPower)(p,'vortex')+(0,context.area58)(p)+(p.castBonus||0),'Ciclón');
       if((0,context.alive)(e)&&(0,context.airRank)(p,'whirlwind')&&(0,context.airZone)(p)&&(0,context.distance)(e,(0,context.airZone)(p))<=1){
         let w=(p.talTurn??={}).whirlwind??={};
         if(!w[e.id]){

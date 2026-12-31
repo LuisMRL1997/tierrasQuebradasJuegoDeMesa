@@ -41,19 +41,15 @@ export function renderDistortionStatus(p,{document,right,distExtra,esc}) {
  }
 }
 
-export function renderArcaneStatus(p,{$,document,right,acStarCount,acStarRange,acFade,acStarReady,acBlind,discard}) {
+export function renderArcaneStatus(p,{document,right,acStarCount,acFade,acBlind}) {
  const b=document.createElement('section');
  b.className='panel';
- b.innerHTML=`<div class="eyebrow">Maestría · Desvanecimiento</div><small>Lluvia de estrellas: ${acStarCount(p)} × 1 · alcance ${acStarRange(p)}</small><small>Desvanecimiento ×${acFade(p)} · Movimiento y alcance −${acFade(p)} · Descansos ${p.acFadeRestCount||0}/2 · Turnos sin sobreesfuerzo ${p.acFadeQuiet||0}/2</small><small>Sobrecarga taquiónica: ${p.acOverload||0}/3 · Taquiones: ${p.acTachions||0}/5</small>`;
- if(acStarReady(p)){
-  b.innerHTML+=`<p>Selecciona un enemigo resaltado por cada estrella (${p.acStars} restantes). Puedes repetir objetivo.</p><button id="acSkipStars">Descartar estrellas restantes</button>`;
- }
+ b.innerHTML=`<div class="eyebrow">Maestría · Desvanecimiento</div><small>Primer ataque de habilidad individual: +${acStarCount(p)} daño directo${p.talTurn?.acMasteryUsed?' (usado este turno)':''}</small><small>Desvanecimiento ×${acFade(p)} · Movimiento y alcance −${acFade(p)} · Descansos ${p.acFadeRestCount||0}/2 · Turnos sin sobreesfuerzo ${p.acFadeQuiet||0}/2</small><small>Sobrecarga taquiónica: ${p.acOverload||0}/3 · Taquiones: ${p.acTachions||0}/5</small>`;
  if(acBlind(p))b.innerHTML+='<p class="notice">Sin sentidos: solo puedes descansar o terminar el turno.</p>';
  right.prepend(b);
- if($('#acSkipStars'))$('#acSkipStars').onclick=discard;
- if(acStarReady(p)||acBlind(p)){
+ if(acBlind(p)){
   for(const a of document.querySelectorAll('[data-skill],[data-item],#acUSwap')){
-   if(acStarReady(p)||a.dataset.skill!=='rest')a.disabled=true;
+   if(a.dataset.skill!=='rest')a.disabled=true;
   }
  }
 }

@@ -1,4 +1,5 @@
 // Resolucion del dano y acceso al estado vigente del combate.
+import { damageProfile, resolveProtectedDamage } from "./damage-balance.mjs";
 import { chargeEnemyStructures } from "./ether-innate-resonance.mjs";
 export function createCombatDamage(
   context,
@@ -103,20 +104,18 @@ export function createCombatDamage(
       n = loss - taken
       if (!n) return 0
     }
-    let player = t.id.startsWith('p'),
-      a = Math.max(0, (t.armor || 0) + (t.armorDur > 0 ? t.evArmor?.prot || 0 : 0) + (t.protection53 || 0) - ignore),
-      v = player
-        ? Math.max(
-            0,
-            Math.max(
-              t.cls === 'evocador' || adapted(t) === 'evocador' ? 0 : 1,
-              n - getStats(t).reduction - protect26(t)
-            ) - a
-          )
-        : Math.max(
-            t.evWall || t.evSkeleton ? 0 : 1,
-            n - a - earthBearReduction(t) - (t.resist57 || 0)
-          )
+    const player = t.id.startsWith('p');
+    const profile = damageProfile(ignore);
+    const armor = Math.max(0, (t.armor || 0) + (t.armorDur > 0 ? t.evArmor?.prot || 0 : 0) +
+      (t.protection53 || 0) - (profile.armorIgnore || 0));
+    const reduction = player ? getStats(t).reduction + protect26(t)
+      : earthBearReduction(t) + (t.resist57 || 0);
+    const caster = context.source40 || context.action24?.p;
+    const skillImpact = caster?.id?.startsWith('p') && caster === context.action24?.p &&
+      context.action24.skill && t.id.startsWith('e') && !context.evPeriodic &&
+      !context.wildPeriodic && !context.turretActive58;
+    const penetration = profile.penetration ?? (skillImpact ? getStats(caster).penetration : 0);
+    let v = resolveProtectedDamage(n, armor + reduction, penetration, profile.direct);
     const oldRefuerzo=t.evArmor
     if (player && t.armorDur > 0 && !context.evPeriodic && !guard44(t)) {
       if (t.evArmor?.dur > 0) t.evArmor.dur--
@@ -328,7 +327,9 @@ export function createCombatDamage(
         n += owner.weapon32.master47 || 0
         if (owner.weapon32.imbue && !owner.pierce44) {
           owner.pierce44 = true
-          args[0] = (args[0] || 0) + owner.weapon32.imbue
+          const profile = damageProfile(args[0]);
+          profile.armorIgnore = (profile.armorIgnore || 0) + owner.weapon32.imbue;
+          args[0] = profile
         }
       }
       n = Math.max(0, n - channel40(owner))
@@ -496,7 +497,9 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     if(recordHit)recordHit(raw);
     const indirectChallengeSkills=new Set(['baFury','shout','bladeStorm','stampede','shockWave']);
     const isDirectHit=p.cls==='barbaro'&&context.action24?.p===p&&!indirectChallengeSkills.has(p.casting)&&!context.turretActive58&&!context.starTarget58;
-    let v=battleHit(p,t,raw,ignore,isDirectHit);
+    const penetration = ability ? st.penetration : 0;
+    const defense = penetration ? {armorIgnore: ignore, penetration} : ignore;
+    let v=battleHit(p,t,raw,defense,isDirectHit);
     meleeEffects(p,t,crit,v);
     let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);
     log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);

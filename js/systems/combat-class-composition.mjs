@@ -18,7 +18,7 @@ export function createClassSystems(context, random = () => Math.random()) {
     enchanterEnchantments: auraCombat.createEnchanterEnchantments(context),
     enchanterMastery: auraCombat.createEnchanterMastery(context),
     radianceTechniques: radianceCombat.createRadianceTechniques(context),
-    radianceMastery: radianceCombat.createRadianceMastery(context),
+    radianceMastery: radianceCombat.createRadianceMastery(context, random),
     radianceHerbal: radianceCombat.createRadianceHerbal(context),
     radianceControl: radianceCombat.createRadianceControl(context),
     rulesBaryon: baryonCombat.createBaryonRules(context, random),
