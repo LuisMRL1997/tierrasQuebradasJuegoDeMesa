@@ -57,8 +57,8 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
       const [kind, value] = gearKey.split(':');
       const worn = kind === 'accessory' && unit.gear?.[ACCESSORIES[value].slot] === value;
       return `<div class="alloc-row"><div><strong>${esc(gearName(gearKey))}</strong></div>${kind === 'accessory'
-        ? `<button type="button" data-accessory="${value}">${worn ? 'Quitar' : 'Equipar'}</button>` : ''}`
-        + `<button type="button" data-sell-gear="${gearKey}">Vender</button></div>`;
+        ? `<button type="button" data-accessory="${esc(value)}">${worn ? 'Quitar' : 'Equipar'}</button>` : ''}`
+        + `<button type="button" data-sell-gear="${esc(gearKey)}">Vender</button></div>`;
     }).join('');
   }
 

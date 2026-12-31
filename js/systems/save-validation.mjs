@@ -1,5 +1,5 @@
 import { validContainers } from '../campaign/containers.mjs';
-import { validAccessories } from './unique-gear.mjs';
+import { isGearKey, validAccessories, validUniqueGear } from './unique-gear.mjs';
 import {validRewindState} from './arcane-rules.mjs';
 import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
@@ -29,7 +29,8 @@ const validCounts = counts => counts === undefined || (isRecord(counts) && Objec
 const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
   isRecord(entry) && [entry.xp, entry.level].every(isCount) && (entry.coins === null || isCount(entry.coins)) && typeof entry.seen === 'boolean'
   && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
-    && ['relic', 'book', 'gear'].includes(item.category) && typeof item.key === 'string')));
+    && ['relic', 'book', 'gear'].includes(item.category) && typeof item.key === 'string'
+    && (item.category !== 'gear' || isGearKey(item.key)))));
 
 // Composiciones ya sorteadas de encuentros explorados; las partidas anteriores no las tienen.
 const validRosters = rosters => rosters === undefined || (isRecord(rosters) && Object.keys(rosters).length <= 64 &&
@@ -130,6 +131,7 @@ export function createSaveValidation(context, deps) {
       ['hp', 'fv', 'actions', 'attacks', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
       (p.tach === undefined || integer(p.tach)) &&
       (!p.gear || validateHeroEquipment(p)) &&
+      validUniqueGear(p) &&
       (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
       (!p.echo || Object.hasOwn(S, p.echo)) &&
       (p.tp === undefined || integer(p.tp)) &&

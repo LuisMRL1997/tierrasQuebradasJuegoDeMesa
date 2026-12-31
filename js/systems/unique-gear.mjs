@@ -1,5 +1,18 @@
 // Propiedad y equipo de las piezas únicas: un héroe solo puede usar las que tiene anotadas.
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
 import { ACCESSORIES, ACCESSORY_SLOTS } from '../data/unique-gear.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
+
+const GEAR_KEYS = new Set([
+  ...[...UNIQUE_WEAPONS].map(id => 'weapon:' + id),
+  ...[...UNIQUE_ARMOR].map(id => 'armor:' + id),
+  ...Object.keys(ACCESSORIES).map(key => 'accessory:' + key)
+]);
+
+export const isGearKey = key => GEAR_KEYS.has(key);
+
+export const validUniqueGear = unit => unit.uniqueGear === undefined ||
+  (Array.isArray(unit.uniqueGear) && unit.uniqueGear.every(isGearKey));
 
 export const ownsGear = (unit, gearKey) => !!unit?.uniqueGear?.includes(gearKey);
 
