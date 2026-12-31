@@ -1,5 +1,5 @@
 // Reglas de Barión: Salvaje, toxinas y arañas.
-import { ammoCount, consumeAmmo } from './ammunition.mjs';
+import { ammoCount, consumeAmmo, forgetSpentExtra } from './ammunition.mjs';
 export function createBaryonWild(context, random = () => Math.random()) {
   function wildRank(p,k){
     return p?.cls==='conjurador'&&(0,context.hasTalent)(p,'wild')?((0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
@@ -334,6 +334,7 @@ export function createBaryonWild(context, random = () => Math.random()) {
       p.conjuredUsed[k]=true;
       if(wildRank(p,'wildSupply')===2&&context.wildSupplyChoice==='shuriken'){
         t.inventory??={};
+        forgetSpentExtra(t,'shuriken');
         t.inventory.shuriken=(t.inventory.shuriken||0)+2;
         (0,context.log)(p.name+' entrega 2 shurikens a '+t.name+'.');
       }else{

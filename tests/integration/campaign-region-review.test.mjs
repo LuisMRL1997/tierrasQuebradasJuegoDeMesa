@@ -21,6 +21,8 @@ import { FOE_SKILLS } from '../../js/data/region-foes.mjs';
 import { createCampShopView } from '../../js/ui/camp-shop.mjs';
 import { ITEMS } from '../../js/data/items.mjs';
 import { THROW_ITEMS } from '../../js/data/throwables.mjs';
+import { grantTurnKnife } from '../../js/systems/turn-knife.mjs';
+import { createCombatPersonalActions } from '../../js/systems/combat-personal-actions.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -247,4 +249,18 @@ test('el Ojo de la Negrura Silenciosa se conserva cuando la daga ya hace crític
   };
   assert.equal(strike(2, true), false, 'la daga ya da el crítico');
   assert.equal(strike(2, false), true, 'sin daga el Ojo lo fuerza');
+});
+
+test('Rebuscar no convierte su cuchillo en el del basurero ya gastado', () => {
+  const { refillAmmo } = createCombatPersonalActions({ THROW_ITEMS, bagLevel: () => 0,
+    AMMO_BAGS: Object.fromEntries(Object.keys(THROW_ITEMS).map(key => [key, { counts: [key === 'knife' ? 5 : 0] }])) });
+  const context = { state: { stage: 0, round: 1 }, hasTalent: (_, talent) => talent === 'baScavenge', grantPhysical() {}, log() {} };
+  const carry = left => {
+    const hero = { cls: 'barbaro', name: 'Bru', inventory: { knife: left }, extraAmmo: { knife: 1 } };
+    grantTurnKnife(context, hero);
+    refillAmmo(hero);
+    return hero.inventory.knife;
+  };
+  assert.equal(carry(0), 5, 'gastado: solo vuelve la bolsa');
+  assert.equal(carry(1), 6, 'sin gastar: se conserva');
 });
