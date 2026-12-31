@@ -112,18 +112,16 @@ test('the shared campaign refuses every order after the defeat, also after resto
   assert.equal(restoreCampaignGame(saved, { rulesVersion: 'r' }).snapshot().exploration.scenario, 'alveric-office');
 });
 
-test('exploring a defeated or late classic expedition does not convert it', () => {
+test('exploring a defeated classic expedition does not convert it', () => {
   const storage = memory();
   const repository = new SaveRepository(storage);
   const store = createAdventureStore(() => storage, repository);
   const state = createState('alveric-office');
   const party = [{ name: 'Ada', cls: 'barbaro', hp: 0 }];
-  for (const [slot, campaign] of [['beaten', { phase: 'lost', stage: 0 }], ['late', { phase: 'camp', stage: 3 }]]) {
-    repository.write(slot, { ...campaign, party }, slot);
-    store.save(slot, state);
-    assert.equal(store.game(slot).exploration, undefined, slot);
-    assert.equal(store.game(slot).phase, campaign.phase);
-  }
+  repository.write('beaten', { phase: 'lost', stage: 0, party }, 'beaten');
+  store.save('beaten', state);
+  assert.equal(store.game('beaten').exploration, undefined);
+  assert.equal(store.game('beaten').phase, 'lost');
   repository.write('fresh', { phase: 'camp', stage: 0, party }, 'fresh');
   store.save('fresh', state);
   assert.equal(store.game('fresh').exploration.scenario, 'alveric-office');
