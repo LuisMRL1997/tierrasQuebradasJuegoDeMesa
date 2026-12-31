@@ -40,3 +40,20 @@ test('las figuras ajenas caminan hacia la última posición y se recolocan si es
   peers.step(null, null, ['p2'], 0.1);
   assert.equal(pose.x, 20);
 });
+
+test('con pocos fotogramas la figura ajena avanza lo mismo que el reloj, sin saltar el recorrido', () => {
+  const pose = {x: 0, z: 0};
+  const strides = [];
+  const party = {
+    get: () => true, pose: () => ({...pose}), idle: () => {},
+    place: (map, id, goal) => Object.assign(pose, {x: goal.x, z: goal.z}),
+    walk: (walker, id, dx, dz) => { strides.push(dx); pose.x += dx; pose.z += dz; return Math.hypot(dx, dz); }
+  };
+  const peers = createPeers(party);
+  peers.aim('p2', {x: 3, z: 0});
+  peers.step(null, null, ['p2'], 0.5);
+  assert.ok(pose.x > 1.4 && pose.x < 1.8, `${pose.x}`);
+  assert.ok(Math.max(...strides) <= 3.4 * 0.05 + 1e-9);
+  peers.step(null, null, ['p2'], 30);
+  assert.ok(pose.x < 3.01 && pose.x > 2.5, `${pose.x}`);
+});

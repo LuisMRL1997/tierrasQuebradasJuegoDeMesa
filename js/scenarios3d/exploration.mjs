@@ -376,7 +376,7 @@ export function createExploration({
     ...connected().filter(id => down.has(id)).map(id => party.pose(id))
   ];
 
-  function step(dt) {
+  function step(dt, elapsed) {
     const input = controls.read();
     const heading = able && !dialogue.open && !busy && !paused() ? steer(input) : null;
     if (heading) {
@@ -399,7 +399,7 @@ export function createExploration({
       if (!remote) party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
     }
     if (remote) {
-      peers.step(walker, map, present().filter(id => id !== story.controlled), dt);
+      peers.step(walker, map, present().filter(id => id !== story.controlled), elapsed);
       remote.moved(party.pose(story.controlled), !!heading);
     }
     party.update(dt);
@@ -444,10 +444,11 @@ export function createExploration({
 
   function tick(time) {
     if (!active) return;
-    const dt = Math.min(0.05, (time - last) / 1000 || 0);
+    const elapsed = (time - last) / 1000 || 0;
+    const dt = Math.min(0.05, elapsed);
     last = time;
     if (map && leader()) {
-      step(dt);
+      step(dt, elapsed);
       occlusion();
     }
     view.render(dt);
