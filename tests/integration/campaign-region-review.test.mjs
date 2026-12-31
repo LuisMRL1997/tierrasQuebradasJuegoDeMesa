@@ -18,6 +18,9 @@ import { SERPENT_DAGGER_ID } from '../../js/data/weapons.mjs';
 import { resolveFoeStrike } from '../../js/systems/region-foe-strikes.mjs';
 import { finish51 } from '../../js/systems/combat-turns.mjs';
 import { FOE_SKILLS } from '../../js/data/region-foes.mjs';
+import { createCampShopView } from '../../js/ui/camp-shop.mjs';
+import { ITEMS } from '../../js/data/items.mjs';
+import { THROW_ITEMS } from '../../js/data/throwables.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -178,4 +181,22 @@ test('Golpe bajo inmoviliza el siguiente turno tanto si el héroe ya actuó como
   assert.deepEqual([early.root, late.root], [2, 1]);
   finish51(state, { alive: () => true, getStats: () => ({ actions: 2 }) });
   assert.deepEqual([early.root, late.root], [1, 0]);
+});
+
+test('cambiar de comprador en la tienda conserva la venta de su mochila', () => {
+  const sold = [];
+  const nodes = new Map();
+  const node = selector => nodes.get(selector) ?? nodes.set(selector, { innerHTML: '', dataset: {},
+    insertAdjacentHTML(_, html) { this.innerHTML += html; }, querySelectorAll: () => [] }).get(selector);
+  const document = { querySelector: node, querySelectorAll: () => [] };
+  const state = { gold: 0, buyFor: 'p0', stock: { armor: [] },
+    party: [{ id: 'p0', name: 'Ada', inventory: {} }, { id: 'p1', name: 'Bru', inventory: { bread: 1 } }] };
+  const renderShop = createCampShopView({ $: node, ITEMS, THROW_ITEMS, AMMO_BAGS: {}, ARM: [], COSTS_55: [], REL: {}, STORE_RELIC_KEYS: [],
+    actions: { purchaseTarget: () => state.party[0], bagsUnlocked: () => true }, esc: String, equipmentText: () => '',
+    startingAmmo: () => 0, getState: () => state, getDocument: () => document, save: () => sold.push('save') });
+  createManagePanel({ document, views: { esc: String, renderShop }, domain: {}, catalogs: {}, getState: () => state,
+    save() {}, close() {}, mode: 'shop' }).render();
+  assert.match(node('#campbody').innerHTML, /<h2>Vender<\/h2>.*No hay nada que vender/s);
+  node('#buyFor').onchange({ target: { value: 'p1' } });
+  assert.match(node('#campbody').innerHTML, /<h2>Vender<\/h2>.*data-sell-item="bread"/s);
 });

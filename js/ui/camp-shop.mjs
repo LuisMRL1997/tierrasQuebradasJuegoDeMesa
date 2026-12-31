@@ -22,8 +22,13 @@ export function createCampShopView(api) {
 
   // Puesto especializado del mercadillo: { sells, stock }. null es la tienda completa.
   let stall = null;
-  function renderShop(next) {
-    if (next !== undefined) stall = next;
+  // Lo que añade quien abre la tienda se repone cada vez que ella se repinta.
+  let append = null;
+  function renderShop(next, extra) {
+    if (next !== undefined) {
+      stall = next;
+      append = extra ?? null;
+    }
     const state = api.getState();
     const document = api.getDocument();
     const card=(kind,k,name,desc,price,owned)=>`<div class="shopitem"><h3>${name}</h3><p class="muted">${desc}</p><div class="flex between"><span class="gold">◈ ${price}</span><button data-buy="${kind},${k}" ${owned||state.gold<price?'disabled':''}>${owned?'Desbloqueado':'Comprar'}</button></div></div>`;
@@ -58,6 +63,7 @@ export function createCampShopView(api) {
       api.save();
       api.refresh();
     });
+    append?.();
   }
 
   function keepStall(document, state, card) {

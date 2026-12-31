@@ -123,8 +123,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
       + '<div id="campbody"></div>';
     $('#manage-close').onclick = close;
     if (shop) {
-      views.renderShop(stock);
-      return renderSales();
+      return views.renderShop(stock ?? null, renderSales);
     }
     $('#manage-character').onchange = event => { selected = event.target.value; render(); };
     document.querySelectorAll('[data-manage-tab]').forEach(button => button.onclick = () => {
