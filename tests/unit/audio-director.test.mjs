@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { audioDialogOpen } from '../../js/ui/audio-settings.mjs';
 import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
 import { AMBIENCES, SCENARIO_AMBIENCE } from '../../js/audio/catalog/ambience.mjs';
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
@@ -120,4 +121,11 @@ test('el material pisado sale de las piezas colocadas y alcanza los seis sonidos
   for (const surface of ['stone', 'wood', 'dirt', 'grass', 'water', 'metal']) {
     assert.ok(SOUND_CATALOG[STEP_MATERIALS[surface]], surface);
   }
+});
+
+test('el recorrido sabe si el diálogo de audio está abierto', () => {
+  const doc = dialog => ({ querySelector: selector => (selector === '.audio-dialog' ? dialog : null) });
+  assert.equal(audioDialogOpen(doc({ open: true })), true);
+  assert.equal(audioDialogOpen(doc({ open: false })), false);
+  assert.equal(audioDialogOpen(doc(null)), false);
 });

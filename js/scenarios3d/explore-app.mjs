@@ -13,6 +13,7 @@ import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
+import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
 const $ = id => document.getElementById(id);
 const view = createView($('viewport'));
@@ -123,7 +124,7 @@ async function begin(mapId, saved = null) {
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
-    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open,
+    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || audioDialogOpen(document),
     openCharacters: () => exploration.attend('characters'),
     settled: () => { results.show(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }

@@ -61,6 +61,7 @@ def scenarios_and_combat(page):
     page.keyboard.down("d")
     page.wait_for_function("() => window.tqAudio.engine.history.some(id => id.startsWith('step.'))", timeout=20000)
     page.keyboard.up("d")
+    dialog_pauses_route(page)
     clear(page)
     page.evaluate("() => { window.scenarioExplorer.startEncounter('acecho-cazal'); }")
     page.wait_for_selector("iframe.combat-frame.is-ready", timeout=60000)
@@ -86,6 +87,21 @@ def scenarios_and_combat(page):
         inner.evaluate("() => window.tqExploreCombat.finishForTest()")
     page.wait_for_selector("iframe.combat-frame", state="detached", timeout=30000)
     page.wait_for_function("() => window.tqAudio.music.track !== 'music.combat.default'")
+
+
+def dialog_pauses_route(page):
+    page.evaluate("""() => {
+        const { x, z } = window.scenarioExplorer.state().party[0];
+        window.scenarioExplorer.walkTo({ x: x + 3, z: z + 3 });
+    }""")
+    page.click(".audio-fab")
+    where = "() => window.scenarioExplorer.state().party.map(p => [p.x, p.z])"
+    assert page.evaluate("() => window.scenarioExplorer.route.length") > 0
+    before = page.evaluate(where)[0]
+    page.wait_for_timeout(1500)
+    assert page.evaluate(where)[0] == before
+    page.click("[data-audio-close]")
+    page.wait_for_function(f"() => window.scenarioExplorer.state().party[0].x != {before[0]}")
 
 
 def silent_and_missing(page):

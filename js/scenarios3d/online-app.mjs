@@ -12,6 +12,7 @@ import { loadMap } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
+import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
 const POSE_INTERVAL = 160;
 const messages = {
@@ -112,7 +113,7 @@ function start(api) {
         const next = state.exploration;
         if (!exploration) {
           exploration = createExploration({
-            view, loadMap, events, remote, service, openCharacters: () => exploration.attend('characters'),
+            view, loadMap, events, remote, service, paused: () => audioDialogOpen(document), openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),
             initial: { ...next, controlled: own },
             fallen: () => new Set((['victory', 'won'].includes(game()?.phase) ? game().party : [])

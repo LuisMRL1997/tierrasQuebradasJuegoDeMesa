@@ -35,6 +35,9 @@ export function bindAudioControls(container, engine) {
   if (mute) mute.onchange = () => engine.configure({ muted: mute.checked });
 }
 
+// Mientras está abierto, el recorrido se detiene: no puede cruzar una puerta sin que se vea.
+export const audioDialogOpen = doc => Boolean(doc.querySelector('.audio-dialog')?.open);
+
 export function mountAudioButton(doc, audio) {
   const button = doc.createElement('button');
   button.type = 'button';
