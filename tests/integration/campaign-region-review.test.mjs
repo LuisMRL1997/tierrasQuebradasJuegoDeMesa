@@ -15,6 +15,9 @@ import { DEMO_HEROES } from '../../js/exploration/party-members.mjs';
 import { prepareEncounter } from '../../js/exploration/encounter.mjs';
 import { scenarioMaps } from '../../server/scenario-maps.mjs';
 import { SERPENT_DAGGER_ID } from '../../js/data/weapons.mjs';
+import { resolveFoeStrike } from '../../js/systems/region-foe-strikes.mjs';
+import { finish51 } from '../../js/systems/combat-turns.mjs';
+import { FOE_SKILLS } from '../../js/data/region-foes.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -163,4 +166,16 @@ test('la daga acelera el crítico sin saltarse uno que ya estaba listo', () => {
   const normal = strike(4);
   assert.ok(strike(1) > normal, 'el crítico listo se mantiene');
   assert.ok(strike(2) > normal, 'el que faltaba por uno se adelanta');
+});
+
+test('Golpe bajo inmoviliza el siguiente turno tanto si el héroe ya actuó como si no', () => {
+  const timeline = [{ id: 'early' }, { id: 'e0' }, { id: 'late' }];
+  const state = { round: 1, walls: [], fam: [], party: ['early', 'late'].map(id => ({ id, hp: 5 })) };
+  for (const unit of state.party) {
+    resolveFoeStrike({ id: 'e0' }, unit, 1, FOE_SKILLS.lowBlow, { alive: () => true, log() {}, timeline });
+  }
+  const [early, late] = state.party;
+  assert.deepEqual([early.root, late.root], [2, 1]);
+  finish51(state, { alive: () => true, getStats: () => ({ actions: 2 }) });
+  assert.deepEqual([early.root, late.root], [1, 0]);
 });

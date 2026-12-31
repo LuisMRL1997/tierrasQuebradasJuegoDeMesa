@@ -10,13 +10,17 @@ export function prepareFoeStrike(enemy, round) {
   return FOE_SKILLS[id];
 }
 
-export function resolveFoeStrike(enemy, target, dealt, technique, { alive, log }) {
+export function resolveFoeStrike(enemy, target, dealt, technique, { alive, log, timeline }) {
   if (technique?.effect === 'heal') {
     enemy.hp = Math.min(enemy.max, enemy.hp + Math.ceil(enemy.max / 4));
     log(enemy.name + ' se recompone.');
   }
   if (dealt <= 0 || !alive(target)) return;
-  if (technique?.effect === 'root') target.root = Math.max(target.root || 0, 1);
+  if (technique?.effect === 'root') {
+    // Quien ya actuó esta ronda descuenta una al cerrarla: necesita otra para su próximo turno.
+    const at = unit => timeline?.findIndex(entry => entry.id === unit.id);
+    target.root = Math.max(target.root || 0, at(target) > at(enemy) ? 1 : 2);
+  }
   if (technique?.effect === 'bleed') target.bleed61 = 2;
   if (technique?.effect === 'wear' && target.armorDur > 0 && !--target.armorDur) {
     target.armor = 0;

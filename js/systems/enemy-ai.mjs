@@ -931,7 +931,7 @@ export function createEnemyAI(context, deps) {
             t.normRootMagic = true;
             log(t.name + ' queda inmovilizado.');
           }
-          resolveFoeStrike(e, t, v, technique, { alive, log });
+          resolveFoeStrike(e, t, v, technique, { alive, log, timeline: state.timeline51 });
           evOffense(e, t);
           setAttackShieldOwner(null);
         }
