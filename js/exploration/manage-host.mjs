@@ -5,6 +5,7 @@ import { REL } from '../data/relics.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { createManagePanel } from '../ui/manage-panel.mjs';
 import { mountCampaign } from './campaign-session.mjs';
+import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
 
 // request: { slot, heroes?, mode: 'characters' | 'shop', character? }
 function start(request) {
@@ -26,3 +27,4 @@ function start(request) {
 }
 
 window.tqExploreManage = { start };
+watchHeroPortraits(document);

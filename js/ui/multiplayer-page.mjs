@@ -5,7 +5,7 @@ import {createInOverlay,onlineInOverlay} from '../exploration/combat-overlay.mjs
 import {createOnlineLink} from '../exploration/online-link.mjs';
 import {hostSession,settleHost,forgetSession,leaveClosedRoom} from '../multiplayer/host-session.mjs';
 import {defaultServerUrl} from '../multiplayer/server-config.mjs';
-import {createOnlineBoard,actionLabels,availableTargets,isMyTurn} from './multiplayer-board.mjs';
+import { watchHeroPortraits } from './hero-portraits.mjs';
 
 const $=id=>document.getElementById(id);
 const show=(id,visible)=>{$(id).hidden=!visible;};
@@ -49,7 +49,6 @@ const errors={
 
 let client=null, unsubscribe=null, current=null, note='', mode=null, creating=false;
 let playing=false, dismissed=false;
-let selection=null, chosen=null, querySerial=0, querying=false;
 let clientBase=null,remember=false,rememberFailure=false,replaceRemembered=false;
 const storage=kind=>{try{return window[kind];}catch{return null;}};
 const readTab=()=>readRoomSession(storage('sessionStorage'),SESSION_KEY,location.protocol);
@@ -86,23 +85,11 @@ function list(id,rows) {
     return li;
   }));
 }
-function clearSelection() {
-  selection=null;chosen=null;querySerial++;querying=false;
-}
-const board=createOnlineBoard(document,$('online-board'),target=>{
-  if(!availableTargets(current,selection).some(cell=>cell.x===target.x&&cell.y===target.y))return;
-  chosen=target;render();
-});
 const lobby=createRoomLobby(document,$('lobby-members'));
-for(const [action,label] of Object.entries(actionLabels)){
-  const button=document.createElement('button');button.type='button';button.dataset.action=action;
-  button.textContent=label;button.onclick=()=>void selectAction(action);
-  $('online-actions').append(button);
-}
 
 function render() {
   const v=current??{connection:'idle'}, s=v.snapshot;
-  const locked=!!(v.busy || v.pending || querying || v.connection!=='live');
+  const locked=!!(v.busy || v.pending || v.connection!=='live');
   const owner=!!s && s.ownerMemberId===v.memberId;
   $('connection').textContent=statusLabels[v.connection]??statusLabels.idle;
   $('connection').dataset.state=v.connection;
@@ -152,37 +139,19 @@ function render() {
     show('start-room',owner);disabled('start-room',locked||!lobby.canStart(s));
     $('lobby-hint').textContent=lobby.hint(s,v.memberId);
   }
-  const game=s.kind==='campaign'?null:s.game,active=s.status==='active'&&s.kind!=='campaign',battle=active&&game?.phase==='battle';
-  show('battle',!!battle);show('game-info',!!game);
-  show('encounter',active&&!battle);
-  if(game && active && !battle){
-    const labels={camp:['Preparación','El anfitrión puede comenzar el encuentro.'],victory:['Victoria','Encuentro superado.'],lost:['Derrota','El grupo ha caído.'],won:['Campaña completada','La expedición ha llegado a su fin.']};
-    const [heading,detail]=labels[game.phase]??[game.phase,''];
-    $('encounter-title').textContent=heading;$('encounter-text').textContent=detail;
-    show('start-encounter',owner&&['camp','victory','lost'].includes(game.phase));
-    $('start-encounter').textContent=game.phase==='lost'?'Reintentar encuentro':game.phase==='victory'?'Siguiente encuentro':'Comenzar encuentro';
-    disabled('start-encounter',locked);
+  // Las campañas se juegan en los escenarios 3D; las escaramuzas antiguas no tienen tablero.
+  const game=s.kind==='campaign'?null:s.game,active=s.status==='active'&&s.kind!=='campaign';
+  show('game-info',!!game);
+  show('encounter',active);
+  if(active){
+    $('encounter-title').textContent='Sala de una versión anterior';
+    $('encounter-text').textContent='Este tipo de encuentro ya no se ofrece. Cierra o abandona la sala y crea una campaña nueva.';
   }
   if(game){
     list('unit-list',[...game.party.map(p=>({title:p.name+(s.assignments[p.id]===v.memberId?' (tú)':''),
-      detail:'PS '+p.hp+' · FV '+p.fv+' · Acciones '+p.actions,kind:p.id===s.actorId?'is-current':''})),
+      detail:'PS '+p.hp+' · FV '+p.fv+' · Acciones '+p.actions})),
       ...game.enemies.map(p=>({title:p.name,detail:'PS '+p.hp,kind:'is-enemy'}))]);
     list('combat-log',(game.log??[]).slice(0,30).map(title=>({title})));
-  }
-  if(battle){
-    const own=isMyTurn(v),actor=game.party.find(p=>p.id===s.actorId);
-    $('battle-title').textContent='Encuentro '+(game.stage+1)+' · Ronda '+game.round;
-    $('turn-label').textContent=own?'Tu turno · '+actor.name:'Turno de '+(actor?.name??'otro jugador');
-    const legal=availableTargets(v,selection);
-    board.show(s,legal,selection?.action,chosen);
-    for(const button of $('online-actions').children){
-      button.disabled=locked||!own;
-      button.setAttribute('aria-pressed',String(button.dataset.action===selection?.action));
-    }
-    $('target-hint').textContent=!own?'Espera a tu compañero.':querying?'Consultando destinos al servidor…':
-      selection?(legal.length?(chosen?'Casilla '+(chosen.x+1)+','+(chosen.y+1)+' seleccionada.':'Elige una casilla resaltada.'):'No hay destinos disponibles para esta acción.'):'Elige una acción.';
-    disabled('end-turn',locked||!own);
-    disabled('confirm-action',locked||!own||!chosen||!legal.some(t=>t.x===chosen.x&&t.y===chosen.y));
   }
 }
 async function play(){
@@ -194,13 +163,11 @@ async function play(){
   finally{link.dispose();playing=false;dismissed=true;render();}
 }
 function update(view){
-  if(current?.snapshot?.id!==view.snapshot?.id || current?.snapshot?.seq!==view.snapshot?.seq ||
-     view.connection!=='live')clearSelection();
   if(current?.snapshot?.seq!==view.snapshot?.seq)note='';
   current=view;render();
 }
 function resetClient(base){
-  unsubscribe?.();client?.dispose();clearSelection();
+  unsubscribe?.();client?.dispose();
   clientBase=base;
   client=createRoomClient({baseUrl:base,sessionStore,getAccessKey:()=>{
     const field=$('server-access-key');
@@ -243,19 +210,6 @@ async function dispatch(type,payload={},seq=current?.snapshot?.seq){
   catch{note='No se pudo enviar el comando. Comprueba la conexión.';}
   finally{render();}
 }
-async function selectAction(action){
-  if(!current||!isMyTurn(current)||current.busy||current.pending||querying)return;
-  clearSelection();
-  const serial=querySerial, {seq,actorId}=current.snapshot;
-  querying=true;note='';render();
-  try{
-    const result=await client.targets(actorId,action);
-    if(serial!==querySerial)return;
-    if(result.accepted && result.seq===seq && current.snapshot.seq===seq) selection={seq,actorId,action,targets:result.targets};
-    else note=errors[result.error]??'La sala cambió. Elige la acción de nuevo.';
-  }catch{if(serial===querySerial)note='No se pudieron consultar los destinos.';}
-  finally{if(serial===querySerial){querying=false;render();}}
-}
 function choose(type){
   mode=type;note='';
   if(!type&&!current?.hasRoom){unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;}
@@ -290,13 +244,6 @@ $('create-hero').onclick=async()=>{
 $('renew-invite').onclick=()=>void dispatch('room.invite',{open:true});
 $('ready').onclick=()=>void dispatch('room.ready',{ready:!current.snapshot.members.find(m=>m.id===current.memberId)?.ready});
 $('start-room').onclick=()=>void dispatch('room.start');
-$('start-encounter').onclick=()=>void dispatch('game.startEncounter');
-$('end-turn').onclick=()=>void dispatch('game.endTurn',{actorId:current.snapshot.actorId});
-$('confirm-action').onclick=()=>{
-  if(!chosen||!availableTargets(current,selection).some(t=>t.x===chosen.x&&t.y===chosen.y))return;
-  const {actorId,action,seq}=selection,target=chosen;
-  clearSelection();void dispatch('game.action',{actorId,action,target},seq);
-};
 $('leave-room').onclick=()=>void dispatch('room.leave');
 $('close-room').onclick=()=>{if(confirm('¿Cerrar la sala para todos los jugadores?'))void dispatch('room.close');};
 function abandon(){
@@ -315,7 +262,7 @@ function anotherRoom(){
 }
 function restart(){
   unsubscribe?.();client?.dispose();client=null;current=null;clientBase=null;mode=null;
-  remember=false;rememberFailure=false;replaceRemembered=false;note='';clearSelection();render();
+  remember=false;rememberFailure=false;replaceRemembered=false;note='';render();
 }
 $('new-session').onclick=abandon;
 $('another-room').onclick=anotherRoom;
@@ -355,7 +302,8 @@ window.addEventListener('beforeunload',event=>{
 });
 window.addEventListener('pagehide',()=>client?.dispose());
 window.addEventListener('pageshow',event=>{
-  if(event.persisted){unsubscribe?.();client=null;current=null;clearSelection();render();void restore(readTab());}
+  if(event.persisted){unsubscribe?.();client=null;current=null;render();void restore(readTab());}
 });
 render();
 void restore(readTab());
+watchHeroPortraits(document);

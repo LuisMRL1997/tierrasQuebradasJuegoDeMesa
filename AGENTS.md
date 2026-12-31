@@ -20,7 +20,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
 | [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
-| [docs/combat-3d.md](docs/combat-3d.md) | Tablero experimental en 3D, proyección de unidades, reproducción y regreso al clásico. |
+| [docs/combat-3d.md](docs/combat-3d.md) | Combate en 3D, proyección de unidades y reproducción. |
+| [docs/unificacion-3d.md](docs/unificacion-3d.md) | Presentación exclusivamente 3D: cambios, legacy conservado, pruebas y limitaciones. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
@@ -93,7 +94,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `server-config.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` |
 | Creador completo del personaje de una sala | `room-creator.html`, `js/ui/room-creator.mjs`, `css/room-creator.css`, `js/engine/command-character.mjs` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
 | Campaña compartida: órdenes, exploración autoritativa, economía y votos | `js/engine/campaign-*.mjs`, `js/exploration/begin-combat.mjs`, `server/{campaign-game,session-factory,scenario-maps}.mjs` | `tests/integration/multiplayer-campaign.test.mjs`, `tests/integration/campaign-manage.test.mjs` |
-| Campaña compartida en el navegador: exploración, combate, resultados y personaje | `online-{explore,combat,manage}.html`, `js/scenarios3d/online-app.mjs`, `js/exploration/{online-*,peers,combat-overlay}.mjs`, `js/multiplayer/host-session.mjs` | `tests/unit/online-link.test.mjs`, `tests/e2e/multiplayer.py` |
+| Campaña compartida en el navegador: exploración, combate, resultados y personaje | `online-{explore,combat,manage}.html`, `js/scenarios3d/online-app.mjs`, `js/exploration/{online-*,peers,combat-overlay,shared-fight}.mjs`, `js/multiplayer/host-session.mjs` | `tests/unit/online-link.test.mjs`, `tests/unit/shared-fight.test.mjs`, `tests/e2e/multiplayer.py` |
 | Cuentas, perfiles, resultados del test, preferencias y nombres comunitarios (Supabase 10.7A) | `js/accounts/*.mjs`, `supabase/migrations/*.sql`, `.env.example` | `tests/unit/supabase-config.test.mjs`, `tests/unit/profile-validation.test.mjs`, `tests/unit/supabase-migrations.test.mjs`, `tests/integration/profile-service.test.mjs` |
 | Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
@@ -111,8 +112,10 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Controles cosméticos y vista previa en Identidad y Equipo | `js/ui/creator-appearance.mjs`, `js/ui/creator-preview.mjs`, `js/characters3d/creator-preview-scene.mjs`, `css/creator-appearance.css` | `tests/unit/creator-appearance.test.mjs`, `tests/e2e/creator_3d.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
-| Turno libre, panel de acciones y tablero 2.5D de estatuas | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs`, `js/ui/miniature-art.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/unit/miniatures.test.mjs`, `tests/e2e/expedition.py` |
-| Representación experimental del combate individual en 3D | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
+| Turno libre, panel de acciones y rejilla de órdenes (oculta bajo el 3D) | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/e2e/expedition.py` |
+| Presentación 3D del combate (única; sin selector 2.5D) | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
+| Retratos 3D de héroes (fichas, archivo, sala, gestión) | `js/ui/hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | `tests/unit/hero-portraits.test.mjs`, `tests/e2e/creator_3d.py` |
+| Atajos de teclado del creador | `js/ui/creator-keys.mjs` | `tests/unit/creator-keys.test.mjs`, `tests/e2e/creator_3d.py` |
 | Efectos visuales 3D de habilidades, estados y zonas, y su laboratorio | `js/vfx3d/`, `js/combat3d/vfx-bridge.mjs`, `vfx-lab.html`, `css/vfx-lab.css`, `scripts/vfx3d/` | `tests/unit/vfx3d-*.test.mjs`, `tests/e2e/vfx_lab.py`, `tests/e2e/combat_3d.py` |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
 | Casillas tácticas, coordenadas y eventos de selección | `js/ui/combat-tiles.mjs`, `js/ui/battle-targets.mjs` | `tests/unit/combat-board.test.mjs`, `tests/e2e/expedition.py` |
@@ -121,7 +124,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Contornos, áreas y estados visuales sobre el tablero | `js/ui/combat-overlays.mjs`, `js/ui/combat-markers.mjs` | `tests/unit/combat-board.test.mjs` |
 | Manual de campaña | `js/ui/manual.mjs` | `tests/unit/information-views.test.mjs`, `tests/e2e/expedition.py` |
 | Fichas de aliados, iniciativa, información de enemigos y paneles de estado | `js/ui/unit-card.mjs`, `js/ui/combat-info.mjs`, `js/ui/combat-panels.mjs` | `tests/unit/information-views.test.mjs` |
-| Catálogo de miniaturas y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
+| Catálogo de miniaturas (legacy, no visible) y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
 | Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
@@ -210,6 +213,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 
 ## Trampas del código heredado
 
+- **El arte y tablero 2D/2.5D son legacy.** No ofrecer selector ni respaldo que los muestre; la rejilla 2.5D oculta solo recibe las órdenes del 3D.
 - **`pruebas.cjs` es un lanzador compatible de las pruebas de módulos.** Las pruebas importan los módulos de producción. No evaluar el código fuente del motor con `new Function` ni eliminar sus imports; usar módulos de dominio o una sesión real aislada mediante `tests/helpers/combat-session.mjs`. El acceso interno de integración es transitorio y no amplía la API pública.
 - **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services, platform)`** desde `js/main.mjs`. Cada instancia mantiene su propia sesión; la plataforma inyecta los efectos externos. La composición visual heredada consulta el contexto vigente y conserva todavía algunos efectos de las reglas previos al render. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
 - **Algunas pruebas de integración usan un DOM simulado.** Que pasen no demuestra que el navegador cargue los módulos: tras cambiar imports o `index.html`, ejecutar también el recorrido en navegador.

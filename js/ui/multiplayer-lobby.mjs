@@ -1,7 +1,6 @@
 // Las cuatro plazas de la sala y el motivo por el que aún no puede empezar.
 import {MAX_MEMBERS} from '../multiplayer/room-protocol.mjs';
 import {C} from '../data/class-catalog.mjs';
-import {MINIATURES,miniatureImagePath} from '../data/miniatures.mjs';
 
 const canStart=snapshot=>snapshot.members.length>=2&&snapshot.members.every(member=>member.ready&&member.hero);
 
@@ -20,9 +19,10 @@ export function createRoomLobby(document,list){
     const item=document.createElement('li');
     if(!member){item.className='is-free';item.append(text('strong','Plaza libre'));return item;}
     const {hero}=member;
-    if(hero&&Object.hasOwn(MINIATURES,hero.cls)){
+    if(hero&&Object.hasOwn(C,hero.cls)){
       const image=document.createElement('img');
-      image.src='./'+miniatureImagePath(MINIATURES[hero.cls]);image.alt='';
+      image.dataset.hero3d=JSON.stringify({cls:hero.cls,weapon:hero.weapon,offhand:hero.offhand,gear:{armor:hero.armor??1},appearance3d:hero.appearance3d});
+      image.className='hero-portrait';image.alt='';
       item.append(image);
     }
     item.className=member.ready?'is-ready':'';

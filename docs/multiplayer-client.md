@@ -78,9 +78,9 @@ Esta fase no incluye ese despliegue.
   fragmentos. Heartbeats y recuperación sin reejecución automática.
 - `multiplayer-page.mjs`: sala, perfil temporal, fichas, estado de conexión
   y acciones. Los nombres, logs y errores se representan mediante texto.
-- `multiplayer-board.mjs`: tablero de 10×10 y miniaturas existentes.
-  No resuelve reglas; solo permite destinos confirmados para la revisión
-  y actor actuales. Las acciones se confirman explícitamente.
+- `multiplayer-board.mjs`: tablero 2D heredado; la página ya no lo usa y se
+  conserva como código histórico. Las salas antiguas sin campaña muestran un
+  aviso y solo permiten cerrarlas o abandonarlas.
 - `multiplayer-presets.mjs`: cuatro fichas válidas para la prueba:
   Bárbaro, Teurgo, Zahorí y Hechicero. El servidor aplica la validación real.
 

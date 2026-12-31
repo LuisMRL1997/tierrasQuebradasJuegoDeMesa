@@ -46,7 +46,7 @@
   min-height: 0;
   gap: 8px;
   color: var(--archive-text);
-  background: linear-gradient(180deg, #111a24e8, #0d151dc9), url("../assets/arenas/cap-2.svg") center / cover;
+  background: linear-gradient(180deg, #111a24e8, #0d151dc9);
 }
 
 /* --- Barra superior de 6 pasos --- */

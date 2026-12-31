@@ -74,7 +74,6 @@ def create_hero(page, cls, name):
     creator = page.frame_locator(".creator-frame")
     creator.locator("#heroName").fill(name)
     creator.locator(f'[data-pick-class="{cls}"]').click()
-    creator.locator('[data-appearance-mode="3d"]').click()
     creator.locator('[data-jump-step="1"]').first.click()
     for attribute in (1, 1, 1, 0, 0):
         creator.locator(f'[data-alloc$=",{attribute},1"]').first.click()

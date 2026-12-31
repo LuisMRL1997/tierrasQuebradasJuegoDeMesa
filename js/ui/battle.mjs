@@ -2,7 +2,7 @@ import { createInlineConfirmation, bindTargetConfirmation } from './battle-targe
 import { describe } from '../combat/playback.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
-import { enhanceBattleBoard } from './battle-board.mjs';
+import { getArenaForStage } from '../data/miniatures.mjs';
 import { BattleRepresentation } from './battle-representation.mjs';
 import {
   classifyCombatButtons,
@@ -20,8 +20,14 @@ function nextInOrder(state, actor) {
   return { nextActor, nextIsEnemy: state.enemies.includes(nextActor) };
 }
 
-function sectorAt(x, y) {
-  return Math.floor(x / 5) + 2 * Math.floor(y / 5);
+function showArenaName(center, name) {
+  let label = center.querySelector('.arena-banner');
+  if (!label) {
+    label = center.ownerDocument.createElement('div');
+    label.className = 'arena-banner';
+    center.prepend(label);
+  }
+  label.textContent = name;
 }
 
 export class BattleView {
@@ -37,7 +43,6 @@ export class BattleView {
     this.stopPlayback?.(false);
     this.representation.reset();
     this.tab = 'Tablero';
-    this.zone = 0;
     this.lastSkill = null;
     this.layout = null;
     this.turnActorKey = null;
@@ -242,7 +247,6 @@ export class BattleView {
       this.turnActorKey = actorKey;
       this.turnEvents = [];
       this.menu.reset();
-      this.zone = sectorAt(p.x, p.y);
     }
 
     if (this.lastSkill !== currentSkill) {
@@ -369,7 +373,6 @@ export class BattleView {
           const [tx, ty] = btn.dataset.aimTile.split(',').map(Number);
           const tile = board.querySelector(`.tile[data-x="${tx}"][data-y="${ty}"]`);
           if (tile?.hidden) {
-            this.zone = sectorAt(tx, ty);
             draw();
           }
           tile?.click();
@@ -412,44 +415,18 @@ export class BattleView {
       sideWrap.hidden = tab !== 'Tablero';
       stageWrap.hidden = !['Tablero', 'Grupo'].includes(tab);
 
-      const boardSpace = Math.min(center.clientWidth, center.clientHeight) || 245;
-      const small = tab === 'Tablero' && boardSpace < 245;
-      const size = small ? 5 : 10;
-      const z = small ? this.zone : 0;
-      board.style.setProperty('--rows', size);
-      board.style.setProperty('--cols', size);
-      for (const tile of board.children) {
-        const x = +tile.dataset.x;
-        const y = +tile.dataset.y;
-        tile.hidden = small && sectorAt(x, y) !== z;
-      }
-
-      if (tab === 'Tablero') {
-        enhanceBattleBoard({ board, center, state, activeActor: p, at });
-      }
+      showArenaName(center, getArenaForStage(state.stage).name);
 
       this.shell.show(
         'battle:' + tab,
         `Combate ${state.stage + 1} · Ronda ${state.round}`,
         [
           ...['Tablero', 'Cartas', 'Grupo', 'Historial'].map(t => [t, () => { this.tab = t; draw(); }, t === tab]),
-          ...(small && tab === 'Tablero' ? [[`Sector ${z + 1}/4`, () => { this.zone = (z + 1) % 4; draw(); }]] : []),
           ...(tab === 'Grupo' ? [['Exportar', exportSave]] : []),
           ...(tab === 'Tablero' ? [] : [['Finalizar turno', () => { if (end && !end.disabled) end.click(); }]])
         ]
       );
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
-      if (small && tab === 'Tablero') {
-        const map = document.createElement('div');
-        map.className = 'sector-map';
-        map.setAttribute('aria-label', 'Minimapa de sectores');
-        for (let n = 0; n < 4; n++) {
-          const cell = document.createElement('i');
-          cell.classList.toggle('lit', z === n);
-          map.append(cell);
-        }
-        this.shell.tools.append(map);
-      }
       this.representation.show({
         board, center, state, actor: p, at, currentSkill,
         visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)

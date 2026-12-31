@@ -13,7 +13,7 @@ function ready(frame, api) {
   });
 }
 
-async function overlay(host, request, { className, title, src, api }) {
+async function overlay(host, request, { className, title, src, api, resumed = item => item }) {
   const frame = host.ownerDocument.createElement('iframe');
   frame.className = className;
   frame.title = title;
@@ -21,9 +21,21 @@ async function overlay(host, request, { className, title, src, api }) {
   host.append(frame);
   try {
     const screen = await ready(frame, api);
-    frame.classList.add('is-ready');
-    frame.focus();
-    return await screen.start(request);
+    let started = frame.contentDocument;
+    return await new Promise((resolve, reject) => {
+      const run = (current, input) => {
+        frame.classList.add('is-ready');
+        frame.focus();
+        Promise.resolve(current.start(input)).then(resolve, reject);
+      };
+      // Si la pantalla se recarga (reintento del 3D), el documento nuevo necesita arrancar otra vez.
+      frame.addEventListener('load', () => {
+        if (frame.contentDocument === started) return;
+        started = frame.contentDocument;
+        ready(frame, api).then(next => run(next, resumed(request)), reject);
+      });
+      run(screen, request);
+    });
   } finally {
     frame.remove();
   }
@@ -33,7 +45,9 @@ export const createInOverlay = (host, request) => overlay(host, request,
   { className: 'creator-frame', title: 'Creador de personajes', src: 'room-creator.html', api: 'tqRoomCreator' });
 
 export const fightInOverlay = (host, request) => overlay(host, request,
-  { className: 'combat-frame', title: `Combate: ${request.map.name}`, src: 'explore-combat.html', api: 'tqExploreCombat' });
+  { className: 'combat-frame', title: `Combate: ${request.map.name}`, src: 'explore-combat.html', api: 'tqExploreCombat',
+    // El combate ya está guardado: al recargar se continúa, no se empieza de nuevo.
+    resumed: item => ({ ...item, resume: true }) });
 
 export const manageInOverlay = (host, request) => overlay(host, request,
   { className: 'manage-frame', title: 'Gestión del grupo', src: 'manage.html', api: 'tqExploreManage' });
