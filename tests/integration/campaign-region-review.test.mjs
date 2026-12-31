@@ -207,18 +207,19 @@ test('con la daga lista ningún golpe que ya fuera crítico deja de serlo', () =
     const unit = session.state.party[0];
     grantGear(unit, 'weapon:' + SERPENT_DAGGER_ID);
     unit.weapon = SERPENT_DAGGER_ID;
-    if (!dagger) unit.daggerCritRound = 99;
     const { roster, reward } = buildEncounter('alleyThugs', session.state.party);
     session.newEncounter({ walls: [], roster, reward, key: 'crit-sweep' });
     const fighter = session.state.party[0];
     const [foe] = session.state.enemies;
     Object.assign(foe, { x: fighter.x + 1, y: fighter.y, hp: 99, max: 99, armor: 0, fv: 0 });
+    if (!dagger) fighter.daggerCritRound = 99;
     fighter.attacks = attacks;
     session.selected = 'hit';
     session.act(foe.x, foe.y);
     return { damage: 99 - foe.hp, every: session.getStats(fighter).critEvery };
   };
   const { every } = hit(0, false);
+  assert.ok(hit(every - 2, true).damage > hit(every - 2, false).damage, 'el control va sin daga');
   for (let attacks = 0; attacks < every; attacks++) {
     assert.ok(hit(attacks, true).damage >= hit(attacks, false).damage, 'contador ' + attacks);
   }
