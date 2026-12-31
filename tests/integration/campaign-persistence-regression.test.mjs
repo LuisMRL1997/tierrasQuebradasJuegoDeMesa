@@ -5,6 +5,7 @@ import {createCombatSession} from '../helpers/combat-session.mjs';
 import {C, WEAP, WREQ, WEAPON_ATTRS, OFFHAND, ARM, WEAPON_FAMILY, SPELL_ADJUSTMENT_093,
   LEGACY_WEAPON_REQUIREMENTS_55, LEGACY_ARMOR_REQUIREMENTS_55, LEGACY_OFFHAND_REQUIREMENTS_55,
   ARMOR_BUCKETS_55, ITEMS, THROW_ITEMS, THROW_SKILLS, AMMO_BAGS, MAPS} from '../../js/data/catalogs.mjs';
+import {historicArmor, historicFamilies, historicRequirements, historicWeapons} from '../helpers/historic-catalogs.mjs';
 import {COSTS_55} from '../../js/data/equipment-progression.mjs';
 import {LEGACY_SAVE_KEY as KEY} from '../../js/systems/save-session.mjs';
 
@@ -41,7 +42,7 @@ test("compatibilidadEquipamiento23", () => {
     assert.equal(roundTrip.party[0].armorDur,3);
    }finally{Math.random=rand;}
    const catalogSnapshot={
-    WEAP,WREQ,WEAPON_ATTRS,OFFHAND,ARM,WEAPON_FAMILY,SPELL_ADJUSTMENT_093,COSTS_55,
+    WEAP:historicWeapons,WREQ:historicRequirements,WEAPON_ATTRS,OFFHAND,ARM:historicArmor,WEAPON_FAMILY:historicFamilies,SPELL_ADJUSTMENT_093,COSTS_55,
     LEGACY_WEAPON_REQUIREMENTS_55,LEGACY_ARMOR_REQUIREMENTS_55,LEGACY_OFFHAND_REQUIREMENTS_55,
     ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55],ITEMS,THROW_ITEMS,THROW_SKILLS,AMMO_BAGS
    };

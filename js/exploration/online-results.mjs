@@ -1,8 +1,7 @@
 // Resultados compartidos de un combate: monedas por jugador y voto de cada objeto.
+import { lootName } from '../campaign/loot-names.mjs';
 import { groupExperience } from '../campaign/spoils.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
-import { BOOKS } from '../data/books.mjs';
-import { REL } from '../data/relics.mjs';
 import { leaveFinishedRoom } from '../multiplayer/host-session.mjs';
 
 export function createOnlineResults({ dialog, api }) {
@@ -35,7 +34,7 @@ export function createOnlineResults({ dialog, api }) {
 
   function lootRow(game, item) {
     const names = Object.fromEntries(game.party.map(unit => [unit.id, unit.name]));
-    const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
+    const name = lootName(item);
     const label = line('label', name);
     if (item.owner) {
       label.append(line('strong', `Para ${names[item.owner]}`));

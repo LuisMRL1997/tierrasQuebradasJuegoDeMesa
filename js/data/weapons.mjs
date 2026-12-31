@@ -1,4 +1,5 @@
 import { buildWeaponsCatalog } from './equipment-generators.mjs';
+import { SERPENT_DAGGER } from './unique-gear.mjs';
 
 // Definiciones base de las familias de armas. Los grados Mk y la escala final
 // de requisitos se generan de forma determinista en equipment-generators.mjs.
@@ -98,6 +99,12 @@ export const BASE_WEAPON_ATTRS = {
 };
 
 const catalog = buildWeaponsCatalog(BASE_WEAP, BASE_WREQ, BASE_WEAPON_ATTRS);
+
+// Las piezas únicas se añaden tras los grados generados para no mover índices guardados.
+export const SERPENT_DAGGER_ID = catalog.WEAP.push([...SERPENT_DAGGER]) - 1;
+catalog.WREQ.push(0);
+catalog.WEAPON_FAMILY.push(SERPENT_DAGGER_ID);
+export const UNIQUE_WEAPONS = new Set([SERPENT_DAGGER_ID]);
 
 export const WEAP = catalog.WEAP;
 export const WREQ = catalog.WREQ;

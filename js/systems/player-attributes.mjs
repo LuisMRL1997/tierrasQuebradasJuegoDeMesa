@@ -1,4 +1,5 @@
 import { bookAttributeBonus } from './books.mjs';
+import { equippedAccessories } from './unique-gear.mjs';
 import { relicAttributeBonus } from './relics.mjs';
 
 const armorAttribute = { enLight: 1, enInsight: 3, enLife: 4, enWill: 5, enAdapt: 6, enSkill: 9 };
@@ -14,7 +15,8 @@ export function createPlayerAttributes(context, rules) {
   } = rules;
 
   function equipmentBonus(p, i) {
-    const pieces = [WEAPON_ATTRS[p.weapon], ARM[p.gear?.armor ?? 1]?.attrs, offhandItem(p).attrs];
+    const pieces = [WEAPON_ATTRS[p.weapon], ARM[p.gear?.armor ?? 1]?.attrs, offhandItem(p).attrs,
+      ...equippedAccessories(p).map(item => item.attrs)];
     const total = pieces.reduce((sum, attrs) =>
       sum + (Number.isInteger(attrs?.[i]) ? Math.max(0, attrs[i]) : 0), 0);
     return total + relicAttributeBonus(equippedRelicDefs(p), i);

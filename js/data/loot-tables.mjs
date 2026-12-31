@@ -1,0 +1,28 @@
+// Tablas de botín. Cada entrada pesa «weight» frente a las demás; una tabla puede
+// indicar su región y admite entradas de objetos especiales con su propia probabilidad.
+import { CROCODILE_CUIRASS_ID } from './armor.mjs';
+
+export const LOOT_TABLES = Object.freeze({
+  urbanDumpster: {
+    region: 'cazal',
+    entries: [
+      { weight: 35, category: 'item', key: 'bread' },
+      { weight: 20, category: 'item', key: 'knife' },
+      { weight: 15, category: 'item', key: 'potion' },
+      { weight: 30, category: 'coins', min: 1, max: 5 }
+    ]
+  },
+  ratRelics: {
+    entries: ['ratKingFang', 'luckyRatTail', 'scurryingPaw'].map(key => ({ weight: 1, category: 'relic', key }))
+  },
+  crocodileHide: {
+    entries: ['armor:' + CROCODILE_CUIRASS_ID, 'accessory:crocodileGloves', 'accessory:crocodileBoots']
+      .map(key => ({ weight: 1, category: 'gear', key }))
+  },
+  mobsterLedger: { entries: [{ weight: 1, category: 'book', key: 'talent' }] }
+});
+
+// Cofres, barriles o armarios futuros se declaran aquí con su tabla.
+export const CONTAINER_TYPES = Object.freeze({
+  dumpster: { name: 'Basurero', table: 'urbanDumpster' }
+});

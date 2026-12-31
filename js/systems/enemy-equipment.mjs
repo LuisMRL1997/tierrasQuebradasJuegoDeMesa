@@ -1,3 +1,4 @@
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import { WEAP, WREQ } from '../data/weapons.mjs';
 import { ARM, ARMOR_BUCKETS_55 } from '../data/armor.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
@@ -16,6 +17,7 @@ export function equipment52(e, rules, random = Math.random) {
 
   const allowed = WEAP.map((_, i) => i).filter(i =>
     // Desbloquear la pistola al jugador no altera los repertorios enemigos.
+    !UNIQUE_WEAPONS.has(i) &&
     (weaponFamily(i) !== 3 || e.enemyClass === 'encantador') &&
     weaponClassOK({ cls: e.enemyClass }, i) && WREQ[i] <= e.strength - reserve);
 

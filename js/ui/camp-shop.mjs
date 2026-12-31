@@ -4,7 +4,7 @@ export function createCampShopView(api) {
   let armorPage = 0;
   function renderArmorStore(state, card){
  const pages=COSTS_55.map(n=>`<button type="button" data-store54="${n}" class="${armorPage===n?'selected':''}" aria-pressed="${armorPage===n}">${n} F</button>`).join('');
- const rows=ARM.map((a,i)=>i&&a.req===armorPage?card('armor',i,a.name,
+ const rows=ARM.map((a,i)=>i&&!a.unique&&a.req===armorPage?card('armor',i,a.name,
   [`Protección ${a.armor}`,`Durabilidad ${a.dur}`,`Fuerza ${a.req}`,a.actions?'Acciones '+(a.actions>0?'+':'')+a.actions:'',equipmentText(a.attrs)].filter(Boolean).join(' · '),
   a.price,state.stock.armor.includes(i)):'').join('');
  return `<div class="gear-filters" aria-label="Fuerza de la armadura">${pages}</div><div class="shopgrid">${rows}</div>`

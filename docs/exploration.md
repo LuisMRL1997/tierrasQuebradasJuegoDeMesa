@@ -172,6 +172,15 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 
 `createEventBus` emite `tq:exploration:<tipo>`: `step` (superficie, correr), `door`, `interaction`, `enter`, `leave`, `combatStart`, `combatEnd` y `ambience` (luz y efectos). No hay motor de audio en el repositorio; en la página se puede escuchar con `window.scenarioEvents.on('door', detalle => …)`. Música por escenario, situación o clase puede asociarse a partir de `enter`, `combatStart` y los participantes.
 
+## Región semiabierta: bases
+
+Todavía sin mapa, NPC ni interfaz; son los datos y reglas que usarán.
+
+- **Encuentros** (`js/data/encounter-scaling.mjs`): `buildEncounter(id, party)` devuelve plantel y recompensa; se pasan como `encounter` a `beginEncounterCombat`. Los enjambres suman enemigos por personaje (3 serpientes o 5 ratas); los urbanos, un refuerzo por aliado; los jefes, sobre todo salud y resistencia.
+- **Nivel**: con `extra` = nivel medio redondeado − 1, enjambres +1 PS cada 2 y +1 daño cada 4; urbanos +2 PS por nivel y +1 daño cada 3; jefes +4 PS por nivel y +1 daño cada 3. Cada jefe suma además 70 % de PS por aliado, +1 daño y +1 protección cada 2 aliados y una acción extra desde 3 personajes.
+- **Piezas únicas**: se añaden al final de los catálogos, quedan fuera de tienda, creador y enemigos, y solo las usa quien las tiene en `uniqueGear`. Guantes y botas ocupan `gear.gloves` y `gear.boots`; «Destreza» es Pericia.
+- **Contenedores** (`js/campaign/containers.mjs`): `searchContainer` resuelve una sola vez y guarda el resultado en `game.containers`. Con `searcher` (online) cobra ese héroe; sin él, el dinero es común y `claimContainerItem` entrega el objeto.
+
 ## Provisional y pendiente
 
 - El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.

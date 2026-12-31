@@ -1,4 +1,5 @@
 // Botín y experiencia de cada victoria en campaña, anotados una sola vez en la partida.
+import { grantGear } from '../systems/unique-gear.mjs';
 
 // Cada victoria sigue valiendo un nivel: la experiencia solo lo expresa en puntos.
 export const XP_PER_LEVEL = 100;
@@ -53,6 +54,8 @@ export function assignLoot(game, lootId, unitId) {
   if (item.category === 'relic') {
     const record = game.relicInventory.find(entry => entry.id === item.relicId);
     if (record) record.owner = unit.id;
+  } else if (item.category === 'gear') {
+    grantGear(unit, item.key);
   } else if (game.books?.[item.key] > 0) {
     game.books[item.key]--;
     unit.books ??= {};

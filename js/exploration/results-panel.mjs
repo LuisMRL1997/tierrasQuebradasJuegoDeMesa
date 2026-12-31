@@ -1,7 +1,6 @@
 // Resultados de un combate de campaña. Se leen de la partida guardada, así que sobreviven a una recarga.
+import { lootName } from '../campaign/loot-names.mjs';
 import { assignLoot, groupExperience, pendingReport } from '../campaign/spoils.mjs';
-import { BOOKS } from '../data/books.mjs';
-import { REL } from '../data/relics.mjs';
 
 function line(document, tag, text) {
   const element = document.createElement(tag);
@@ -27,7 +26,7 @@ export function createResultsPanel({ dialog, load, commit, closed = () => {} }) 
     const title = line(document, 'h2', 'Victoria');
     title.id = 'results-title';
     const loot = entry.loot.map(item => {
-      const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
+      const name = lootName(item);
       const label = line(document, 'label', name);
       const select = document.createElement('select');
       select.dataset.loot = item.id;

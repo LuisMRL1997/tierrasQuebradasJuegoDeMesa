@@ -8,6 +8,7 @@ import {
   THROW_ITEMS as DEFAULT_THROW_ITEMS,
   THROW_SKILLS as DEFAULT_THROW_SKILLS
 } from '../data/throwables.mjs';
+import { prepareFoeStrike, resolveFoeStrike } from './region-foe-strikes.mjs';
 
 const BOARD_SIZE = 10;
 const MAX_ENEMY_COUNT = 80;
@@ -899,12 +900,14 @@ export function createEnemyAI(context, deps) {
             break;
           }
           setAttackShieldOwner(t.evShield?.owner);
+          const technique = prepareFoeStrike(e, state.round);
+          if (technique) log(e.name + ' · ' + technique.name + '.');
           const v = normEnemyDamage(
             e,
             t,
             Math.max(
               0,
-              attack57(e, magic) +
+              attack57(e, magic) + (technique?.damage || 0) +
               (magic ? Math.floor((e.cunning || 0) / 2) + (e.spell53 || 0) : 0) -
               (e.corrupt || 0) - calmValue(e) - enemyAirWeak(e) -
               (e.evChill?.damage || 0) - (magic ? e.acForceDebuff?.penalty || 0 : 0) - fearCut(e) - armorBonus
@@ -928,6 +931,7 @@ export function createEnemyAI(context, deps) {
             t.normRootMagic = true;
             log(t.name + ' queda inmovilizado.');
           }
+          resolveFoeStrike(e, t, v, technique, { alive, log });
           evOffense(e, t);
           setAttackShieldOwner(null);
         }

@@ -416,6 +416,7 @@ const {availableSkills,abilityRange,rangePreview,pendingReserved,reachable,choos
 ({canUseSkill,valid,spend,advancedAct,act}=actionPipeline);
 const basicAttack=createBasicAttack({current:()=>current(),at:(x,y)=>at(x,y),alive:unit=>alive(unit),valid:(...args)=>valid(...args),canUseSkill:(...args)=>canUseSkill(...args),
  rank:(...args)=>rank(...args),render:()=>render(),
+ get state(){return sessionState.state},free:(...args)=>free(...args),distance:(...args)=>distance(...args),log:(...args)=>log(...args),
  get selected(){return sessionState.selected},set selected(value){sessionState.selected=value}});
 act=basicAttack.actLayer(act);
 spend=basicAttack.spendLayer(spend);
@@ -512,7 +513,7 @@ function endTurn(...args){
 function endBaseTurn(){
  return combatTurns.endBaseTurn(sessionState.state,{
   current,endHero62,clearPhysical,releaseResonance:masteryEther.releaseTurn,
-  alive,fire35,check,save,render,
+  alive,damage,log,fire35,check,save,render,
   herbalEnd,renewEnd,advance51,
   beginTurn,enemyRound,
   setSelected:value=>{sessionState.selected=value}

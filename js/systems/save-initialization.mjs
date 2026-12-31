@@ -1,4 +1,6 @@
 // Inicialización histórica de campañas. Las llamadas anidadas conservan el orden anterior a la extracción.
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import {sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 export function createSaveInitialization(deps) {
@@ -19,7 +21,7 @@ export function createSaveInitialization(deps) {
     x.version=5;
     x.balance=1;
     x.gold??=24;
-    x.stock??={armor:[0,1],relic:['none'],weapons:[...WEAP.keys()]};
+    x.stock??={armor:[0,1],relic:['none'],weapons:[...WEAP.keys()].filter(i=>!UNIQUE_WEAPONS.has(i))};
     x.items??={bread:3,potion:2,gel:1,incense:1};
     x.party.forEach(p=>{
       p.gear??={armor:0,relics:[],weaponLevels:{},armorLevels:{}};
@@ -238,7 +240,7 @@ export function createSaveInitialization(deps) {
     if(!x)return x;
     const old=!x.balance093,prev=x.party.map(p=>({armor:p.gear?.armor,weapon:p.weapon,off:p.offhand}));
     x=initStrengthEquipment(x);
-    x.stock.armor=[...new Set([...x.stock.armor,...ARM.keys()].filter(i=>ARM[i]&&(x.stock.armor.includes(i)||ARM[i].req===0)))];
+    x.stock.armor=[...new Set([...x.stock.armor,...ARM.keys()].filter(i=>ARM[i]&&!UNIQUE_ARMOR.has(i)&&(x.stock.armor.includes(i)||ARM[i].req===0)))];
     if(old){
       for(let i=0;i<x.party.length;i++){
         let p=x.party[i],st=getStats(p);

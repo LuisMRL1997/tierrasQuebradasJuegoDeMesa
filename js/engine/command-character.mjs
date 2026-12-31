@@ -1,3 +1,5 @@
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import {C, ATTR, S, TAL, WEAP} from '../data/catalogs.mjs';
 import {ARM} from '../data/armor.mjs';
 import {OFFHAND} from '../data/offhands.mjs';
@@ -35,6 +37,7 @@ export function createCommandCharacter(input, domain) {
   if (!validName(name) || typeof cls !== 'string' || !Object.hasOwn(C, cls) ||
       !Number.isInteger(portrait) || portrait < 1 || portrait > PORTRAITS[cls].length ||
       !validIndex(weapon, WEAP.length) || !validIndex(armor, ARM.length) ||
+      UNIQUE_WEAPONS.has(weapon) || UNIQUE_ARMOR.has(armor) ||
       typeof offhand !== 'string' || !Object.hasOwn(OFFHAND, offhand) ||
       !Array.isArray(attrs) || attrs.length !== ATTR.length ||
       !Array.from(attrs).every(n => Number.isInteger(n) && n >= 0 && n <= initialPoints) ||
