@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createMultiplayerServer} from '../../server/multiplayer-server.mjs';
 import {createRoomClient} from '../../js/multiplayer/room-client.mjs';
+import {releaseRoom} from '../../js/multiplayer/host-session.mjs';
 import {createPresetHero, heroPresets} from '../../js/ui/multiplayer-presets.mjs';
 import {createCommandSession} from '../../js/engine/command-session.mjs';
 
@@ -59,4 +60,24 @@ test('dos clientes HTTP/SSE comparten sala, personajes, movimiento y turno', {ti
   await synchronized(owner,'game.endTurn',{actorId});
   await synchronized(a,'room.close');
   assert.equal(b.view().snapshot.status,'closed');
+});
+
+test('empezar de cero cierra la sala del anfitrión y solo suelta el asiento del invitado', {timeout:15000}, async t=>{
+  const app=createMultiplayerServer({roomOptions:{makeSeed:()=>7}});
+  const address=await app.listen({port:0});
+  const baseUrl='http://127.0.0.1:'+address.port;
+  const records=new Map();
+  const open=name=>createRoomClient({baseUrl,sessionStore:{save:record=>records.set(name,structuredClone(record))}});
+  const clients=[open('host'),open('guest'),open('a'),open('b'),open('c')];
+  const [host,guest,guestCloser,hostCloser,lateCloser]=clients;
+  t.after(async()=>{clients.forEach(client=>client.dispose());await app.close();});
+  const created=await send(host,'room.create',{name:'Luis'});
+  await wait(()=>host.view().connection==='live');
+  await send(guest,'room.join',{name:'John',inviteCode:created.inviteCode});
+  await wait(()=>host.view().snapshot.seq===2);
+  assert.deepEqual(await releaseRoom(guestCloser,records.get('guest')),{released:true,owner:false});
+  assert.notEqual(host.view().snapshot.status,'closed');
+  assert.deepEqual(await releaseRoom(hostCloser,records.get('host')),{released:true,owner:true});
+  await wait(()=>host.view().snapshot.status==='closed');
+  assert.deepEqual(await releaseRoom(lateCloser,records.get('guest')),{released:true,owner:false});
 });

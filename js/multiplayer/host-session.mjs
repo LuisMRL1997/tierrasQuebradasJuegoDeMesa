@@ -38,6 +38,37 @@ export function leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, r
   if (owner) keepHost(tabStorage, record);
 }
 
+const SETTLED = ['idle', 'live', 'offline', 'unavailable', 'closed'];
+const settled = client => new Promise(resolve => {
+  let done = false;
+  let stop = null;
+  stop = client.subscribe(view => {
+    if (done || !SETTLED.includes(view.connection)) return;
+    done = true;
+    stop?.();
+    resolve(view);
+  });
+  if (done) stop();
+});
+
+// Antes de empezar de cero, el anfitrión cierra su sala para no dejarla sin dueño.
+// released: la credencial ya se puede olvidar.
+export async function releaseRoom(client, record) {
+  try {
+    await client.resume(record);
+    if (client.view().pending) await client.retry();
+    const view = await settled(client);
+    const { snapshot, connection, memberId } = view;
+    if (!snapshot) return { released: connection !== 'offline', owner: false };
+    const owner = snapshot.ownerMemberId === memberId;
+    if (!owner || snapshot.status === 'closed' || connection === 'unavailable') return { released: true, owner };
+    if (connection !== 'live') return { released: false, owner };
+    return { released: (await client.send('room.close')).accepted, owner };
+  } catch {
+    return { released: false, owner: false };
+  }
+}
+
 // «Olvidar sesión»: el asiento de la pestaña, su copia recordada y la identidad de anfitrión.
 export function forgetSession(tabStorage, deviceStorage, {remembered}) {
   if (remembered) deviceStorage?.removeItem(REMEMBERED_KEY);
