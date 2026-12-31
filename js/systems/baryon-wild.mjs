@@ -1,10 +1,11 @@
 // Reglas de Barión: Salvaje, toxinas y arañas.
+import { ammoCount, consumeAmmo } from './ammunition.mjs';
 export function createBaryonWild(context, random = () => Math.random()) {
   function wildRank(p,k){
     return p?.cls==='conjurador'&&(0,context.hasTalent)(p,'wild')?((0,context.hasTalent)(p,k+'2')?2:(0,context.hasTalent)(p,k)?1:0):0
   }
   function wildAmmoCount(p,k){
-    return k==='throwConj'?(p.conjured?.conjknives?.length||0):(p.inventory?.[context.THROW_SKILLS[k]]||0)
+    return ammoCount(p,k)
   }
   function wildAmmoOptions(p){
     return context.WILD_AMMO.filter(k=>wildAmmoCount(p,k)>0)
@@ -73,7 +74,7 @@ export function createBaryonWild(context, random = () => Math.random()) {
     return wildBladeBase(p,k,a)+(0,context.skill58)(p)+Math.max(0,(0,context.rank)(p,k)-1)+(!context.echoMagic&&(0,context.hasTalent)(p,'power')?2*(0,context.echoRank)(p,'power'):0)+(p.empower||0)+(p.boost||0)
   }
   function wildConsume(p,a){
-    if(a==='throwConj')p.conjured.conjknives.shift();else p.inventory[context.THROW_SKILLS[a]]--;
+    consumeAmmo(p,a)
   }
   function wildArmorInit(t){
     if(t.id.startsWith('e')&&t.armorDur===undefined)t.armorDur=t.armor>0?2*t.armor+1:0;

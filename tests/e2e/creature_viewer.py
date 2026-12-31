@@ -21,6 +21,17 @@ CASES = [
     ("cabeza_hidra", "Cabeza de hidra", "hydra_head"),
     ("dragon_neutral", "Dragón neutral", "dragon_neutral"),
     ("dragon_tempest", "Dragón de Tempestad", "dragon_tempest"),
+    ("caballo_castano", "Caballo castaño", "equine_horse"),
+    ("caballo_negro", "Caballo negro", "equine_horse"),
+    ("caballo_blanco", "Caballo tordo blanco", "equine_horse"),
+    ("caballo_palomino", "Caballo palomino", "equine_horse"),
+    ("caballo_pinto", "Caballo pinto", "equine_horse"),
+    ("rata_parda", "Rata parda", "rat"),
+    ("rata_negra", "Rata negra", "rat"),
+    ("raton_gris", "Ratón gris", "mouse"),
+    ("serpiente_verde", "Serpiente de pradera", "snake"),
+    ("serpiente_coral", "Serpiente coral", "snake"),
+    ("cobra_dorada", "Cobra", "king_cobra"),
 ]
 
 
@@ -75,6 +86,79 @@ def verify_assembly(page):
     }""")
 
 
+def verify_monsters(page):
+    status = page.locator("#status")
+    animation = page.locator("#animation")
+    for preset, clip in [("torreta", "turret_attack"), ("robot_reparacion", "drone_repair"),
+                         ("parasito", "crawler_move"), ("muro_cristal", "static_death"), ("esqueleto", "attack_melee")]:
+        page.locator("#monster").select_option(preset)
+        expect(status).to_have_text("Criatura lista.")
+        expect(page.locator("#stats")).to_contain_text("piezas acopladas")
+        animation.select_option(clip)
+        paint(page)
+        before = page.locator("#viewport canvas").screenshot()
+        page.locator("#play").click()
+        page.wait_for_timeout(350)
+        assert before != page.locator("#viewport canvas").screenshot(), f"{preset}/{clip}: no se movió."
+    page.locator("#skeleton").check()
+    page.locator("#skeleton").uncheck()
+    opacities = page.evaluate("""async () => {
+        const { createMonsterAssembler } = await import("./js/monsters3d/assembler.mjs");
+        const assembler = await createMonsterAssembler();
+        await assembler.apply({ id: "hidra_tenue", base: "creature", opacity: 0.5,
+            creature: { species: "hydra_water", headCount: 3 } });
+        const values = new Set();
+        assembler.model.traverse(mesh => { if (mesh.isMesh) values.add(mesh.material.opacity); });
+        assembler.dispose();
+        return [...values];
+    }""")
+    assert opacities == [0.5], f"La hidra acumuló la opacidad: {opacities}"
+    page.locator("#monster").select_option("robot_aracnido")
+    expect(page.locator("#creature-name")).to_have_text("Robot arácnido")
+    if page.locator("#play").get_attribute("aria-pressed") == "true":
+        page.locator("#play").click()
+    paint(page)
+    opaque = page.locator("#viewport canvas").screenshot()
+    faded = json.loads(page.locator("#config-json").input_value())
+    faded["opacity"] = 0.2
+    page.locator("#config-json").fill(json.dumps(faded))
+    page.locator("#apply").click()
+    expect(status).to_have_text("Criatura lista.")
+    paint(page)
+    assert opaque != page.locator("#viewport canvas").screenshot(), "La opacidad no afectó al cuerpo animal."
+    page.locator("#monster").select_option("esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Esqueleto")
+    config = json.loads(page.locator("#config-json").input_value())
+    config.update(id="mi_esqueleto", name="Mi esqueleto", size=1.3)
+    page.locator("#config-json").fill(json.dumps(config))
+    page.locator("#apply").click()
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#save-preset").click()
+    page.reload()
+    expect(status).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#saved").select_option("mi_esqueleto")
+    expect(page.locator("#creature-name")).to_have_text("Mi esqueleto")
+    page.locator("#monster").select_option("bestia_caos")
+    expect(page.locator("#creature-name")).to_have_text("Bestia del Caos")
+    page.locator("#preset").select_option("lobo_gris")
+    expect(page.locator("#species")).to_have_value("canine_wolf")
+    expect(status).to_have_text("Criatura lista.")
+    assert "idle" in animation.locator("option").evaluate_all("items => items.map(item => item.value)")
+
+
+def verify_blocked_storage(browser, url):
+    context = browser.new_context()
+    context.add_init_script("""Object.defineProperty(window, "localStorage", {
+        get() { throw new DOMException("Bloqueado", "SecurityError"); } });""")
+    page = context.new_page()
+    page.goto(url)
+    expect(page.locator("#status")).to_have_text("Criatura lista.", timeout=30000)
+    page.locator("#json-panel summary").click()
+    page.locator("#save-preset").click()
+    expect(page.locator("#status")).to_contain_text("No se pudo guardar el preset.")
+    context.close()
+
+
 def verify_viewer(page, screenshots):
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -111,6 +195,9 @@ def verify_viewer(page, screenshots):
         ("arthropod", "Escarabajo espinoso", "walk", 5),
         ("hydra", "Hidra de agua", "attack_head_3", 7),
         ("dragon", "Dragón neutral", "attack_breath", 9),
+        ("rodent", "Rata parda", "walk", 5),
+        ("serpent", "Serpiente de pradera", "walk", 5),
+        ("cobra", "Cobra", "attack", 5),
     ]:
         family.select_option(family_id)
         expect(page.locator("#creature-name")).to_have_text(name)
@@ -214,6 +301,8 @@ def verify_viewer(page, screenshots):
     assert json.loads(page.evaluate("navigator.clipboard.readText()"))["id"] == "vigilante"
     verify_assembly(page)
 
+    verify_monsters(page)
+
     for width, height in [(390, 844), (844, 390), (1440, 1000)]:
         page.set_viewport_size({"width": width, "height": height})
         paint(page)
@@ -223,7 +312,7 @@ def verify_viewer(page, screenshots):
     page.keyboard.press("Tab")
     expect(page.locator("#species")).to_be_focused()
     assert not errors, "\n".join(errors)
-    print("Visor de criaturas: cinco familias, 15 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
+    print("Visor de criaturas: ocho familias, 26 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
 
 
 if __name__ == "__main__":
@@ -238,4 +327,5 @@ if __name__ == "__main__":
             permissions=["clipboard-read", "clipboard-write"],
         )
         verify_viewer(context.new_page(), screenshots)
+        verify_blocked_storage(browser, URL)
         browser.close()

@@ -850,3 +850,6 @@ export const groups = {
     "stormAncestral"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

@@ -1,8 +1,20 @@
 import * as THREE from 'three';
 import { createCharacterAssembler } from '../characters3d/assembler.mjs';
 import { createCreatureAssembler } from '../creatures3d/assembler.mjs';
+import { createMonsterAssembler } from '../monsters3d/assembler.mjs';
+import { createPartAttachments } from '../monsters3d/part-attachments.mjs';
 import { AnimationPlaybackController } from '../animations3d/playback-controller.mjs';
 import { idleClip } from './animation-bridge.mjs';
+
+const addonPalette = { primary: '#A6824C', secondary: '#3E3528', accent: '#D99438', glow: '#8CF2C8' };
+
+// Los monstruos conservan su envergadura relativa sin salirse de la casilla.
+function scaleFor(kind, size) {
+  if (kind === 'hero') return 0.96 / size.y;
+  const widest = Math.max(size.x, size.z);
+  if (kind === 'creature') return 0.94 / Math.max(widest, size.y);
+  return Math.min(Math.max(0.55, 0.55 / Math.max(widest, size.y)), 0.98 / widest, 1.45 / size.y);
+}
 
 export function createUnits(group, labels, loader) {
   const units = new Map();
@@ -23,6 +35,7 @@ export function createUnits(group, labels, loader) {
     unit.label.remove();
     unit.mixer?.stopAllAction();
     unit.mixer?.uncacheRoot(unit.model);
+    unit.addons?.clear();
     unit.assembler?.dispose();
   }
 
@@ -49,22 +62,28 @@ export function createUnits(group, labels, loader) {
       label.title = `${name.textContent} · ${hp}/${health.max} PS`;
     };
     let assembler;
+    let addons;
     let model;
     let mixer;
     let controller;
     let height;
     try {
       if (data.kind !== 'provisional') {
-        assembler = data.kind === 'hero'
-          ? await createCharacterAssembler({ loader, variant: data.variant })
-          : await createCreatureAssembler({ loader, family: data.anatomy });
+        if (data.kind === 'hero') assembler = await createCharacterAssembler({ loader, variant: data.variant });
+        else if (data.kind === 'monster') assembler = await createMonsterAssembler({ loader });
+        else assembler = await createCreatureAssembler({ loader, family: data.anatomy });
         await assembler.apply(data.config);
         model = assembler.model;
         const box = new THREE.Box3().setFromObject(model);
         const size = box.getSize(new THREE.Vector3());
-        const factor = data.kind === 'hero' ? 0.96 / size.y : 0.94 / Math.max(size.x, size.z, size.y);
+        const factor = scaleFor(data.kind, size);
         model.scale.multiplyScalar(factor);
         height = Math.max(0.52, size.y * factor) + 0.11;
+        if (data.addons?.length) {
+          addons = createPartAttachments({ loader });
+          addons.attach(await addons.fetchParts(data.addons),
+            name => assembler.skeleton.bones.find(bone => bone.name === name), { palette: addonPalette, finish: 'metal' });
+        }
         mixer = new THREE.AnimationMixer(model);
         controller = new AnimationPlaybackController({ THREE, mixer, existingClips: assembler.animations });
         controller.play(idleClip(data));
@@ -78,17 +97,18 @@ export function createUnits(group, labels, loader) {
         height = 0.84;
       }
     } catch (error) {
+      addons?.clear();
       assembler?.dispose();
       throw error;
     }
     root.add(model);
-    return { root, model, base, label, height, setHealth, assembler, mixer, controller, data, signature };
+    return { root, model, base, label, height, setHealth, assembler, addons, mixer, controller, data, signature };
   }
 
   async function sync(descriptions) {
     const request = ++revision;
     const batch = await Promise.allSettled(descriptions.map(data => {
-      const signature = JSON.stringify([data.kind, data.config, data.variant, data.name, data.max]);
+      const signature = JSON.stringify([data.kind, data.config, data.variant, data.addons, data.name, data.max]);
       const current = units.get(data.id);
       return current?.signature === signature ? current : build(data, signature);
     }));

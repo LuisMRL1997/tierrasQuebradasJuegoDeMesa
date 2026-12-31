@@ -1,0 +1,269 @@
+{
+ "version": 1,
+ "id": "fundicion-cazal",
+ "name": "Fundición de Cazal",
+ "size": {
+  "width": 18,
+  "depth": 18
+ },
+ "ground": "stone",
+ "terrain": [
+  {
+   "type": "pavement",
+   "x": 0,
+   "z": 0,
+   "width": 10,
+   "depth": 10
+  }
+ ],
+ "objects": [
+  {
+   "type": "furnace",
+   "x": -5,
+   "z": -6.2,
+   "id": "furnace-1"
+  },
+  {
+   "type": "furnace",
+   "x": 0,
+   "z": -6.2,
+   "id": "furnace-2"
+  },
+  {
+   "type": "furnace",
+   "x": 5,
+   "z": -6.2,
+   "id": "furnace-3"
+  },
+  {
+   "type": "machine",
+   "x": -7,
+   "z": -2,
+   "id": "machine-4"
+  },
+  {
+   "type": "machine",
+   "x": -7,
+   "z": 2,
+   "rotation": 90,
+   "id": "machine-5"
+  },
+  {
+   "type": "boiler",
+   "x": 6.6,
+   "z": -3,
+   "id": "boiler-6"
+  },
+  {
+   "type": "boiler",
+   "x": 6.6,
+   "z": -1.2,
+   "id": "boiler-7"
+  },
+  {
+   "type": "chimney",
+   "x": -7.5,
+   "z": -7,
+   "id": "chimney-8"
+  },
+  {
+   "type": "chimney",
+   "x": 7.5,
+   "z": -7,
+   "id": "chimney-9"
+  },
+  {
+   "type": "pipe",
+   "x": -2.5,
+   "z": -7,
+   "id": "pipe-10"
+  },
+  {
+   "type": "pipe",
+   "x": 2.5,
+   "z": -7,
+   "id": "pipe-11"
+  },
+  {
+   "type": "duct",
+   "x": 0,
+   "z": -6.8,
+   "size": [
+    10,
+    0.4,
+    0.4
+   ],
+   "id": "duct-12"
+  },
+  {
+   "type": "crate",
+   "x": 6,
+   "z": 3,
+   "id": "crate-13"
+  },
+  {
+   "type": "crate",
+   "x": 6.6,
+   "z": 3.4,
+   "id": "crate-14"
+  },
+  {
+   "type": "barrel",
+   "x": 6,
+   "z": 4.6,
+   "id": "barrel-15"
+  },
+  {
+   "type": "barrel",
+   "x": -6,
+   "z": 5,
+   "id": "barrel-16"
+  },
+  {
+   "type": "grate",
+   "x": -5.6,
+   "z": 0,
+   "rotation": 90,
+   "size": [
+    4,
+    1.4,
+    0.08
+   ],
+   "id": "grate-17"
+  },
+  {
+   "type": "railing",
+   "x": -2,
+   "z": 6,
+   "id": "railing-18"
+  },
+  {
+   "type": "railing",
+   "x": 2,
+   "z": 6,
+   "id": "railing-19"
+  },
+  {
+   "type": "brazier",
+   "x": 5.6,
+   "z": -5.6,
+   "id": "brazier-20"
+  },
+  {
+   "type": "brazier",
+   "x": -5.6,
+   "z": -5.6,
+   "id": "brazier-21"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "inicio",
+   "x": 0,
+   "z": 6.5
+  }
+ ],
+ "lighting": {
+  "time": "interior",
+  "ambient": "#ff9c66",
+  "ambientIntensity": 1.6,
+  "sun": "#ff7a3a",
+  "sunIntensity": 1.7
+ },
+ "atmosphere": {
+  "effects": [
+   "smoke",
+   "ash"
+  ]
+ },
+ "combat": {
+  "region": {
+   "x": -5,
+   "z": -5,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacles": [
+   {
+    "column": 3,
+    "row": 2,
+    "kind": "machine"
+   },
+   {
+    "column": 3,
+    "row": 3,
+    "kind": "boiler"
+   },
+   {
+    "column": 3,
+    "row": 4,
+    "kind": "crate"
+   },
+   {
+    "column": 6,
+    "row": 5,
+    "kind": "barrel"
+   },
+   {
+    "column": 6,
+    "row": 6,
+    "kind": "machine"
+   },
+   {
+    "column": 6,
+    "row": 7,
+    "kind": "boiler"
+   },
+   {
+    "column": 5,
+    "row": 1,
+    "kind": "crate"
+   }
+  ],
+  "obstacleKind": "barrel",
+  "spawns": [
+   {
+    "id": "aliado-0",
+    "side": "ally",
+    "column": 1,
+    "row": 2
+   },
+   {
+    "id": "aliado-1",
+    "side": "ally",
+    "column": 1,
+    "row": 4
+   },
+   {
+    "id": "aliado-2",
+    "side": "ally",
+    "column": 1,
+    "row": 6
+   },
+   {
+    "id": "enemigo-0",
+    "side": "enemy",
+    "column": 8,
+    "row": 1
+   },
+   {
+    "id": "enemigo-1",
+    "side": "enemy",
+    "column": 8,
+    "row": 3
+   },
+   {
+    "id": "enemigo-2",
+    "side": "enemy",
+    "column": 8,
+    "row": 5
+   },
+   {
+    "id": "enemigo-3",
+    "side": "enemy",
+    "column": 8,
+    "row": 7
+   }
+  ]
+ }
+}

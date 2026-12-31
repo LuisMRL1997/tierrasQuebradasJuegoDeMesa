@@ -30,7 +30,7 @@ test('Frío consume munición, controla el movimiento y gasta el Enfriamiento co
   assert.equal(s.canUseSkill(p,'glacialbolt'),false);
   const movement=s.enemyMove(e),before=p.inventory.stone;
   act('frostshot',e,'throwStone');
-  assert.equal(p.inventory.stone,before-1);
+  assert.equal(p.inventory.stone,before);
   assert.ok(e.hp<100);
   assert.ok(e.frostChill>0);
   assert.equal(s.enemyMove(e),Math.max(0,movement-1));
@@ -38,7 +38,7 @@ test('Frío consume munición, controla el movimiento y gasta el Enfriamiento co
   act('glacialbolt',e,'throwStone');
   assert.ok(e.hp<hp);
   assert.equal(e.frostChill,undefined);
-  assert.equal(p.inventory.stone,before-2);
+  assert.equal(p.inventory.stone,before);
   assert.equal(s.canUseSkill(p,'glacialbolt'),false);
 });
 

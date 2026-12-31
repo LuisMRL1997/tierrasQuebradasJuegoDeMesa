@@ -1,4 +1,6 @@
 // Character mutations without DOM dependencies.
+import { toggleDiscard } from './build-discards.mjs';
+
 export function createCharacterActions(api) {
   const {
     WEAP, FIRE_SKILLS, AIR_SKILLS, WATER_SKILLS,
@@ -27,7 +29,7 @@ export function createCharacterActions(api) {
   function changeTalent(p, k, creation) {
     if (!p) return false;
     if (creation) {
-      if(k!=='enFeedback'&&k!=='ecoSwap'&&talentOptions(p).includes(k)&&!/[2345]$/.test(k)){if(p.cls==='conjurador'){if(k!=='fire')for(const f of FIRE_SKILLS)delete p.learned[f];if(k!=='air')for(const f of AIR_SKILLS)delete p.learned[f];if(k!=='water')for(const f of WATER_SKILLS)delete p.learned[f];if(k!=='earth')for(const f of EARTH_SKILLS)delete p.learned[f];if(k!=='wild')for(const f of WILD_SKILLS)delete p.learned[f];if(k!=='frost')for(const f of (FROST_SKILLS||[]))delete p.learned[f];if(k!=='electric')for(const f of (ELECTRIC_SKILLS||[]))delete p.learned[f];if(k!=='normality')for(const f of NORMAL_SKILLS)delete p.learned[f];if(k!=='distortion')for(const f of DIST_SKILLS)delete p.learned[f];for(const s of Object.values(CJ_SPEC))if(s.skill!==CJ_SPEC[k]?.skill)delete p.learned[s.skill]}p.talents=[k];
+      if(k!=='enFeedback'&&k!=='ecoSwap'&&talentOptions(p).includes(k)&&!/[2345]$/.test(k)&&(api.talentLevelMet?.(p,k)??true)){if(p.cls==='conjurador'){if(k!=='fire')for(const f of FIRE_SKILLS)delete p.learned[f];if(k!=='air')for(const f of AIR_SKILLS)delete p.learned[f];if(k!=='water')for(const f of WATER_SKILLS)delete p.learned[f];if(k!=='earth')for(const f of EARTH_SKILLS)delete p.learned[f];if(k!=='wild')for(const f of WILD_SKILLS)delete p.learned[f];if(k!=='frost')for(const f of (FROST_SKILLS||[]))delete p.learned[f];if(k!=='electric')for(const f of (ELECTRIC_SKILLS||[]))delete p.learned[f];if(k!=='normality')for(const f of NORMAL_SKILLS)delete p.learned[f];if(k!=='distortion')for(const f of DIST_SKILLS)delete p.learned[f];for(const s of Object.values(CJ_SPEC))if(s.skill!==CJ_SPEC[k]?.skill)delete p.learned[s.skill]}p.talents=[k];
         if(p.cls==='conjurador'){
           api.normalizeEquipment(p);
           trimWisdom(p);
@@ -36,6 +38,10 @@ export function createCharacterActions(api) {
       return true;
     }
     return api.spendTalentPoint(p, k);
+  }
+
+  function changeDiscard(p, kind, key) {
+    return api.hasCatalogKey(kind, key) && toggleDiscard(p, kind, key);
   }
 
   function changeOffhand(p, value) {
@@ -52,6 +58,7 @@ export function createCharacterActions(api) {
   return {
     changeSkill,
     changeTalent,
+    changeDiscard,
     changeOffhand,
     changeEquipment
   };

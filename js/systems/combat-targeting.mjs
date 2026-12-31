@@ -34,7 +34,7 @@ export function validateEnemyRestrictions(context, delegate, p, k, x, y, ...args
   } = context;
   if(!p||p.stunned62)return false;
   const basic=k==='hit'||normalThrow(k);
-  if(p.disarm62&&basic||p.mute62&&!basic&&!['move','rest','collectStones','repair'].includes(k))return false;
+  if(p.disarm62&&basic||p.mute62&&!basic&&!['move','rest','repair'].includes(k))return false;
   if(k==='move'){
     if(p.prison62)return false;
     const owner=context.state.enemies.find(a=>a.id===p.lock62&&alive(a));

@@ -1,0 +1,482 @@
+{
+ "version": 1,
+ "id": "alveric-office",
+ "name": "Oficina de Alveric",
+ "size": {
+  "width": 12,
+  "depth": 8
+ },
+ "ground": "wood",
+ "objects": [
+  {
+   "type": "wall",
+   "x": -4,
+   "z": -4,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-1"
+  },
+  {
+   "type": "wall",
+   "x": 0,
+   "z": -4,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-2"
+  },
+  {
+   "type": "wall",
+   "x": 4,
+   "z": -4,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-3"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": -2,
+   "rotation": 90,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-4"
+  },
+  {
+   "type": "wall",
+   "x": -6,
+   "z": 2,
+   "rotation": 90,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-5"
+  },
+  {
+   "type": "wall",
+   "x": 6,
+   "z": -2,
+   "rotation": 90,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-6"
+  },
+  {
+   "type": "wall",
+   "x": 6,
+   "z": 2,
+   "rotation": 90,
+   "size": [
+    4,
+    2.2,
+    0.2
+   ],
+   "id": "wall-7"
+  },
+  {
+   "type": "wall",
+   "x": -3.5,
+   "z": 4,
+   "size": [
+    5,
+    0.6,
+    0.2
+   ],
+   "id": "wall-8"
+  },
+  {
+   "type": "wall",
+   "x": 3.5,
+   "z": 4,
+   "size": [
+    5,
+    0.6,
+    0.2
+   ],
+   "id": "wall-9"
+  },
+  {
+   "type": "door",
+   "x": 0,
+   "z": 4,
+   "size": [
+    2,
+    1.6,
+    0.22
+   ],
+   "id": "door-1"
+  },
+  {
+   "type": "window",
+   "x": -3,
+   "z": -3.86,
+   "id": "window-1"
+  },
+  {
+   "type": "window",
+   "x": 3,
+   "z": -3.86,
+   "id": "window-2"
+  },
+  {
+   "type": "pipe",
+   "x": 0,
+   "z": -3.75,
+   "size": [
+    4,
+    2,
+    0.2
+   ],
+   "id": "pipe-1"
+  },
+  {
+   "type": "column",
+   "x": -5.7,
+   "z": -3.7,
+   "id": "column-1"
+  },
+  {
+   "type": "column",
+   "x": 5.7,
+   "z": -3.7,
+   "id": "column-2"
+  },
+  {
+   "type": "rug",
+   "x": 0,
+   "z": -1,
+   "size": [
+    4,
+    0.02,
+    3
+   ],
+   "id": "rug-1"
+  },
+  {
+   "type": "desk",
+   "x": 0,
+   "z": -2,
+   "id": "desk-1",
+   "finishes": {
+    "wood": "caoba",
+    "darkWood": "caoba"
+   }
+  },
+  {
+   "type": "chair",
+   "x": 0,
+   "z": -2.75,
+   "id": "chair-1"
+  },
+  {
+   "type": "chair",
+   "x": -0.7,
+   "z": -0.8,
+   "rotation": 180,
+   "id": "chair-2"
+  },
+  {
+   "type": "chair",
+   "x": 0.7,
+   "z": -0.8,
+   "rotation": 180,
+   "id": "chair-3"
+  },
+  {
+   "type": "candelabrum",
+   "x": 0.55,
+   "z": -2,
+   "y": 0.59,
+   "id": "candelabrum-1"
+  },
+  {
+   "type": "books",
+   "x": -0.55,
+   "z": -2.05,
+   "y": 0.59,
+   "id": "books-1"
+  },
+  {
+   "type": "bookshelf",
+   "x": -4.6,
+   "z": -3.65,
+   "id": "bookshelf-1"
+  },
+  {
+   "type": "bookshelf",
+   "x": -1.7,
+   "z": -3.65,
+   "id": "bookshelf-2"
+  },
+  {
+   "type": "bookshelf",
+   "x": 1.7,
+   "z": -3.65,
+   "id": "bookshelf-3"
+  },
+  {
+   "type": "bookshelf",
+   "x": 4.6,
+   "z": -3.65,
+   "id": "bookshelf-4"
+  },
+  {
+   "type": "lamp",
+   "x": -1.6,
+   "z": -2.4,
+   "id": "lamp-1"
+  },
+  {
+   "type": "lamp",
+   "x": 1.6,
+   "z": -2.4,
+   "id": "lamp-2"
+  },
+  {
+   "type": "table",
+   "x": -3.8,
+   "z": 1,
+   "id": "table-1"
+  },
+  {
+   "type": "chair",
+   "x": -3.8,
+   "z": 0.2,
+   "id": "chair-4"
+  },
+  {
+   "type": "chair",
+   "x": -3.8,
+   "z": 1.8,
+   "rotation": 180,
+   "id": "chair-5"
+  },
+  {
+   "type": "chair",
+   "x": -4.7,
+   "z": 1,
+   "rotation": 90,
+   "id": "chair-6"
+  },
+  {
+   "type": "candelabrum",
+   "x": -3.8,
+   "z": 1,
+   "y": 0.54,
+   "id": "candelabrum-2"
+  },
+  {
+   "type": "books",
+   "x": -3.4,
+   "z": 1.1,
+   "y": 0.54,
+   "id": "books-2"
+  },
+  {
+   "type": "furnace",
+   "x": 5.2,
+   "z": 0,
+   "rotation": -90,
+   "id": "furnace-1"
+  },
+  {
+   "type": "chest",
+   "x": 4.9,
+   "z": 2.4,
+   "rotation": -90,
+   "id": "chest-1"
+  },
+  {
+   "type": "crate",
+   "x": 5.4,
+   "z": 3.3,
+   "id": "crate-1"
+  },
+  {
+   "type": "barrel",
+   "x": -5.4,
+   "z": 3.3,
+   "id": "barrel-1"
+  },
+  {
+   "type": "wardrobe",
+   "x": -5.6,
+   "z": -1.6,
+   "rotation": 90,
+   "id": "wardrobe-1"
+  },
+  {
+   "type": "lamp",
+   "x": 4.2,
+   "z": 3.2,
+   "id": "lamp-3"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": 0,
+   "z": 2.4,
+   "rotation": 180
+  },
+  {
+   "id": "desde-calle",
+   "x": 0,
+   "z": 2.6,
+   "rotation": 180
+  }
+ ],
+ "npcs": [
+  {
+   "id": "alveric",
+   "name": "Alveric",
+   "x": 1.4,
+   "z": -1.6,
+   "rotation": -20,
+   "preset": "alveric",
+   "interaction": "hablar-alveric"
+  }
+ ],
+ "interactions": [
+  {
+   "id": "descanso",
+   "x": -3,
+   "z": 2.4,
+   "radius": 1.1,
+   "prompt": "Descansar en la oficina",
+   "title": "Rincón de descanso",
+   "kind": "rest",
+   "text": "Un catre y agua caliente. Descansar repone salud, voluntad y armadura."
+  },
+  {
+   "id": "hablar-alveric",
+   "x": 1.4,
+   "z": -1.3,
+   "radius": 1.3,
+   "prompt": "Hablar con Alveric",
+   "title": "Alveric",
+   "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
+   "kind": "quest",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
+     "options": [
+      {
+       "text": "Aceptamos el encargo.",
+       "next": "aceptado",
+       "requires": [
+        "!quest:nino-desaparecido:accepted"
+       ],
+       "effects": [
+        "quest:nino-desaparecido:accepted"
+       ]
+      },
+      {
+       "text": "¿Dónde se le vio por última vez?",
+       "next": "detalle"
+      },
+      {
+       "text": "Hemos despejado la calle.",
+       "next": "informe",
+       "requires": [
+        "encounter:acecho-cazal",
+        "quest:nino-desaparecido:accepted"
+       ]
+      },
+      {
+       "text": "Ahora no."
+      }
+     ]
+    },
+    {
+     "id": "detalle",
+     "text": "«Nadie lo ha visto desde el toque de calderas. Preguntad a la obrera, y no descartéis a los que miran desde las esquinas.»",
+     "options": [
+      {
+       "text": "Volver.",
+       "next": "saludo"
+      }
+     ]
+    },
+    {
+     "id": "aceptado",
+     "text": "«Bien. La puerta a las calles está a vuestra espalda. Volved enteros.»",
+     "options": [
+      {
+       "text": "En marcha."
+      }
+     ]
+    },
+    {
+     "id": "informe",
+     "text": "«Así que alguien no quiere preguntas. Si las pistas señalan un almacén, entrad juntos.»",
+     "options": [
+      {
+       "text": "De acuerdo."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "documentos",
+   "x": -3.8,
+   "z": 1,
+   "radius": 1.3,
+   "prompt": "Mirar los documentos",
+   "title": "Documentos",
+   "text": "Papeles apilados sobre la mesa de reuniones. Contenido provisional.",
+   "kind": "examine"
+  }
+ ],
+ "transitions": [
+  {
+   "id": "puerta-calle",
+   "x": 0,
+   "z": 3.5,
+   "radius": 1,
+   "prompt": "Salir a las calles de Cazal",
+   "target": "cazal-streets",
+   "spawn": "desde-oficina"
+  }
+ ],
+ "combatZones": [
+  {
+   "id": "sala",
+   "x": 0,
+   "z": 1,
+   "width": 10,
+   "depth": 6
+  }
+ ],
+ "lighting": {
+  "time": "interior"
+ },
+ "atmosphere": {
+  "effects": []
+ },
+ "materials": {
+  "caoba": {
+   "base": "wood",
+   "color": "#6e2f1f",
+   "roughness": 0.4
+  }
+ }
+}

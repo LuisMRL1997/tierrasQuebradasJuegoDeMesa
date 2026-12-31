@@ -105,3 +105,20 @@ button[aria-pressed="true"] { border-color: var(--gold-bright); box-shadow: inse
   .online-shell { padding-inline: 8px; }
   .online-board-panel { padding: 8px; }
 }
+
+#remember-session { width: auto; min-height: 0; margin: 0 6px 0 0; vertical-align: middle; }
+
+.field-error { color: #ffc0ad; font-size: 14px; margin: -6px 0 8px; }
+.field-error:empty { display: none; }
+input[aria-invalid="true"] { border-color: #ffc0ad; }
+summary { cursor: pointer; margin: 8px 0; font-size: 14px; }
+.party-slots { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(150px,1fr)); gap: 10px; }
+.party-slots li { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center;
+  padding: 10px; border: 1px solid var(--gold-line); border-radius: 8px; overflow-wrap: anywhere; }
+.party-slots li.is-ready { border-color: var(--signal); }
+.party-slots li.is-free { border-style: dashed; justify-content: center; color: var(--archive-muted); }
+.party-slots img { width: 96px; height: 96px; object-fit: contain; }
+.creator-frame { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 20; background: #0b1015; opacity: 0; }
+.creator-frame.is-ready { opacity: 1; }
+.combat-frame { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: #12100f; opacity: 0; }
+.combat-frame.is-ready { opacity: 1; }

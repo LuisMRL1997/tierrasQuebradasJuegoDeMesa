@@ -61,6 +61,14 @@ test('las bolsas se desbloquean tras la primera victoria, conservan los niveles 
   assert.equal(actions.buyAmmoBag(game,'knife'),null);
 });
 
+test('la bolsa de piedras ya no se vende: las piedras no se gastan',()=>{
+  const {game,second,actions}=fixture({AMMO_BAGS:{stone:{prices:[5],counts:[0,7],name:'Bolsa de piedras'}}});
+  game.phase='victory';
+  assert.equal(actions.buyAmmoBag(game,'stone'),null);
+  assert.equal(game.gold,20);
+  assert.equal(second.ammoBags,undefined);
+});
+
 test('la compra de reliquias de tienda delega la creacion de cada unidad',()=>{
   const {game,actions,calls}=fixture();
   assert.equal(actions.buyStoreRelic(game,'relic'),true);

@@ -1,0 +1,9 @@
+/* Combate incrustado en la exploración: sin navegación de campaña. */
+header nav { display: none !important; }
+.explore-combat__bar { position: fixed; top: 0.5rem; right: 0.5rem; z-index: 30; }
+.explore-combat__result { border: 1px solid var(--line, #777); border-radius: 8px; padding: 1.2rem; text-align: center; }
+.explore-combat__bar button,
+.explore-combat__result button { font: inherit; padding: 0.5rem 0.9rem; cursor: pointer; }
+.arena-banner { display: none; }
+/* Partida compartida: fuera del turno propio las órdenes quedan bloqueadas. */
+.not-my-turn :is([data-skill], [data-item], [data-conjuse], [data-confirm-end], #end) { pointer-events: none; opacity: .5; }

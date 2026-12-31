@@ -9,8 +9,9 @@ import {FAMILIARS as specs57, MELEE_ONLY as close62, SUMMONER_PROFILES as school
 import {hp52} from '../../js/data/enemy-stats.mjs';
 
 // Una sesión real por caso, sin evaluar el archivo fuente ni sustituir sus reglas.
-export function createCombatSession() {
+export function createCombatSession({progressionMetadata} = {}) {
   const {platform} = fixture();
+  platform.progressionMetadata = progressionMetadata;
   const localStorage = {getItem:()=>null,setItem(){}};
   platform.getStorage = () => localStorage;
   platform.window = globalThis;

@@ -1,5 +1,6 @@
 import {acDrainForcePower} from './arcane-rules.mjs';
 import { TACHION_CAPACITY, TACHION_CHARGE_THRESHOLD } from '../data/classes/arcanista/abilities.mjs';
+import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 
 export function createArcaneTechniques(context) {
   const TACHION_GENERATORS = new Set([
@@ -96,20 +97,17 @@ export function createArcaneTechniques(context) {
         if(!(0,context.alive)(t))(0,context.acFV)(p,r('acConsume'));
         break;
       }
-      case'acGather':
-      {
-        let key=r('acCarve')?'knife':'stone';
-        p.inventory[key]=(p.inventory[key]||0)+4+(0,context.acN)(p,'acGather');
-        break;
-      }
       case'acVolley':
       {
-        let count=(0,context.acCount)(p),b=(0,context.ammoDamage)(p,context.acAmmo,false)+2+Number(n>=2)+Number(n>=4),ast=(0,context.skill58)(p)+(0,context.destiny27)(p);
+        let count=(0,context.acCount)(p),ast=(0,context.skill58)(p)+(0,context.destiny27)(p);
         for(let i=0;i<count;i++){
-          (0,context.wildConsume)(p,context.acAmmo);
+          // Lo que falte de la munición elegida se completa con piedras.
+          const ammo=ammoCount(p,context.acAmmo)>0?context.acAmmo:STONE_SKILL;
+          const b=(0,context.ammoDamage)(p,ammo,false)+2+Number(n>=2)+Number(n>=4);
+          (0,context.wildConsume)(p,ammo);
           if(!(0,context.alive)(t))continue;
           (0,context.damage)(t,Math.max(0,b+(0,context.battlePresence)(p)+(0,context.takeCry)(p)+(i===0?ast:0)-(0,context.distDamageCut)(p)));
-          (0,context.acStore)(p,t,context.acAmmo);
+          (0,context.acStore)(p,t,ammo);
         }
         break;
       }

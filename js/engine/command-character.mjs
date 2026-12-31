@@ -1,8 +1,10 @@
-import {C, ATTR, S, WEAP} from '../data/catalogs.mjs';
+import {C, ATTR, S, TAL, WEAP} from '../data/catalogs.mjs';
 import {ARM} from '../data/armor.mjs';
 import {OFFHAND} from '../data/offhands.mjs';
 import {PORTRAITS} from '../data/portraits.mjs';
 import {PLAYER_PROGRESSION_RULES} from '../data/player-progression.mjs';
+import {isValidAppearance} from '../characters3d/appearance-contract.mjs';
+import {validDiscards} from '../systems/build-discards.mjs';
 
 // Solo entradas de creación, nunca una ficha de partida enviada por un cliente.
 export function isRecord(value) {
@@ -24,8 +26,12 @@ const validIndex = (index, length) => Number.isInteger(index) && index >= 0 && i
 const validName = name => typeof name === 'string' && name.trim().length > 0 && name.length <= 80;
 
 export function createCommandCharacter(input, domain) {
-  if (!hasFields(input, fields, ['armor', 'offhand'])) return null;
-  const {name, cls, portrait, weapon, attrs, learned, talents, armor = 1, offhand = 'none'} = input;
+  if (!hasFields(input, fields, ['armor', 'offhand', 'appearance3d', 'discarded'])) return null;
+  const {name, cls, portrait, weapon, attrs, learned, talents, armor = 1, offhand = 'none', appearance3d, discarded} = input;
+  if (appearance3d !== undefined && !(isRecord(appearance3d) && isValidAppearance(appearance3d))) return null;
+  if (discarded !== undefined && !(isRecord(discarded) && validDiscards(discarded, {
+    skills: key => Object.hasOwn(S, key), talents: key => Object.hasOwn(TAL, key)
+  }))) return null;
   if (!validName(name) || typeof cls !== 'string' || !Object.hasOwn(C, cls) ||
       !Number.isInteger(portrait) || portrait < 1 || portrait > PORTRAITS[cls].length ||
       !validIndex(weapon, WEAP.length) || !validIndex(armor, ARM.length) ||
@@ -41,7 +47,9 @@ export function createCommandCharacter(input, domain) {
 
   const player = {
     name: name.trim(), cls, portrait, level: 1, weapon, attrs: [...attrs],
-    learned: {}, talents: [], offhand, gear: {armor, relics: [], weaponLevels: {}, armorLevels: {}}
+    learned: {}, talents: [], offhand, gear: {armor, relics: [], weaponLevels: {}, armorLevels: {}},
+    ...(appearance3d !== undefined && {appearance3d: {...appearance3d}}),
+    ...(discarded !== undefined && {discarded: structuredClone(discarded)})
   };
   if (domain.remaining(player) !== 0) return null;
   domain.characterOperations.changeTalent(player, talents[0], true);
@@ -72,8 +80,8 @@ export function createCommandCharacter(input, domain) {
   domain.normalizeEquipment(player);
   domain.trimWisdom(player);
   if (player.weapon !== weapon || player.gear.armor !== armor || player.offhand !== offhand ||
-      !domain.canWeapon(player, weapon) || !domain.hasLearned(player) ||
-      !domain.initialTalent(player) || domain.wisdomFree(player) < 0 ||
+      !domain.canWeapon(player, weapon) || domain.buildProgression.creationIssues(player).length ||
+      domain.wisdomFree(player) < 0 ||
       !entries.every(([key, n]) => domain.skillPool(player).includes(key) && domain.rank(player, key) === n)) return null;
   return player;
 }

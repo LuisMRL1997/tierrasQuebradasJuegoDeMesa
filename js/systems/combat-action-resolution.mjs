@@ -127,7 +127,7 @@ export function resolveRelicAction(context, delegate, x, y, ...args){
     current, valid, contactBasic, contactSkill
   } = context;
   const p=current(),key=context.selected,previous=context.relicAttackContext;
-  if(p&&key&&valid(p,key,x,y)&&!['move','teleport','jet','rest','repair','collectStones','relicDrain'].includes(key)){
+  if(p&&key&&valid(p,key,x,y)&&!['move','teleport','jet','rest','repair','relicDrain'].includes(key)){
     context.relicAttackContext={p,attackKey:key,melee:key==='hit'?contactBasic(p):contactSkill(key)}
   }
   try{

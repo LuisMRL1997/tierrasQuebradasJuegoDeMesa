@@ -18,6 +18,14 @@ const framing = {
   arthropod: { extent: 0.83, focus: 0.71 },
   hydra: { extent: 1.12, focus: 0.94 },
   dragon: { extent: 1.28, focus: 1.24 },
+  rodent: { extent: 0.3, focus: 0.9 },
+  serpent: { extent: 0.55, focus: 0.45 },
+  cobra: { extent: 0.6, focus: 0.75 },
+  humanoid: { extent: 0.95, focus: 1 },
+  turret: { extent: 0.75, focus: 0.62 },
+  drone: { extent: 0.75, focus: 0.82 },
+  crawler: { extent: 0.62, focus: 0.3 },
+  static: { extent: 0.8, focus: 0.65 },
 };
 
 function stage(scene) {
@@ -124,7 +132,7 @@ export function createViewerScene(viewport, creature) {
       mixer.addEventListener("finished", finishPlayback);
     }
     action = mixer.clipAction(clip).reset();
-    if (["death", "fall", "takeoff", "land"].includes(name)) {
+    if (/(^|_)(death|fall|takeoff|land|liftoff)$/.test(name)) {
       action.setLoop(LoopOnce, 1);
       action.clampWhenFinished = true;
     }

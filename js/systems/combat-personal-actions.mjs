@@ -1,4 +1,5 @@
 // Operaciones personales que consumen acciones o alteran recursos en combate.
+import { ammoCount } from './ammunition.mjs';
 export function createCombatPersonalActions(context) {
   function repairAllowed(p) {
     return context.state?.phase === 'battle' && context.alive(p) && p.actions > 0 &&
@@ -47,35 +48,6 @@ export function createCombatPersonalActions(context) {
     context.render();
   }
 
-  function gatheredAmmo(p) {
-    const rank = !context.scavenger(p) ? 0 : context.hasTalent(p, 'baScavenge4') ? 4 :
-      context.hasTalent(p, 'baScavenge3') ? 3 : context.hasTalent(p, 'baScavenge2') ? 2 : 1;
-    const loot = [{stone:5},{stone:7},{stone:10,knife:2},{stone:5,knife:5,shuriken:2},
-      {stone:5,knife:5,shuriken:3,tomahawk:1}][rank];
-    const names = {stone:'piedras',knife:'cuchillos',shuriken:'shurikens',tomahawk:'tomahawk'};
-    const parts = Object.entries(loot).map(([key, amount]) => amount + ' ' + names[key]);
-    return {loot,label:parts.join(', ').replace(/, ([^,]+)$/,' y $1')};
-  }
-
-  function collectStones() {
-    const p = context.current();
-    if (!context.canUseSkill(p, 'collectStones')) return;
-    const {loot,label} = gatheredAmmo(p);
-    for (const [key, amount] of Object.entries(loot)) {
-      p.inventory[key] = (p.inventory[key] || 0) + amount;
-    }
-    context.evPay(p, 'collectStones');
-    context.log(p.name + ' recoge ' + label + '.');
-    if (context.scavenger(p) && !p.baScavenged) {
-      p.baScavenged = true;
-      context.grantPhysical(p);
-      context.log(p.name + ' · Rebuscar permite una acción física adicional este turno.');
-    }
-    context.selected = 'move';
-    context.save();
-    context.render();
-  }
-
   function itemAllowed(p,k,conj){
       const {personalUsable, getStats, evBonus, THROW_ITEMS}=context;
       if(!personalUsable(p))return false;
@@ -115,7 +87,7 @@ export function createCombatPersonalActions(context) {
 
   function canThrow(p,k){
       const {personalUsable, evBonus, THROW_SKILLS}=context;
-      return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
+      return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&ammoCount(p,k)>0}
 
   function itemUse(k){
     const {current,THROW_ITEMS,canThrow,getStats,restValue,restore,ITEMS,log,save,render}=context;
@@ -135,5 +107,5 @@ export function createCombatPersonalActions(context) {
     log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()
   }
 
-  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
+  return {repairAllowed,repairAction,restAction,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
 }

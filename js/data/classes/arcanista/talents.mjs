@@ -89,7 +89,7 @@ export const talents = {
   ],
   "acCarve": [
     "Tallado psíquico",
-    "Recolectar crea cinco cuchillos normales."
+    "Al inicio de cada turno tallas 1 cuchillo arrojadizo."
   ],
   "acMass": [
     "Extracción masiva I",
@@ -280,3 +280,6 @@ export const groups = {
     "acFortune"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

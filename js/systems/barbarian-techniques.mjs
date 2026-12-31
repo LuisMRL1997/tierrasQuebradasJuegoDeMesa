@@ -1,5 +1,6 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 import {BARBARIAN_IRA_CAPACITY as IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
+import { ammoPriority } from './ammunition.mjs';
 export function createBarbarianTechniques(context) {
   function iraRank(p){
     if(p?.cls!=='barbaro')return 0;
@@ -101,7 +102,7 @@ export function createBarbarianTechniques(context) {
     return k==='pummel'&&(0,context.hasTalent)(p,'baCombo2')&&!!p.baTarget&&context.state?.enemies?.some(e=>(0,context.comboReady)(p,e)&&(0,context.distance)(p,e)===1)
   }
   function barbAmmo(p){
-    return [...Object.keys(context.THROW_SKILLS),'throwConj'].filter(k=>(0,context.wildAmmoCount)(p,k)>0)
+    return ammoPriority(p).filter(k=>(0,context.wildAmmoCount)(p,k)>0)
   }
   function barbChoice(p){
     let list=(0,context.barbAmmo)(p);

@@ -75,3 +75,17 @@ test("las hidras predeterminan y validan las cabezas; las otras familias no admi
   assert.throws(() => normalizeCreatureConfig({ ...minimum, headCount: 1 }), /Solo las hidras/);
   assert.throws(() => normalizeCreatureConfig({ ...water, crest: "mane" }), /incompatible.*crest/);
 });
+
+test("los pelajes del caballo son fichas sobre un mismo cuerpo y los animales pequeños conservan su anatomía", () => {
+  const horses = Object.values(creaturePresets).filter(preset => preset.species === "equine_horse");
+  assert.equal(horses.length, 5);
+  assert.equal(new Set(horses.map(({ coatColor }) => coatColor)).size, 5);
+  for (const horse of horses) {
+    assert.deepEqual([horse.ears, horse.tail, horse.crest], ["equine", "horse_tail", "horse_mane"], horse.id);
+    assert.doesNotThrow(() => normalizeCreatureConfig(horse));
+  }
+  assert.equal(species.rat.family, species.mouse.family);
+  assert.notEqual(species.rat.asset, species.mouse.asset);
+  assert.notEqual(species.snake.family, species.king_cobra.family);
+  assert.throws(() => normalizeCreatureConfig({ id: "x", species: "rat", tail: "horse_tail" }));
+});

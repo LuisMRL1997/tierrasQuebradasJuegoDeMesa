@@ -28,21 +28,27 @@ function renderField([field, label, catalog], appearance, e) {
     `<option value="${e(id)}" ${id === value ? 'selected' : ''}>${e(item.label)}</option>`).join('')}</select></label>`;
 }
 
-export function renderAppearanceOptions({ hero, personalized, error, escape: e }) {
-  const appearance = personalized ? sanitizeAppearance(hero.appearance3d, hero.cls) : null;
-  return `<section class="creator-section creator-appearance" aria-label="Representación del personaje">
-    <div class="creator-field-label">Representación del personaje</div>
-    <div class="creator-appearance__modes" role="group" aria-label="Modo de creación">
-      <button type="button" class="btn-secondary" data-appearance-mode="classic" aria-pressed="${!personalized}">Clásico</button>
-      <button type="button" class="btn-secondary" data-appearance-mode="3d" aria-pressed="${Boolean(personalized)}">Personalizado 3D</button>
-    </div>
-    ${error ? `<p class="creator-appearance__error" role="status">${e(error)}</p>` : ''}
-    ${appearance ? `<fieldset class="creator-appearance__fields">
+const groups = [
+  ['body', 'Cuerpo', ['body', 'build', 'skinColor', 'eyeColor', 'modelVariant']],
+  ['hair', 'Cabello y barba', ['hair', 'hairColor', 'beard', 'beardColor']],
+  ['clothes', 'Ropa', ['shirt', 'shirtColor', 'pants', 'pantsColor', 'boots', 'bootsColor']],
+  ['extras', 'Complementos', ['gloves', 'glovesColor', 'belt', 'beltColor', 'cape', 'capeColor']]
+];
+
+export function renderAppearanceOptions({ hero, openGroups = new Set(['body']), escape: e }) {
+  const appearance = sanitizeAppearance(hero.appearance3d, hero.cls);
+  const sections = groups.map(([id, title, names]) => `<details class="creator-appearance__group" data-appearance-group="${id}" ${openGroups.has(id) ? 'open' : ''}>
+      <summary>${title}</summary>
+      <div class="creator-appearance__grid">${fields.filter(([field]) => names.includes(field))
+        .map(field => renderField(field, appearance, e)).join('')}</div>
+    </details>`).join('');
+  return `<section class="creator-section creator-appearance" aria-label="Apariencia del personaje">
+    <fieldset class="creator-appearance__fields">
       <legend>Apariencia cosmética</legend>
-      <p>No cambia estadísticas, habilidades ni equipamiento jugable. Conservas tu retrato clásico.</p>
+      <p>No cambia estadísticas, habilidades ni equipamiento jugable.</p>
       <button type="button" class="btn-secondary" data-random-appearance>Apariencia aleatoria</button>
-      <div class="creator-appearance__grid">${fields.map(field => renderField(field, appearance, e)).join('')}</div>
-    </fieldset>` : ''}
+      ${sections}
+    </fieldset>
   </section>`;
 }
 

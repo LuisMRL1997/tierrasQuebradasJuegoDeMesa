@@ -14,18 +14,31 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/refactoring-history.md](docs/refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
 | [guia_visual.md](guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |
 | [docs/characters-3d.md](docs/characters-3d.md) | Forja 3D independiente, ficha JSON, catálogo modular y regeneración de humanoides. |
+| [docs/exploration.md](docs/exploration.md) | Exploración libre, NPC, diálogos, conexiones, encuentros y combate sobre el mismo escenario. |
 | [docs/creatures-3d.md](docs/creatures-3d.md) | Forja de cuadrúpedos, ficha JSON, rig compartido, piezas y efectos elementales. |
+| [docs/scenarios-3d.md](docs/scenarios-3d.md) | Escenarios 3D modulares, formato JSON de mapas, editor, prefabs, validador, guía para crear mapas y exploración. |
+| [docs/monsters-3d.md](docs/monsters-3d.md) | Monstruos, construcciones, jefes y arquetipos: fichas, piezas, rigs y cobertura. |
 | [docs/animations-3d.md](docs/animations-3d.md) | Biblioteca de animaciones 3D, laboratorio, sincronización y extensión de anatomías. |
-| [docs/combat-3d.md](docs/combat-3d.md) | Tablero experimental en 3D, proyección de unidades, reproducción y regreso al clásico. |
+| [docs/vfx-3d.md](docs/vfx-3d.md) | Efectos visuales 3D: componentes, configuración, laboratorio, cobertura y limitaciones. |
+| [docs/audio.md](docs/audio.md) | Sistema de audio, catálogo, cómo añadir sonidos y pistas, procedencia y límites. |
+| [docs/music-direction.md](docs/music-direction.md) | Identidad musical y referencias estéticas por clase. |
+| [docs/combat-3d.md](docs/combat-3d.md) | Combate en 3D, proyección de unidades y reproducción. |
+| [docs/unificacion-3d.md](docs/unificacion-3d.md) | Presentación exclusivamente 3D: cambios, legacy conservado, pruebas y limitaciones. |
 | [docs/multiplayer-design.md](docs/multiplayer-design.md) | Plan de multijugador online y trabajo pendiente de interfaz, persistencia y despliegue. |
 | [docs/command-session-api.md](docs/command-session-api.md) | Contrato headless del motor (10.1). |
 | [docs/room-service-api.md](docs/room-service-api.md) | Contrato de salas, permisos y secuencias en memoria (10.2). |
 | [docs/multiplayer-server-api.md](docs/multiplayer-server-api.md) | Servidor local HTTP/SSE, identidad y límites (10.3). |
+| [docs/multiplayer-security.md](docs/multiplayer-security.md) | Perfiles de red, clave de alta privada, confianza del proxy, límites y requisitos previo al despliegue (10.6A). |
+| [docs/multiplayer-railway.md](docs/multiplayer-railway.md) | Railway desde main, releases manuales, frontera aislada y smoke remoto. |
+| [docs/multiplayer-deployment.md](docs/multiplayer-deployment.md) | Perfil Render Free, lease de escritor, migraciones y verificación remota (10.6C). |
+| [docs/multiplayer-operations.md](docs/multiplayer-operations.md) | Preflight, liveness/readiness, logs privados, métricas agregadas y cierre controlado (10.6B). |
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
+| [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B), commit transaccional (10.5C) y trabajo pendiente. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
 | [docs/classes/teurgo-design.md](docs/classes/teurgo-design.md) | Poder del sacrificio, Forma de ciervo, Consagración, Campo de hierba y reglas del Teurgo. |
+| [docs/progression-metadata.md](docs/progression-metadata.md) | Categorías, niveles, sinergias y recomendaciones de habilidades y talentos. |
 | [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
@@ -60,12 +73,30 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Apariencia cosmética de héroes y proyección del equipo jugable | `js/characters3d/appearance-contract.mjs`, `js/combat3d/unit-mapper.mjs` | `tests/unit/appearance-contract.test.mjs`, `tests/integration/appearance-persistence.test.mjs`, `tests/unit/combat3d-projection.test.mjs` |
 | Catálogo visual, anclajes y GLB de equipamiento modular | `js/characters3d/equipment-catalog.mjs`, `scripts/characters3d/build-equipment-assets.mjs` | `tests/unit/characters3d-schema.test.mjs`, `tests/integration/characters3d-assets.test.mjs` |
 | Visor, ficha JSON, rigs y piezas de criaturas 3D | `creature-viewer.html`, `js/creatures3d/`, `scripts/characters3d/build-creatures-assets.mjs`, `scripts/characters3d/{quadruped,rigs,components}/` | `tests/unit/creatures3d-schema.test.mjs`, `tests/integration/creatures3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
+| Fichas, piezas y rigs de monstruos y construcciones 3D | `js/monsters3d/`, `scripts/characters3d/build-monster-assets.mjs`, `scripts/characters3d/monsters/` | `tests/unit/monsters3d-catalog.test.mjs`, `tests/integration/monsters3d-assets.test.mjs`, `tests/e2e/creature_viewer.py` |
 | Catálogo, reproducción de animaciones 3D y laboratorio | `animation-lab.html`, `js/animations3d/`, `css/animation-lab.css` | `tests/unit/animations3d-*.test.mjs`, `tests/e2e/animation_lab.py` |
+| Escenarios 3D, mapas JSON, editor y exploración libre | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/`, `css/scenarios-3d.css` | `tests/unit/scenarios3d-*.test.mjs`, `tests/e2e/scenarios_3d.py`, `tests/e2e/map_editor.py` |
+| Registrar mapas, prefabs y validación de escenarios (sin tocar código; validar con `node scripts/scenarios/validate.mjs`) | `assets/scenarios/{registry,prefabs}.json`, `js/scenarios3d/{registry,prefabs,validator}.mjs`, `scripts/scenarios/` | `tests/unit/scenarios3d-authoring.test.mjs` |
+| Escenarios en combate, región de batalla y registro por campaña | `js/scenarios3d/{battle-region,battle-composition,registry,editor-combat}.mjs`, `js/combat3d/{scenery,board-camera,scene-toolbar}.mjs`, `assets/scenarios/combat/` | `tests/unit/scenarios3d-battle.test.mjs`, `tests/e2e/combat_scenarios.py` |
+| Recompensas, reparto, gestión de personajes y comercio al explorar | `js/campaign/`, `js/exploration/{results-panel,manage-host,campaign-session}.mjs`, `js/ui/manage-*.mjs`, `manage.html`, `css/manage.css` | `tests/integration/campaign-rewards.test.mjs`, `tests/e2e/exploration.py` |
+| Exploración libre, historia declarativa y paso a combate (crear contenido solo con JSON) | `js/exploration/`, `js/scenarios3d/{exploration,explore-app}.mjs`, `explore-combat.html` (copia de `index.html`: mantener su estructura) | `tests/unit/exploration.test.mjs`, `tests/unit/exploration-pointer.test.mjs`, `tests/integration/exploration-combat.test.mjs`, `tests/e2e/exploration.py` |
 | API de sesión, consultas y acciones del motor | `js/systems/game-session-api.mjs`, `createGame(platform)` en `js/game.mjs` | `tests/unit/game-session-api.test.mjs`, `tests/integration/game-api.test.mjs` |
 | Comandos de dominio sin navegador y fichas de creación | `js/engine/command-session.mjs`, `js/engine/command-character.mjs` | `tests/integration/command-session.test.mjs` |
+| Campaña compartida en el servidor (exploración, combate y checkpoint por estado) | `js/engine/campaign-command-session.mjs`, `campaign-exploration.mjs`, `js/exploration/begin-combat.mjs`, `server/campaign-game.mjs`, `session-factory.mjs`, `scenario-maps.mjs` | `tests/integration/multiplayer-campaign.test.mjs` |
 | Salas en memoria, permisos y protocolo de comandos | `js/multiplayer/room-service.mjs`, `room.mjs`, `room-protocol.mjs` | `tests/unit/room-protocol.test.mjs`, `tests/integration/multiplayer-room.test.mjs` |
+| Checkpoints privados y recuperación reproducible del motor | `server/game-checkpoint.mjs` | `tests/integration/game-checkpoint.test.mjs` |
+| Checkpoints privados de salas, asientos, invitaciones y recibos | `server/room-checkpoint.mjs`, `js/multiplayer/room-checkpoint-state.mjs` | `tests/integration/room-checkpoint.test.mjs` |
+| Commit privado antes de ACK/SSE (10.5C) | `server/durable-room-service.mjs`, `server/supabase-room-repository.mjs`, `server/room-persistence-config.mjs`, migración `20261229000100_multiplayer_registry.sql` | `tests/integration/durable-room-service.test.mjs`, `tests/unit/supabase-room-repository.test.mjs`, `supabase/tests/multiplayer_registry_test.sql` |
+| Identidad durable y recuperación (10.5D) | `server/durable-guest-registry.mjs`, `js/multiplayer/room-session.mjs`, migración `20261229000200_multiplayer_guests.sql` | `tests/integration/multiplayer-reconnection.test.mjs`, `tests/unit/room-session.test.mjs`, `supabase/tests/multiplayer_guests_test.sql` |
+| Seguridad de red y alta privada (10.6A) | `server/server-security.mjs`, `server/request-limits.mjs`, `server/multiplayer-server.mjs`, `servir.py` | `tests/unit/server-security.test.mjs`, `tests/integration/multiplayer-server.test.mjs`, `tests/e2e/static_preview.py` |
+| Despliegue Railway aislado (10.6C) | server/railway-config.mjs, railway.json, Dockerfile.railway | tests/unit/railway-deployment.test.mjs, tests/integration/render-deployment.test.mjs, tests/unit/deployment-smoke.test.mjs |
+| Despliegue Render Free y escritor exclusivo (10.6C) | `server/render-config.mjs`, `server/writer-lease.mjs`, `render.yaml`, migración `20261230000100_multiplayer_writer_lease.sql`, `scripts/multiplayer/verify-deployment.mjs` | `tests/unit/render-deployment.test.mjs`, `tests/integration/render-deployment.test.mjs`, `tests/unit/deployment-smoke.test.mjs`, `supabase/tests/multiplayer_writer_lease_test.sql` |
+| Operación del servidor multijugador (10.6B) | `server/server-operation-config.mjs`, `server/server-lifecycle.mjs`, `server/server-telemetry.mjs`, `server/start.mjs` | `tests/unit/server-operations.test.mjs`, `tests/integration/server-operations.test.mjs` |
 | Servidor de red, identidad invitada, eventos y límites | `server/multiplayer-server.mjs`, `guest-registry.mjs`, `room-events.mjs`, `request-limits.mjs` | `tests/integration/multiplayer-server.test.mjs`, `tests/unit/server-guards.test.mjs` |
-| Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
+| Transporte del cliente, sala y tablero cooperativo | `js/multiplayer/room-client.mjs`, `room-event-stream.mjs`, `server-config.mjs`, `js/ui/multiplayer-*.mjs`, `multiplayer.html`, `css/multiplayer.css` |
+| Creador completo del personaje de una sala | `room-creator.html`, `js/ui/room-creator.mjs`, `css/room-creator.css`, `js/engine/command-character.mjs` | `tests/unit/room-client.test.mjs`, `tests/unit/multiplayer-board.test.mjs`, `tests/integration/multiplayer-client.test.mjs`, `tests/e2e/multiplayer.py` |
+| Campaña compartida: órdenes, exploración autoritativa, economía y votos | `js/engine/campaign-*.mjs`, `js/exploration/begin-combat.mjs`, `server/{campaign-game,session-factory,scenario-maps}.mjs` | `tests/integration/multiplayer-campaign.test.mjs`, `tests/integration/campaign-manage.test.mjs` |
+| Campaña compartida en el navegador: exploración, combate, resultados y personaje | `online-{explore,combat,manage}.html`, `js/scenarios3d/online-app.mjs`, `js/exploration/{online-*,peers,combat-overlay,shared-fight}.mjs`, `js/multiplayer/host-session.mjs` | `tests/unit/online-link.test.mjs`, `tests/unit/shared-fight.test.mjs`, `tests/e2e/multiplayer.py` |
 | Cuentas, perfiles, resultados del test, preferencias y nombres comunitarios (Supabase 10.7A) | `js/accounts/*.mjs`, `supabase/migrations/*.sql`, `.env.example` | `tests/unit/supabase-config.test.mjs`, `tests/unit/profile-validation.test.mjs`, `tests/unit/supabase-migrations.test.mjs`, `tests/integration/profile-service.test.mjs` |
 | Composición del contexto de combate y delegados de clase | `js/systems/combat-context.mjs` | `tests/unit/combat-context.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
@@ -83,14 +114,20 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Controles cosméticos y vista previa en Identidad y Equipo | `js/ui/creator-appearance.mjs`, `js/ui/creator-preview.mjs`, `js/characters3d/creator-preview-scene.mjs`, `css/creator-appearance.css` | `tests/unit/creator-appearance.test.mjs`, `tests/e2e/creator_3d.py` |
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
-| Turno libre, panel de acciones y tablero 2.5D de estatuas | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs`, `js/ui/miniature-art.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/unit/miniatures.test.mjs`, `tests/e2e/expedition.py` |
-| Representación experimental del combate individual en 3D | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
+| Turno libre, panel de acciones y rejilla de órdenes (oculta bajo el 3D) | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/e2e/expedition.py` |
+| Audio: motor, catálogo, música adaptativa, ambiente y sonidos de combate, exploración e interfaz | `js/audio/`, `js/ui/audio-settings.mjs`, `css/audio.css`; ver [docs/audio.md](docs/audio.md) | `tests/unit/audio-*.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/e2e/audio.py` |
+| Presentación 3D del combate (única; sin selector 2.5D) | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
+| Retratos 3D de héroes (fichas, archivo, sala, gestión) | `js/ui/hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | `tests/unit/hero-portraits.test.mjs`, `tests/e2e/creator_3d.py` |
+| Atajos de teclado del creador | `js/ui/creator-keys.mjs` | `tests/unit/creator-keys.test.mjs`, `tests/e2e/creator_3d.py` |
+| Efectos visuales 3D de habilidades, estados y zonas, y su laboratorio | `js/vfx3d/`, `js/combat3d/vfx-bridge.mjs`, `vfx-lab.html`, `css/vfx-lab.css`, `scripts/vfx3d/` | `tests/unit/vfx3d-*.test.mjs`, `tests/e2e/vfx_lab.py`, `tests/e2e/combat_3d.py` |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
 | Casillas tácticas, coordenadas y eventos de selección | `js/ui/combat-tiles.mjs`, `js/ui/battle-targets.mjs` | `tests/unit/combat-board.test.mjs`, `tests/e2e/expedition.py` |
+| Menú de combate (cuatro acciones, paginación, teclado, favoritas y confirmaciones) | `js/ui/action-menu-model.mjs`, `js/ui/action-menu.mjs`, `css/action-menu.css` | `tests/unit/action-menu.test.mjs`, `tests/e2e/expedition.py` |
+| Ataque normal contextual, munición, preferencias de combate y cuchillo de turno | `js/systems/combat-basic-attack.mjs`, `ammunition.mjs`, `combat-preferences.mjs`, `turn-knife.mjs` | `tests/integration/ammo-attack.test.mjs`, `tests/integration/multiplayer-campaign.test.mjs` |
 | Contornos, áreas y estados visuales sobre el tablero | `js/ui/combat-overlays.mjs`, `js/ui/combat-markers.mjs` | `tests/unit/combat-board.test.mjs` |
 | Manual de campaña | `js/ui/manual.mjs` | `tests/unit/information-views.test.mjs`, `tests/e2e/expedition.py` |
 | Fichas de aliados, iniciativa, información de enemigos y paneles de estado | `js/ui/unit-card.mjs`, `js/ui/combat-info.mjs`, `js/ui/combat-panels.mjs` | `tests/unit/information-views.test.mjs` |
-| Catálogo de miniaturas y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
+| Catálogo de miniaturas (legacy, no visible) y escenarios por capítulo | `js/data/miniatures.mjs`, `assets/arenas/` | `tests/unit/miniatures.test.mjs` |
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Colores, espaciado y tipografía compartidos | `css/tokens.css` | — |
 | Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
@@ -109,6 +146,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Operaciones de combate: acciones personales y despacho base de habilidades avanzadas | `js/systems/combat-personal-actions.mjs`, `js/systems/combat-action-resolution.mjs` | `tests/unit/combat-personal-actions.test.mjs`, `tests/unit/combat-action-resolution.test.mjs`, `tests/unit/combat-action-pipeline.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |
 | Repertorio, rangos, reserva y coste de habilidades | `js/systems/character-learning.mjs` | `tests/unit/character-rules.test.mjs`, `tests/integration/character-model.test.mjs` |
 | Metadatos de aprendizaje, familias y especializaciones | `js/data/character-rule-definitions.mjs` | `tests/integration/character-model.test.mjs` |
+| Categorías, niveles, sinergias y afinidades por clase | `skillMetadata` y `talentMetadata` en `js/data/classes/`, `js/data/progression-metadata.mjs` | `tests/unit/progression.test.mjs` |
+| Clasificación de la build, descartes y requisitos de creación | `js/systems/build-*.mjs`, `progression-rules.mjs`, `creation-requirements.mjs` | `tests/unit/progression.test.mjs`, `tests/integration/progression-session.test.mjs` |
+| Bordes, avisos, descartar y repertorio completo | `js/ui/build-advice.mjs`, `css/build-advice.css` | `tests/e2e/expedition.py` |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Restricciones, normalización, costes históricos y potencia del equipo | `js/systems/character-equipment.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `tests/unit/legacy-domain-regression.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
@@ -176,6 +216,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 
 ## Trampas del código heredado
 
+- **El arte y tablero 2D/2.5D son legacy.** No ofrecer selector ni respaldo que los muestre; la rejilla 2.5D oculta solo recibe las órdenes del 3D.
 - **`pruebas.cjs` es un lanzador compatible de las pruebas de módulos.** Las pruebas importan los módulos de producción. No evaluar el código fuente del motor con `new Function` ni eliminar sus imports; usar módulos de dominio o una sesión real aislada mediante `tests/helpers/combat-session.mjs`. El acceso interno de integración es transitorio y no amplía la API pública.
 - **Los servicios de interfaz, almacenamiento y reproducción llegan al motor mediante `startApp(services, platform)`** desde `js/main.mjs`. Cada instancia mantiene su propia sesión; la plataforma inyecta los efectos externos. La composición visual heredada consulta el contexto vigente y conserva todavía algunos efectos de las reglas previos al render. Los sistemas de dominio pueden importarse directamente desde `js/systems/`. En las pruebas heredadas los servicios visuales pueden estar ausentes; su uso debe tolerarlo (`desktop?.…`). Los sistemas de dominio no deben depender del DOM ni de los servicios visuales.
 - **Algunas pruebas de integración usan un DOM simulado.** Que pasen no demuestra que el navegador cargue los módulos: tras cambiar imports o `index.html`, ejecutar también el recorrido en navegador.
@@ -193,6 +234,7 @@ node -e "const {execSync:x}=require('node:child_process'),fs=require('node:fs');
 ## Guardado local (etapa actual)
 
 - Claves de `localStorage`: `tq:campaign:<id>` guarda cada campaña junto con su portada en un único registro (la biblioteca se deriva de esos registros, sin índice aparte) y `tq-cazal-v5` es el guardado anterior a la biblioteca, que se copia una vez y **nunca se borra**.
+- Una campaña puede llevar `exploration` (campo opcional, [docs/exploration.md](docs/exploration.md)): conservarlo al reescribir el registro.
 - Toda lectura y escritura de campañas pasa por `SaveRepository`. `js/main.mjs` inyecta el repositorio de la biblioteca y `save-session.mjs` coordina la sesión. El motor solo inyecta el acceso al almacenamiento heredado cuando no hay servicios, como en las pruebas de sesión con almacenamiento en memoria.
 - Los guardados pertenecen al navegador y al origen, puerto incluido. Cambiar de puerto parece «perder» las partidas: usar siempre el de `servir.py` y, para mover una partida, exportar e importar su JSON.
 - Las pruebas usan almacenamiento en memoria o un perfil vacío, con datos ficticios. No leer, modificar ni borrar partidas reales del usuario.

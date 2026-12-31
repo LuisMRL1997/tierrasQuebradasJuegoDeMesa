@@ -17,17 +17,44 @@ export function createCharacterEvents(api) {
     }
   }
 
+  // El sonido de aprendizaje sale de comparar el estado de antes y de después del cambio.
+  function learn(creation, change) {
+    if (!creation) api.observe?.();
+    if (!change()) return false;
+    refresh(creation);
+    if (!creation) api.observe?.();
+    return true;
+  }
+
+  function bindDiscards(creation) {
+    const doc = api.getDocument();
+
+    doc.querySelectorAll('[data-discard]').forEach(button => {
+      button.onclick = () => {
+        const [id, kind, key] = button.dataset.discard.split(',');
+        const open = !!button.closest('.build-repertoire');
+
+        if (!actions.changeDiscard(find(id, creation), kind, key)) return;
+
+        refresh(creation);
+
+        const repertoire = open && doc.querySelector(`[data-repertoire="${id}"]`);
+        if (repertoire) repertoire.open = true;
+        doc.querySelector(`[data-discard="${id},${kind},${key}"]`)?.focus({preventScroll: true});
+      };
+    });
+  }
+
   function bindWisdom(creation) {
     const doc = api.getDocument();
+    bindDiscards(creation);
 
     doc.querySelectorAll('[data-wisdom]').forEach(button => {
       button.onclick = () => {
         const [id, k, d] = button.dataset.wisdom.split(',');
         const p = find(id, creation);
 
-        if (!actions.changeSkill(p, k, d, creation)) return;
-
-        refresh(creation);
+        if (!learn(creation, () => actions.changeSkill(p, k, d, creation))) return;
 
         if (creation) {
           doc.querySelector(`[data-wisdom="${id},${k},${d}"]`)
@@ -45,9 +72,7 @@ export function createCharacterEvents(api) {
         const [id, k] = button.dataset.talent.split(',');
         const p = find(id, creation);
 
-        if (!actions.changeTalent(p, k, creation)) return;
-
-        refresh(creation);
+        if (!learn(creation, () => actions.changeTalent(p, k, creation))) return;
 
         if (creation) {
           doc.querySelector(`[data-talent="${id},${k}"]`)

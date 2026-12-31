@@ -1,3 +1,4 @@
+import { heroPortrait } from './hero-portraits.mjs';
 const phases = {
   battle: 'En combate',
   camp: 'En el refugio',
@@ -155,7 +156,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           return `<figure style="--card-order:${index}">
             <div class="showcase-media">
               <span class="showcase-badge" aria-hidden="true">${meta.mark}</span>
-              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}" alt="Retrato de ${e(member.name)}">
+              ${heroPortrait(member, e, `Retrato de ${member.name}`)}
               <div class="showcase-meta">
                 <span>Nivel ${lvl}</span>
                 <i aria-hidden="true"></i>
@@ -242,8 +243,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           <h3>${e(card.title)}</h3>
           <div class="party-faces" aria-label="Grupo de ${e(card.title)}">
             ${card.group.map(member => `
-              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}"
-                alt="Retrato de ${e(member.name)}" title="${e(member.name)}">`).join('')}
+              <span title="${e(member.name)}">${heroPortrait(member, e, `Retrato de ${member.name}`)}</span>`).join('')}
             <span>${card.group.length} ${card.group.length === 1 ? 'Explorador' : 'Exploradores'}${names ? ` (${e(names)})` : ''}</span>
           </div>
           <div class="campaign-progress">

@@ -1,23 +1,23 @@
 import { sides } from "./creature-rig.mjs";
 import { hydraChains } from "./hydra.mjs";
 
-const cycle = (t, phase = 0) => Math.sin(2 * Math.PI * t + phase);
-const pulse = t => Math.sin(Math.PI * t) ** 2;
-const ramp = t => t * t * (3 - 2 * t);
+export const cycle = (t, phase = 0) => Math.sin(2 * Math.PI * t + phase);
+export const pulse = t => Math.sin(Math.PI * t) ** 2;
+export const ramp = t => t * t * (3 - 2 * t);
 const rotation = (axis, angle) => t => {
   const half = angle(t) / 2;
   return [...[0, 1, 2].map(i => i === axis ? Math.sin(half) : 0), Math.cos(half)];
 };
-const pitch = (name, angle) => [name, rotation(0, angle)];
-const yaw = (name, angle) => [name, rotation(1, angle)];
-const roll = (name, angle) => [name, rotation(2, angle)];
+export const pitch = (name, angle) => [name, rotation(0, angle)];
+export const yaw = (name, angle) => [name, rotation(1, angle)];
+export const roll = (name, angle) => [name, rotation(2, angle)];
 const yawRoll = (name, yawAngle, rollAngle) => [name, t => {
   const [x, y] = [yawAngle(t) / 2, rollAngle(t) / 2];
   return [Math.sin(x) * Math.sin(y), Math.sin(x) * Math.cos(y),
     Math.cos(x) * Math.sin(y), Math.cos(x) * Math.cos(y)];
 }];
-const lift = height => ["root", t => [0, height(t), 0], "translation"];
-const clip = (duration, ...tracks) => ({ duration, tracks });
+export const lift = height => ["root", t => [0, height(t), 0], "translation"];
+export const clip = (duration, ...tracks) => ({ duration, tracks });
 
 function wings(flap, tuck) {
   return sides.flatMap(([side, sign]) => [

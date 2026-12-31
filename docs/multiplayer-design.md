@@ -323,6 +323,7 @@ snapshot canónico completo si se introduce información privada.
    idempotentes, checkpoints/versiones, reconnect por `afterSeq`, failover
    controlado y migración/compatibilidad. Añadir fallos simulados entre
    mutación, commit y broadcast.
+   **10.5A/B implementadas:** [recuperación privada de motor y salas](multiplayer-persistence.md), con semilla, versión, secuencia, membresías, invitaciones y recibos verificables. Quedan la persistencia SQL transaccional, la identidad recuperable y la reconexión.
 6. **Endurecer y observar.** TLS/WSS, validación de origen y auth, límites de
    payload/ritmo, logs con `roomId/seq/commandId` sin secretos, métricas de
    latencia/rechazo y procedimientos de respaldo. Probar concurrencia y abuso.
@@ -401,3 +402,21 @@ servicios; cuotas y precios se deben verificar de nuevo al implementar:
 - [Socket.IO: garantías de entrega](https://socket.io/docs/v4/delivery-guarantees/), [rooms](https://socket.io/docs/v4/rooms/) y [middlewares de autenticación](https://socket.io/docs/v4/middlewares/).
 - [Supabase Realtime](https://supabase.com/docs/guides/realtime), [autorización con RLS](https://supabase.com/docs/guides/realtime/authorization) y [precios de Realtime](https://supabase.com/docs/guides/realtime/pricing).
 - [Firebase Realtime Database](https://firebase.google.com/docs/database), [reglas de seguridad](https://firebase.google.com/docs/database/security) y [precios](https://firebase.google.com/pricing).
+
+### Avance 10.5C
+
+El almacenamiento transaccional privado ya tiene implementación opt-in para el servidor. 10.5D añade identidad invitada recuperable y reconexión tras recargar/reiniciar, incluido reintento idempotente del comando pendiente. Quedan despliegue y pruebas con varios dispositivos. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Avance 10.6A
+
+Perfiles explícitos de red, control de alta para prueba privada, validación de proxy, límites globales y de lectura, y protección de archivos ocultos en el servidor estático de desarrollo. [Contrato y límites de seguridad](multiplayer-security.md). Pendientes TLS real, operación, despliegue y validación en distintas redes.
+
+### Avance 10.6B
+
+Preflight de configuración, rutas de liveness/readiness, logs estructurados acotados, métricas agregadas privadas y drenaje de handlers/colas al apagar. [Preparación operativa](multiplayer-operations.md). Pendientes 10.6C (alojamiento, proxy TLS y migraciones de prueba) y 10.6D (redes y jugadores reales).
+
+### Avance 10.6C — Preparación del alojamiento
+
+Perfil Render Free y plantilla de Web Service, lease transaccional de escritor para evitar solapamiento, verificación HTTPS/CORS/SSE y guía para desplegar sin credenciales rastreadas. Ver [despliegue](multiplayer-deployment.md). Pendientes migración SQL validada y prueba de una instancia remota antes de cerrar 10.6C; luego 10.6D con jugadores reales.
+
+Alternativa Railway para cuentas bloqueadas por tarjeta en Render: mismo motor y almacenamiento, perfil aislado y validación remota pendiente. Ver [Railway](multiplayer-railway.md).

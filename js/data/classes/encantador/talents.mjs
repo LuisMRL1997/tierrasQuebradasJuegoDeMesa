@@ -61,11 +61,11 @@ export const talents = {
   ],
   "enCollector": [
     "Recolector I",
-    "Un robot deposita 3 piedras en tu inventario al inicio de cada turno, incluso con el Aura agotada. No ocupa espacio de Robótica."
+    "Un robot te entrega 1 cuchillo arrojadizo al inicio de cada turno, incluso con el Aura agotada. No ocupa espacio de Robótica."
   ],
   "enCollector2": [
     "Recolector II",
-    "Recibes 6 piedras en total al iniciar cada turno, incluso sin Aura."
+    "El robot sigue entregando 1 cuchillo arrojadizo por turno; ya no añade piedras, que están siempre disponibles."
   ],
   "enRobotics": [
     "Robótica",
@@ -428,3 +428,6 @@ export const groups = {
     "enSteel2"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const talentMetadata = {};

@@ -1,15 +1,28 @@
 import {MAX_MEMBERS} from './room-protocol.mjs';
+import {validateRoomState} from './room-checkpoint-state.mjs';
 
 // Agregado por sala. La sesión de comandos es privada y nunca se devuelve a un cliente.
-export function createRoom({id,owner,game}) {
-  const members = new Map([[owner.subject,owner]]);
-  const usedMemberIds = new Set([owner.id]);
-  let status = 'lobby', seq = 1, confirmed = null, gameRevision = 0, actorId = null;
-  let assignments = new Map();
+export function createRoom({id,owner,game,checkpointable=false,restored=null,kind=restored?.game?.kind??'combat'}) {
+  if (restored) validateRoomState(restored,game);
+  const ownerMemberId = restored ? restored.ownerMemberId : owner.id;
+  const members = new Map(restored ? restored.members.map(member=>[member.subject,member]) : [[owner.subject,owner]]);
+  const usedMemberIds = new Set(restored ? restored.usedMemberIds : [owner.id]);
+  let status = restored?.status ?? 'lobby', seq = restored?.seq ?? 1;
+  let confirmed = restored ? game.snapshot() : null, gameRevision = restored?.gameRevision ?? 0;
+  let actorId = restored ? game.status().actorId : null;
+  let assignments = new Map(restored?.assignments ?? []);
+  let stableGame = checkpointable ? game.checkpoint() : null;
+
+  function checkpoint() {
+    return structuredClone({
+      id,ownerMemberId,members:[...members.values()],usedMemberIds:[...usedMemberIds],
+      status,seq,gameRevision,assignments:[...assignments],game:stableGame
+    });
+  }
 
   function snapshot() {
     return structuredClone({
-      id,seq,status,ownerMemberId:owner.id,
+      id,kind,seq,status,ownerMemberId,
       members:[...members.values()].map(member=>({
         id:member.id,name:member.name,ready:member.ready,
         hero:status==='lobby'?member.hero:null
@@ -28,6 +41,16 @@ export function createRoom({id,owner,game}) {
     usedMemberIds.add(member.id);
     seq++;
     return null;
+  }
+
+  // Una campaña cerrada no se reanuda: conservar la partida solo engorda el registro guardado.
+  function discardGame(blank) {
+    game = blank;
+    stableGame = checkpointable ? game.checkpoint() : null;
+    confirmed = null;
+    gameRevision = 0;
+    actorId = null;
+    assignments = new Map();
   }
 
   function authorizeActor(member,requested) {
@@ -64,6 +87,12 @@ export function createRoom({id,owner,game}) {
       ids.some(heroId=>typeof heroId!=='string' || !nextAssignments.get(heroId)) ||
       (gameStatus.actorId!==null && !nextAssignments.has(gameStatus.actorId))) return fail();
 
+    // No publicar ni guardar el estado parcialmente avanzado si falla el adaptador.
+    if (checkpointable) {
+      const nextGame = game.checkpoint();
+      if (nextGame.revision!==result.revision) return fail();
+      stableGame = nextGame;
+    }
     confirmed = next;
     assignments = nextAssignments;
     actorId = gameStatus.actorId;
@@ -72,7 +101,7 @@ export function createRoom({id,owner,game}) {
   }
 
   function start(member) {
-    if (member.id!==owner.id) return 'FORBIDDEN';
+    if (member.id!==ownerMemberId) return 'FORBIDDEN';
     if (status!=='lobby') return 'INVALID_ROOM_PHASE';
     const roster = [...members.values()];
     if (roster.some(person=>!person.ready || !person.hero)) return 'MEMBERS_NOT_READY';
@@ -86,12 +115,17 @@ export function createRoom({id,owner,game}) {
     if (!member) return 'NOT_MEMBER';
     if (status==='closed') return 'ROOM_CLOSED';
     if (type==='room.close') {
-      if (member.id!==owner.id) return 'FORBIDDEN';
+      if (member.id!==ownerMemberId) return 'FORBIDDEN';
       status = 'closed';
       seq++;
       return null;
     }
     if (status==='failed') return 'ROOM_FAILED';
+    if (type==='room.invite') {
+      if (member.id!==ownerMemberId) return 'FORBIDDEN';
+      seq++;
+      return null;
+    }
 
     let error = null;
     try {
@@ -99,7 +133,7 @@ export function createRoom({id,owner,game}) {
         case 'room.leave':
           if (status!=='lobby') return 'INVALID_ROOM_PHASE';
           members.delete(subject);
-          if (member.id===owner.id) status = 'closed';
+          if (member.id===ownerMemberId) status = 'closed';
           break;
         case 'party.setHero':
           if (status!=='lobby') return 'INVALID_ROOM_PHASE';
@@ -115,13 +149,20 @@ export function createRoom({id,owner,game}) {
         case 'room.start':
           error = start(member);
           break;
+        case 'game.campaign':
+          if (status!=='active') return 'INVALID_ROOM_PHASE';
+          if (kind!=='campaign') return 'UNKNOWN_COMMAND';
+          if (assignments.get(payload.actorId)!==member.id) return 'NOT_YOUR_HERO';
+          error = applyGame({type,...payload});
+          break;
         case 'game.startEncounter':
           if (status!=='active') return 'INVALID_ROOM_PHASE';
-          if (member.id!==owner.id) return 'FORBIDDEN';
+          if (member.id!==ownerMemberId) return 'FORBIDDEN';
           error = applyGame({type});
           break;
         case 'game.action':
         case 'game.endTurn':
+          if (kind==='campaign') return 'UNKNOWN_COMMAND';
           error = authorizeActor(member,payload.actorId);
           if (!error) error = applyGame({type,...payload});
           break;
@@ -152,8 +193,11 @@ export function createRoom({id,owner,game}) {
 
   // Los métodos internos no son la interfaz de transporte; el servicio comprueba identidad y secuencia.
   return Object.freeze({
-    snapshot,join,execute,legalTargets,
+    snapshot,join,execute,legalTargets,discardGame,
+    ...(checkpointable ? {checkpoint} : {}),
+    kind,
     hasMember:subject=>members.has(subject),
+    heroOf:subject=>[...assignments].find(([,memberId])=>memberId===members.get(subject)?.id)?.[0]??null,
     hasUsedMemberId:memberId=>usedMemberIds.has(memberId),
     get seq(){return seq},
     get status(){return status},

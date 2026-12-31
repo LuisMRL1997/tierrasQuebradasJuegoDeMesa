@@ -1,7 +1,8 @@
 // Solo emite instantáneas confirmadas por el servicio, consultadas con la
 // identidad de cada suscriptor. No retransmite acks, tokens ni invitaciones.
-export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartbeatMs = 15_000}) {
+export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartbeatMs = 15_000,maxBlockedMs=30_000}) {
   const streams = new Set();
+  let closed=false;
 
   function remove(stream, end = false) {
     streams.delete(stream);
@@ -23,6 +24,7 @@ export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartb
         return false;
       }
       stream.blocked = !response.write(value);
+      if (stream.blocked) stream.blockedAt=now();
       return true;
     } catch {
       remove(stream);
@@ -59,14 +61,17 @@ export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartb
 
   const timer = setInterval(()=>{
     for (const stream of streams) {
-      if (valid(stream) && !stream.blocked) write(stream,': heartbeat\n\n');
+      if (stream.blocked && now()-stream.blockedAt>=maxBlockedMs) {
+        remove(stream);
+        stream.response.destroy();
+      } else if (valid(stream) && !stream.blocked) write(stream,': heartbeat\n\n');
     }
   },heartbeatMs);
   timer.unref();
 
   function subscribe(identity,roomId,response) {
     const count = [...streams].filter(stream=>stream.identity.subject===identity.subject).length;
-    if (streams.size >= maxStreams || count >= maxStreamsPerGuest) return false;
+    if (closed || streams.size >= maxStreams || count >= maxStreamsPerGuest) return false;
     const stream = {identity,roomId,response,seq:0,blocked:false};
     response.writeHead(200,{
       'Content-Type':'text/event-stream; charset=utf-8',
@@ -89,10 +94,18 @@ export function createRoomEvents({rooms,now,maxStreams,maxStreamsPerGuest,heartb
     }
   }
 
+  // Posición en vivo: no se guarda y se omite a quien todavía esté vaciando su búfer.
+  function presence(roomId,data) {
+    for (const stream of streams) {
+      if (stream.roomId===roomId && !stream.blocked && valid(stream)) event(stream,'room.presence',{presence:data});
+    }
+  }
+
   function close() {
+    closed=true;
     clearInterval(timer);
     for (const stream of streams) remove(stream,true);
   }
 
-  return Object.freeze({subscribe,publish,close});
+  return Object.freeze({subscribe,publish,presence,close,count:()=>streams.size});
 }

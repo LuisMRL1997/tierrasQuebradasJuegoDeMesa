@@ -111,6 +111,12 @@ def verify_lab(page):
             page.locator("#skip").click()
         expect(status).to_have_attribute("data-playback", "idle")
 
+    page.locator("#mode").select_option("demo")
+    page.locator("#creature").select_option("esqueleto")
+    expect(status).to_have_text("Escenario listo.", timeout=30000)
+    play_clip(page, "creature", "attack_melee")
+    expect(status).to_have_attribute("data-playback", "idle")
+
     slider(page, "#speed", 2)
     expect(page.locator("#speed-value")).to_have_text("2.00×")
     run_demo(page, "ranged")

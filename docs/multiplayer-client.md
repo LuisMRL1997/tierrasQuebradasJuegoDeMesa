@@ -1,9 +1,20 @@
 # Fase 10.4 — Cliente web de combate cooperativo
 
-La prueba online conecta la interfaz estática con el
+El cliente web conecta la interfaz estática con el
 [servidor HTTP/SSE](multiplayer-server-api.md). Desde el menú principal
-se accede por **Online → Combate cooperativo**. Las campañas en línea
-y el juego infinito completo siguen en preparación.
+se accede por **Online → Combate cooperativo**. «Crear sala» abre la campaña
+compartida «El niño desaparecido»; el modo infinito sigue en preparación.
+
+## Campaña compartida (9E.2)
+
+- Sala: código de 10 símbolos, cuatro plazas, creador de personajes completo y estado «listo».
+- Exploración: el mismo explorador 3D (`online-explore.html`). Cada jugador mueve a su héroe y conserva su cámara.
+- Combate: la vista táctica habitual (`online-combat.html`) sobre el escenario; solo actúa quien tiene el turno.
+- Resultados, botín por voto, bolsa propia y panel de personaje (`online-manage.html`). Las fichas ajenas
+  se consultan, no se editan.
+- El servidor decide reglas, azar y recompensas; los navegadores solo envían órdenes y representan el estado.
+- Pendiente: las opciones de combate que se guardan en el personaje (munición, cabeza de flecha y similares)
+  no se admiten, y el cambio de equipo no ofrece mejoras (tampoco en solitario).
 
 ## Dos jugadores en el mismo ordenador
 
@@ -41,6 +52,7 @@ confianza (LAN o VPN), puede escuchar en la dirección IPv4 de esa interfaz:
 
 ```powershell
 # Sustituir por la dirección PRIVADA real de la interfaz del anfitrión.
+$env:TQ_SERVER_MODE = "lan"
 $env:TQ_SERVER_HOST = "192.168.1.50"
 node server/start.mjs
 ```
@@ -66,9 +78,9 @@ Esta fase no incluye ese despliegue.
   fragmentos. Heartbeats y recuperación sin reejecución automática.
 - `multiplayer-page.mjs`: sala, perfil temporal, fichas, estado de conexión
   y acciones. Los nombres, logs y errores se representan mediante texto.
-- `multiplayer-board.mjs`: tablero de 10×10 y miniaturas existentes.
-  No resuelve reglas; solo permite destinos confirmados para la revisión
-  y actor actuales. Las acciones se confirman explícitamente.
+- `multiplayer-board.mjs`: tablero 2D heredado; la página ya no lo usa y se
+  conserva como código histórico. Las salas antiguas sin campaña muestran un
+  aviso y solo permiten cerrarlas o abandonarlas.
 - `multiplayer-presets.mjs`: cuatro fichas válidas para la prueba:
   Bárbaro, Teurgo, Zahorí y Hechicero. El servidor aplica la validación real.
 
@@ -85,18 +97,15 @@ la IA, los daños y el azar siguen estando en el servidor.
   Una confirmación perdida bloquea comandos nuevos: se puede reintentar
   exactamente la misma intención y el servidor deduplica su identificador.
   Un snapshot viejo no reemplaza uno nuevo, aunque llegue como ack.
-- La credencial vive en memoria JavaScript, no en la URL o el almacenamiento.
-  Recargar o cerrar la pestaña pierde la sesión del invitado. El servidor
-  tampoco conserva partidas después de reiniciar. No hay recuperación
-  durable, sustitución de jugadores ausentes ni cuentas aún.
-- El conjunto inicial de acciones es el de 10.1: mover, golpe, carga,
-  descansar, reparar, recoger y arrojar piedras, curar, bola de fuego y
-  choque espectral. Una acción no disponible presenta cero destinos.
-  El creador completo, demás clases/técnicas, progresión, inventario y tienda
-  en línea quedan pendientes. Una campaña puede detenerse si requiere
-  opciones de progresión aún no admitidas.
-- No hay exploración, NPC, PvP ni campaña narrativa conectada todavía.
-  El modo solitario conserva su presentación y sus reglas.
+- Desde 10.5D se conserva la credencial y el comando pendiente en
+  sessionStorage, con opción explícita de recordar sesión en un dispositivo
+  confiable. El modo Supabase permite recuperar tras reiniciar. Véase
+  [persistencia](multiplayer-persistence.md). Desde 10.6A, una prueba privada
+  exige una clave de alta adicional que se introduce en el formulario,
+  solo se usa al crear la identidad de invitado y no se guarda en la sesión.
+  No es la invitación a una sala ni una cuenta de Supabase.
+- Las salas de combate anteriores (`room.create`) conservan su conjunto reducido de acciones.
+  El modo solitario mantiene su presentación y sus reglas.
 
 ## Comprobaciones
 
@@ -105,11 +114,11 @@ node --test tests/unit/room-client.test.mjs tests/unit/multiplayer-board.test.mj
 py tests/e2e/multiplayer.py
 ```
 
+El E2E admite `PLAYERS=2` o `PLAYERS=4` (por defecto, ambos) y `SHOTS=<carpeta>` para capturas.
+
 La integración abre el servidor real en loopback y conecta clientes
-independientes con identidad propia. Comprueba fichas válidas, sala,
-turnos, acción ajena rechazada, sincronización y cierre. Las pruebas
-unitarias fijan la lectura SSE, reintento exacto, reconexión y bloqueo de
-objetivos antiguos. El E2E usa dos contextos de navegador y revisa el flujo
-de menú, lobby, tablero, permisos visuales y cinco tamaños de ventana.
+independientes con identidad propia. El E2E crea la sala, entra solo con el
+código, completa el creador, recorre oficina y calle, combate y recarga; con
+dos navegadores gana el combate, vota el botín y abre el panel de personaje.
 La prueba con amigos en equipos diferentes y la comprobación en un
 dispositivo físico deben hacerse en la red privada de prueba.

@@ -200,14 +200,20 @@ test('Sobremarcha convierte cada tres cargas y conserva el sobrante', () => {
   assert.deepEqual([p.physical,p.drive46],[2,1]);
 });
 
-test('Recolector deposita tres piedras por rango solo durante combate', () => {
+test('Recolector prepara un cuchillo por turno sin duplicarlo al repetir el inicio', () => {
   const {context:c}=fixture();
-  const p={cls:'encantador',hp:10,ranks:{enCollector:2},inventory:{stone:1}};
+  c.log=()=>{};
+  c.state={phase:'battle',stage:1,round:1};
+  const p={cls:'encantador',hp:10,talents:['enCollector'],inventory:{stone:1}};
   c.collect36(p);
-  assert.equal(p.inventory.stone,7);
+  c.collect36(p);
+  assert.deepEqual(p.inventory,{stone:1,knife:1});
+  c.state={...c.state,round:2};
+  c.collect36(p);
+  assert.equal(p.inventory.knife,2);
   c.state={phase:'camp'};
   c.collect36(p);
-  assert.equal(p.inventory.stone,7);
+  assert.equal(p.inventory.knife,2);
 });
 
 test('Ingenio no se aplica a una forja ya gratuita ni tras su primer uso', () => {

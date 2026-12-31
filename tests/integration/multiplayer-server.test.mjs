@@ -296,3 +296,118 @@ test('la desconexión durante un cuerpo incompleto no detiene el servidor', asyn
   });
   assert.equal((await f.request('/health')).status,200);
 });
+
+test('modo privado: acceso a invitados bajo proxy explícito, clave y orígenes sin suplantación', async t=>{
+  const key='Q'.repeat(43), httpsOrigin='https://game.example';
+  const f=await fixture(t,{mode:'private',trustedProxies:['127.0.0.1'],
+    allowedOrigins:[httpsOrigin],accessKey:key});
+  const proxy={'X-Forwarded-Proto':'https','X-Forwarded-For':'203.0.113.8',Origin:httpsOrigin};
+  denied(await f.request('/health'),'HTTPS_REQUIRED',403);
+  denied(await f.request('/health',{headers:{...proxy,'X-Forwarded-Proto':'http'}}),'HTTPS_REQUIRED',403);
+  denied(await f.request('/health',{headers:{...proxy,'X-Forwarded-For':'203.0.113.8, 127.0.0.1'}}),'INVALID_PROXY',403);
+  denied(await f.request('/api/v1/guests',{headers:proxy,body:{}}),'ACCESS_DENIED',403);
+  const wrong=await f.request('/api/v1/guests',{headers:proxy,body:{accessKey:'Z'.repeat(43)}});
+  denied(wrong,'ACCESS_DENIED',403);
+  assert.equal(JSON.stringify(wrong.data).includes(key),false);
+  const issued=await f.request('/api/v1/guests',{headers:proxy,body:{accessKey:key}});
+  assert.equal(issued.status,201);
+  assert.ok(issued.headers.get('strict-transport-security'));
+  assert.equal(JSON.stringify(issued.data).includes(key),false);
+  denied(await f.request('/api/v1/commands',{headers:proxy,token:key,
+    body:f.command('room.create',{name:'Ada'})}),'UNAUTHORIZED',401);
+  const made=ok(await f.request('/api/v1/commands',{headers:proxy,token:issued.data.token,
+    body:f.command('room.create',{name:'Ada'})}));
+  assert.equal(made.snapshot.members.length,1);
+  denied(await f.request('/health',{headers:{...proxy,Origin:'https://other.example'}}),'ORIGIN_FORBIDDEN',403);
+});
+
+test('cuota global de invitados se aplica a distintas IP del proxy; salud no agota el presupuesto global',async t=>{
+  const key='P'.repeat(43);
+  const f=await fixture(t,{mode:'private',trustedProxies:['127.0.0.1'],allowedOrigins:['https://game.example'],
+    accessKey:key,limits:{globalGuestRequestsPerMinute:2,globalRequestsPerMinute:3}});
+  const headers=ip=>({'X-Forwarded-Proto':'https','X-Forwarded-For':ip});
+  for (const ip of ['203.0.113.1','203.0.113.2'])
+    assert.equal((await f.request('/api/v1/guests',{headers:headers(ip),body:{accessKey:key}})).status,201);
+  denied(await f.request('/api/v1/guests',{headers:headers('203.0.113.3'),body:{accessKey:key}}),'RATE_LIMIT',429);
+  assert.equal((await f.request('/health',{headers:headers('203.0.113.4')})).status,200);
+  denied(await f.request('/missing',{headers:headers('203.0.113.4')}),'RATE_LIMIT',429);
+});
+
+test('el cuerpo lento se corta sin procesarlo, y el proceso sigue saludable', {timeout:5000}, async t=>{
+  const f=await fixture(t,{limits:{bodyTimeoutMs:100}});
+  const response=await new Promise((resolve,reject)=>{
+    const socket=createConnection({host:'127.0.0.1',port:Number(new URL(f.base).port)});
+    let raw='';
+    socket.setEncoding('utf8');
+    socket.once('error',reject);
+    socket.on('data',data=>{raw+=data;});
+    socket.once('end',()=>{socket.destroy();resolve(raw);});
+    socket.once('connect',()=>{
+      socket.write('POST /api/v1/guests HTTP/1.1\r\nHost: localhost\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n{');
+    });
+    t.after(()=>socket.destroy());
+  });
+  assert.match(response,/HTTP\/1\.1 408/);
+  assert.match(response,/REQUEST_TIMEOUT/);
+  assert.equal((await f.request('/health')).status,200);
+  denied(await f.request('/api/v1/guests',{body:{},headers:{'Content-Encoding':'gzip'}}),'UNSUPPORTED_MEDIA_TYPE',415);
+});
+
+test('un código de sala basta para entrar, y la identidad que concede no sirve para nada más', async t=>{
+  const f=await fixture(t,{mode:'local',accessKey:'k'.repeat(40)});
+  const byKey=await f.request('/api/v1/guests',{body:{accessKey:'k'.repeat(40)}});
+  const owner=byKey.data.token;
+  const room=(await f.create(owner)).data;
+  assert.match(room.inviteCode,/^[0-9A-HJKMNP-TV-Z]{10}$/);
+  denied(await f.request('/api/v1/guests',{body:{}}),'ACCESS_DENIED',403);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:'0000000000'}}),'ROOM_UNAVAILABLE',403);
+  const friend=(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}})).data.token;
+  denied(await f.create(friend),'ROOM_SCOPE',403);
+  const other=(await f.create(owner,'Otra')).data;
+  denied(await f.join(friend,other.inviteCode),'ROOM_SCOPE',403);
+  denied(await f.snapshot(friend,other.snapshot.id),'ROOM_SCOPE',403);
+  assert.equal((await f.join(friend,'ZZZZZZZZZZ')).data.error,'ROOM_UNAVAILABLE');
+  assert.equal((await f.join(friend,room.inviteCode)).data.accepted,true);
+  denied(await f.send(friend,room.snapshot.id,'room.invite',{open:false}),'FORBIDDEN');
+  const renewed=(await f.send(owner,room.snapshot.id,'room.invite',{open:true})).data;
+  assert.notEqual(renewed.inviteCode,room.inviteCode);
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:room.inviteCode}}),'ROOM_UNAVAILABLE',403);
+  const closed=(await f.send(owner,room.snapshot.id,'room.invite',{open:false})).data;
+  denied(await f.request('/api/v1/guests',{body:{inviteCode:closed.inviteCode}}),'INVITE_EXPIRED',403);
+});
+
+test('la posición en vivo la publica solo quien controla un héroe y no se guarda',async t=> {
+  const {request,guest,dispatch,send,subscribe,command,snapshot}=await fixture(t);
+  const owner=await guest();
+  const stranger=await guest();
+  const created=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data;
+  const id=created.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=(token,body)=>request('/api/v1/rooms/'+id+'/presence',{token,body});
+  assert.equal((await publish(owner,pose)).data.error,'INVALID_ROOM_PHASE');
+  await send(owner,id,'party.setHero',{hero:hero('Ada')});
+  await send(owner,id,'room.ready',{ready:true});
+  await send(owner,id,'room.start');
+  const stream=await subscribe(owner,id);
+  t.after(()=>stream.close());
+  const before=(await snapshot(owner,id)).data;
+  assert.equal((await publish(owner,pose)).data.accepted,true);
+  let event=await stream.next();
+  while(event && !event.presence) event=await stream.next();
+  assert.deepEqual(event.presence,{heroId:'p0',...pose});
+  assert.equal((await publish(owner,{...pose,hero:'p1'})).status,400);
+  assert.equal((await publish(stranger,pose)).data.accepted,false);
+  assert.deepEqual((await snapshot(owner,id)).data,before);
+});
+
+test('la posición en vivo no gasta el cupo de órdenes de quienes comparten dirección',async t=>{
+  const {request,guest,command,dispatch}=await fixture(t,{limits:{requestsPerMinute:4,globalRequestsPerMinute:4,
+    presenceRequestsPerMinute:6}});
+  const owner=await guest();
+  const id=(await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).data.snapshot.id;
+  const pose={scenario:'alveric-office',x:1,z:2,rotation:90,moving:true};
+  const publish=()=>request('/api/v1/rooms/'+id+'/presence',{token:owner,body:pose});
+  for (let i=0;i<6;i++) assert.equal((await publish()).status,200);
+  assert.equal((await publish()).status,429);
+  assert.equal((await dispatch(owner,command('room.createCampaign',{name:'Ana'}))).status,200);
+});

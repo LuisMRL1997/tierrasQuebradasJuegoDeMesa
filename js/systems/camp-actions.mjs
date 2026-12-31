@@ -31,7 +31,8 @@ export function createCampActions(api) {
   }
 
   function buyAmmoBag(game, key) {
-    if (!Object.hasOwn(AMMO_BAGS, key) || !bagsUnlocked(game) || !['camp', 'victory', 'lost'].includes(game.phase)) return null;
+    // La bolsa de piedras sigue en el catálogo por las partidas que ya la compraron.
+    if (key === 'stone' || !Object.hasOwn(AMMO_BAGS, key) || !bagsUnlocked(game) || !['camp', 'victory', 'lost'].includes(game.phase)) return null;
     const p = purchaseTarget(game);
     const level = bagLevel(p, key);
     const price = AMMO_BAGS[key].prices[level];
@@ -70,16 +71,22 @@ export function createCampActions(api) {
     return game.party.some(p => p.tp > 0 && api.talentOptions(p).some(key => api.canTalent(p, key)));
   }
 
-  function advanceMission(game) {
+  // Atributos y talentos son obligatorios; los puntos de habilidad pueden reservarse.
+  function hasPendingAllocations(game) {
+    return hasPendingTalents(game) || game.party.some(p => p.upgrade > 0);
+  }
+
+  // allowPending: al explorar, las decisiones pendientes no detienen la marcha.
+  function advanceMission(game, {allowPending = false} = {}) {
     if (game.phase === 'won') return 'archive';
-    if (hasPendingTalents(game)) return null;
+    if (!allowPending && hasPendingAllocations(game)) return null;
     if (!['camp','lost'].includes(game.phase)) game.stage++;
     return 'encounter';
   }
 
   function canTrain(game) {
-    return !hasPendingTalents(game) && !game.party.some(p => p.level >= 100);
+    return !hasPendingAllocations(game) && !game.party.some(p => p.level >= 100);
   }
 
-  return {purchaseTarget, bagLevel, bagsUnlocked, buy, buyAmmoBag, buyStoreRelic, selectLegacyEquipment, hasPendingTalents, advanceMission, canTrain};
+  return {purchaseTarget, bagLevel, bagsUnlocked, buy, buyAmmoBag, buyStoreRelic, selectLegacyEquipment, hasPendingTalents, hasPendingAllocations, advanceMission, canTrain};
 }

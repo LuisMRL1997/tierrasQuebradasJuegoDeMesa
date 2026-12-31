@@ -11,6 +11,8 @@ import { arthropodBody, arthropodEffects, arthropodParts, arthropodRig } from ".
 import { avianBody, avianEffects, avianParts, avianRig } from "./rigs/avian.mjs";
 import { arthropodMotion, avianMotion, dragonMotion, hydraMotion } from "./rigs/creature-motion.mjs";
 import { dragonBody, dragonEffects, dragonParts, dragonRig } from "./rigs/dragon.mjs";
+import { rodentBodies, rodentEffects, rodentMotion, rodentRig } from "./rigs/rodent.mjs";
+import { cobra, serpent } from "./rigs/serpent.mjs";
 import { hydraChains, hydraEffects, hydraHeadBase, hydraHeadSurfaces, hydraRig, hydraWaterBody } from "./rigs/hydra.mjs";
 
 const factories = {
@@ -18,6 +20,9 @@ const factories = {
   arthropod: { rig: arthropodRig, motion: arthropodMotion, effects: arthropodEffects, bodies: { arthropod_beetle: arthropodBody }, parts: arthropodParts },
   hydra: { rig: hydraRig, motion: hydraMotion, effects: hydraEffects, bodies: { hydra_water: hydraWaterBody, hydra_head: hydraHeadBase }, parts: {} },
   dragon: { rig: dragonRig, motion: dragonMotion, effects: dragonEffects, bodies: { dragon_neutral: dragonBody }, parts: dragonParts },
+  rodent: { rig: rodentRig, motion: rodentMotion, effects: rodentEffects, bodies: rodentBodies, parts: {} },
+  serpent: { ...serpent, bodies: { snake: serpent.body }, parts: {} },
+  cobra: { ...cobra, bodies: { king_cobra: cobra.body }, parts: {} },
 };
 
 function makeAsset(family, rig, groups, motion) {

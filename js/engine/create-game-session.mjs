@@ -44,6 +44,8 @@ import { ULT } from '../data/class-catalog.mjs';
 import { TAL, TALENT_GROUPS } from '../data/talents.mjs';
 import { REL } from '../data/relics.mjs';
 import { ITEMS } from '../data/items.mjs';
+import { createBasicAttack } from '../systems/combat-basic-attack.mjs';
+import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { THROW_ITEMS, THROW_SKILLS, AMMO_BAGS } from '../data/throwables.mjs';
 import { WEAPON_ATTRS } from '../data/weapons.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
@@ -51,6 +53,9 @@ import { ARM } from '../data/armor.mjs';
 import { COSTS_55 } from '../data/equipment-progression.mjs';
 import { ENEMY_COLORS as colors50, ENEMY_ARCHETYPES as types50 } from '../data/enemies.mjs';
 import * as enemyAI from '../systems/enemy-ai.mjs';
+import { CLASS_TALENTS, PROGRESSION_METADATA } from '../data/progression-metadata.mjs';
+import { createBuildProgression } from '../systems/build-progression.mjs';
+import { createProgressionRules } from '../systems/progression-rules.mjs';
 import { createSessionContexts, createSessionState } from '../systems/session-state.mjs';
 
 // Raíz de composición de dominio: la presentación se inyecta al final.
@@ -62,6 +67,7 @@ let render=(...args)=>presentation.render(...args);
 
 const sessionState=createSessionState({},platform);
 const sessionContexts=createSessionContexts(sessionState);
+const progressionRules=createProgressionRules(platform.progressionMetadata??PROGRESSION_METADATA);
 const {
  remaining,relicCap,hasRelic,allocate,allocateUpgradePoint,start,traitAttribute,
  relicRecord,relicDefinition,equippedRelicDefs,traitCounts,addRelic,initState,
@@ -71,9 +77,7 @@ const {
  get normalizeEquipment(){return normalizeEquipment},
  get trimWisdom(){return trimWisdom},
  get save(){return save},
- get canWeapon(){return canWeapon},
- get hasLearned(){return hasLearned},
- get initialTalent(){return initialTalent},
+ get creationIssues(){return buildProgression.creationIssues},
  get load(){return load},
  get render(){return render},
  get initializeProgression(){return initializeProgression},
@@ -94,7 +98,6 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get wisdom(){return wisdom},
  get strengthTotal(){return strengthTotal},
  get restRank(){return restRank},
- get scavenger(){return scavenger},
  get isArea58(){return isArea58},
  get zone62(){return zone62},
  get canThrow(){return canThrow},
@@ -193,6 +196,7 @@ const combatClassContext=createSessionCombatContext(sessionState,()=>ruleDefinit
  get strike38(){return strike38},
  get turret58(){return turret58},
  get valid(){return valid},
+ get basicAttack(){return basicAttack},
  get weaponFamily(){return weaponFamily},
  get WILD_BLADES(){return WILD_BLADES},
  // Dependencias adicionales de Radiancia.
@@ -410,6 +414,11 @@ const {skillDef,skillDescription}=skillTextPipeline;
 const {availableSkills,abilityRange,rangePreview,pendingReserved,reachable,chooseEnemyTarget,enemyMove,enemyRange,
  zoneReach31,routes38}=queryPipeline;
 ({canUseSkill,valid,spend,advancedAct,act}=actionPipeline);
+const basicAttack=createBasicAttack({current:()=>current(),at:(x,y)=>at(x,y),alive:unit=>alive(unit),valid:(...args)=>valid(...args),canUseSkill:(...args)=>canUseSkill(...args),
+ rank:(...args)=>rank(...args),render:()=>render(),
+ get selected(){return sessionState.selected},set selected(value){sessionState.selected=value}});
+act=basicAttack.actLayer(act);
+spend=basicAttack.spendLayer(spend);
 const turnHooks=combatTurns.createTurnHooks(combatClassContext,{
  emitRelicEvent, expireHourglassMove:effectSystem.expireHourglassMove
 });
@@ -425,12 +434,25 @@ const turnCycle=combatTurns.createTurnCycle({
  enemyArcaneRound, enemyWildRound, enemyBaseRound,
 });
 const {hasTalent,isUlt,skillPool,rank,skillCost,wisdomUsed,wisdomFree,hasLearned,maxSkill26,
- canRank,trimWisdom,rankedFVCost}=characterLearning.createCharacterLearning(combatClassContext);
-const {talentOptions,canTalent,initialTalent,validSpecs,cjAdaptBonus}=characterTalents.createCharacterTalents(combatClassContext,classSystems);
+ canRank,requiredLevel,trimWisdom,rankedFVCost}=characterLearning.createCharacterLearning(combatClassContext,progressionRules);
+const {talentOptions,canTalent,initialTalent,validSpecs,cjAdaptBonus}=characterTalents.createCharacterTalents(combatClassContext,classSystems,progressionRules);
 const {oldCost55,weaponFamily,defaultWeapon,equipCap,equipLv,gearPrice,canUpgrade,upgradeGear,offhandItem,
  weaponClassOK,pieceCost55,gearValue,strengthUsed,strengthFree,canWeapon,canArmor,canOffhand,normalizeEquipment,
  gearLegal,hasOffShield,spellAdjustment,contactSkill,contactBasic,scaleArm,physicalBase,weaponPower,skillPower
 }=characterEquipment.createCharacterEquipment(combatClassContext);
+const buildProgression=createBuildProgression({
+ rules:progressionRules,skills:S,talents:TAL,skillPool,rank,wisdomFree,remaining,hasLearned,initialTalent,
+ canWeapon,weaponFamily,maxRank:maxSkill26,isUlt,requiredSkillLevel:requiredLevel,
+ attribute:(p,i)=>effectiveAttr(p,i),
+ weaponHands:i=>WEAP[i]?.[3],
+ relicKeys:p=>relicSystem.equippedRelicKeys(p,sessionState.state?.relicInventory),
+ classTalents:p=>CLASS_TALENTS[p.cls]??[],
+ classSkills:p=>p.cls==='conjurador'
+   ?[...CJ_COMMON,...Object.values(CJ_SPEC).map(s=>s.skill),...FIRE_SKILLS,...AIR_SKILLS,...WATER_SKILLS,
+     ...EARTH_SKILLS,...WILD_SKILLS,...FROST_SKILLS,...ELECTRIC_SKILLS,...NORMAL_SKILLS,...DIST_SKILLS,
+     'invokedragon']
+   :skillPool(p)
+});
 const zeroAttrs=()=>Array(ATTR.length).fill(0);
 
 sessionState.draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
@@ -517,13 +539,18 @@ function enemyBaseRound(){
 function selectBattleAction(key){
  if(key==='repair')return sessionState.repairAction();
  if(key==='rest')return sessionState.restAction();
- if(key==='collectStones')return sessionState.collectStones();
  if(key==='throwKnife')return selectKnife();
  sessionState.selected=key;render();
 }
 
 function advancedAct(p,k,t,x,y,st){return combatActions.executeAdvancedBase({get state(){return sessionState.state},alive,distance,restore,presenceHit,weaponPower,skill58,star58,hurt,damage,rank,cast32,echoSource,log},p,k,t,x,y,st)}
 function itemUse(k){return personalActions.itemUse(k)}
+function itemEffect(p,k,conj){
+ if(conj){const a=p.conjured?.[k]||[];return CJ_ITEMS[k].kind==='fv'?'+'+(restValue(p)+a[0]+1)+' FV':'+'+a[0]+' PS'}
+ const effect=k==='water'||k==='incense'?'+'+(restValue(p)+2)+' FV':'+4 PS';
+ return effect+(k==='potion'||k==='incense'?' · sin gastar acción':'')}
+function preferenceHero(){return current()}
+function combatPreference(change){if(changeCombatPreference(preferenceHero(),change)){save();render()}}
 function bagLevel(p,k){return campOperations.bagLevel(p,k)}
 
 function canUseSkill(p,k){return combatActions.canUseBaseSkill({isUlt,BA25,EN37,rank,activeHerbal,state:sessionState.state,alive},p,k)}
@@ -596,7 +623,7 @@ const personalActions=createCombatPersonalActions({
  get freeEchoRest(){return freeEchoRest},get restRank(){return restRank},get restValue(){return restValue},
  get devotionRest(){return devotionRest},get echoRank(){return echoRank},get grantPhysical(){return grantPhysical},
  get acFade(){return acFade},get acFadeRest(){return acFadeRest},get restore(){return restore},
- get scavenger(){return scavenger},get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
+ get hasTalent(){return hasTalent},get canUseSkill(){return canUseSkill},
  get evPay(){return evPay},get log(){return log},get save(){return (...args)=>save(...args)},get render(){return render},
  get personalUsable(){return personalUsable},get evBonus(){return evBonus},THROW_ITEMS,AMMO_BAGS,THROW_SKILLS,ITEMS,WEAP,
  get bagLevel(){return bagLevel},get weapon32(){return weapon32},get combatRank(){return combatRank},get general58(){return general58},
@@ -606,8 +633,6 @@ const personalActions=createCombatPersonalActions({
 sessionState.repairAllowed=personalActions.repairAllowed;
 sessionState.repairAction=personalActions.repairAction;
 sessionState.restAction=personalActions.restAction;
-sessionState.gatheredAmmo=personalActions.gatheredAmmo;
-sessionState.collectStones=personalActions.collectStones;
 
 CJ_ITEMS.conjbread.value=4;CJ_ITEMS.conjpotion.value=4;
 CJ_ITEMS.conjwater.value=1;CJ_ITEMS.conjwill.value=1;
@@ -699,10 +724,8 @@ ammoRange=masteryArcane.ammoRangeLayer(ammoRange);
 itemAllowed=starsArcane.itemLayer(itemAllowed);
 canThrow=starsArcane.throwLayer(canThrow);
 sessionState.repairAllowed=starsArcane.repairLayer(sessionState.repairAllowed);
-sessionState.collectStones=starsArcane.collectLayer(sessionState.collectStones);
 sessionState.restAction=starsArcane.restLayer(sessionState.restAction);
 
-function scavenger(p){return p?.cls==='barbaro'&&hasTalent(p,'baScavenge')}
 
 function evBonus(p,k){return combatActions.extraActionBonus({free44,free37,physicalFor,ossFree31,freeShout,freeEchoRest,evRank},p,k)}
 function evPay(p,k){return combatActions.payExtraAction({free44,free37,spendPhysical,ossFree31,freeShout,evBonus},p,k)}
@@ -894,6 +917,8 @@ const characterOperations = characterActions.createCharacterActions({
   WILD_SKILLS, FROST_SKILLS, ELECTRIC_SKILLS, NORMAL_SKILLS, DIST_SKILLS, CJ_SPEC,
   rank:(...a)=>rank(...a), canRank:(...a)=>canRank(...a),
   wisdomFree:(...a)=>wisdomFree(...a), skillCost:(...a)=>skillCost(...a),
+  talentLevelMet:(p,k)=>progressionRules.levelMet(p,'talent',k),
+  hasCatalogKey:(kind,key)=>Object.hasOwn(kind==='skill'?S:TAL,key),
   freeElement:(...a)=>freeElement(...a), trimWisdom, talentOptions:(...a)=>talentOptions(...a),
   canOffhand, gearLegal, gearValue, normalizeEquipment,
   spendTalentPoint:(p,k)=>{
@@ -920,12 +945,12 @@ const presentation=createPresentation({
     acStarReady, adaptationFree, airLimit, allocate, allUnits, canWeapon, challenged, chaosRisk,
     chosenHead, clawCount, defaultWeapon, distCount, distExtra, earthBearReduction, earthGuard,
     echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
-    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
+    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse, itemEffect, preferenceHero, combatPreference, basicAttack, CJ_ITEMS, itemAllowed,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
     zeroAttrs, zone31, canUseBeggarCore, skillDef, at, valid, openCampaign, importCampaign,
-    wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
+    buildProgression, wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
     BA25, EN37, skillPool, wisdom, skillCost, canRank, rankedFVCost, skillDescription,
     rangePreview, freeElement, specs, RT, EV_TAL, talentOptions, canTalent, specLimit, stormRank,
     strengthTotal, strengthFree, gearValue, pieceCost55, weaponPower, scaleArm, weaponClassOK,
@@ -944,6 +969,7 @@ const context={
   get state(){return sessionState.state}, get mode(){return sessionState.mode},
   get selected(){return sessionState.selected}, get creating(){return sessionState.creating},
   startApp, current, alive, skillDef, selectBattleAction,
+  get basicAttack(){return basicAttack},
   valid:(...args)=>valid(...args), canUseSkill:(...args)=>canUseSkill(...args),
   render:()=>render(), save:()=>save(), act:(x,y)=>act(x,y), endTurn:()=>endTurn()
 };
@@ -952,6 +978,7 @@ const getInternal=()=>({
   get draft(){return sessionState.draft},set draft(value){sessionState.draft=value},
   get render(){return render},set render(value){render=value},
   get save(){return save},set save(value){save=value},
+  buildProgression,campOperations,characterOperations,
   addRelic,advancedAct,basicWeaponPower,canUseBeggarCore,emitRelicEvent,equipRelic,spend,
   addBook,awardCombatReward,hasRelic,relicRemovalBlock,unequipRelic,updateTraitChoices,
   bagLevel,refillAmmo,spellAdjustment,startingAmmo,pieceCost55,attrLabel:presentation.attrLabel,traitAttribute,allocateUpgradePoint,

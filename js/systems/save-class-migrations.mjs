@@ -112,7 +112,17 @@ export function createClassMigrations(deps) {
     return x;
   }
 
+  // Recolectar solo servía para recoger piedras: al retirarla, sus puntos vuelven a estar libres.
+  function retireStoneGathering(x){
+    for(const p of x?.party||[]){
+      if(!p?.learned?.acGather)continue;
+      delete p.learned.acGather;
+      if(!Object.keys(p.learned).length)p.learned.acDis=1;
+    }
+  }
+
   function acMigrate(x){
+    retireStoneGathering(x);
     migrateLegacyTachions(x);
     if(!x||x.arcane0109)return x;
     for(let p of x.party||[]){

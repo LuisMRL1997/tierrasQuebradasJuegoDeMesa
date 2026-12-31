@@ -395,3 +395,6 @@ export const ARC_LEGACY_IDS = ["laser", "teleport", "chrono", "stars", "drain"];
 export const ARC = Object.fromEntries(
   ARC_IDS.map(key => [key, abilities[key]])
 );
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

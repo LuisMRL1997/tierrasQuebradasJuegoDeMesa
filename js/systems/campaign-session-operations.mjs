@@ -34,9 +34,8 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
   }
 
   function start() {
-    const {canWeapon, hasLearned, initialTalent, load} = getDependencies();
-    if (sessionState.draft.some(p => remaining(p) !== 0 ||
-        !canWeapon(p, p.weapon) || !hasLearned(p) || !initialTalent(p))) return;
+    const {creationIssues, load} = getDependencies();
+    if (sessionState.draft.some(p => creationIssues(p).length)) return;
     if (load() && !platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.')) return;
     // Mantener el esquema y el orden de inicialización de la campaña histórica.
     sessionState.state = {

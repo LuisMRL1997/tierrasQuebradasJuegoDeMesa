@@ -275,7 +275,7 @@ Con Node.js instalado, ejecuta `node pruebas.cjs` en la carpeta extraída. El co
 - `js/data/enemies.mjs` define la presentación de los arquetipos enemigos; los módulos de `js/systems/enemy-generation.mjs`, `enemy-stats.mjs` y `enemy-equipment.mjs` generan los grupos, sus estadísticas y su equipo. La IA de combate vive en `js/systems/enemy-ai.mjs`.
 - Los módulos de `js/systems/` gestionan las reliquias y sus efectos, los libros, los rasgos compartidos y las recompensas. Se prueban directamente con `node pruebas.cjs`.
 - `docs/architecture.md` describe la arquitectura vigente tras la fase 9.5; `docs/testing.md` reúne las pruebas y `docs/refactoring-history.md` conserva el historial de fases.
-- Los retratos están en `assets/portraits/`.
+- Los héroes se muestran con modelos y retratos 3D; `assets/portraits/` se conserva como recurso histórico.
 
 La aplicación usa módulos ES nativos y rutas relativas: no requiere compilación ni instalación de dependencias y puede publicarse desde una ruta de subdirectorio en GitHub Pages.
 

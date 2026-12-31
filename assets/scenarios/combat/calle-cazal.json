@@ -1,0 +1,290 @@
+{
+ "version": 1,
+ "id": "calle-cazal",
+ "name": "Calle de Cazal",
+ "size": {
+  "width": 18,
+  "depth": 18
+ },
+ "ground": "cobble",
+ "terrain": [
+  {
+   "type": "pavement",
+   "x": 0,
+   "z": 0,
+   "width": 10,
+   "depth": 10
+  },
+  {
+   "type": "pavement",
+   "x": 0,
+   "z": -5.5,
+   "width": 18,
+   "depth": 1
+  }
+ ],
+ "objects": [
+  {
+   "type": "building",
+   "x": -6.6,
+   "z": -7.2,
+   "size": [
+    3.2,
+    5.4,
+    2.4
+   ],
+   "id": "building-1"
+  },
+  {
+   "type": "building",
+   "x": -2.4,
+   "z": -7.2,
+   "size": [
+    3.2,
+    4.2,
+    2.4
+   ],
+   "id": "building-2"
+  },
+  {
+   "type": "building",
+   "x": 1.8,
+   "z": -7.2,
+   "size": [
+    3.2,
+    6,
+    2.4
+   ],
+   "id": "building-3"
+  },
+  {
+   "type": "building",
+   "x": 6.4,
+   "z": -7.2,
+   "size": [
+    3.2,
+    4.6,
+    2.4
+   ],
+   "id": "building-4"
+  },
+  {
+   "type": "building",
+   "x": -7.4,
+   "z": -3,
+   "rotation": 90,
+   "size": [
+    3,
+    4,
+    2
+   ],
+   "id": "building-5"
+  },
+  {
+   "type": "building",
+   "x": -7.4,
+   "z": 1.6,
+   "rotation": 90,
+   "size": [
+    3,
+    3.2,
+    2
+   ],
+   "id": "building-6"
+  },
+  {
+   "type": "chimney",
+   "x": 7.6,
+   "z": -4.5,
+   "id": "chimney-7"
+  },
+  {
+   "type": "pipe",
+   "x": -4.5,
+   "z": -5.6,
+   "id": "pipe-8"
+  },
+  {
+   "type": "pipe",
+   "x": 4,
+   "z": -5.6,
+   "id": "pipe-9"
+  },
+  {
+   "type": "pipe",
+   "x": 7,
+   "z": 1,
+   "rotation": 90,
+   "id": "pipe-10"
+  },
+  {
+   "type": "street_lantern",
+   "x": -5.5,
+   "z": -4,
+   "id": "street-lantern-11"
+  },
+  {
+   "type": "street_lantern",
+   "x": 5.5,
+   "z": -4,
+   "id": "street-lantern-12"
+  },
+  {
+   "type": "street_lantern",
+   "x": -5.5,
+   "z": 4,
+   "id": "street-lantern-13"
+  },
+  {
+   "type": "street_lantern",
+   "x": 5.5,
+   "z": 4,
+   "id": "street-lantern-14"
+  },
+  {
+   "type": "barrel",
+   "x": 5.8,
+   "z": 0,
+   "id": "barrel-15"
+  },
+  {
+   "type": "barrel",
+   "x": 6.4,
+   "z": 0.5,
+   "id": "barrel-16"
+  },
+  {
+   "type": "crate",
+   "x": 5.8,
+   "z": 2.2,
+   "id": "crate-17"
+  },
+  {
+   "type": "crate",
+   "x": -5.8,
+   "z": 5.6,
+   "id": "crate-18"
+  },
+  {
+   "type": "container",
+   "x": 6.5,
+   "z": 6,
+   "id": "container-19"
+  },
+  {
+   "type": "brazier",
+   "x": -6,
+   "z": 3.5,
+   "id": "brazier-20"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "inicio",
+   "x": 0,
+   "z": 6.5
+  }
+ ],
+ "lighting": {
+  "time": "night",
+  "ambient": "#ffb27a",
+  "ambientIntensity": 1.7,
+  "sun": "#ff9a4d",
+  "sunIntensity": 1.8
+ },
+ "atmosphere": {
+  "effects": [
+   "ash"
+  ]
+ },
+ "combat": {
+  "region": {
+   "x": -5,
+   "z": -5,
+   "columns": 10,
+   "rows": 10
+  },
+  "obstacles": [
+   {
+    "column": 3,
+    "row": 1,
+    "kind": "crate"
+   },
+   {
+    "column": 3,
+    "row": 2,
+    "kind": "barrel"
+   },
+   {
+    "column": 3,
+    "row": 3,
+    "kind": "boiler"
+   },
+   {
+    "column": 6,
+    "row": 6,
+    "kind": "crate"
+   },
+   {
+    "column": 6,
+    "row": 7,
+    "kind": "barrel"
+   },
+   {
+    "column": 6,
+    "row": 8,
+    "kind": "boiler"
+   },
+   {
+    "column": 5,
+    "row": 4,
+    "kind": "crate"
+   }
+  ],
+  "obstacleKind": "crate",
+  "spawns": [
+   {
+    "id": "aliado-0",
+    "side": "ally",
+    "column": 1,
+    "row": 2
+   },
+   {
+    "id": "aliado-1",
+    "side": "ally",
+    "column": 1,
+    "row": 4
+   },
+   {
+    "id": "aliado-2",
+    "side": "ally",
+    "column": 1,
+    "row": 6
+   },
+   {
+    "id": "enemigo-0",
+    "side": "enemy",
+    "column": 8,
+    "row": 1
+   },
+   {
+    "id": "enemigo-1",
+    "side": "enemy",
+    "column": 8,
+    "row": 3
+   },
+   {
+    "id": "enemigo-2",
+    "side": "enemy",
+    "column": 8,
+    "row": 5
+   },
+   {
+    "id": "enemigo-3",
+    "side": "enemy",
+    "column": 8,
+    "row": 7
+   }
+  ]
+ }
+}

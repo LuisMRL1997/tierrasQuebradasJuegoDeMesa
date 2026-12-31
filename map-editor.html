@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Editor de mapas · Tierras Quebradas</title>
+  <link rel="stylesheet" href="css/scenarios-3d.css">
+  <script type="importmap">
+    {"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/scenarios3d/editor-app.mjs"></script>
+</head>
+<body class="editor">
+  <header>
+    <h1>Editor de mapas</h1>
+    <span id="map-name"></span>
+    <button id="undo" type="button">Deshacer</button>
+    <button id="redo" type="button">Rehacer</button>
+    <label>Cámara <select id="camera"><option value="isometric">Isométrica</option><option value="top">Cenital</option><option value="perspective">Perspectiva</option></select></label>
+    <label><input id="grid" type="checkbox" checked> Cuadrícula</label>
+    <label><input id="snap" type="checkbox" checked> Ajustar</label>
+    <label>Paso <select id="snap-step"><option value="0.25">0,25</option><option value="0.5">0,5</option><option value="1">1</option><option value="0.1">0,1</option></select></label>
+    <button id="test" type="button">Probar escenario</button>
+    <a href="explore.html">Explorar</a>
+  </header>
+  <main>
+    <aside class="panel" aria-label="Herramientas">
+      <label>Herramienta <select id="tool">
+        <option value="select">Seleccionar y mover</option><option value="place">Colocar recurso</option>
+        <option value="erase">Borrar</option><option value="terrain">Pintar suelo (arrastrar)</option>
+        <option value="colliders">Colisión (arrastrar)</option><option value="spawns">Punto de aparición</option>
+        <option value="npcs">NPC</option><option value="interactions">Interacción</option>
+        <option value="transitions">Transición</option><option value="combatZones">Zona de combate (arrastrar)</option>
+        <option value="combatRegion">Región de batalla (10 × 10)</option><option value="combatObstacle">Obstáculo táctico (usa el recurso)</option>
+        <option value="combatAlly">Aparición aliada</option><option value="combatEnemy">Aparición enemiga</option>
+        <option value="boxSelect">Selección por área (arrastrar)</option><option value="prefab">Colocar prefab</option>
+        <option value="pois">Punto de interés</option><option value="connections">Conexión vertical</option>
+      </select></label>
+      <label>Buscar recurso <input id="resource-search" type="search"></label>
+      <label>Recurso <select id="resource"></select></label>
+      <div id="resource-preview" class="preview"></div>
+      <label>Capa activa <select id="active-layer"></select></label>
+      <label>Punto de interés <select id="poi-kind"></select></label>
+      <label>Suelo a pintar <select id="terrain-type"></select></label>
+      <label>Elevación al pintar <input id="paint-elevation" type="number" value="0" min="0" step="0.25"></label>
+      <label>Aspecto de NPC <select id="npc-preset"></select></label>
+      <section id="inspector" hidden>
+        <h2 id="selected-name"></h2>
+        <div id="single-fields">
+        <div class="fields"><label>X <input id="item-x" type="number" step="0.25"></label><label>Z <input id="item-z" type="number" step="0.25"></label><label>Altura <input id="item-y" type="number" step="0.25"></label><label>Giro <input id="item-rotation" type="number" step="15"></label><label>Escala <input id="item-scale" type="number" step="0.1"></label><label>Elevación <input id="item-elevation" type="number" step="0.25"></label></div>
+        <div id="poi-fields"><label>Tipo <select id="item-kind"></select></label><label>Nombre <input id="item-label" maxlength="60"></label><label>Referencia <input id="item-ref" maxlength="64"></label></div>
+        <div id="door-fields"><label>Mapa de destino <select id="item-target"><option value="">—</option></select></label><label>Aparición de destino <input id="item-spawn" maxlength="64"></label></div>
+        </div>
+        <div id="object-fields">
+          <div class="fields"><label>Ancho <input id="size-0" type="number" step="0.25"></label><label>Alto <input id="size-1" type="number" step="0.25"></label><label>Fondo <input id="size-2" type="number" step="0.25"></label></div>
+          <label><input id="solid" type="checkbox"> Sólido</label>
+          <label><input id="occludes" type="checkbox"> Se desvanece si tapa</label>
+          <div id="variant-fields"></div>
+          <label>Material <select id="material"></select></label>
+          <label>Color <input id="color" type="color"></label>
+          <label>Acabado <select id="finish"></select></label>
+        </div>
+        <div class="buttons"><button id="rotate" type="button">Girar 45°</button><button id="duplicate" type="button">Duplicar</button><button id="copy" type="button">Copiar</button><button id="remove" type="button">Eliminar</button></div>
+        <div class="buttons"><label>Factor <input id="scale-factor" type="number" value="1.25" min="0.1" step="0.05"></label><button id="scale-apply" type="button">Escalar selección</button></div>
+        <details><summary>Datos del elemento</summary><textarea id="json-item" rows="8" aria-label="JSON del elemento"></textarea><button id="apply-item" type="button">Aplicar</button></details>
+      </section>
+      <button id="paste" type="button">Pegar</button>
+      <details id="layers-section"><summary>Capas</summary>
+        <ul id="layers" class="rows" aria-label="Capas"></ul>
+        <label>Nueva capa <input id="layer-name" maxlength="40"></label>
+        <button id="layer-add" type="button">Añadir capa</button>
+      </details>
+      <details id="levels-section"><summary>Niveles y conexiones</summary>
+        <ul id="levels" class="rows" aria-label="Niveles"></ul>
+        <label>Nombre <input id="level-name" maxlength="40"></label>
+        <label>Elevación <input id="level-elevation" type="number" value="3" step="0.25"></label>
+        <button id="level-add" type="button">Añadir nivel</button>
+        <label>Conexión <select id="connection-kind"></select></label>
+        <label>Desde <select id="connection-from"></select></label>
+        <label>Hasta <select id="connection-to"></select></label>
+      </details>
+      <details id="prefabs-section"><summary>Prefabs</summary>
+        <label>Prefab <select id="prefab"></select></label>
+        <label>Nombre <input id="prefab-name" maxlength="40"></label>
+        <div class="buttons"><button id="prefab-save" type="button">Guardar selección</button><button id="prefab-variant" type="button">Guardar como variante</button><button id="prefab-delete" type="button">Borrar propio</button><button id="prefab-export" type="button">Exportar propios</button></div>
+        <label>Importar prefabs <input id="prefab-file" type="file" accept="application/json,.json"></label>
+      </details>
+      <details id="materials-section"><summary>Materiales</summary>
+        <label>Material propio <select id="custom-material"></select></label>
+        <label>Identificador <input id="custom-name" maxlength="64"></label>
+        <label>Base <select id="custom-base"></select></label>
+        <label>Color <input id="custom-color" type="color"></label>
+        <label>Rugosidad <input id="custom-roughness" type="range" min="0" max="1" step="0.05"></label>
+        <label>Metalicidad <input id="custom-metalness" type="range" min="0" max="1" step="0.05"></label>
+        <label>Opacidad <input id="custom-opacity" type="range" min="0.05" max="1" step="0.05"></label>
+        <label><input id="custom-glow" type="checkbox"> Emite luz propia</label>
+        <label>Color emitido <input id="custom-emissive" type="color"></label>
+        <div id="material-preview" class="preview"></div>
+        <div class="buttons"><button id="custom-save" type="button">Guardar material</button><button id="custom-delete" type="button">Borrar material</button></div>
+      </details>
+    </aside>
+    <div class="stage">
+      <div id="viewport"></div>
+      <div id="stick" aria-hidden="true"></div>
+      <button id="action" class="action" type="button" hidden></button>
+      <section id="dialog" class="dialog" role="dialog" aria-live="polite" hidden>
+        <h2></h2>
+        <p></p>
+        <button type="button">Cerrar</button>
+      </section>
+    </div>
+    <aside class="panel" aria-label="Mapa">
+      <label>Abrir escenario <select id="builtin"><option value="">—</option></select></label>
+      <button id="new" type="button">Mapa nuevo</button>
+      <label>Nombre <input id="map-title"></label>
+      <label>Identificador <input id="map-id"></label>
+      <div class="fields"><label>Ancho <input id="width" type="number" step="1"></label><label>Fondo <input id="depth" type="number" step="1"></label></div>
+      <label>Suelo base <select id="ground"></select></label>
+      <label>Iluminación <select id="time"></select></label>
+      <label>Luz ambiente <input id="ambient" type="color"></label>
+      <label>Luz principal <input id="sun" type="color"></label>
+      <label>Aplicar ambientación <select id="ambience"><option value="">—</option></select></label>
+      <fieldset id="weather"><legend>Ambiente</legend></fieldset>
+      <fieldset><legend>Combate</legend>
+        <label><input id="tactical" type="checkbox" checked> Cuadrícula táctica</label>
+        <label><input id="combat-preview" type="checkbox"> Vista previa de combate</label>
+        <label>Región <select id="combat-region"><option value="">Principal</option></select></label>
+        <label>Nueva región <input id="combat-region-name" maxlength="60"></label>
+        <button id="combat-region-add" type="button">Añadir región</button>
+        <label>Encuentro <input id="combat-encounter" maxlength="64"></label>
+        <label>Tamaño de casilla <input id="combat-cell" type="number" min="0.5" max="4" step="0.25"></label>
+        <label>Obstáculo por defecto <select id="combat-obstacle-kind"></select></label>
+        <label>Ambientación <select id="combat-variant"></select></label>
+        <label>Nueva variante <input id="combat-variant-name" placeholder="p. ej. niebla"></label>
+        <div class="buttons"><button id="combat-save-variant" type="button">Guardar ambientación</button><button id="combat-remove" type="button">Quitar región</button></div>
+        <ul id="combat-issues" aria-label="Validación táctica"></ul>
+      </fieldset>
+      <button id="export" type="button">Exportar JSON</button>
+      <label>Importar archivo <input id="file" type="file" accept="application/json,.json"></label>
+      <textarea id="json-map" rows="8" aria-label="JSON del mapa"></textarea>
+      <button id="import" type="button">Importar texto</button>
+      <details id="drafts-section"><summary>Borradores</summary>
+        <label>Guardados <select id="draft-list"></select></label>
+        <div class="buttons"><button id="draft-save" type="button">Guardar borrador</button><button id="draft-open" type="button">Abrir</button><button id="draft-delete" type="button">Borrar</button></div>
+      </details>
+      <button id="validate" type="button">Validar mapa</button>
+      <ul id="validation" aria-label="Resultado de la validación"></ul>
+      <p id="status" role="status"></p>
+    </aside>
+  </main>
+</body>
+</html>

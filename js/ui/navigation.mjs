@@ -195,10 +195,31 @@ export function createViewRenderer(base, getContext) {
           refresh: context.render,
           at: context.at,
           valid: context.valid,
-          exportSave: context.exportSave
+          exportSave: context.exportSave,
+          actions: combatActionPorts(context, p)
         });
       }
     }
+  };
+}
+
+function combatActionPorts(context, p) {
+  const skillDef = key => context.skillDef(p, key);
+  return {
+    skillDef,
+    catalog: {
+      skillDef,
+      skillCategories: context.skillCategories,
+      items: context.ITEMS,
+      conjured: context.CJ_ITEMS,
+      itemAllowed: context.itemAllowed,
+      itemEffect: (key, conj) => context.itemEffect(p, key, conj)
+    },
+    itemUse: key => context.itemUse(key),
+    useConjItem: key => context.useConjItem(key),
+    cancel: () => context.selectBattleAction('move'),
+    preference: change => context.combatPreference(change),
+    preferenceHero: () => context.preferenceHero()
   };
 }
 

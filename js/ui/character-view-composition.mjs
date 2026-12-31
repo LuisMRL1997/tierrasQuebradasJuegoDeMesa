@@ -1,5 +1,6 @@
 // Construye las vistas y eventos de personajes. Las mutaciones llegan como operaciones inyectadas.
 import {createAttributeViews} from './attributes.mjs';
+import {createBuildAdvice,NO_BUILD_ADVICE} from './build-advice.mjs';
 import {createSkillViews} from './skills.mjs';
 import {createTalentViews} from './talents.mjs';
 import {createEquipmentViews} from './equipment.mjs';
@@ -15,8 +16,10 @@ export function createCharacterPresentation({
   getPickerState, getState, strengthUsed, strengthTotal, strengthFree, gearValue, pieceCost55,
   weaponPower, scaleArm, esc, weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs,
   equipCap, equipLv, canUpgrade, gearPrice, relicCap, C, playerProgression, getDocument, getDraft,
-  portrait, hasLearned, getWindow, characterOperations, setup, save, camp
+  portrait, hasLearned, getWindow, characterOperations, setup, save, camp, observe, buildProgression
 }) {
+  const advice=buildProgression?createBuildAdvice({progression:buildProgression,escape:esc,
+   owns:(p,kind,key)=>kind==='skill'?rank(p,key)>0:hasTalent(p,key)}):NO_BUILD_ADVICE;
   const {attrLabel,masteryDesc,previewStats,allocationUI}=createAttributeViews({
    ATTR,ADESC,equipmentBonus:(...a)=>equipmentBonus(...a),traitAttribute:(...a)=>traitAttribute(...a),
    getStats:p=>getStats(p),masteryHeal:p=>masteryHeal(p),conjMastery:p=>conjMastery(p),remaining:p=>remaining(p),
@@ -25,6 +28,7 @@ export function createCharacterPresentation({
   });
 
   const {wisdomUI}=createSkillViews({
+   advice,
    S,BA25,EN37,ULT,
    skillPool:p=>skillPool(p),wisdomFree:p=>wisdomFree(p),wisdom:p=>wisdom(p),
    rank:(...a)=>rank(...a),skillCost:(...a)=>skillCost(...a),canRank:(...a)=>canRank(...a),isUlt:k=>isUlt(k),
@@ -32,7 +36,7 @@ export function createCharacterPresentation({
    rangePreview:(...a)=>rangePreview(...a),freeElement:(...a)=>freeElement(...a),specs:p=>specs(p)
   });
 
-  const {talentUI}=createTalentViews({TAL,RT,SIGN,EV_TAL,talentOptions:(...a)=>talentOptions(...a),initialTalent:(...a)=>initialTalent(...a),hasTalent:(...a)=>hasTalent(...a),canTalent:(...a)=>canTalent(...a),specs:(...a)=>specs(...a),specLimit:(...a)=>specLimit(...a),stormRank:(...a)=>stormRank(...a)});
+  const {talentUI}=createTalentViews({advice,levelMet:(p,k)=>buildProgression?.levelMet(p,'talent',k)??true,TAL,RT,SIGN,EV_TAL,talentOptions:(...a)=>talentOptions(...a),initialTalent:(...a)=>initialTalent(...a),hasTalent:(...a)=>hasTalent(...a),canTalent:(...a)=>canTalent(...a),specs:(...a)=>specs(...a),specLimit:(...a)=>specLimit(...a),stormRank:(...a)=>stormRank(...a)});
   const {equipmentText,gearSlotInfo,equipmentPicker,gearControls}=createEquipmentViews({
    ATTR,WEAP,ARM,OFFHAND,WREQ,WEAPON_ATTRS,getPickerState:()=>getPickerState(),getState,
    strengthUsed:(...a)=>strengthUsed(...a),strengthTotal:(...a)=>strengthTotal(...a),strengthFree:(...a)=>strengthFree(...a),
@@ -49,7 +53,7 @@ export function createCharacterPresentation({
   const {bindWisdom,bindTalents,bindEquipmentExtra}=createCharacterEvents({
     picker:getPickerState(), actions:characterOperations,
     getDocument, getDraft, getState,
-    setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a),
+    setup:(...a)=>setup(...a), save:(...a)=>save(...a), camp:(...a)=>camp(...a), observe,
     gearSlotInfo, gearValue, weaponHands:p=>WEAP[p.weapon][3]
   });
   return {

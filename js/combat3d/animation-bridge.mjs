@@ -1,4 +1,5 @@
 import { getAnimation, resolveIntent } from '../animations3d/catalog.mjs';
+import '../monsters3d/clips.mjs';
 
 function attackIntent(event, source) {
   if (event.skillId?.startsWith('throw')) return 'attack_ranged';

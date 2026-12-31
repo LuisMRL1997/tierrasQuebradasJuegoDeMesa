@@ -1,21 +1,28 @@
 """Two independent browsers against a real HTTP/SSE server on loopback."""
+import json
 import os
 import subprocess
 import threading
+import time
 from functools import partial
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from expedition import Handler, Server, VIEWPORTS
+from expedition import Handler, Server
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+VIEWPORTS = [(390, 844), (844, 390), (768, 1024), (1024, 768), (1366, 768)]
 
 
 def start_backend(origin):
     script = """
 import {createMultiplayerServer} from './server/multiplayer-server.mjs';
 const app = createMultiplayerServer({
-  allowedOrigins:[process.argv[1]],roomOptions:{makeSeed:()=>7}
+  allowedOrigins:[process.argv[1]],accessKey:'K'.repeat(43),roomOptions:{makeSeed:()=>'semilla1'},
+  // El bot prueba órdenes hasta dar con una legal: supera con creces el ritmo de una persona.
+  limits:{requestsPerMinute:100000,globalRequestsPerMinute:100000,guestCommandsPerMinute:100000}
 });
 const address=await app.listen({port:0});
 console.log('http://127.0.0.1:'+address.port);
@@ -28,89 +35,388 @@ process.on('SIGTERM',async()=>{await app.close();process.exit(0);});
     return process
 
 
-def synchronized(left, right, revision):
-    for page in [left, right]:
-        expect(page.locator("#room-revision")).to_have_text(
-            f"Revisión {revision} · 2/4 jugadores"
-        )
+# Llamadas de dibujo WebGL durante unos fotogramas, tras dejar pasar los efectos puntuales.
+DRAWS = """async change => {
+  const viewport = document.querySelector('.combat3d-viewport');
+  const next = () => new Promise(requestAnimationFrame);
+  while (viewport.dataset.vfx?.split(':')[1] !== '0') await next();
+  await next();
+  await next();
+  const proto = WebGL2RenderingContext.prototype;
+  const names = ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced'];
+  const originals = names.map(name => proto[name]);
+  let draws = 0;
+  names.forEach((name, index) => {
+    proto[name] = function (...args) { draws++; return originals[index].apply(this, args); };
+  });
+  if (change) document.querySelector(`.combat3d-toolbar [aria-label="${change}"]`).click();
+  for (let frame = 0; frame < 3; frame++) await next();
+  names.forEach((name, index) => { proto[name] = originals[index]; });
+  return draws;
+}"""
 
 
-def run(browser, origin, backend):
-    contexts = [
-        browser.new_context(viewport={"width": 390, "height": 844}),
-        browser.new_context(viewport={"width": 1366, "height": 768}),
-    ]
+def synchronized(pages, revision=None):
+    if revision:
+        for page in pages:
+            expect(page.locator("#room-revision")).to_have_text(
+                f"Revisión {revision} · {len(pages)}/4 jugadores"
+            )
+
+
+def shot(page, name):
+    if os.environ.get("SHOTS"):
+        page.screenshot(path=f"{os.environ['SHOTS']}/{name}.png", timeout=120000)
+
+
+def create_hero(page, cls, name):
+    page.locator("#create-hero").click()
+    creator = page.frame_locator(".creator-frame")
+    creator.locator("#heroName").fill(name)
+    creator.locator(f'[data-pick-class="{cls}"]').click()
+    creator.locator('[data-jump-step="1"]').first.click()
+    for attribute in (1, 1, 1, 0, 0):
+        creator.locator(f'[data-alloc$=",{attribute},1"]').first.click()
+    creator.locator('[data-jump-step="3"]').first.click()
+    creator.locator('.creator-step-body [data-talent]:not([disabled])').first.click()
+    creator.locator('[data-jump-step="2"]').first.click()
+    creator.locator('.creator-step-body [data-wisdom$=",1"]:not([disabled])').first.click()
+    creator.locator('[data-jump-step="5"]').first.click()
+    shot(page, f"mp-creador-{cls}")
+    creator.locator("#start").click()
+    expect(page.locator(".creator-frame")).to_have_count(0)
+
+
+def explorer(page):
+    page.wait_for_function("""() => [...document.querySelectorAll('.combat-frame')]
+        .some(frame => frame.contentWindow.scenarioExplorer)""", timeout=30000)
+    return next(frame for frame in page.frames if frame.url.endswith("online-explore.html"))
+
+
+def entered(frames, name):
+    for frame in frames:
+        frame.wait_for_function(
+            f"() => window.scenarioExplorer.state().map === '{name}' && !window.scenarioExplorer.state().busy",
+            timeout=30000)
+
+
+def place(frame, x, z, trigger):
+    frame.evaluate(f"() => window.scenarioExplorer.teleport({x}, {z})")
+    frame.wait_for_function(f"() => window.scenarioExplorer.state().trigger === '{trigger}'", timeout=8000)
+
+
+def seen(frame, participant, x, z):
+    frame.wait_for_function(f"""() => window.scenarioExplorer.state().party
+        .some(p => p.id === '{participant}' && Math.hypot(p.x - ({x}), p.z - ({z})) < 0.3)""", timeout=15000)
+
+
+def combat(page):
+    # Tras recargar en pleno combate la vista táctica se abre sin montar antes el explorador.
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline:
+        for frame in page.frames:
+            if frame.url.endswith("online-combat.html") and frame.evaluate("() => !!window.tqOnlineCombat?.snapshot?.()"):
+                return frame
+        page.wait_for_timeout(200)
+    raise AssertionError("No se abrió el combate compartido")
+
+
+def explore(pages):
+    frames = [explorer(page) for page in pages]
+    entered(frames, "alveric-office")
+    for frame in frames:
+        frame.wait_for_function(f"() => window.scenarioExplorer.state().party.length === {len(pages)}")
+    host, guest = frames[0], frames[1]
+    place(host, 1.4, -0.4, "hablar-alveric")
+    seen(guest, "p1", 1.4, -0.4)
+    host.locator("#action").click()
+    shot(pages[0], f"mp-oficina-dialogo-{len(pages)}")
+    host.get_by_role("button", name="Aceptamos el encargo.").click()
+    for frame in frames:
+        expect(frame.locator("#journal")).to_contain_text("nino desaparecido (aceptada)")
+    host.get_by_role("button", name="En marcha.").click()
+    for _ in range(6):
+        host.locator("#zoom-in").click()
+    pages[0].wait_for_timeout(1500)
+    shot(pages[0], f"mp-alveric-{len(pages)}")
+    for _ in range(6):
+        host.locator("#zoom-out").click()
+    shot(pages[1], f"mp-oficina-{len(pages)}")
+    place(host, 0, 3.0, "puerta-calle")
+    host.locator("#action").click()
+    entered(frames, "cazal-streets")
+    shot(pages[0], f"mp-cazal-movil-{len(pages)}")
+    shot(pages[1], f"mp-cazal-{len(pages)}")
+    host.evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
+    fights = [combat(page) for page in pages]
+    for fight in fights:
+        fight.wait_for_function("() => !document.body.innerText.includes('Cargando 3D')", timeout=60000)
+    pages[0].wait_for_timeout(1500)
+    shot(pages[0], f"mp-combate-movil-{len(pages)}")
+    shot(pages[1], f"mp-combate-{len(pages)}")
+    return frames, fights
+
+
+def battle(pages):
+    """Juega el combate con las mismas órdenes que envía la barra: atacar, acercarse o pasar."""
+    for step in range(600):
+        fights = [fight for fight in map(combat_or_none, pages) if fight]
+        if not fights:
+            if not any(combat_or_none(page) for page in pages):
+                return
+        for fight in fights:
+            try:
+                played = fight.evaluate(PLAY_TURN)
+            except Exception:
+                played = False
+            if played:
+                break
+        pages[0].wait_for_timeout(100)
+    banners = [fight.locator("#turn-status").inner_text() for fight in map(combat_or_none, pages) if fight]
+    raise AssertionError(f"El combate no terminó: {banners}")
+
+
+PLAY_TURN = """async () => {
+    const hook = window.tqOnlineCombat, state = hook.snapshot();
+    if (state.phase !== 'battle') return false;
+    if (!document.querySelector('#turn-status').textContent.startsWith('Tu turno')) return false;
+    const accepted = async intent => (await hook.order(intent)).accepted;
+    const me = state.party.find(u => u.id === hook.actor());
+    const foes = state.enemies.filter(e => e.hp > 0).sort((a, b) => a.hp - b.hp);
+    for (const action of [...Object.keys(me.learned ?? {}), 'hit']) {
+        for (const {x, y} of foes) {
+            if (await accepted({kind: 'act', action, target: {x, y}, choices: {}})) return true;
+        }
+    }
+    const gap = (x, y) => Math.min(...foes.map(e => Math.abs(e.x - x) + Math.abs(e.y - y)));
+    const cells = [];
+    for (let x = 0; x < 10; x++) for (let y = 0; y < 10; y++) if (gap(x, y) < gap(me.x, me.y)) cells.push({x, y});
+    cells.sort((a, b) => gap(a.x, a.y) - gap(b.x, b.y));
+    for (const target of cells.slice(0, 40)) {
+        if (await accepted({kind: 'act', action: 'move', target, choices: {}})) return true;
+    }
+    return await accepted({kind: 'endTurn'});
+}"""
+
+
+def win(pages):
+    """Una derrota deja el encuentro pendiente: se avisa y se puede reintentar."""
+    for attempt in range(8):
+        battle(pages)
+        frames = [explorer(page) for page in pages]
+        frames[0].wait_for_selector("#results[open]", timeout=30000)
+        if "Victoria" in frames[0].locator("#results-title").text_content():
+            return
+        for frame in frames:
+            frame.locator("#results button", has_text="Volver a explorar").click(timeout=30000)
+        # El acecho no vuelve a saltar hasta que alguien se aleja de él.
+        frames[0].evaluate("() => window.scenarioExplorer.teleport(0, 0)")
+        frames[0].wait_for_timeout(1500)
+        frames[0].evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
+        for page in pages:
+            combat(page)
+    raise AssertionError("No se ganó el combate")
+
+
+def combat_or_none(page):
+    for frame in page.frames:
+        if frame.url.endswith("online-combat.html"):
+            try:
+                if frame.evaluate("() => !!window.tqOnlineCombat?.snapshot?.() && window.tqOnlineCombat.snapshot().phase === 'battle'"):
+                    return frame
+            except Exception:
+                return None
+    return None
+
+
+def results(pages):
+    explorers = []
+    for page in pages:
+        frame = explorer(page)
+        frame.wait_for_selector("#results[open]", timeout=30000)
+        explorers.append(frame)
+    shot(pages[0], f"mp-resultados-movil-{len(pages)}")
+    shot(pages[1], f"mp-resultados-{len(pages)}")
+    loot = explorers[0].locator("#results select[data-loot]")
+    if loot.count():
+        key = loot.first.get_attribute("data-loot")
+        for frame in explorers:
+            frame.locator(f'#results select[data-loot="{key}"]').select_option("p0")
+        for frame in explorers:
+            expect(frame.locator("#results")).to_contain_text("Para ")
+        shot(pages[1], f"mp-botin-adjudicado-{len(pages)}")
+    for frame in explorers:
+        frame.locator("#results button", has_text="Volver a explorar").click()
+    for index, page in enumerate(pages[:2]):
+        frame = explorers[index]
+        frame.locator("#manage").click()
+        frame.wait_for_selector(".manage-frame")
+        panel = next(item for item in page.frames if item.url.endswith("online-manage.html"))
+        panel.wait_for_selector("#manage-character")
+        shot(page, f"mp-personaje-{'movil-' if index == 0 else ''}{len(pages)}")
+        panel.locator("#manage-character").select_option(f"p{1 - index}")
+        for tab in ("learn", "talents"):
+            panel.locator(f'[data-manage-tab="{tab}"]').click()
+            assert panel.locator("#campbody button:not([disabled])").count() == 0, "Se puede editar a un compañero"
+        panel.locator("#manage-close").click()
+        expect(frame.locator(".manage-frame")).to_have_count(0)
+
+
+def turns(pages, fights):
+    """Cada ventana solo puede terminar su propio turno; el servidor avanza para todas."""
+    def mine():
+        texts = [fight.locator("#turn-status").inner_text() for fight in fights]
+        owners = [i for i, text in enumerate(texts) if text.startswith("Tu turno")]
+        return owners[0] if len(owners) == 1 else None
+    for fight in fights:
+        fight.wait_for_function("() => /turno/i.test(document.querySelector('#turn-status').textContent)")
+    actor = mine()
+    assert actor is not None
+    # Con movimiento reducido el tablero está quieto: redibujarlo en cada ventana deja sin atender los clics.
+    for fight in fights:
+        expect(fight.locator(".combat3d-labels > *").first).to_be_attached(timeout=60000)
+        assert fight.evaluate(DRAWS, None) == 0
+    assert fights[1].evaluate(DRAWS, "Acercar") > 0
+    action_menu(pages, fights, actor)
+    before = fights[actor].evaluate("() => window.tqOnlineCombat.snapshot()")
+    fights[actor].locator("[data-confirm-end]").click()
+    fights[actor].wait_for_function(
+        f"() => JSON.stringify(window.tqOnlineCombat.snapshot()) !== {json.dumps(json.dumps(before, ensure_ascii=False, separators=(',', ':')))}")
+
+
+def action_menu(pages, fights, actor):
+    """Los atajos funcionan en cada ventana y la preferencia de confirmar es de cada participante."""
+    menu = fights[actor]
+    title = menu.locator("#battleActionsTitle")
+    menu.locator("body").press("1")
+    expect(title).to_have_text("Habilidades")
+    menu.locator("body").press("Escape")
+    expect(title).to_have_text("Acciones")
+    menu.locator("[data-menu-confirm]").uncheck()
+    menu.wait_for_function("() => JSON.stringify(window.tqOnlineCombat.snapshot()).includes('\"confirm\":false')")
+    expect(menu.locator("[data-menu-confirm]")).not_to_be_checked()
+    expect(fights[(actor + 1) % len(fights)].locator("[data-menu-confirm]")).to_be_checked()
+    # En el turno de un compañero sus armas se ven, pero no se pueden reordenar desde otra ventana.
+    mate = fights[(actor + 1) % len(fights)]
+    mate.locator("body").press("2")
+    mate.locator("body").press("3")
+    expect(mate.locator(".am-card").first).to_be_visible()
+    expect(mate.locator("[data-menu-star]")).to_have_count(0)
+    mate.locator("body").press("Escape")
+    shot(pages[actor], f"mp-menu-{len(pages)}")
+
+
+def warehouse(pages):
+    """La puerta del edificio sospechoso se abre tras la emboscada y el grupo entra junto."""
+    frames = [explorer(page) for page in pages]
+    own = [frame.locator("#roster li", has_text="· tú").inner_text() for frame in frames]
+    # Quien cayó conserva su héroe: la puerta la abre alguien en pie.
+    door = next(frame for frame, text in zip(frames, own) if "PS 0 ·" not in text)
+    place(door, 5.5, -2.4, "puerta-fabrica")
+    door.locator("#action").click()
+    entered(frames, "cazal-warehouse")
+    pages[1].wait_for_timeout(1500)
+    shot(pages[1], f"mp-almacen-{len(pages)}")
+
+
+def fits(pages):
+    """Ninguna orientación deja la exploración con desplazamiento horizontal ni sin salida."""
+    page = pages[0]
+    frame = explorer(page)
+    original = page.viewport_size
+    for width, height in VIEWPORTS:
+        page.set_viewport_size({"width": width, "height": height})
+        assert frame.evaluate("() => document.documentElement.scrollWidth <= innerWidth + 1"), (width, height)
+        box = frame.locator("#leave").bounding_box()
+        assert box and box["x"] >= 0 and box["x"] + box["width"] <= width + 1, (width, height)
+    page.set_viewport_size(original)
+
+
+def close_room(pages):
+    for page in pages:
+        explorer(page).locator("#leave").click()
+        expect(page.locator(".combat-frame")).to_have_count(0)
+    pages[0].on("dialog", lambda dialog: dialog.accept())
+    pages[0].locator("#close-room").click()
+    for page in pages:
+        expect(page.locator("#room-heading")).to_have_text("Sala cerrada")
+
+
+def run(browser, origin, backend, players):
+    sizes = [{"width": 390, "height": 844}] + [{"width": 1366, "height": 768}] * (players - 1)
+    contexts = [browser.new_context(viewport=size, reduced_motion="reduce") for size in sizes]
     try:
-        a, b = [context.new_page() for context in contexts]
+        pages = [context.new_page() for context in contexts]
         errors = []
-        for page in (a, b):
+        for page in pages:
             page.on("pageerror", lambda error: errors.append(str(error)))
             page.goto(origin)
             page.get_by_role("button", name="Online").click()
             page.get_by_role("button", name="Combate cooperativo").click()
             expect(page.locator("#entry")).to_be_visible()
+        host, guests = pages[0], pages[1:]
+        for page in pages:
+            page.locator("#choose-create" if page is host else "#choose-join").click()
+            page.locator("#advanced summary").click()
             page.locator("#server-url").fill(backend)
-        a.locator("#player-name").fill("Luis <prueba>")
-        a.locator("#create-room").click()
-        expect(a.locator("#connection")).to_have_text("Sincronizado")
-        expect(a.locator("#invite-code")).to_be_visible()
-        code = a.locator("#invite-code").input_value()
+        host.locator("#create-room").click()
+        expect(host.locator("#player-name-error")).to_contain_text("nombre")
+        host.locator("#player-name").fill("Luis <prueba>")
+        host.locator("#create-room").click()
+        expect(host.locator("#online-message")).to_contain_text("clave privada")
+        host.locator("#server-access-key").fill("K" * 43)
+        host.locator("#create-room").click()
+        expect(host.locator("#connection")).to_have_text("Sincronizado")
+        expect(host.locator("#invite-code")).to_be_visible()
+        assert host.locator("#server-access-key").input_value() == ""
+        assert host.evaluate("""() => !Object.values(sessionStorage).some(v => v.includes('K'.repeat(43)))""")
+        code = host.locator("#invite-code").input_value()
         assert code
-        b.locator("#player-name").fill("John")
-        b.locator("#invite-input").fill(code)
-        b.locator("#join-room").click()
-        expect(b.locator("#connection")).to_have_text("Sincronizado")
-        synchronized(a, b, 2)
-        expect(b.locator("#lobby-members")).to_contain_text("Luis <prueba>")
-        for page, cls, name, revision in [
-            (a, "barbaro", "Ada", 3), (b, "conjurador", "Zoe", 4)
-        ]:
-            page.locator("#hero-name").fill(name)
-            page.locator(f'[data-preset="{cls}"]').click()
-            page.locator("#set-hero").click()
-            synchronized(a, b, revision)
-        expect(a.locator("#start-room")).to_be_disabled()
-        a.locator("#ready").click()
-        synchronized(a, b, 5)
-        b.locator("#ready").click()
-        synchronized(a, b, 6)
-        a.locator("#start-room").click()
-        synchronized(a, b, 7)
-        expect(b.locator("#start-encounter")).to_be_hidden()
-        a.locator("#start-encounter").click()
-        synchronized(a, b, 8)
-        expect(a.locator("#online-board .online-cell")).to_have_count(100)
-        expect(b.locator("#online-board .online-cell")).to_have_count(100)
-        actor, waiting = (a, b) if a.locator("#turn-label").inner_text().startswith("Tu turno") else (b, a)
-        expect(waiting.locator("#end-turn")).to_be_disabled()
-        expect(waiting.locator('[data-action="move"]')).to_be_disabled()
-        actor.locator('[data-action="move"]').click()
-        target = actor.locator(".online-cell.legal-move").first
-        expect(target).to_be_enabled()
-        x, y = target.get_attribute("data-x"), target.get_attribute("data-y")
-        target.click()
-        expect(actor.locator("#confirm-action")).to_be_enabled()
-        actor.locator("#confirm-action").click()
-        synchronized(a, b, 9)
-        for page in (a, b):
-            expect(page.locator(f'.online-cell[data-x="{x}"][data-y="{y}"]')).to_have_class(
-                "online-cell hero current"
-            )
-        actor.locator("#end-turn").click()
-        synchronized(a, b, 10)
-        for width, height in VIEWPORTS:
-            a.set_viewport_size({"width": width, "height": height})
-            assert a.evaluate("""() => document.documentElement.scrollWidth <= innerWidth+1
-                && document.documentElement.scrollHeight <= innerHeight+1""")
-            a.locator("#end-turn").scroll_into_view_if_needed()
-            box = a.locator("#end-turn").bounding_box()
-            assert box and box["width"] > 0 and box["height"] > 0
-            assert box["x"] >= 0 and box["x"]+box["width"] <= width+1
-            assert box["y"] >= 0 and box["y"]+box["height"] <= height+1
-        a.on("dialog", lambda dialog: dialog.accept())
-        a.locator("#close-room").click()
-        synchronized(a, b, 11)
-        expect(b.locator("#room-heading")).to_have_text("Sala cerrada")
+        guests[0].locator("#player-name").fill("John")
+        guests[0].locator("#invite-input").fill("XXXXXXXXXX")
+        guests[0].locator("#join-room").click()
+        expect(guests[0].locator("#online-message")).to_contain_text("no existe")
+        for index, page in enumerate(guests):
+            if page.locator("#new-session").is_visible():
+                page.locator("#new-session").click()
+                page.locator("#choose-join").click()
+                page.locator("#advanced summary").click()
+                page.locator("#server-url").fill(backend)
+            page.locator("#player-name").fill(f"Invitado {index + 1}")
+            page.locator("#invite-input").fill(code)
+            page.locator("#join-room").click()
+            expect(page.locator("#connection")).to_have_text("Sincronizado")
+        revision = players
+        synchronized(pages, revision)
+        host.reload()
+        expect(host.locator("#connection")).to_have_text("Sincronizado")
+        expect(host.locator("#invite-code")).to_have_value(code)
+        for index, page in enumerate(pages):
+            create_hero(page, ["barbaro", "conjurador"][index % 2], ["Ada", "Zoe", "Bru", "Iris"][index])
+            revision += 1
+            synchronized(pages, revision)
+        expect(host.locator("#start-room")).to_be_disabled()
+        shot(host, f"mp-sala-movil-{players}")
+        shot(guests[0], f"mp-sala-escritorio-{players}")
+        for page in pages:
+            page.locator("#ready").click()
+            revision += 1
+            synchronized(pages, revision)
+        host.locator("#start-room").click()
+        frames, fights = explore(pages)
+        turns(pages, fights)
+        pages[1].reload()
+        fights[1] = combat(pages[1])
+        # Reconectar no repite las acciones anteriores del combate.
+        replayed = fights[1].evaluate(
+            "() => window.tqAudio.engine.history.filter(id => /^(combat|magic)\\./.test(id))")
+        assert replayed == [], replayed
+        if players == 2:
+            win(pages)
+            results(pages)
+            fits(pages)
+            warehouse(pages)
+            close_room(pages)
         assert not errors, errors
     finally:
         for context in contexts:
@@ -128,10 +434,11 @@ if __name__ == "__main__":
         with sync_playwright() as pw:
             browser = pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))
             try:
-                run(browser, origin, url)
+                for players in map(int, os.environ.get("PLAYERS", "2,4").split(",")):
+                    run(browser, origin, url, players)
             finally:
                 browser.close()
-        print("Dos navegadores: sala, fichas, turnos, tablero y cierre OK")
+        print(f"Campaña cooperativa ({os.environ.get('PLAYERS', '2,4')} navegadores) OK")
     finally:
         backend.terminate()
         try:

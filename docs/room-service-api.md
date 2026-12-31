@@ -119,7 +119,7 @@ no devuelve su secuencia ni instantánea.
   `INVALID_ROOM_PHASE`. El motor conserva sus códigos de validación.
 - Si el motor falla, se bloquea la sala (`ROOM_FAILED`) y no se publica
   estado parcialmente mutado. Se conserva la última revisión de juego
-  confirmada. No hay rollback ni recuperación automática del motor.
+  confirmada. No hay rollback ni recuperación automática del motor dentro de la sala. El adaptador privado de 10.5B permite restaurar el último checkpoint confirmado sin reabrir una sala fallida.
 - Todas las instantáneas y respuestas guardadas se devuelven como copias
   independientes, sin acceso mutable a la sesión.
 
@@ -132,7 +132,7 @@ El [servidor HTTP/SSE](multiplayer-server-api.md) configura límites finitos,
 caducidad de invitaciones, credenciales temporales y transporte. Las
 respuestas deduplicadas se conservan hasta que termina el proceso, sin
 compactación; los límites rechazan nuevas intenciones sin olvidar las
-anteriores. Faltan recuperación durable y gestión de jugadores ausentes.
+anteriores. El adaptador optativo de [10.5B](multiplayer-persistence.md) exporta y restaura el registro privado en JSON, incluidos los recibos. No está conectado al servidor HTTP; faltan persistencia durable, recuperación de credenciales y gestión de jugadores ausentes.
 No hay reasignaciones, espectadores ni ingreso tardío a combate en esta fase.
 
 El objetivo inicial es probar PvE existente, no crear aún el mundo abierto ni

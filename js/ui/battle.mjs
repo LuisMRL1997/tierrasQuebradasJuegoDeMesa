@@ -1,6 +1,8 @@
 import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
 import { describe } from '../combat/playback.mjs';
-import { enhanceBattleBoard } from './battle-board.mjs';
+import { confirmsActions } from '../systems/combat-preferences.mjs';
+import { ActionMenu } from './action-menu.mjs';
+import { getArenaForStage } from '../data/miniatures.mjs';
 import { BattleRepresentation } from './battle-representation.mjs';
 import {
   classifyCombatButtons,
@@ -18,14 +20,21 @@ function nextInOrder(state, actor) {
   return { nextActor, nextIsEnemy: state.enemies.includes(nextActor) };
 }
 
-function sectorAt(x, y) {
-  return Math.floor(x / 5) + 2 * Math.floor(y / 5);
+function showArenaName(center, name) {
+  let label = center.querySelector('.arena-banner');
+  if (!label) {
+    label = center.ownerDocument.createElement('div');
+    label.className = 'arena-banner';
+    center.prepend(label);
+  }
+  label.textContent = name;
 }
 
 export class BattleView {
   constructor(shell, recorder) {
     this.shell = shell;
     this.recorder = recorder;
+    this.menu = new ActionMenu(shell.root.ownerDocument || shell.root);
     this.representation = new BattleRepresentation(shell.root);
     this.reset();
   }
@@ -35,16 +44,15 @@ export class BattleView {
     this.terminalPlayback = false;
     this.representation.reset();
     this.tab = 'Tablero';
-    this.zone = 0;
     this.lastSkill = null;
     this.layout = null;
     this.turnActorKey = null;
     this.turnEvents = [];
-    this.supportOpen = false;
+    this.menu?.reset();
     this.recorder.clear();
   }
 
-  run(state, p, action, fn, done, skillId) {
+  run(state, p, action, fn, done, skillId, aim) {
     if (this.terminalPlayback) return;
     this.stopPlayback?.(false);
     const actorKey = this.turnActorKey;
@@ -52,6 +60,8 @@ export class BattleView {
     const root = this.shell.root;
     const previousView = this.representation.scene ? [...root.childNodes] : null;
     this.recorder.begin(state, p, action, skillId);
+    const resources = () => JSON.stringify([p?.fv, p?.actions, p?.attacks, p?.used]);
+    const before = resources();
     let batch;
     try {
       fn();
@@ -79,6 +89,11 @@ export class BattleView {
       }, { terminal: true });
     } else {
       this.play(batch, state, () => done(actorKey));
+    }
+    // Las técnicas que no cambian PS ni casillas no dejan acontecimientos representables.
+    const represented = batch.some(ev => ev.from !== undefined);
+    if (skillId && p && !represented && resources() !== before) {
+      this.representation.cast({ sourceId: p.id, skillId, aim });
     }
   }
 
@@ -243,7 +258,10 @@ export class BattleView {
         draw(false);
       };
       bar.querySelector('[data-pb-next]').onclick = next;
-      bar.querySelector('[data-pb-skip]').onclick = () => stop();
+      bar.querySelector('[data-pb-skip]').onclick = () => {
+        this.representation.skip();
+        stop();
+      };
 
       if (!paused) {
         timer = setTimeout(next, 1100);
@@ -252,7 +270,7 @@ export class BattleView {
     draw();
   }
 
-  show({ state, p, stats, getStats, skill, currentSkill, refresh, at, valid, exportSave }) {
+  show({ state, p, stats, getStats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
     const root = this.shell.root;
     const $ = s => root.querySelector(s);
     const board = $('.board');
@@ -268,8 +286,7 @@ export class BattleView {
     if (this.turnActorKey !== actorKey) {
       this.turnActorKey = actorKey;
       this.turnEvents = [];
-      this.supportOpen = false;
-      this.zone = sectorAt(p.x, p.y);
+      this.menu.reset();
     }
 
     if (this.lastSkill !== currentSkill) {
@@ -280,20 +297,24 @@ export class BattleView {
     }
 
     const end = $('#end');
-    const run = (action, fn, skillId) => this.run(state, p, action, fn, previousActor => {
+    const run = (action, fn, skillId, aim) => this.run(state, p, action, fn, previousActor => {
       if (state.phase === 'battle' && previousActor === this.turnActorKey) {
         refresh();
       }
-    }, skillId);
+    }, skillId, aim);
     if (end) {
       const fn = end.onclick;
       end.onclick = () => {
         this.tab = 'Tablero';
-        run('Fin de turno', () => fn.call(end));
+        run('Finalizar turno', () => fn.call(end));
       };
     }
 
-    const showInlineConfirm = createInlineConfirmation({ root, board, center, document });
+    const confirm = confirmsActions(actions.preferenceHero());
+    // Sin confirmaciones, elegir objetivo o acción la ejecuta: el motor sigue validando.
+    const showInlineConfirm = confirm
+      ? createInlineConfirmation({ root, board, center, document })
+      : ({ onConfirm }) => onConfirm();
 
     const rightButtons = [...right.querySelectorAll('button')];
     for (const b of rightButtons) {
@@ -302,13 +323,13 @@ export class BattleView {
         continue;
       }
       const action = b.querySelector('strong')?.textContent || b.textContent.trim();
-      if (['rest', 'repair', 'collectStones'].includes(b.dataset.skill) || b.matches('[data-item]:not([data-item=gel])')) {
+      if (['rest', 'repair'].includes(b.dataset.skill) || b.matches('[data-item]:not([data-item=gel])')) {
         b.onclick = ev => {
           showInlineConfirm({
             title: action,
             copy: `${p.name} · ${p.hp}/${stats.hp} PS · ${p.fv} FV. ¿Aplicar esta acción?`,
             onCancel: () => refresh(),
-            onConfirm: () => run(action, () => fn.call(b, ev))
+            onConfirm: () => run(action, () => fn.call(b, ev), b.dataset.skill)
           });
         };
       } else {
@@ -316,20 +337,17 @@ export class BattleView {
           if (b.dataset.skill === currentSkill && board.querySelector('.move,.target')) {
             this.tab = 'Tablero';
           }
-          run(action, () => fn.call(b, ev));
+          run(action, () => fn.call(b, ev), b.dataset.skill);
         };
       }
     }
 
-    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run });
+    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run, skillDef: actions.skillDef });
 
     const classified = classifyCombatButtons(rightButtons, currentSkill);
     const order = nextInOrder(state, p);
 
     const isAiming = currentSkill !== 'move';
-    const moveCount = classified.moveBtn && !classified.moveBtn.disabled
-      ? [...board.children].filter(tile => valid(p, 'move', +tile.dataset.x, +tile.dataset.y)).length
-      : 0;
     const targetTiles = [...board.querySelectorAll('.target')];
     const targetCoords = isAiming ? targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y })) : [];
     const nearestTarget = findNearestTarget(p, state.enemies, targetCoords);
@@ -344,6 +362,36 @@ export class BattleView {
     center.before(header, stageWrap);
     stageWrap.append(center, sideWrap);
 
+    const buttons = [classified.moveBtn, ...classified.combat, ...classified.support].filter(Boolean);
+    // Cada entrada del menú pulsa el botón original o usa el objeto a través de la sesión.
+    const runEntry = entry => {
+      if (entry.kind === 'skill') {
+        rightButtons[buttons.find(button => button.skillKey === entry.key).idx].click();
+        return;
+      }
+      const use = () => actions[entry.kind === 'item' ? 'itemUse' : 'useConjItem'](entry.key);
+      if (entry.key === 'gel') run(entry.title, use);
+      else {
+        showInlineConfirm({
+          title: entry.title,
+          copy: `${p.name} · ${p.hp}/${stats.hp} PS · ${p.fv} FV. ¿Aplicar esta acción?`,
+          onCancel: () => refresh(),
+          onConfirm: () => run(entry.title, use)
+        });
+      }
+    };
+    const mountMenu = () => this.menu.mount(sideWrap.querySelector('[data-action-menu]'), {
+      catalog: { actor: p, buttons, ...actions.catalog },
+      // Las favoritas de un compañero solo se consultan: cada jugador ajusta su héroe.
+      editable: actions.preferenceHero()?.id === p.id,
+      confirm,
+      selected: isAiming ? skill?.[0] : '',
+      pending: () => Boolean(root.querySelector('#battleConfirm')),
+      run: runEntry,
+      cancel: () => actions.cancel(),
+      preference: change => actions.preference(change)
+    });
+
     const renderActionChrome = () => {
       board.classList.toggle('is-aiming', isAiming);
       if (isAiming && nearestTarget) {
@@ -353,39 +401,21 @@ export class BattleView {
       header.innerHTML = renderTurnHeader({ actor: p, stats, ...order });
       sideWrap.innerHTML = renderUnifiedActionPanel({
         actor: p,
-        moveBtn: classified.moveBtn,
-        combatButtons: classified.combat,
-        supportButtons: classified.support,
-        supportOpen: this.supportOpen,
         turnEvents: this.turnEvents,
-        moveCount,
         nearestTarget,
         canAim: isAiming,
         canEndTurn: Boolean(end && !end.disabled)
       });
-      const support = sideWrap.querySelector('.bp-support');
-      support.ontoggle = () => { this.supportOpen = support.open; };
+      mountMenu();
 
       sideWrap.querySelectorAll('[data-aim-tile]').forEach(btn => {
         btn.onclick = () => {
           const [tx, ty] = btn.dataset.aimTile.split(',').map(Number);
           const tile = board.querySelector(`.tile[data-x="${tx}"][data-y="${ty}"]`);
           if (tile?.hidden) {
-            this.zone = sectorAt(tx, ty);
             draw();
           }
           tile?.click();
-        };
-      });
-      sideWrap.querySelectorAll('[data-proxy-btn]').forEach(btn => {
-        btn.onclick = () => {
-          const idx = Number(btn.dataset.proxyBtn);
-          const realBtn = rightButtons[idx];
-          if (realBtn && !realBtn.disabled) {
-            const focused = document.activeElement === btn;
-            realBtn.click();
-            if (focused && !btn.isConnected) root.querySelector(`[data-proxy-btn="${idx}"]`)?.focus({ preventScroll: true });
-          }
         };
       });
       const confirmEnd = sideWrap.querySelector('[data-confirm-end]');
@@ -425,44 +455,18 @@ export class BattleView {
       sideWrap.hidden = tab !== 'Tablero';
       stageWrap.hidden = !['Tablero', 'Grupo'].includes(tab);
 
-      const boardSpace = Math.min(center.clientWidth, center.clientHeight) || 245;
-      const small = tab === 'Tablero' && boardSpace < 245;
-      const size = small ? 5 : 10;
-      const z = small ? this.zone : 0;
-      board.style.setProperty('--rows', size);
-      board.style.setProperty('--cols', size);
-      for (const tile of board.children) {
-        const x = +tile.dataset.x;
-        const y = +tile.dataset.y;
-        tile.hidden = small && sectorAt(x, y) !== z;
-      }
-
-      if (tab === 'Tablero') {
-        enhanceBattleBoard({ board, center, state, activeActor: p, at });
-      }
+      showArenaName(center, getArenaForStage(state.stage).name);
 
       this.shell.show(
         'battle:' + tab,
         `Combate ${state.stage + 1} · Ronda ${state.round}`,
         [
           ...['Tablero', 'Cartas', 'Grupo', 'Historial'].map(t => [t, () => { this.tab = t; draw(); }, t === tab]),
-          ...(small && tab === 'Tablero' ? [[`Sector ${z + 1}/4`, () => { this.zone = (z + 1) % 4; draw(); }]] : []),
           ...(tab === 'Grupo' ? [['Exportar', exportSave]] : []),
-          ...(tab === 'Tablero' ? [] : [['Fin de turno', () => { if (end && !end.disabled) end.click(); }]])
+          ...(tab === 'Tablero' ? [] : [['Finalizar turno', () => { if (end && !end.disabled) end.click(); }]])
         ]
       );
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
-      if (small && tab === 'Tablero') {
-        const map = document.createElement('div');
-        map.className = 'sector-map';
-        map.setAttribute('aria-label', 'Minimapa de sectores');
-        for (let n = 0; n < 4; n++) {
-          const cell = document.createElement('i');
-          cell.classList.toggle('lit', z === n);
-          map.append(cell);
-        }
-        this.shell.tools.append(map);
-      }
       this.representation.show({
         board, center, state, actor: p, at, getStats, currentSkill,
         visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)

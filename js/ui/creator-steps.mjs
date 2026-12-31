@@ -1,5 +1,6 @@
 // Constructores puros de HTML para cada sección del asistente de creación.
 // No mutan el estado de partida ni importan el motor.
+import { BUILD_CATEGORIES } from '../data/progression-categories.mjs';
 import {
   STEP_LABELS,
   STEP_SUBTITLES,
@@ -7,6 +8,7 @@ import {
   formatDeltaValue,
   paginateList
 } from './creator-cards.mjs';
+import { heroPortrait } from './hero-portraits.mjs';
 import { classThemeAttributes } from '../data/class-themes.mjs';
 
 export function renderStepper({ order, currentStep, missingSteps, escape: e }) {
@@ -27,7 +29,7 @@ export function renderStepper({ order, currentStep, missingSteps, escape: e }) {
   </nav>`;
 }
 
-export function renderRoster({ party, heroIndex, classes, portraits, missingByHero, escape: e }) {
+export function renderRoster({ party, heroIndex, classes, missingByHero, escape: e }) {
   const slots = [];
   for (let idx = 0; idx < 4; idx++) {
     const member = party[idx];
@@ -35,7 +37,6 @@ export function renderRoster({ party, heroIndex, classes, portraits, missingByHe
       const mClass = classes[member.cls];
       const active = idx === heroIndex;
       const ready = missingByHero[idx].length === 0;
-      const thumb = portraits[member.cls]?.[member.portrait - 1] || '';
       const heroLabel = member.name || 'Aprendiz';
       const level = member.level || 1;
       const actions = party.length > 1
@@ -47,7 +48,7 @@ export function renderRoster({ party, heroIndex, classes, portraits, missingByHe
         : '';
       slots.push(`<div class="roster-row ${active ? 'is-active' : ''}" ${classThemeAttributes(member)}>
         <button type="button" class="roster-slot" data-hero="${idx}" aria-pressed="${active}">
-          <span class="roster-avatar"><img src="${e(thumb)}" alt=""></span>
+          <span class="roster-avatar">${heroPortrait(member, e)}</span>
           <span class="roster-slot__text">
             <strong>${idx + 1}. ${e(heroLabel)}</strong>
             <small>${e(mClass.name)} · Nivel ${level}</small>
@@ -82,7 +83,7 @@ export function renderRoster({ party, heroIndex, classes, portraits, missingByHe
 }
 
 export function renderSidebar({
-  party, heroIndex, classes, portraits, deltas, attrData, skillCount, chosenTalent, gearData, sidebarOpen, escape: e
+  party, heroIndex, classes, deltas, attrData, skillCount, chosenTalent, gearData, sidebarOpen, escape: e
 }) {
   const hero = party[heroIndex];
   const clsDef = classes[hero.cls];
@@ -123,15 +124,14 @@ export function renderSidebar({
     </div>`;
   }).join('');
 
-  const pic = portraits[hero.cls]?.[hero.portrait - 1] || '';
   return `<aside class="creator-sidebar ${sidebarOpen ? 'is-open' : ''}">
     <button type="button" class="sidebar-mobile-toggle" id="toggleSidebar" aria-controls="creatorSheet" aria-expanded="${sidebarOpen}">
-      <img src="${e(pic)}" alt="">
+      ${heroPortrait(hero, e)}
       <span><strong>${e(name)}</strong> · ${e(clsDef.name)}</span>
       <span class="sidebar-mobile-pill">Ficha</span>
     </button>
     <article class="paper-sheet" id="creatorSheet" aria-labelledby="heroCaption" ${classThemeAttributes(hero)}>
-      <div class="paper-sheet__portrait"><img src="${e(pic)}" alt=""></div>
+      <div class="paper-sheet__portrait">${heroPortrait(hero, e)}</div>
       <div class="paper-sheet__eyebrow">Ficha de expedición · ${e(clsDef.name)}</div>
       <h2 id="heroCaption" title="${e(name)}">${e(name)}</h2>
       <div class="sheet-pills">${primaryPills}</div>
@@ -161,7 +161,7 @@ function helpButton({ title, tag = '', body = '', escape: e }) {
   return `<button type="button" class="card-help-btn" data-card-info-title="${e(title)}" data-card-info-tag="${e(tag)}" data-card-info-body="${e(body)}" aria-label="Información sobre ${e(title)}" title="Ver información">?</button>`;
 }
 
-export function renderIdentityStep({ hero, classes, portraits, appearanceOptions = '', escape: e }) {
+export function renderIdentityStep({ hero, classes, appearanceOptions = '', escape: e }) {
   const selectedClass = classes[hero.cls];
   const loreIntro = selectedClass.loreIntro || selectedClass.lore;
   const loreDetails = [
@@ -170,12 +170,11 @@ export function renderIdentityStep({ hero, classes, portraits, appearanceOptions
   ].filter(([, text]) => text);
   const classCards = Object.entries(classes).map(([key, cls]) => {
     const selected = hero.cls === key;
-    const thumb = portraits[key]?.[0] || '';
     const infoBody = [cls.role, cls.lore || cls.desc].filter(Boolean).join('\n\n');
     return `<div class="class-card-wrap">
       <button type="button" class="class-card ${selected ? 'is-selected' : ''}" data-pick-class="${e(key)}" aria-pressed="${selected}" ${classThemeAttributes(key)}>
         <div class="class-card__head">
-          <img src="${e(thumb)}" alt="">
+          ${heroPortrait({ cls: key }, e)}
           <div>
             <strong>${e(cls.name)}</strong>
           </div>
@@ -183,15 +182,6 @@ export function renderIdentityStep({ hero, classes, portraits, appearanceOptions
       </button>
       ${helpButton({ title: cls.name, tag: cls.energyTitle || cls.energy, body: infoBody, escape: e })}
     </div>`;
-  }).join('');
-
-  const portraitList = (portraits[hero.cls] || []).map((src, idx) => {
-    const num = idx + 1;
-    const selected = hero.portrait === num;
-    return `<button type="button" class="portrait-card ${selected ? 'is-selected' : ''}" data-pick-portrait="${num}" aria-pressed="${selected}">
-      <img src="${e(src)}" alt="">
-      <span>Retrato ${String(num).padStart(2, '0')}</span>
-    </button>`;
   }).join('');
 
   return `<div class="creator-section">
@@ -211,11 +201,7 @@ export function renderIdentityStep({ hero, classes, portraits, appearanceOptions
       <p class="class-codex__source">${e(selectedClass.energyTitle || selectedClass.energy)} · ${e(selectedClass.role)}</p>
       ${loreIntro ? `<p>${e(loreIntro)}</p>` : ''}
       ${loreDetails.length ? `<dl>${loreDetails.map(([label, text]) => `<div><dt>${label}</dt><dd>${e(text)}</dd></div>`).join('')}</dl>` : ''}
-    </section>
-    <div class="creator-section">
-      <div class="creator-field-label">Selección de Retrato</div>
-      <div class="portrait-grid-cards">${portraitList}</div>
-    </div>`;
+    </section>`;
 }
 
 export function renderAttributesStep({ hero, heroIndex, attrData, escape: e }) {
@@ -256,6 +242,18 @@ export function renderAttributesStep({ hero, heroIndex, attrData, escape: e }) {
     ${masteryRow ? `<div class="creator-tip"><strong>Maestría de clase:</strong> ${e(masteryRow.desc)}</div>` : ''}`;
 }
 
+function buildFilters(cards) {
+  const has = build => cards.some(card => card.build === build);
+  const categories = Object.entries(BUILD_CATEGORIES)
+    .filter(([key]) => cards.some(card => card.categories?.includes(key)))
+    .map(([key, label]) => [`category:${key}`, label]);
+  return [
+    ...(has('recommended') ? [['recommended', 'Recomendadas']] : []),
+    ...(has('discarded') ? [['discarded', 'Descartadas']] : []),
+    ...categories
+  ];
+}
+
 export function renderSkillsStep({
   hero,
   clsDef,
@@ -267,8 +265,9 @@ export function renderSkillsStep({
   points,
   escape: e
 }) {
+  const repertoireHtml = skillData.repertoireHtml || '';
   if (!skillData.cards.length) {
-    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>`;
+    return `<div class="creator-empty-card"><p>${e(skillData.emptyNotice || 'Elige primero tu especialización para desbloquear técnicas.')}</p></div>${repertoireHtml}`;
   }
   const filters = [
     ['all', `Todas (${skillData.cards.length})`],
@@ -279,6 +278,7 @@ export function renderSkillsStep({
   if (hero.cls === 'aruspice') {
     filters.splice(3, 0, ['virtue', 'Virtud'], ['sin', 'Pecado']);
   }
+  filters.push(...buildFilters(skillData.cards));
   const filterButtons = filters.map(([key, label]) =>
     `<button type="button" class="filter-pill ${filterKey === key ? 'is-active' : ''}" data-skill-filter="${key}">${e(label)}</button>`
   ).join('');
@@ -287,7 +287,7 @@ export function renderSkillsStep({
   const cardsHtml = paged.items.map(item => {
     const iconKind = item.tag === 'Definitiva' ? 'ult' : item.tag === 'Pecado' ? 'sin' : item.tag === 'Virtud' ? 'virtue' : 'skill';
     const infoBody = [item.desc, item.status ? `Estado: ${item.status}` : ''].filter(Boolean).join('\n\n');
-    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" style="--class:${e(clsDef.color)}">
+    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" data-build="${e(item.build || 'neutral')}" style="--class:${e(clsDef.color)}">
       <div class="choice-card__banner">
         <span class="choice-card__icon">${cardIconSvg(iconKind)}</span>
         <div class="choice-card__banner-right">
@@ -299,6 +299,7 @@ export function renderSkillsStep({
         <h3>${e(item.name)}</h3>
         <p class="choice-card__summary">${e(item.desc)}</p>
         <div class="choice-card__meta">${e(item.status)}</div>
+        ${item.notesHtml || ''}
       </div>
       <div class="choice-card__actions">${item.actions}</div>
     </article>`;
@@ -313,7 +314,8 @@ export function renderSkillsStep({
       <button type="button" id="older" class="btn-secondary" ${paged.page ? '' : 'disabled'}>← Anterior</button>
       <span>Mostrando ${paged.startIndex}–${paged.endIndex} de ${paged.total} · Página ${paged.page + 1} de ${paged.totalPages}</span>
       <button type="button" id="newer" class="btn-secondary" ${paged.page + 1 < paged.totalPages ? '' : 'disabled'}>Siguiente →</button>
-    </div>`;
+    </div>
+    ${repertoireHtml}`;
 }
 
 export function renderTalentsStep({
@@ -323,12 +325,14 @@ export function renderTalentsStep({
   filterKey,
   page,
   pageSize,
+  repertoireHtml = '',
   escape: e
 }) {
   const filters = [
     ['all', `Todos (${talentData.cards.length})`],
     ['available', 'Disponibles'],
-    ['learned', 'Elegido']
+    ['learned', 'Elegido'],
+    ...buildFilters(talentData.cards)
   ];
   const filterButtons = filters.map(([key, label]) =>
     `<button type="button" class="filter-pill ${filterKey === key ? 'is-active' : ''}" data-talent-filter="${key}">${e(label)}</button>`
@@ -339,7 +343,7 @@ export function renderTalentsStep({
   const cardsHtml = paged.items.map(item => {
     const ranksHtml = item.ranks.map(text => `<div class="choice-card__rank">${e(text)}</div>`).join('');
     const infoBody = [item.desc, ...item.ranks].filter(Boolean).join('\n');
-    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" style="--class:${e(clsDef.color)}">
+    return `<article class="choice-card ${item.learned ? 'is-learned' : ''}" data-build="${e(item.build || 'neutral')}" style="--class:${e(clsDef.color)}">
       <div class="choice-card__banner">
         <span class="choice-card__icon">${cardIconSvg('talent')}</span>
         <div class="choice-card__banner-right">
@@ -351,6 +355,7 @@ export function renderTalentsStep({
         <h3>${e(item.name)}</h3>
         <p class="choice-card__summary">${e(item.desc)}</p>
         ${ranksHtml}
+        ${item.notesHtml || ''}
       </div>
       <div class="choice-card__actions">${item.buttonHtml}</div>
     </article>`;
@@ -365,7 +370,8 @@ export function renderTalentsStep({
       <button type="button" id="older" class="btn-secondary" ${paged.page ? '' : 'disabled'}>← Anterior</button>
       <span>Mostrando ${paged.startIndex}–${paged.endIndex} de ${paged.total} · Página ${paged.page + 1} de ${paged.totalPages}</span>
       <button type="button" id="newer" class="btn-secondary" ${paged.page + 1 < paged.totalPages ? '' : 'disabled'}>Siguiente →</button>
-    </div>`;
+    </div>
+    ${repertoireHtml}`;
 }
 
 export function renderGearStep({ gearData, stats, escape: e }) {
@@ -418,17 +424,16 @@ export function renderReviewStep({
   party,
   heroIndex,
   classes,
-  portraits,
   attrData,
   skillData,
   talentData,
   gearData,
   problems,
+  warnings = [],
   escape: e
 }) {
   const hero = party[heroIndex];
   const clsDef = classes[hero.cls];
-  const pic = portraits[hero.cls]?.[hero.portrait - 1] || '';
   const allocated = attrData.rows
     .filter(r => (hero.attrs[r.index] || 0) > 0)
     .map(r => `<span><strong>${e(r.name)}:</strong> ${hero.attrs[r.index]}</span>`)
@@ -458,11 +463,12 @@ export function renderReviewStep({
       <input id="campaignName" maxlength="48" value="${e(title)}" autocomplete="off">
     </div>
     ${problemList}
+    ${warnings.map(warning => `<p class="build-reserve" role="status">${e(warning)}</p>`).join('')}
     <div class="review-grid">
       <article class="review-card">
         <div class="review-card__head"><strong>Identidad</strong><button type="button" class="link-edit" data-jump-step="0">Editar ✎</button></div>
         <div class="review-id-row">
-          <img src="${e(pic)}" alt="">
+          ${heroPortrait(hero, e)}
           <div><strong>${e(hero.name || 'Aprendiz')} (${e(clsDef.name)})</strong><small>${e(clsDef.role)}</small></div>
         </div>
       </article>

@@ -1,5 +1,6 @@
-"""Exercise the expedition creator's 3D preview and classic fallback."""
+"""Exercise the expedition creator's 3D preview, portraits and shortcuts."""
 import os
+import re
 import threading
 from functools import partial
 from pathlib import Path
@@ -10,8 +11,8 @@ from combat_3d import skip, snapshot, start_3d
 from expedition import Handler, Server, enter_archive, fit, fit_control, reach, screenshot
 
 
-CLASSIC = '[data-appearance-mode="classic"]'
-PERSONALIZED = '[data-appearance-mode="3d"]'
+LEGACY = '[data-appearance-mode], [data-pick-portrait]'
+PORTRAIT = '.roster-avatar img.hero-portrait'
 PREVIEW = '.creator-preview canvas'
 CAMERA = '.creator-preview select'
 BODY = '[data-appearance="body"]'
@@ -21,7 +22,14 @@ def open_creator(page, url):
     page.goto(url)
     enter_archive(page)
     page.click("#newGame")
-    expect(page.locator(CLASSIC)).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
+    expect(page.locator(LEGACY)).to_have_count(0)
+
+
+def open_group(page, name):
+    group = page.locator(f'[data-appearance-group="{name}"]')
+    if group.get_attribute("open") is None:
+        group.locator("summary").click()
 
 
 def prepare_hero(page, hero_index):
@@ -43,21 +51,18 @@ def run(page, url):
     page.emulate_media(reduced_motion="reduce")
     open_creator(page, url)
     page.fill("#heroName", "Ada")
-    page.locator('[data-pick-portrait="3"]').click()
-    expect(page.locator(PREVIEW)).to_have_count(0)
-    assert not resources, resources
-
-    page.locator(PERSONALIZED).click()
-    expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
     expect(page.locator(PREVIEW)).to_be_visible()
+    expect(page.locator(PORTRAIT).first).to_have_attribute("src", re.compile("^data:image/png"), timeout=30000)
     assert page.locator("[data-appearance]").count() == 21
     assert page.locator(PREVIEW).evaluate("canvas => !!canvas.getContext('webgl2')")
     with page.expect_response(lambda response: response.url.endswith("/humanoid_female.glb") and response.ok):
         page.locator(BODY).select_option("humanoid_female")
+    open_group(page, "hair")
     page.locator('[data-appearance="hair"]').select_option("long")
     page.locator('[data-appearance="hairColor"]').fill("#663322")
     page.locator('[data-appearance="beard"]').select_option("goatee")
     page.locator('[data-appearance="beardColor"]').fill("#334455")
+    open_group(page, "body")
     with page.expect_response(lambda response: "/original/humanoid/bodies/" in response.url and response.ok):
         page.locator('[data-appearance="modelVariant"]').select_option("original")
     preview = page.locator(PREVIEW)
@@ -86,12 +91,14 @@ def run(page, url):
         screenshot(page, f"creador-3d-{width}")
 
     page.locator(PREVIEW).evaluate("canvas => { window.previewContext = canvas.getContext('webgl2'); }")
-    page.locator(CLASSIC).click()
+    page.keyboard.press("Tab")
+    page.locator(".creator-step-head h1").click()
+    page.keyboard.press("s")
+    expect(page.get_by_role("heading", name="Paso 2: Atributos del personaje")).to_be_visible()
+    expect(page.locator(".creator-requirement")).to_have_text("Obligatorio · pendiente")
     expect(page.locator(PREVIEW)).to_have_count(0)
     page.wait_for_function("window.previewContext.isContextLost()")
-    expect(page.locator('[data-pick-portrait="3"]')).to_have_attribute("aria-pressed", "true")
-    page.locator(PERSONALIZED).click()
-    expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
+    page.keyboard.press("1")
     expect(page.locator(BODY)).to_have_value("humanoid_female")
 
     prepare_hero(page, 0)
@@ -116,10 +123,8 @@ def run(page, url):
     page.locator('[data-jump-step="5"]').click()
     page.click("#addHero")
     page.fill("#heroName", "Luz")
-    expect(page.locator(CLASSIC)).to_have_attribute("aria-pressed", "true")
-    expect(page.locator(PREVIEW)).to_have_count(0)
-    page.locator(PERSONALIZED).click()
     expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
+    expect(page.locator(LEGACY)).to_have_count(0)
     page.locator("[data-random-appearance]").click()
     page.locator(BODY).select_option("humanoid_male")
     page.locator('[data-hero="0"]').click()
@@ -132,7 +137,6 @@ def run(page, url):
     page.click("#start")
     expect(page.locator(PREVIEW)).to_have_count(0)
     ada, luz = snapshot(page, "Expedición de Cazal")["party"]
-    assert ada["portrait"] == 3 and luz["portrait"] == 1
     assert ada["appearance3d"]["body"] == "humanoid_female" and luz["appearance3d"]["body"] == "humanoid_male"
     assert ada["appearance3d"]["beardColor"] == "#334455"
     assert ada["gear"]["armor"] == 2
@@ -151,8 +155,6 @@ def run(page, url):
 
 def check_landscape_navigation(page, url):
     open_creator(page, url)
-    page.locator(PERSONALIZED).tap()
-    expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
     fit(page)
     footer = page.locator(".creator-footer")
     assert footer.evaluate("""el => {
@@ -175,13 +177,15 @@ def check_fallback(page, url, unavailable):
             };""")
     else:
         page.route("**/humanoid/skeleton.glb", lambda route: route.abort())
-    open_creator(page, url)
-    page.locator(PERSONALIZED).click()
-    expect(page.get_by_text("Se conserva el retrato clásico.", exact=False)).to_be_visible(timeout=30000)
-    expect(page.locator(CLASSIC)).to_have_attribute("aria-pressed", "true")
+    page.goto(url)
+    enter_archive(page)
+    page.click("#newGame")
+    expect(page.get_by_text("No se pudo mostrar el personaje en 3D.", exact=False)).to_be_visible(timeout=30000)
     expect(page.locator(PREVIEW)).to_have_count(0)
-    page.locator('[data-pick-portrait="2"]').click()
-    expect(page.locator('[data-pick-portrait="2"]')).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(LEGACY)).to_have_count(0)
+    expect(page.get_by_role("button", name="Reintentar")).to_be_visible()
+    page.click("#nextStep")
+    expect(page.get_by_role("heading", name="Paso 2: Atributos del personaje")).to_be_visible()
 
 
 if __name__ == "__main__":
@@ -203,4 +207,4 @@ if __name__ == "__main__":
             browser.close()
     finally:
         server.shutdown()
-    print("Creador 3D: carga diferida, personalización, equipo, dos héroes, cuatro ventanas y respaldo clásico OK")
+    print("Creador 3D: personalización, retratos, atajos, equipo, dos héroes, cuatro ventanas y fallo sin arte antiguo OK")

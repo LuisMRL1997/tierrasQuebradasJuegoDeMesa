@@ -2,6 +2,8 @@
 
 Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con módulos ES nativos, rutas relativas, sin compilación ni dependencias de ejecución. El modo individual conserva su repositorio en `localStorage`; el servidor multijugador local es un proceso Node independiente.
 
+La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
+
 Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
@@ -45,7 +47,12 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/ui/` | Navegación, archivo, creador, refugio, tienda, inventario, combate, manual, paneles, menús, adaptador de navegador y composición de vistas. |
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
+| `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, registro declarativo, mapas JSON, prefabs, validador, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `js/campaign/`, `manage.html` | Reglas puras de botín, reparto y progresión de campaña; el panel de grupo se monta sobre el explorador con el motor y las vistas del refugio. |
+| `js/exploration/`, `explore-combat.html` | [Exploración libre](exploration.md): estado lógico, historia declarativa y paso al combate. La lógica no depende de Three.js; el combate usa el motor existente sobre la campaña local y la exploración viaja en su registro. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
+| `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
+| `js/vfx3d/`, `vfx-lab.html` | Efectos visuales declarativos, su catálogo y [laboratorio](vfx-3d.md); solo observan el combate resuelto. |
 | `js/data/` | Catálogos estáticos, definiciones de clases, habilidades, talentos, equipo, mapas, enemigos, reliquias, objetos y reglas de personaje. |
 | `tests/` | Pruebas unitarias, de integración, ayudantes de sesión y recorrido E2E en navegador. |
 | `scripts/ci/` y `.github/workflows/` | Comprobación de límites de líneas y ejecución continua de las suites. |
@@ -138,6 +145,12 @@ La composición es explícita y se realiza una vez por sesión en el orden hist�
 5. Las mutaciones se escriben en el estado de la sesión y se trasladan a persistencia y presentación mediante los efectos inyectados. El registrador de reproducción guarda las instantáneas escalares de la orden ya resuelta.
 6. La vista pinta el resultado y la reproducción muestra los pasos con pausa, avance o omisión. Ningún paso visual vuelve a ejecutar la orden, consume azar ni modifica la partida.
 
+### Ataque contextual y menú de acciones (9E.3)
+
+Con «mover» seleccionado, pulsar un enemigo pasa por `combat-basic-attack.mjs`: golpea si el arma llega y, si no, lanza la primera munición utilizable según `ammunition.mjs` (orden del jugador y después potencia). Las piedras no son objetos de inventario: siempre hay una. El servidor cooperativo aplica la misma regla y elige la munición. `turn-knife.mjs` entrega un cuchillo por turno a los talentos que antes recogían piedras y marca la ronda en el héroe para no repetirlo.
+
+El menú (`action-menu-model.mjs` decide las entradas y las órdenes de teclado; `action-menu.mjs` las dibuja) ejecuta las mismas acciones que ya validaba el motor. Sus órdenes son semánticas (opción, página, favorita, cancelar) para poder asignarlas a otros mandos.
+
 ### Presentación y reproducción
 
 `js/ui/game-presentation.mjs` monta las vistas con `session-presentation.mjs`, `navigation.mjs`, `library.mjs`, `home-menu.mjs`, `creator.mjs`, `camp*.mjs`, `battle*.mjs`, `combat-*.mjs`, `manual.mjs` y los compositores `character-view-composition.mjs` y `camp-view-composition.mjs`. `view-context.mjs` proyecta las dependencias compartidas entre combate y vistas sin conceder permisos nuevos.
@@ -153,8 +166,9 @@ Vistas y coordinación de interfaz:
 | `js/ui/library.mjs` | Archivo de campañas, portadas derivadas del repositorio, creación e importación de copias independientes. |
 | `js/ui/session-presentation.mjs` | Coordinación de archivo, creador, refugio, montaje de navegación y transición entre vistas. |
 | `js/ui/creator.mjs`, `creator-steps.mjs`, `creator-cards.mjs`, `character-events.mjs`, `attributes.mjs`, `skills.mjs`, `talents.mjs`, `equipment.mjs` | Asistente por pasos, ficha de pergamino, selección de clase, atributos, habilidades, talentos y equipo. La ficha muestra el impacto calculado por el motor sin ejecutar reglas. |
+| `js/ui/creator-keys.mjs`, `hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | Atajos del creador y retratos renderizados desde el modelo 3D. |
 | `js/ui/camp.mjs`, `camp-party.mjs`, `camp-shop.mjs`, `camp-inventory.mjs`, `character-view-composition.mjs`, `camp-view-composition.mjs` | Refugio, diario, grupo, tienda, bolsas, reliquias, libros y rasgos. |
-| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 2.5D de estatuas, controles especializados, objetivos y escena de combate. |
+| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `action-menu.mjs`, `action-menu-model.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 3D (la rejilla 2.5D queda oculta como capa de órdenes), controles especializados, objetivos y escena de combate. |
 | `js/ui/combat-tiles.mjs`, `combat-overlays.mjs`, `combat-markers.mjs` | Casillas tácticas, coordenadas, selección, contornos, áreas, estados y marcadores visuales. |
 | `js/ui/unit-card.mjs`, `combat-info.mjs`, `combat-panels.mjs`, `manual.mjs` | Fichas de aliados, iniciativa, información de enemigos, paneles de estado y manual de campaña. |
 | `js/ui/legacy-creator-view.mjs` | Creador e importación históricos para el modo sin servicios de escritorio. |
@@ -182,6 +196,10 @@ Los patrones visuales, medidas, colores y criterios de disposición están en [g
 - `relics.mjs`, `progression.mjs` (reexporta libros, rasgos y recompensas), `items.mjs`, `throwables.mjs`, `character-rule-definitions.mjs`.
 
 Los generadores de equipamiento reciben definiciones base congeladas, no las mutan y devuelven estructuras nuevas; importar los módulos o iniciar partidas no duplica ni altera los catálogos.
+
+### Progresión y recomendaciones
+
+Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md).
 
 ### Especializaciones del Zahorí
 
@@ -216,6 +234,7 @@ La auditoría de regresiones de esta ampliación está en
 
 - `js/systems/save-session.mjs` coordina guardado, carga local, apertura, importación y serialización con `serializeCampaign`. Antes de guardar mantiene el orden histórico de sincronización del aura, restauración de Eco, Resolución de Resonancia y comprobación de vínculos.
 - `save-initialization.mjs`, `save-class-migrations.mjs` y `save-equipment-migrations.mjs` inicializan campañas y migran habilidades, talentos, equipo y estadísticas históricas.
+- Cada héroe puede llevar `combatPrefs` (`confirm`, `favorites`, `ammo`, `uses`) y `turnKnife`; ambos son opcionales, así que las partidas anteriores cargan sin cambios. Los puntos invertidos en Recolectar (`acGather`, retirada) vuelven a quedar libres al migrar.
 - `save-validation.mjs` valida importaciones sobre una copia JSON y aplica las migraciones antes de comprobar estructura, personajes, equipo, inventario, iniciativa y progresión.
 - La [apariencia 3D del héroe](characters-3d.md#apariencia-de-campaña) se guarda aparte de su equipo y retrato. La validación de importaciones recupera apariencias dañadas en la copia; la inicialización aplica la misma recuperación a la partida que se va a utilizar.
 
@@ -292,6 +311,18 @@ online completa.
 No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.
 
+### Campaña compartida (9E.2)
+
+`room.createCampaign` crea una sesión autoritativa
+(`js/engine/campaign-command-session.mjs`) que reutiliza el motor de combate,
+la exploración, los mapas y el reparto del modo individual:
+`campaign-exploration.mjs` valida posiciones y alcance y
+`campaign-manage.mjs`, compras, descanso, fichas y votos. El checkpoint guarda
+el estado confirmado. En el navegador, `online-{explore,combat,manage}.html`
+montan las vistas habituales sobre el estado recibido: el motor local solo
+responde consultas y cada acción es una orden al servidor. Las posiciones en
+vivo viajan aparte y no se guardan.
+
 ### Resonancia innata del Hechicero
 
 `js/systems/ether-innate-resonance.mjs` registra los impactos enemigos que
@@ -341,3 +372,29 @@ La marca transitoria `evSuppressStructureCharge` se comparte mediante
 `session-state.mjs` entre daño y efectos periódicos, sin persistirse.
 Los guardados anteriores sin cargas siguen siendo válidos. Véase
 [Hechicero](classes/hechicero-art.md).
+
+### Persistencia multijugador opt-in (10.5C)
+
+El servidor compone 10.5B con un repositorio privado de checkpoint completo y revisión CAS en Supabase. Una cola serializa lecturas y comandos hasta confirmar el estado y los recibos; después se publican ACK/SSE. Los errores de persistencia cierran el servicio sin volver automáticamente a memoria. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Identidad multijugador (10.5D)
+
+El registro de invitados se confirma de forma privada antes de entregar el token. Se recupera junto a las salas en el arranque; el cliente conserva una credencial por pestaña y un sobre pendiente exacto, reconstruye la vista mediante snapshot y SSE y no recupera autoridad desde almacenamiento local. Ver [multiplayer-persistence.md](multiplayer-persistence.md).
+
+### Límites de red y acceso privado (10.6A)
+
+`server/server-security.mjs` concentra perfiles de escucha, orígenes, clave de alta y confianza explícita del proxy. El servidor HTTP añade presupuesto global, validación de ruta y cuerpo, y no abre streams si un registro persistente está incierto. El cliente conserva el contrato anterior de invitado; la clave de acceso no forma parte del estado guardado. `servir.py` no permite servir archivos ocultos ni salir de su raíz por enlaces simbólicos. Véase [multiplayer-security.md](multiplayer-security.md).
+
+### Operación y cierre controlado (10.6B)
+
+`server/server-operation-config.mjs` valida configuración sin conectar ni iniciar HTTP; `server/server-telemetry.mjs` mantiene contadores de cardinalidad fija y logs con campos acotados; `server/server-lifecycle.mjs` controla la vida del servidor y drena handlers y colas durables con plazo explícito. `/health` conserva su contrato de readiness, separado de `/health/live`. El proceso único escritor conserva la autoridad; ningún dato de operación se incorpora al estado del juego. Ver [operación](multiplayer-operations.md).
+
+### Despliegue remoto privado (10.6C)
+
+El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.
+
+El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).
+
+## Audio
+
+`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. Ver [audio.md](audio.md).

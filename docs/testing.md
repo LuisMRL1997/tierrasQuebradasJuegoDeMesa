@@ -16,9 +16,15 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Pruebas de módulos mediante el lanzador compatible | `node pruebas.cjs` |
 | Pruebas de módulos invocando Node directamente | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
 | Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
-| Creador de héroes 3D y respaldo clásico | `python tests/e2e/creator_3d.py` |
-| Combate experimental 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
+| Creador y retratos 3D, atajos y fallo de 3D | `python tests/e2e/creator_3d.py` |
+| Combate 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
+| Laboratorio de efectos 3D (arranca `servir.py`) | `python tests/e2e/vfx_lab.py`; [efectos](vfx-3d.md#pruebas) |
 | Forja de criaturas 3D (con `servir.py` abierto) | `python tests/e2e/creature_viewer.py`; [pruebas y capturas](creatures-3d.md#procedencia-y-verificación) |
+| Escenarios 3D, editor y exploración (arranca `servir.py`) | `python tests/e2e/scenarios_3d.py`; [pruebas](scenarios-3d.md#pruebas) |
+| Editor avanzado y escenarios demostrativos (arranca `servir.py`) | `python tests/e2e/map_editor.py` |
+| Validar escenarios sin navegador | `node scripts/scenarios/validate.mjs`; [detalle](scenarios-3d.md#validar) |
+| Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
+| Exploración libre y combate en el mismo escenario (arranca `servir.py`) | `python tests/e2e/exploration.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 
@@ -56,6 +62,12 @@ estado en dos clientes y reconexión al proceso vivo. No accede a Internet ni
 requiere Chromium. Se incluye automáticamente en las dos suites de módulos.
 Arranque y contrato: [docs/multiplayer-server-api.md](multiplayer-server-api.md).
 
+## Recuperación de partidas (10.5A/B)
+
+`node --test tests/integration/game-checkpoint.test.mjs` comprueba la reconstrucción en otra instancia y otro proceso Node, la continuación determinista, integridad, límites y la proyección privada en una sala de tres jugadores. No utiliza Supabase.
+
+`node --test tests/integration/room-checkpoint.test.mjs` verifica la recuperación de salas y recibos JSON, lobby y combate con tres miembros, permisos, caducidad, cierres, fallos parciales, límites, incompatibilidad, corrupción y reconstrucción en otro proceso. No sustituye las futuras pruebas de credenciales, transacciones y reinicio del servidor HTTP.
+
 ## Determinismo y equivalencia
 
 - Inyectar `platform.random` (función) o `platform.randomSeed` (semilla numérica o textual) hace reproducible una sesión; sin ninguna de las dos, se delega dinámicamente en `Math.random`.
@@ -79,9 +91,16 @@ Las pruebas de persistencia usan almacenamiento en memoria o un perfil vacío co
 `node --test tests/unit/room-client.test.mjs tests/unit/multiplayer-board.test.mjs tests/integration/multiplayer-client.test.mjs`
 comprueba dos clientes autenticados con HTTP/SSE real, reconexión, acuses
 antiguos, objetivos por revisión y rechazo de acciones ajenas.
-`python tests/e2e/multiplayer.py` abre dos contextos Playwright con servidor
-y frontend en puertos loopback efímeros sin usar guardados personales.
+`python tests/e2e/multiplayer.py` recorre la campaña compartida con dos y
+cuatro contextos Playwright, con servidor y frontend en puertos loopback
+efímeros y semilla fija, sin usar guardados personales. Con dos navegadores
+gana el combate, vota el botín, abre el panel de personaje y entra en el
+almacén; tarda unos 15 minutos sin GPU. `PLAYERS=2` o `PLAYERS=4` ejecuta una
+sola variante y `SHOTS=<carpeta>` guarda capturas.
 Véase [prueba privada](multiplayer-client.md).
+
+La campaña compartida sin navegador:
+`node --test tests/integration/multiplayer-campaign.test.mjs tests/integration/campaign-manage.test.mjs tests/unit/online-link.test.mjs tests/unit/host-session.test.mjs`
 
 ## Perfiles y Supabase (10.7A)
 
@@ -104,7 +123,7 @@ Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`
 
 ## Recorrido E2E y criterios de interfaz
 
-`tests/e2e/expedition.py` comprueba el menú inicial y sus modos próximos, el foco visible con teclado, el Archivo, la importación de copias y el rechazo de JSON inválido, el códice, el creador, el refugio y la tienda, el combate libre, la reproducción pausada, la reanudación tras recargar, la exportación, la victoria y derrota, y los estados de práctica y campaña cerrada. Repite las comprobaciones de ajuste en cinco ventanas: `320×568`, `390×844`, `844×390`, `768×1024` y `1366×768`. También recorre el creador con cuatro héroes y el manual en móvil pequeño.
+`tests/e2e/expedition.py` comprueba el menú inicial y sus modos próximos, el foco visible con teclado, el Archivo, la importación de copias y el rechazo de JSON inválido, el códice, el creador, el refugio y la tienda, el combate libre, la reproducción pausada, la reanudación tras recargar, la exportación, la victoria y derrota, y los estados de práctica y campaña cerrada. Repite las comprobaciones de ajuste en cinco ventanas: `320×568`, `390×844`, `844×390`, `768×1024` y `1366×768`. También recorre el creador con cuatro héroes y el manual en móvil pequeño. En combate libre recorre además el menú de acciones: teclas 1–4, páginas con A/D y flechas, favorita con F, cancelación con Esc y ✕, confirmaciones desactivadas y vista móvil táctil.
 
 Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 
@@ -117,5 +136,36 @@ Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 ## Al informar de una entrega
 
 Indicar con exactitud qué se ejecutó y qué no, incluidas las suites, la comprobación de límites, el E2E y el `git diff --check`. Si el E2E no se ejecutó, decir por qué —por ejemplo, Playwright o Chromium no disponibles en el entorno— y no presentarlo como aprobado. No hacer commit, tag ni push sin autorización explícita.
+
+### Persistencia multijugador 10.5C
+
+- `node --test tests/integration/durable-room-service.test.mjs tests/unit/supabase-room-repository.test.mjs`: orden commit/ACK/SSE, CAS, recuperación, límites, configuración privada y errores de transporte.
+- En una instancia local de Supabase con las migraciones aplicadas, `supabase test db --local` ejecuta también `supabase/tests/multiplayer_registry_test.sql` (privilegios RPC y revisión transaccional). No usar la base de producción.
+
+### Identidad y reconexión 10.5D
+
+- `node --test tests/integration/multiplayer-reconnection.test.mjs tests/unit/room-session.test.mjs`: reinicio del servidor y clientes, expiración, ACK perdido y almacenamiento previo al envío.
+- `python tests/e2e/multiplayer.py`: incluye recarga de anfitrión en lobby e invitado en combate.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_guests_test.sql` (RPC privadas, validación y CAS). Aplicar todas las migraciones a un entorno local/de pruebas.
+
+### Seguridad de red 10.6A
+
+- `node --test tests/unit/server-security.test.mjs tests/unit/server-guards.test.mjs tests/unit/room-session.test.mjs tests/integration/multiplayer-server.test.mjs`: perfiles, proxy, CORS, admisión, límites y cuerpo lento. Las pruebas emplean loopback y claves ficticias, no certificados ni proveedores reales.
+- `python tests/e2e/audio.py`: activación por gesto, volúmenes persistentes en móvil y escritorio, ambiente y música por escenario, pasos, combate, silencio y archivo ausente.
+- `python tests/e2e/static_preview.py`: protección de archivos locales y recursos públicos, sin Playwright.
+- `python tests/e2e/multiplayer.py`: clave de alta en el navegador, acceso rechazado y corrección, recarga y partida cooperativa.
+
+### Preparación operativa 10.6B
+
+- `node --test tests/unit/server-operations.test.mjs tests/integration/server-operations.test.mjs`: preflight, probes con proxy, telemetría acotada, privacidad, fallo durable, cierre SSE/ACK y plazo de drenaje. No requiere una instancia real de Supabase.
+- `node server/start.mjs --check-config`: valida opciones locales sin abrir un puerto ni enviar RPC. Ver [operación](multiplayer-operations.md) para probar readiness/liveness y el cierre en el despliegue futuro.
+
+### Despliegue 10.6C
+
+- `node --test tests/unit/render-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs`: validación del perfil, cuota compartida sin XFF, RPC de lease simuladas, restauración de otro proceso, expiración, SSE y verificación remota simulada.
+- `supabase test db --local`: incluye `supabase/tests/multiplayer_writer_lease_test.sql` (permiso, CAS, transferencia y vencimiento). Requiere PostgreSQL local/CI; no usar la base real.
+- Tras fusionar, validar SQL, migrar la base de pruebas y crear el Web Service Free, ejecutar el script documentado en [despliegue](multiplayer-deployment.md) con sus orígenes reales. No considéralo verificado por las pruebas Node simuladas.
+
+- Railway: node --test tests/unit/railway-deployment.test.mjs tests/integration/render-deployment.test.mjs tests/unit/deployment-smoke.test.mjs. Acepta main, rechaza develop y otros builds no autorizados; verifica exclusividad, rechazo de checkpoints incompatibles y recuperación del registro previo por el mismo build. Edge simulado con servidor HTTP/SSE real; repetir smoke y reinicio del mismo build remotamente tras publicar desde main. No requiere SQL nuevo.
 
 En el navegador, la semilla de la sesión se obtiene de crypto.getRandomValues. Las pruebas deterministas del navegador inyectan esa semilla antes de cargar la página; para comparar reproducciones se reinicia la sesión con la misma semilla.

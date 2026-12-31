@@ -49,7 +49,7 @@ test('proyecta familiares y formas compatibles, y distingue fichas provisionales
   assert.equal(mapUnit({ wolf: true, cls: 'evocador' }, 'ally').config.species, 'canine_wolf');
   assert.equal(mapUnit({ radDeerMove: true, cls: 'aruspice' }, 'ally').config.species, 'ungulate_deer');
   assert.equal(mapUnit({ sheep: 1, wolf: true, cls: 'evocador' }, 'ally').kind, 'provisional');
-  assert.equal(mapUnit({ name: 'Vigía' }, 'enemy').kind, 'provisional');
+  assert.equal(mapUnit({ name: 'Criatura sin catálogo' }, 'enemy').kind, 'provisional');
   assert.deepEqual(projectUnits({
     state: { enemies: [], fam: [] }, actor: {}, board: { children: [] }, at: () => assert.fail()
   }, 'refined'), []);
@@ -129,21 +129,56 @@ test('el último golpe conserva el resultado y rechaza acciones del tablero ante
   assert.equal(completions, 1);
 });
 
-test('el modo clásico no importa 3D y un error de inicialización restaura el selector', async () => {
-  let attempts = 0;
-  const mode = {};
-  const variant = {};
-  const status = {};
-  const controls = { querySelectorAll: () => [mode, variant], querySelector: () => status };
-  const board = { classList: { remove() {}, toggle() {} } };
+function fakeBattleView(createElement) {
+  const status = {}, effects = {}, retry = {};
+  const controls = { querySelector: selector => selector === 'select' ? effects
+    : selector === '.combat3d-retry' ? retry : status };
+  const added = [];
+  const board = { classList: { add: name => added.push(name) } };
   const center = { isConnected: true, dataset: {}, querySelector: () => controls,
-    ownerDocument: { createElement: () => { throw Error('Sin contexto gráfico'); } } };
-  const view = new BattleRepresentation({}, () => attempts++);
-  view.show({ center, board, visible: true });
-  assert.equal(mode.value, 'classic');
-  assert.equal(attempts, 0);
-  await view.select('3d');
-  assert.equal(mode.value, 'classic');
-  assert.equal(variant.hidden, true);
-  assert.match(status.textContent, /Se conserva el tablero clásico/);
+    ownerDocument: { createElement } };
+  return { view: { center, board, visible: true }, status, retry, added };
+}
+
+test('el combate arranca siempre en 3D y un fallo ofrece reintentar sin mostrar el tablero', async () => {
+  let attempts = 0;
+  const { view, status, retry, added } = fakeBattleView(() => { throw Error('Sin contexto gráfico'); });
+  const representation = new BattleRepresentation({}, () => attempts++);
+  representation.show(view);
+  await new Promise(setImmediate);
+  assert.deepEqual(added, ['board--3d-proxy']);
+  assert.equal(view.center.dataset.representation, 'error');
+  assert.equal(retry.hidden, false);
+  assert.match(status.textContent, /No se pudo mostrar el combate en 3D/);
+  assert.doesNotMatch(status.textContent, /clásico/);
+  assert.equal(representation.select, undefined);
+  representation.show(view);
+  assert.equal(attempts, 0, 'redibujar no reintenta solo');
+  representation.reset();
+  assert.equal(representation.error, '');
+});
+
+test('si el 3D no se descarga, reintentar recarga la página en vez de repetir el import', async () => {
+  const { view, status, retry } = fakeBattleView(() => ({}));
+  view.center.append = () => {};
+  view.center.ownerDocument.createElement = () => ({ remove() {} });
+  let loads = 0;
+  let reloads = 0;
+  const load = async () => {
+    loads++;
+    throw TypeError('Failed to fetch dynamically imported module');
+  };
+  const representation = new BattleRepresentation({}, load, () => reloads++);
+  const observer = globalThis.MutationObserver;
+  globalThis.MutationObserver = class { observe() {} disconnect() {} };
+  try {
+    representation.show(view);
+    await new Promise(setImmediate);
+    assert.match(status.textContent, /«Reintentar» recarga la página/);
+    retry.onclick();
+    assert.equal(reloads, 1);
+    assert.equal(loads, 1);
+  } finally {
+    globalThis.MutationObserver = observer;
+  }
 });

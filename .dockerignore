@@ -1,0 +1,7 @@
+.git
+.env
+.env.*
+node_modules
+**/node_modules
+**/__pycache__
+supabase/.temp

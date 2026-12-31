@@ -433,7 +433,7 @@ export function arcane(previous, context) {
     if(context.mode!=='battle'||context.state?.phase!=='battle')return;
     let p=(0,context.current)(),right=(0,context.$)('.right');
     if(p.cls!=='arcanista'||!right)return;
-    for(let k of ['acGather','acTeleport','acVamp']){
+    for(let k of ['acTeleport','acVamp']){
       let b=context.document.querySelector(`[data-skill="${k}"]`);
       if(b&&(0,context.canUseSkill)(p,k))b.disabled=false
     }

@@ -1,0 +1,5 @@
+/* El creador de sala edita un único héroe y no sale a otras pantallas. */
+#rulesBtn, #homeBtn, #menuBtn, .sync-pill,
+[data-add-hero], [data-remove-hero], [data-move-hero], #addHero, #removeHero,
+.roster-slot--add, .roster-slot--empty,
+#campaignName, label[for="campaignName"] { display: none !important; }
