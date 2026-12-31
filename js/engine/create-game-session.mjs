@@ -836,7 +836,13 @@ const {check,releaseOrphanedUnits:release57}=combatOutcome.createCombatOutcome(c
  cleanupEther:techniquesEther.cleanupEther,cleanupTempest:tempestBaryon.cleanupTempest,
  cleanupDistortion:distortionBaryon.cleanupDistortion,restoreDistortionAfterResult:distortionBaryon.restoreDistortionAfterResult,
  cleanupWild:wildBaryon.cleanupWild,awardCombatReward,equippedRelicDefs,
- relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save()
+ relicGoldBonusCount:relicSystem.relicGoldBonusCount,emitRelicEvent,updateTraitChoices,save:()=>save(),
+ // En la campaña explorada, vencer levanta a todo el grupo con la salud completa.
+ recoverParty:state=>{
+  if(!state.exploration)return;
+  combatEncounter.clearCombatStates(state.party);
+  for(const p of state.party)p.hp=getStats(p).hp;
+ }
 });
 
 // Consultar siempre la partida vigente, incluso durante importaciones y préstamos de Eco.

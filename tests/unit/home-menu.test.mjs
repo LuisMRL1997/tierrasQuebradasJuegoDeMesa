@@ -31,7 +31,7 @@ test('los modos vuelven a su submenú y solo la campaña solitaria abre el Archi
   render('root');
   assert.deepEqual([...buttons.keys()], ['solo', 'online', 'tutorial']);
   click('solo');
-  assert.match(shell.root.innerHTML, /Campaña \(Expedición\)/);
+  assert.match(shell.root.innerHTML, /<strong>Campaña<\/strong>/);
   assert.match(shell.root.innerHTML, /Juego infinito/);
   click('solo-infinite');
   assert.match(shell.root.innerHTML, /Próximamente/);
@@ -39,13 +39,14 @@ test('los modos vuelven a su submenú y solo la campaña solitaria abre el Archi
   click('archive');
   click('root');
   click('online');
-  for (const mode of ['online-campaign', 'online-infinite']) {
+  for (const mode of ['online-infinite']) {
     click(mode);
     assert.match(shell.root.innerHTML, /Próximamente/);
     click('online');
   }
   click('online-playtest');
-  assert.deepEqual(calls, ['archive', 'online-playtest']);
+  click('online-campaign');
+  assert.deepEqual(calls, ['archive', 'online-playtest', 'online-playtest']);
 });
 
 test('el Tutorial permite desplegar los pasos y abrir el manual o la campaña', () => {
@@ -53,7 +54,7 @@ test('el Tutorial permite desplegar los pasos y abrir el manual o la campaña', 
   render('tutorial');
   assert.equal(menu.view, 'tutorial');
   assert.equal([...shell.root.innerHTML.matchAll(/<details\b/g)].length, 4);
-  for (const label of ['Crea tu expedición', 'Acciones libres', 'PS, FV', 'Refugio y progresión']) {
+  for (const label of ['Crea tu expedición', 'Acciones libres', 'PS, FV', 'Exploración y progresión']) {
     assert.ok(shell.root.innerHTML.includes(label));
   }
   click('manual');

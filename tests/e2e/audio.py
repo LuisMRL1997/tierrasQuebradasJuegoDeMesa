@@ -5,7 +5,7 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
@@ -72,8 +72,15 @@ def scenarios_and_combat(page):
     inner.wait_for_selector(".combat3d-viewport canvas", timeout=60000)
     # Sincronía: el sonido se pide cuando el tablero 3D reproduce la acción ya resuelta.
     # Los aliados ceden el turno hasta que actúa un enemigo y el tablero lo reproduce.
+    # Si el grupo cae, el combate se cierra solo.
+    fight = "iframe.combat-frame"
     for _ in range(20):
-        inner.evaluate("() => document.querySelector('#end')?.click()")
+        if not page.query_selector(fight):
+            break
+        try:
+            inner.evaluate("() => document.querySelector('#end')?.click()")
+        except PlaywrightError:
+            break
         page.wait_for_timeout(2000)
         if any(sound.startswith(("step.", "combat.", "magic.")) for sound in page.evaluate(HEARD)):
             break
@@ -81,11 +88,12 @@ def scenarios_and_combat(page):
     # Deja terminar la reproducción en curso antes de cerrar el combate.
     page.wait_for_timeout(8000)
     # El azar del encuentro puede derribar al grupo antes de que se oiga la primera acción.
-    if inner.evaluate("() => window.tqExploreCombat.snapshot().phase") == "lost":
-        inner.get_by_role("button", name="Volver a explorar").click()
-    else:
-        inner.evaluate("() => window.tqExploreCombat.finishForTest()")
-    page.wait_for_selector("iframe.combat-frame", state="detached", timeout=30000)
+    if page.query_selector(fight):
+        try:
+            inner.evaluate("() => window.tqExploreCombat.finishForTest()")
+        except PlaywrightError:
+            pass
+    page.wait_for_selector(fight, state="detached", timeout=30000)
     page.wait_for_function("() => window.tqAudio.music.track !== 'music.combat.default'")
 
 

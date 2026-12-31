@@ -181,15 +181,16 @@ test('a group trait is offered every three levels and pending decisions are repo
 });
 
 test('exploration combats keep the wear and resting restores it', () => {
-  const { domain, game } = session();
+  // Con semilla: un enemigo que actúe primero puede derribar a un héroe antes de comprobarlo.
+  const { domain, game } = session('salud');
   game.party[0].hp = 1;
   game.party[2].hp = 0;
   const vitals = game.party.map(({ hp, fv, armorDur }, index) => (index ? { hp, fv, armorDur } : { hp: 1, fv: 0, armorDur: 0 }));
   vitals[1] = { hp: 2, fv: 1, armorDur: 0 };
   domain.newEncounter({ vitals });
-  assert.ok(game.party[0].hp <= 2);
-  assert.equal(game.party[2].hp, 0);
-  assert.notEqual(game.order[game.active], 'p2');
+  // La salud no se arrastra: vencer la repone. La voluntad y la armadura sí.
+  assert.ok(game.party.every(unit => unit.hp > 0));
+  assert.equal(game.party[0].fv, 0);
   game.phase = 'victory';
   const rested = createCampaignRules().rest(game);
   assert.ok(rested.party.every(unit => unit.hp > 1));

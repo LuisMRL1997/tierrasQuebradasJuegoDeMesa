@@ -14,6 +14,7 @@ from expedition import enter_archive, fit, fit_control, reach, return_to_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
+CLASSIC = f"{URL}/index.html?modo=expedicion"
 LEGACY = 'select[aria-label="Representación experimental del combate"], select[aria-label="Variante de modelos"]'
 EFFECTS = 'select[aria-label="Calidad de efectos visuales"]'
 CANVAS = ".combat3d-viewport canvas"
@@ -161,7 +162,7 @@ def run(page):
         window.rngCalls++;
         return ((seed = Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
       }""")
-    page.goto(URL)
+    page.goto(CLASSIC)
     game = create_encounter(page)
     start_3d(page)
     assert three_requests, "El combate no cargó el 3D"
@@ -292,7 +293,7 @@ def check_cdn_failure(page, game):
     title = "Prueba sin CDN"
     pattern = "**/three@0.170.0/**"
     page.route(pattern, lambda route: route.abort())
-    page.goto(URL)
+    page.goto(CLASSIC)
     enter_archive(page)
     page.locator('input[type=file]').set_input_files({
         "name": f"{title}.json", "mimeType": "application/json", "buffer": json.dumps(game).encode()

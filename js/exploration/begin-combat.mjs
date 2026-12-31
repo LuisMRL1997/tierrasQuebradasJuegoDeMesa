@@ -10,8 +10,8 @@ export function beginEncounterCombat(request, state, domain) {
   if (participants.length !== state.party.length) throw new Error('El grupo explorador no coincide con el de combate.');
   const block = encounterBlock(state, stage);
   if (block) throw new Error(block);
-  // Tras una victoria se llega con lo que quedó; un reintento tras derrota sigue las reglas de siempre.
-  const vitals = state.phase === 'victory' ? state.party.map(({ hp, fv, armorDur }) => ({ hp, fv, armorDur })) : null;
+  // Tras una victoria se llega con lo que quedó.
+  const vitals = state.phase === 'victory' ? state.party.map(({ fv, armorDur }) => ({ fv, armorDur })) : null;
   if (domain.campOperations.advanceMission(state, { allowPending: true }) !== 'encounter') throw new Error('La campaña no puede avanzar.');
   const plan = planDeployment(map, participants, enemyCount(MAPS[stage], participants.length));
   const goldBefore = state.gold;

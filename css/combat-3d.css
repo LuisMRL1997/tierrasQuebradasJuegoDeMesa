@@ -71,7 +71,10 @@
   text-overflow: ellipsis;
 }
 
-.combat3d-label meter { display: block; width: 100%; height: 5px; accent-color: var(--unit-color); }
+.combat3d-label meter { display: block; appearance: none; width: 100%; height: 5px; background: #000a; }
+.combat3d-label meter::-webkit-meter-bar { height: 5px; border: 0; background: #000a; }
+.combat3d-label meter::-webkit-meter-optimum-value { background: var(--health-color); }
+.combat3d-label meter:-moz-meter-optimum::-moz-meter-bar { background: var(--health-color); }
 
 .combat3d-label[data-kind="provisional"]::after {
   display: block;
@@ -126,3 +129,8 @@
   #app .combat3d-toolbar .combat3d-toolbar-toggle { display: block; }
   #app .combat3d-toolbar:not(.is-open) > :not(.combat3d-toolbar-toggle, [role="status"]) { display: none; }
 }
+
+.bp-health { appearance: none; width: 4rem; height: 6px; margin-left: 0.35rem; background: #000a; }
+.bp-health::-webkit-meter-bar { height: 6px; border: 0; background: #000a; }
+.bp-health::-webkit-meter-optimum-value { background: var(--health-color); }
+.bp-health:-moz-meter-optimum::-moz-meter-bar { background: var(--health-color); }

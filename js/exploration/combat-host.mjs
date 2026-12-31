@@ -37,6 +37,10 @@ function start(request) {
     for (const enemy of context.state.enemies) enemy.hp = 0;
     context.endTurn();
   };
+  window.tqExploreCombat.defeatForTest = () => {
+    for (const hero of context.state.party) hero.hp = 0;
+    context.endTurn();
+  };
   ports.sessionState.selected = 'move';
   context.render();
   window.addEventListener('resize', () => battle.layout?.());
@@ -53,20 +57,10 @@ function start(request) {
     bar.append(control('Salir (el combate queda guardado)', () => window.parent.location.assign('index.html')));
     document.body.append(bar);
     const watch = setInterval(() => {
-      const { phase } = context.state;
-      if (phase === 'battle' || document.querySelector('#duel').open) return;
+      if (context.state.phase === 'battle' || document.querySelector('#duel').open) return;
       clearInterval(watch);
-      // La victoria vuelve sin más al escenario, donde se muestran los resultados.
-      if (phase !== 'lost') return finish();
-      const dialog = document.createElement('dialog');
-      dialog.className = 'explore-combat__result';
-      dialog.addEventListener('cancel', event => event.preventDefault());
-      const title = document.createElement('p');
-      title.textContent = 'El grupo ha caído. El encuentro sigue pendiente.';
-      dialog.append(title, control('Volver a explorar', finish));
-      bar.remove();
-      document.body.append(dialog);
-      dialog.showModal();
+      // El escenario muestra los resultados, o el final de la campaña si el grupo cayó.
+      finish();
     }, 500);
   });
 }

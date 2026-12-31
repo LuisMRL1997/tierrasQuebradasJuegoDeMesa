@@ -192,7 +192,7 @@ if __name__ == "__main__":
     root = Path(__file__).resolve().parents[2]
     server = Server(("127.0.0.1", 0), partial(Handler, directory=root))
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}"
+    url = f"http://127.0.0.1:{server.server_port}/index.html?modo=expedicion"
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])

@@ -25,6 +25,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Validar escenarios sin navegador | `node scripts/scenarios/validate.mjs`; [detalle](scenarios-3d.md#validar) |
 | Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Exploración libre y combate en el mismo escenario (arranca `servir.py`) | `python tests/e2e/exploration.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
+| Campaña desde el menú, victoria y Game Over | `python tests/e2e/campaign.py`; `TQ_CAMPAIGN_SCREENSHOTS=<carpeta>` guarda capturas |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 
@@ -123,7 +124,7 @@ Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`
 
 ## Recorrido E2E y criterios de interfaz
 
-`tests/e2e/expedition.py` comprueba el menú inicial y sus modos próximos, el foco visible con teclado, el Archivo, la importación de copias y el rechazo de JSON inválido, el códice, el creador, el refugio y la tienda, el combate libre, la reproducción pausada, la reanudación tras recargar, la exportación, la victoria y derrota, y los estados de práctica y campaña cerrada. Repite las comprobaciones de ajuste en cinco ventanas: `320×568`, `390×844`, `844×390`, `768×1024` y `1366×768`. También recorre el creador con cuatro héroes y el manual en móvil pequeño. En combate libre recorre además el menú de acciones: teclas 1–4, páginas con A/D y flechas, favorita con F, cancelación con Esc y ✕, confirmaciones desactivadas y vista móvil táctil.
+`tests/e2e/expedition.py` (sobre `?modo=expedicion`) comprueba el menú inicial y sus modos próximos, el foco visible con teclado, el Archivo, la importación de copias y el rechazo de JSON inválido, el códice, el creador, el refugio y la tienda, el combate libre, la reproducción pausada, la reanudación tras recargar, la exportación, la victoria y derrota, y los estados de práctica y campaña cerrada. Repite las comprobaciones de ajuste en cinco ventanas: `320×568`, `390×844`, `844×390`, `768×1024` y `1366×768`. También recorre el creador con cuatro héroes y el manual en móvil pequeño. En combate libre recorre además el menú de acciones: teclas 1–4, páginas con A/D y flechas, favorita con F, cancelación con Esc y ✕, confirmaciones desactivadas y vista móvil táctil.
 
 Criterios que debe cumplir la interfaz al modificar vistas o estilos:
 

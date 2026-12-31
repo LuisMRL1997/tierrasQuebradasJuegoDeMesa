@@ -13,6 +13,7 @@ import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
+import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
 const $ = id => document.getElementById(id);
@@ -124,9 +125,9 @@ async function begin(mapId, saved = null) {
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
-    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || audioDialogOpen(document),
+    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
     openCharacters: () => exploration.attend('characters'),
-    settled: () => { results.show(); journal(exploration.story); },
+    settled: () => { conclude(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });
   window.scenarioExplorer = exploration;
@@ -145,7 +146,15 @@ async function begin(mapId, saved = null) {
     await exploration.startEncounter(combat.encounter, { resume: true });
     journal(exploration.story);
   }
-  results.show();
+  conclude();
+}
+
+// Cierra cada encuentro: resultados si se venció, final definitivo si el grupo cayó.
+function conclude() {
+  const game = adventures.game(group.id);
+  if (game?.phase !== 'lost') return results.show();
+  exploration.stop();
+  showGameOver(document, gameOverSummary(game, group.label), gameOverExits(window));
 }
 
 // Cambiar de escenario desde la lista conserva el progreso de la aventura.
@@ -198,11 +207,13 @@ async function start() {
     if (options.children.length) $('map-select').append(options);
   }
   $('party-select').append(...groups.map(item => new Option(item.label, item.id)));
-  group = groups.find(item => item.id === adventures.lastGroup()) ?? groups[0];
+  const params = new URLSearchParams(location.search);
+  const chosen = params.get('group') ?? adventures.lastGroup();
+  group = groups.find(item => item.id === chosen) ?? groups[0];
   $('party-select').value = group.id;
   const saved = readSaved();
   const known = id => maps.some(([entry]) => entry === id);
-  const requested = new URLSearchParams(location.search).get('map');
+  const requested = params.get('map');
   const state = saved && known(saved.scenario) ? saved : null;
   // Un enlace a un escenario concreto manda sobre la posición guardada, no sobre el progreso.
   if (known(requested) && state && !state.combat && state.scenario !== requested) {
