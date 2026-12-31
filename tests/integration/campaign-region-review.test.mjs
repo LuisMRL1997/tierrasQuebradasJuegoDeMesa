@@ -140,3 +140,27 @@ test('invocar una Herbal con la daga lista no deja la serpiente en la misma casi
   assert.ok(snake);
   assert.notDeepEqual([snake.x, snake.y], [3, 4]);
 });
+
+test('la daga acelera el crítico sin saltarse uno que ya estaba listo', () => {
+  const strike = ahead => {
+    const session = startSession();
+    const unit = session.state.party[0];
+    grantGear(unit, 'weapon:' + SERPENT_DAGGER_ID);
+    unit.weapon = SERPENT_DAGGER_ID;
+    const { roster, reward } = buildEncounter('alleyThugs', session.state.party);
+    session.newEncounter({ walls: [], roster, reward, key: 'crit' });
+    const fighter = session.state.party[0];
+    const [foe] = session.state.enemies;
+    Object.assign(foe, { x: fighter.x + 1, y: fighter.y, hp: 99, max: 99, armor: 0, fv: 0 });
+    const every = session.getStats(fighter).critEvery;
+    fighter.attacks = every - ahead;
+    session.selected = 'hit';
+    session.act(foe.x, foe.y);
+    assert.equal(fighter.daggerHaste, undefined);
+    assert.equal(fighter.attacks, every - ahead + 2);
+    return 99 - foe.hp;
+  };
+  const normal = strike(4);
+  assert.ok(strike(1) > normal, 'el crítico listo se mantiene');
+  assert.ok(strike(2) > normal, 'el que faltaba por uno se adelanta');
+});

@@ -66,7 +66,7 @@ function petCell(context,owner) {
 // Los nombres persistidos de los estados se preservan exactamente.
 const deviceStates=[
   'pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44',
-  'daggerCritRound','daggerSnakeRound','snakeVenom','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38',
+  'daggerCritRound','daggerSnakeRound','daggerHaste','snakeVenom','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38',
   'bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33',
   'altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32',
   'physical59','berserk59','ammo32','speed32','crit32'

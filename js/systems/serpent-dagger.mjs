@@ -24,7 +24,7 @@ export function triggerSerpentDagger(wielder, { offensive, skill }, context) {
   const { state, log } = context;
   if (wielder.weapon !== SERPENT_DAGGER_ID || state?.phase !== 'battle') return;
   if (offensive && state.round >= (wielder.daggerCritRound ?? 0)) {
-    wielder.attacks = (wielder.attacks || 0) + 1;
+    wielder.daggerHaste = 1;
     wielder.daggerCritRound = state.round + CRITICAL_RELOAD;
     log(wielder.name + ' · la daga acelera el siguiente crítico.');
   }

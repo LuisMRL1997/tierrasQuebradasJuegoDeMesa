@@ -461,6 +461,8 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);
     if(step)step*=cover44(p,t);
     if(p.casting==='glacialbolt')step*=2;
+    // Sumada al propio golpe, la aceleración no puede saltarse el umbral de un crítico ya listo.
+    if(step&&p.daggerHaste){step+=p.daggerHaste;delete p.daggerHaste}
     p.attacks+=step;
     let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.baFrenzyState?2:0)));
     p.boost=0;
