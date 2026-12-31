@@ -81,7 +81,7 @@ Cada sesión conserva su propio estado, contextos, sistemas y azar; no hay estad
 
 Las reglas del Bárbaro se componen en `barbarian-techniques.mjs`, `barbarian-combat-talents.mjs` y `barbarian-mastery.mjs`. Ira tiene capacidad central de 6 y vive en el estado de combate; la vista consulta Ira y Frenesí en la ficha del aliado. La documentación de los valores provisionales y del flavor está en [docs/classes/barbaro-art.md](classes/barbaro-art.md).
 
-Los taquiones del Arcanista (`acTachions`, máximo 5) y su sobrecarga (`acOverload`, 0–2) se gestionan en `arcane-techniques.mjs`; los costes y las consultas en `arcane-rules.mjs`. Lluvia de estrellas y Desvanecimiento son independientes. El botón anterior desaparece; `tach: 0` es un marcador heredado sin efecto y los valores positivos antiguos se convierten al nuevo recurso en la migración. Véase [dirección artística del Arcanista](classes/arcanista-art.md).
+Los taquiones del Arcanista (`acTachions`, máximo 5) y su sobrecarga (`acOverload`, 0–2) se gestionan en `arcane-techniques.mjs`; los costes y las consultas en `arcane-rules.mjs`. Lluvia de estrellas es una habilidad aprendida de área que consume un taquión; Desvanecimiento sigue siendo independiente. La Maestría del Arcanista añade daño directo una vez por turno mediante `arcane-mastery-damage.mjs`; el Teúrgo sana automáticamente al aliado herido de menor PS actual, reevaluando cada punto de curación. El botón anterior desaparece; `tach: 0` es un marcador heredado sin efecto y los valores positivos antiguos se convierten al nuevo recurso en la migración. Véase [dirección artística del Arcanista](classes/arcanista-art.md).
 
 ### Contrato público de la sesión
 
@@ -393,3 +393,48 @@ El registro de invitados se confirma de forma privada antes de entregar el token
 El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.
 
 El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).
+
+### Balance de atributos y daños
+
+Los diez atributos conservan el orden de los guardados; Pericia sustituye el
+nombre visible Destreza (índice 9). Fuerza conserva requisitos de equipo y
+ranuras de reliquias, sin bonificación inherente al daño.
+
+- Agilidad: +1 durabilidad cada 3, +1 movimiento cada 5 y +1 acción cada 7.
+- Intelecto: +1 FV cada 5; conserva la progresión de aprendizaje.
+- Astucia: +1 poder individual cada 2, +1 poder de área cada 3 y +1 penetración
+  de habilidades cada 4. No concede FV.
+- Versatilidad: +2 PS y +1 daño general cada 3, +1 FV cada 4; no da movimiento.
+- Pericia: +1 daño con armas cada 2, +1 salvamento cada 10.
+
+`damage-balance.mjs` centraliza el redondeo del aporte total del arma: 100 % en
+contacto, 50 % a distancia y 25 % en área (prevalece sobre contacto). Se
+conservan las excepciones explícitas de daño fijo, mascotas, invocaciones y
+artilugios; la sanación que usa poder de habilidad mantiene su escala, sin
+aporte de arma. Los efectos con reglas propias conservan sus contratos.
+
+En un impacto mixto, el daño directo es parte del total y no se reduce por
+protección. Para la parte normal, el daño final es el mayor entre el daño que
+supera la protección y la penetración, acotada al daño normal original.
+La penetración no se suma al daño que ya supera la protección. Salvamentos,
+escudos, absorciones y durabilidad siguen procesándose en el mismo impacto.
+El argumento numérico histórico de ignorar protección no cambia de sentido;
+un perfil de daño permite especificar penetración y/o daño directo.
+
+
+**Maestrías de los héroes.** Cada 3 puntos de Maestría efectiva:
+
+- Arcanista: +1 daño directo al primer ataque de habilidad individual del
+  turno, incluso si el impacto es esquivado. No se activa con áreas, básicos
+  ni Omnicorte. El motor registra el uso en `talTurn.acMasteryUsed`.
+- Teúrgo: 1 PS base al comenzar el turno, distribuido punto por punto entre
+  aliados vivos y heridos con menos PS actuales (incluye al lanzador); si
+  hay empate, se sortea mediante el azar de la sesión. Se conservan el
+  alcance sin transformaciones (movimiento +1) y los modificadores de curación.
+
+Lluvia de estrellas (`acStar`) se aprende y mejora del rango 1 al 5, no es
+innata: el área se selecciona, radio 1, daño base 3–7, FV 2–4, alcance
+movimiento +2 (aumenta con rangos). Cuesta 1 acción y 1 taquión, no genera
+taquiones ni activa la Maestría. El daño usa la fórmula estándar de área.
+Las antiguas reservas de estrellas gratuitas no se convierten en la nueva
+habilidad ni pueden utilizarse. No se cambian los repertorios enemigos.

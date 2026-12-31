@@ -24,7 +24,7 @@ export function renderEnemyRoster(api) {
     centinela:`+${2*n} PS · +${e.protection53} Protección`,
     devastador:`+${n} Fuerza · +${Math.floor(n/2)} Versatilidad`,
     duelista:`+${Math.floor(n/2)} Agilidad · +${e.melee53} daño cuerpo a cuerpo`,
-    hostigador:`+${e.dex53} Destreza · +${Math.floor(n/5)} alcance`,
+    hostigador:`+${e.dex53} Pericia · +${Math.floor(n/5)} alcance`,
     zahori:`+${n} Astucia · +${e.regen53} FV por turno`,
     auxiliar:`+${e.spirit53} Espíritu · +${e.regen53} FV por turno · +${e.spell53} daño con habilidades`
    }[e.archetype];

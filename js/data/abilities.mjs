@@ -952,4 +952,4 @@ export const RANGE_RULES = {
   ...ARC_RANGE_RULES
 };
 
-export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","venomslash","intoxicate","arachbomb","shockstrike","voltcharge","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear","evShockWave","evEnergyDischarge"]);
+export const FIXED_WEAPON_SKILLS = new Set(["bindVines","tearFlesh","vine","spiral","expiation","penance","immolate","fireball","arrival","combustion","waterlash","hydraulic","stonehit","eartharmor","crush","stomp","venomslash","intoxicate","arachbomb","shockstrike","voltcharge","protoray","purge","inhibition","curse","chaosblast","corruption","stormCombined","evcrystal","evlance","evchill","evmist","evshock","evimpact","evguard","evrupture","evtear","evShockWave","evEnergyDischarge","baFury","stampede","shout","baShock","baClamor","surf","dig","emerge","sparkbolt"]);

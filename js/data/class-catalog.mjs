@@ -216,7 +216,8 @@ export const C = {
       "acSingularCut",
       "acGravityPull",
       "acPetrify",
-      "acTimeRewind"
+      "acTimeRewind",
+      "acStar"
     ]
   },
   "barbaro": {

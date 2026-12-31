@@ -23,29 +23,12 @@ export function createEchoMastery(context) {
     return p?.cls==='mistico'&&(0,context.echoRank)(p,'ecoRest')===2&&!p.ecoRestFreeUsed&&!p.evFrozenTurn
   }
 
-  function echoStarReady(p){
-    return p?.ecoStars>0&&(0,context.adapted)(p)==='arcanista'&&context.state.enemies.some(t=>(0,context.alive)(t)&&(0,context.distance)(p,t)<=(0,context.acStarRange)(p))
-  }
+  // Compatibilidad del contexto: Adaptación ya no crea proyectiles gratuitos.
+  const echoStarReady = () => false;
+  const pendingLayer = delegate => p=>delegate(p);
+  const starTargetLayer = delegate => (p,k,x,y)=>delegate(p,k,x,y);
+  const starUseLayer = delegate => (p,k)=>delegate(p,k);
+  const starBookLayer = delegate => p=>delegate(p);
 
-  const pendingLayer = delegate => p=>echoStarReady(p)||delegate(p);
-
-  const starTargetLayer = delegate => function(p,k,x,y){
-    if(p?.cls==='mistico'&&k==='acStar'){
-      let t=(0,context.at)(x,y);
-      return echoStarReady(p)&&!!t&&(0,context.alive)(t)&&context.state.enemies.includes(t)&&(0,context.distance)(p,t)<=(0,context.acStarRange)(p)
-    }
-    return delegate(p,k,x,y)
-  };
-
-  const starUseLayer = delegate => function(p,k){
-    if(p?.cls==='mistico'&&k==='acStar')return echoStarReady(p);
-    return delegate(p,k)
-  };
-
-  const starBookLayer = delegate => function(p){
-    let a=delegate(p);
-    if(p.cls==='mistico'&&echoStarReady(p))a.push('acStar');
-    return a
-  };
   return { ecoRecover, echoFocus, freeEchoRest, echoStarReady, pendingLayer, starTargetLayer, starUseLayer, starBookLayer };
 }

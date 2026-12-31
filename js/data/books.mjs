@@ -54,10 +54,10 @@ export const BOOKS = {
     "desc": "+1 Maestría permanente."
   },
   "dexterity": {
-    "name": "Manual de Destreza",
+    "name": "Manual de Pericia",
     "attribute": 9,
     "icon": "📕",
-    "desc": "+1 Destreza permanente."
+    "desc": "+1 Pericia permanente."
   },
   "talent": {
     "name": "Libro de Talentos",

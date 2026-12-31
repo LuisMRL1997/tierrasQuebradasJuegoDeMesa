@@ -193,7 +193,7 @@ export function createBarbarianTechniques(context) {
       case 'baRage':
         return '1 acción · 1 FV · +'+(n+1)+' al daño con armas hasta el final de tu turno · Genera 1 Ira. Una vez por turno; reemplazada por un Frenesí. '+context.S[k][4];
       case 'baFrenzyCombat':
-        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+(((p.baIraPoints||0)>=6?4:2))+' Destreza hasta el comienzo del turno posterior a tu siguiente turno propio. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
+        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+(((p.baIraPoints||0)>=6?4:2))+' Pericia hasta el comienzo del turno posterior a tu siguiente turno propio. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
       case 'baFrenzyWar':
         return '1 acción · 0 FV · Consume 5 Ira · Recupera Furia y potencia su siguiente uso (+3 daño, +2 radio); los demás gritos ofensivos reciben +1 daño mientras dure. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
       case 'baFrenzyChallenge':
@@ -370,7 +370,7 @@ export function createBarbarianTechniques(context) {
       (0,context.log)(p.name+' lanza Fuerza implacable.');
       return
     }
-    const a=(0,context.barbChoice)(p),base=(0,context.ammoDamage)(p,a,false)-(n-1);
+    const a=(0,context.barbChoice)(p),base=(0,context.ammoDamage)(p,a,false,true)-(n-1);
     (0,context.wildConsume)(p,a);
     const second=context.bounceTarget;
     let original=0;

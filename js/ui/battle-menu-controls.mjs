@@ -62,7 +62,7 @@ export function actionMenu(previous, context) {
   };
   if(g){
    link(bar,'← Volver',()=>{
-    if(groupFor(context.selected)===g&&!p.windPending&&!(0,context.acStarReady)(p)){
+    if(groupFor(context.selected)===g&&!p.windPending){
      context.selected='move';
             ui.last='move';
             ui.group=0;

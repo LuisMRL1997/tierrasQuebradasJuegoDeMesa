@@ -31,7 +31,7 @@ export function createEquipmentViews(api) {
 
   function strengthBadge(p){return `<div class="campsection"><strong>Fuerza de equipo: ${strengthUsed(p)} / ${strengthTotal(p)}</strong><small> · ${strengthFree(p)} libre(s) · arma ${pieceCost55(p,'weapon',p.weapon)} · armadura ${pieceCost55(p,'armor',p.gear?.armor??1)} · auxiliar ${pieceCost55(p,'offhand',gearValue(p,'offhand'))}. Desequipar devuelve los puntos.</small>${Object.keys(p.legacy55||{}).length?'<small>Las piezas de tu partida anterior conservan su coste hasta que las cambies.</small>':''}</div>`}
 
-  function armText(p){return 'Arma en habilidades: +'+weaponPower(p,'strike')+' cuerpo a cuerpo / +'+weaponPower(p)+' a distancia'}
+  function armText(p){return 'Arma en habilidades: +'+weaponPower(p,'strike')+' cuerpo a cuerpo / +'+weaponPower(p,null)+' a distancia / +'+weaponPower(p,'vortex')+' en área'}
 
   function gearSlotInfo(p,slot,value){if(slot==='weapon'){let w=WEAP[value],q={...p,weapon:+value,offhand:'none',gear:{...p.gear,relics:[]}};return {name:w[0],cost:WREQ[value]||0,detail:`+${scaleArm(w[1],w[2]===1)} básico · ${armText(q)} · ${w[3]} mano(s)`,extra:[w[4],equipmentText(WEAPON_ATTRS[value])].filter(Boolean).join(' · ')}}if(slot==='armor'){let a=ARM[value];return {name:a.name,cost:a.req,detail:`Protección ${a.armor} · Durabilidad ${a.dur}`,extra:[a.actions?(a.actions>0?'+':'')+a.actions+' acción por turno':'',equipmentText(a.attrs)].filter(Boolean).join(' · ')||'Sin efectos adicionales.'}}let o=OFFHAND[value];return {name:o.name,cost:o.req||0,detail:o.desc,extra:''}}
 

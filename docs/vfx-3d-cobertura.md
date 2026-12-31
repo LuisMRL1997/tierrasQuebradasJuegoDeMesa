@@ -224,7 +224,7 @@ específico: 41 · composición: 8 · genérico: 0 · pendiente: 0.
 | `acUbi` | Ubicuidad | empty | Específico | cast | eco@chest | — | eco@chest |
 | `acUbiSwap` | Intercambiar reflejo | ally | Composición | cast | anillos@ground | — | anillos@ground |
 | `stars` | Lluvia de estrellas | area | Composición | cast | recurso@chest | descenso@hand_r | chispas@chest |
-| `acStar` | Lluvia de estrellas | enemy | Composición | cast | — | descenso@hand_r | chispas@chest |
+| `acStar` | Lluvia de estrellas | area | Composición | cast | — | descenso@hand_r | chispas@chest |
 | `acSleep` | Dormir | enemy | Específico | cast | — | — | debilitamiento@chest |
 | `acPhotonGeyser` | Géiser fotónico | enemy | Específico | cast | estrellas@chest | rayo@hand_r | tornado@chest + explosion@chest |
 | `acTransfusion` | Transfusión de taquiones | self | Específico | cast | estrellas@chest + recurso@chest | — | curacion@chest |

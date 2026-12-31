@@ -82,7 +82,7 @@ test('la ficha conserva alcance arcano, clase muerta y estados particulares', ()
   const html = renderUnitCard(p,false,api);
   assert.match(html,/class="unit  dead"/);
   assert.match(html,/Alc\. 2/);
-  assert.match(html,/Lluvia de estrellas: 3 × 1/);
+  assert.match(html,/Maestría: \+3 daño directo individual/);
   assert.match(html,/Desvanecimiento ×2/);
   for (const cls of ['barbaro','encantador','aruspice','conjurador','mistico']) {
     const f = cardFixture(cls);
@@ -165,7 +165,7 @@ test('Tierra y Disformidad muestran los valores consultados sin cambiar criatura
   assert.deepEqual({p,bear,demon},before);
 });
 
-test('el panel arcano conserva bloqueo de acciones y delega el descarte al motor', () => {
+test('el panel arcano muestra la nueva Maestría y solo bloquea por ceguera', () => {
   const p = {acStars:2};
   const button = {};
   const actions = [{dataset:{skill:'rest'}},{dataset:{skill:'hit'}}];
@@ -174,12 +174,11 @@ test('el panel arcano conserva bloqueo de acciones y delega el descarte al motor
   let discarded=0;
   renderArcaneStatus(p,{$:()=>button,document,right,acStarCount:()=>2,
     acStarRange:()=>4,acFade:()=>1,acStarReady:()=>true,acBlind:()=>false,discard:()=>{discarded++}});
-  assert.match(right.node.innerHTML,/2 × 1 · alcance 4/);
-  assert.match(right.node.innerHTML,/Descartar estrellas restantes/);
-  assert.ok(actions.every(a=>a.disabled));
+  assert.match(right.node.innerHTML,/Primer ataque de habilidad individual: \+2 daño directo/);
+  assert.doesNotMatch(right.node.innerHTML,/Descartar estrellas restantes/);
+  assert.ok(actions.every(a=>!a.disabled));
   assert.equal(p.acStars,2);
-  button.onclick();
-  assert.equal(discarded,1);
+  assert.equal(discarded,0);
   actions.forEach(a=>{a.disabled=false});
   renderArcaneStatus(p,{$:()=>null,document,right,acStarCount:()=>0,
     acStarRange:()=>0,acFade:()=>5,acStarReady:()=>false,acBlind:()=>true,discard:()=>{}});

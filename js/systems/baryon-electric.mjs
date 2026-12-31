@@ -106,7 +106,7 @@ export function createBaryonElectric(context) {
     if (k === 'electricpulse') {
       p.used[k] = true;
       for (const e of context.state.enemies.filter(e => context.alive(e) && context.distance(p, e) <= 1)) {
-        const dealt = context.presenceHit(p, e, n + 1 + context.area58(p) + (p.castBonus || 0));
+        const dealt = context.presenceHit(p, e, n + 1 + context.weaponPower(p,k) + context.area58(p) + (p.castBonus || 0));
         context.log(p.name + ' · Pulso eléctrico: ' + dealt + ' daño a ' + e.name + '.');
       }
       return;

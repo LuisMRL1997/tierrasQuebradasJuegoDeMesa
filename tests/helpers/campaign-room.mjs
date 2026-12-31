@@ -4,7 +4,7 @@ import {scenarioMaps} from '../../server/scenario-maps.mjs';
 import {freeSpot} from '../../js/exploration/path.mjs';
 import {createWalker} from '../../js/scenarios3d/collision.mjs';
 
-export const hero = name => ({name, cls: 'barbaro', portrait: 1, weapon: 0, attrs: [2, 3, 0, 0, 0, 0, 0, 0, 0, 0],
+export const hero = name => ({name, cls: 'barbaro', portrait: 1, weapon: 0, attrs: [0, 5, 0, 0, 0, 0, 0, 0, 0, 0],
   learned: {charge: 1}, talents: ['baIra']});
 
 export function table(service, players = 2) {

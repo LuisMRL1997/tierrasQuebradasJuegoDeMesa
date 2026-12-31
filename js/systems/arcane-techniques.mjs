@@ -1,4 +1,5 @@
 import {acDrainForcePower} from './arcane-rules.mjs';
+import {withArcaneMastery} from './arcane-mastery-damage.mjs';
 import { TACHION_CAPACITY, TACHION_CHARGE_THRESHOLD } from '../data/classes/arcanista/abilities.mjs';
 import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 
@@ -106,7 +107,8 @@ export function createArcaneTechniques(context) {
           const b=(0,context.ammoDamage)(p,ammo,false)+2+Number(n>=2)+Number(n>=4);
           (0,context.wildConsume)(p,ammo);
           if(!(0,context.alive)(t))continue;
-          (0,context.damage)(t,Math.max(0,b+(0,context.battlePresence)(p)+(0,context.takeCry)(p)+(i===0?ast:0)-(0,context.distDamageCut)(p)));
+          const impact=withArcaneMastery(context,p,k,Math.max(0,b+(0,context.battlePresence)(p)+(0,context.takeCry)(p)+(i===0?ast:0)-(0,context.distDamageCut)(p)));
+          (0,context.damage)(t,impact.total,impact.defense);
           (0,context.acStore)(p,t,ammo);
         }
         break;
@@ -119,7 +121,8 @@ export function createArcaneTechniques(context) {
           let num=(0,context.acNum)(e,p);
           if(!num)continue;
           if(k==='acExtract')(0,context.acRecover)(p,e);else delete e.acEmbedded[p.id];
-          (0,context.presenceHit)(p,e,(0,context.skill58)(p,k)+(0,context.destiny27)(p)+num*(k==='acExtract'?n:n+2+Number(r('acPierce')>0)),k==='acEmbed'&&r('acPierce')===2?e.armor||0:0);
+          const impact=withArcaneMastery(context,p,k,(0,context.skill58)(p,k)+(0,context.destiny27)(p)+num*(k==='acExtract'?n:n+2+Number(r('acPierce')>0)),k==='acEmbed'&&r('acPierce')===2?e.armor||0:0);
+          (0,context.presenceHit)(p,e,impact.total,impact.defense);
         }
         break;
       }
@@ -136,7 +139,10 @@ export function createArcaneTechniques(context) {
       case'acPull':
       {
         let m=(0,context.acShift)(p,t,...(0,context.acToward)(t,p),n+2);
-        if(r('acViolent')&&m)(0,context.presenceHit)(p,t,m+(0,context.destiny27)(p)+(r('acViolent')===2&&(0,context.distance)(t,p)===1?p.level:0));
+        if(r('acViolent')&&m){
+          const impact=withArcaneMastery(context,p,k,m+(0,context.destiny27)(p)+(r('acViolent')===2&&(0,context.distance)(t,p)===1?p.level:0));
+          (0,context.presenceHit)(p,t,impact.total,impact.defense);
+        }
         break;
       }
       case'acTeleport':
@@ -211,6 +217,9 @@ export function createArcaneTechniques(context) {
       break;
       case'acVamp':
       p.acVamp={turns:2,rate:Math.min(1,.4+.1*n)};
+      break;
+      case'acStar':
+      area(q,1,n+2);
       break;
       case'acSing':
       case'acHole':

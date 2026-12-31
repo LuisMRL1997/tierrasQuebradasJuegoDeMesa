@@ -14,7 +14,7 @@ test('la composición conserva las consultas previas al render fuera del combate
   };
   const render=composeBattleRenderer(()=>calls.push('base'),context);
   render();
-  assert.deepEqual(calls,['eco','resonance','links','stars','base']);
+  assert.deepEqual(calls,['eco','resonance','links','base']);
 });
 
 function autoFixture() {
