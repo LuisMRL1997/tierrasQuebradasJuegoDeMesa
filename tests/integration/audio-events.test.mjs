@@ -6,6 +6,7 @@ import { createAudio } from '../../js/audio/index.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
 import { AudioEngine } from '../../js/audio/engine.mjs';
+import { createCharacterEvents } from '../../js/ui/character-events.mjs';
 import { fakeContext, memoryStorage } from '../helpers/fake-audio.mjs';
 
 const units = new Map([
@@ -134,4 +135,33 @@ test('los sonidos de combate terminados o cortados no quedan retenidos', async t
   audio.cancelCombat();
   assert.equal(audio.pendingCombatVoices, 0);
   assert.equal(engine.voices.size, 0);
+});
+
+test('aprender una habilidad o un talento desde la gestión suena, y al crear el héroe no', () => {
+  const heard = [];
+  const observer = createStateObserver(id => heard.push(id));
+  const hero = { id: 'p0', level: 1, learned: {}, talents: [] };
+  const game = { phase: 'camp', party: [hero] };
+  const buttons = {
+    '[data-wisdom]': [{ dataset: { wisdom: 'p0,laser,1' } }],
+    '[data-talent]': [{ dataset: { talent: 'p0,acJump' } }]
+  };
+  const events = createCharacterEvents({
+    picker: {},
+    actions: {
+      changeSkill: () => (hero.learned.laser = 1, true),
+      changeTalent: () => (hero.talents.push('acJump'), true)
+    },
+    getDocument: () => ({ querySelectorAll: selector => buttons[selector] ?? [], querySelector: () => null }),
+    getDraft: () => [hero], getState: () => game,
+    save() {}, camp() {}, setup() {}, observe: () => observer.observe(game, { id: 'slot' })
+  });
+  events.bindWisdom(false);
+  events.bindTalents(false);
+  buttons['[data-wisdom]'][0].onclick();
+  buttons['[data-talent]'][0].onclick();
+  assert.deepEqual(heard, ['ui.learn', 'ui.learn']);
+  events.bindWisdom(true);
+  buttons['[data-wisdom]'][0].onclick();
+  assert.deepEqual(heard, ['ui.learn', 'ui.learn']);
 });

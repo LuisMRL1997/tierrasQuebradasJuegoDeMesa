@@ -84,8 +84,15 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    if(!audio||platform.document.documentElement.dataset.audioRemote)return;
    const creating=platform.document.querySelector('.creator-step-body');
    audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:'menu'});
+   if(creating)progress?.reset();
+   else observeProgress();
+  }
+  // También lo piden los cambios de ficha que repintan el panel sin pasar por «render».
+  function observeProgress(){
+   const audio=platform.document.defaultView?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
    progress??=audio.observer();
-   if(sessionState.state&&!creating)progress.observe(sessionState.state,{id:sessionState.slot});
+   if(sessionState.state)progress.observe(sessionState.state,{id:sessionState.slot});
    else progress.reset();
   }
   function renderBase(){
@@ -303,7 +310,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs, equipCap, equipLv,
    canUpgrade, gearPrice, relicCap, C, playerProgression, portrait, hasLearned, characterOperations,
    buildProgression,
-   setup, camp,
+   setup, camp, observe:()=>observeProgress(),
    getPickerState:()=>sessionState.gearPickerState,
    getState:()=>sessionState.state,
    getDraft:()=>sessionState.draft,
