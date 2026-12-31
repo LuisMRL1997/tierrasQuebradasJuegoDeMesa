@@ -45,6 +45,12 @@ export function createSessionPresentation(dependencies) {
       create();
       return;
     }
+    // Un combate empezado explorando se retoma en su escenario.
+    const resume = slot => {
+      if (desktop.adventure && session.state.phase === 'battle' && session.state.exploration?.combat) {
+        desktop.adventure.enter(slot);
+      } else render();
+    };
     renderLibrary({
       $, view, back: desktop.homeMenu ? () => setup() : null, archive: showLibrary,
       desktop, maps, portraits, escape,
@@ -58,10 +64,7 @@ export function createSessionPresentation(dependencies) {
           session.campTab = 'party';
           resetBattle();
           clearReport();
-          // Un combate empezado explorando se retoma en su escenario.
-          if (desktop.adventure && session.state.phase === 'battle' && session.state.exploration?.combat) {
-            desktop.adventure.enter(campaign.id);
-          } else render();
+          resume(campaign.id);
         } catch {
           showLibrary();
           report('No se pudo abrir esta campaña.');
@@ -76,7 +79,7 @@ export function createSessionPresentation(dependencies) {
         session.campTab = 'party';
         resetBattle();
         clearReport();
-        render();
+        resume(id);
       }
     });
   }

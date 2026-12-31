@@ -97,3 +97,16 @@ test('abrir e importar campañas actualiza la sesión y la vista de refugio', ()
   assert.equal(instance.context.expedition, 'Nueva expedición');
   assert.ok(instance.calls.filter(call => call === 'render').length >= 2);
 });
+
+test('importar un combate empezado explorando lo retoma en su escenario, como el archivo', () => {
+  const instance = fixture();
+  const { calls, context, show } = instance;
+  context.desktop.adventure = { enter: slot => calls.push(['enter', slot]) };
+  show();
+  instance.libraryOptions.importGame({ phase: 'battle', exploration: { combat: {} } }, 'Importada');
+  assert.deepEqual(calls.filter(call => call[0] === 'enter'), [['enter', 'imported-1']]);
+  assert.ok(!calls.includes('render'));
+  instance.libraryOptions.importGame({ phase: 'camp' }, 'Refugio');
+  assert.ok(calls.includes('render'));
+  assert.equal(calls.filter(call => call[0] === 'enter').length, 1);
+});
