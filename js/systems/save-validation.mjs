@@ -132,6 +132,7 @@ export function createSaveValidation(context, deps) {
       (p.tach === undefined || integer(p.tach)) &&
       (!p.gear || validateHeroEquipment(p)) &&
       validUniqueGear(p) &&
+      validCounts(p.extraAmmo) &&
       (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
       (!p.echo || Object.hasOwn(S, p.echo)) &&
       (p.tp === undefined || integer(p.tp)) &&

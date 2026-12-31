@@ -1,11 +1,14 @@
 // Contenedores de un solo uso: se registran una vez por campaña y su resultado queda guardado.
 import { ITEMS } from '../data/items.mjs';
 import { CONTAINER_TYPES } from '../data/loot-tables.mjs';
+import { THROW_ITEMS } from '../data/throwables.mjs';
 import { rollLoot } from './loot-roll.mjs';
 
 const give = (hero, key) => {
   hero.inventory ??= {};
   hero.inventory[key] = (hero.inventory[key] ?? 0) + 1;
+  // La bolsa rellena los arrojadizos en cada combate: los encontrados se anotan aparte.
+  if (Object.hasOwn(THROW_ITEMS, key)) hero.extraAmmo = { ...hero.extraAmmo, [key]: (hero.extraAmmo?.[key] ?? 0) + 1 };
 };
 
 // «searcher» (id del héroe) solo se indica online: cobra y se queda todo lo que encuentra.

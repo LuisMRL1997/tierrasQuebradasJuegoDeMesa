@@ -6,6 +6,8 @@ import { createCampaignManage, shareCoins } from '../../js/engine/campaign-manag
 import { createCombatSession } from '../helpers/combat-session.mjs';
 import { CROCODILE_CUIRASS_ID } from '../../js/data/armor.mjs';
 import { grantGear, ownsGear } from '../../js/systems/unique-gear.mjs';
+import { claimContainerItem, searchContainer } from '../../js/campaign/containers.mjs';
+import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -55,4 +57,22 @@ test('online se equipa la pechera propia aunque no esté en la tienda', () => {
   assert.equal(manage.apply(state, other.id, 'equip', ['armor', value]), 'ILLEGAL_ACTION');
   assert.equal(manage.apply(state, owner.id, 'equip', ['armor', value]), null);
   assert.equal(owner.gear.armor, CROCODILE_CUIRASS_ID);
+});
+
+test('el cuchillo de un basurero se suma a la bolsa y se gasta una sola vez', () => {
+  const session = startSession();
+  const unit = session.state.party[0];
+  const fight = key => {
+    const { roster, reward } = buildEncounter('dumpRats', session.state.party);
+    session.newEncounter({ walls: [], roster, reward, key });
+    return session.state.party[0];
+  };
+  const bag = fight('a').inventory.knife;
+  searchContainer(session.state, { id: 'x', type: 'dumpster' }, () => 0.4);
+  claimContainerItem(session.state, 'x', unit.id);
+  assert.equal(session.state.containers.x.loot.key, 'knife');
+  assert.equal(fight('b').inventory.knife, bag + 1);
+  assert.equal(fight('c').inventory.knife, bag + 1);
+  session.state.party[0].inventory.knife = 0;
+  assert.equal(fight('d').inventory.knife, bag);
 });

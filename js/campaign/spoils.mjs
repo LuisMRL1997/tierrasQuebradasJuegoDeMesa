@@ -79,6 +79,10 @@ export function giveItem(game, fromId, toId, key) {
   const to = game.party.find(unit => unit.id === toId);
   if (!from || !to || from === to || !(from.inventory?.[key] > 0)) return false;
   from.inventory[key]--;
+  if (from.extraAmmo?.[key] > 0) {
+    from.extraAmmo[key]--;
+    to.extraAmmo = { ...to.extraAmmo, [key]: (to.extraAmmo?.[key] ?? 0) + 1 };
+  }
   to.inventory[key] = (to.inventory[key] ?? 0) + 1;
   return true;
 }
