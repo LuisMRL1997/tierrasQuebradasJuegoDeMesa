@@ -8,6 +8,12 @@ import { CROCODILE_CUIRASS_ID } from '../../js/data/armor.mjs';
 import { grantGear, ownsGear } from '../../js/systems/unique-gear.mjs';
 import { claimContainerItem, searchContainer } from '../../js/campaign/containers.mjs';
 import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
+import { createGameSession } from '../../js/engine/create-game-session.mjs';
+import { createCommandCharacter } from '../../js/engine/command-character.mjs';
+import { beginEncounterCombat } from '../../js/exploration/begin-combat.mjs';
+import { DEMO_HEROES } from '../../js/exploration/party-members.mjs';
+import { prepareEncounter } from '../../js/exploration/encounter.mjs';
+import { scenarioMaps } from '../../server/scenario-maps.mjs';
 
 const HOSTILE = 'accessory:"><img src=x onerror=alert(1)>';
 
@@ -75,4 +81,39 @@ test('el cuchillo de un basurero se suma a la bolsa y se gasta una sola vez', ()
   assert.equal(fight('c').inventory.knife, bag + 1);
   session.state.party[0].inventory.knife = 0;
   assert.equal(fight('d').inventory.knife, bag);
+});
+
+test('un combate de región antes del primero estrena armadura y después hereda el desgaste', () => {
+  let ports;
+  const storage = { getItem: () => null, setItem() {}, removeItem() {}, key: () => null, length: 0 };
+  const { context } = createGameSession({ randomSeed: 7, getStorage: () => storage, confirm: () => false }, options => {
+    ports = options;
+    return { mount() {}, render() {} };
+  });
+  const { sessionState, domain } = ports;
+  sessionState.draft = DEMO_HEROES.map(hero => createCommandCharacter(structuredClone(hero), domain));
+  domain.start();
+  const game = context.state;
+  const map = scenarioMaps()['cazal-sewers'];
+  const side = key => {
+    const id = 'serpientes';
+    const state = { encounters: [], flags: {}, quests: {}, clues: [], participants: game.party.map((_, i) =>
+      ({ id: `p${i + 1}`, connected: true, x: map.spawns[0].x + i, z: map.spawns[0].z })) };
+    const { definition, area, participants, encounter } = prepareEncounter(map, state, id, game.party);
+    beginEncounterCombat({ side: true, stage: definition.stage, map: area, key, encounter, participants,
+      exploration: { combat: { encounter: id, scenario: map.id, returnTo: [] } } }, game, domain);
+  };
+  side('uno');
+  for (const unit of game.party) {
+    const stats = domain.getStats(unit);
+    // Las serpientes rápidas pueden haber desgastado ya un punto antes del primer turno.
+    assert.ok(unit.armorDur > 0 && unit.armorDur >= stats.dur - 1);
+    assert.deepEqual([unit.fv, !!unit.armorBroken], [stats.fv, false]);
+  }
+  game.party[0].armorDur = 1;
+  for (const enemy of game.enemies) enemy.hp = 0;
+  context.endTurn();
+  assert.equal(game.phase, 'camp');
+  side('dos');
+  assert.ok(game.party[0].armorDur <= 1, 'el desgaste se hereda');
 });
