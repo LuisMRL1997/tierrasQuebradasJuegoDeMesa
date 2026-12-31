@@ -67,8 +67,9 @@ test('empezar otra sala conserva la credencial del anfitrión, no la de un invit
 });
 
 test('«Nueva campaña» en una pestaña antigua no borra el asiento de una sala más reciente', () => {
+  const expiresAt = Date.now() + 60000;
   const seat = roomId => JSON.stringify({version: 1, baseUrl: 'http://127.0.0.1:8080', token: 'a'.repeat(43),
-    expiresAt: Date.now() + 60000, roomId, memberId: 'm1', inviteCode: null, pending: null});
+    expiresAt, roomId, memberId: 'm1', inviteCode: null, pending: null});
   const leave = (tab, device) => leaveFinishedRoom(tab, device, {roomId: 'terminada', owner: true, protocol: 'http:'});
 
   const tab = memory(), device = memory();

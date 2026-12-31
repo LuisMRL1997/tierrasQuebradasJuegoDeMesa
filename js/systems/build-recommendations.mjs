@@ -26,11 +26,28 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     return 'tu atributo o equipo actual';
   }
 
+  // Indexar una vez por instancia: conservar el orden original y las condiciones dinámicas.
+  const reverse = new Map(MUTUAL.map(relation => [relation, { skill: new Map(), talent: new Map() }]));
+  for (const otherKind of ['skill', 'talent']) {
+    for (const other of rules.keys(otherKind)) {
+      const entry = rules.entry(otherKind, other);
+      for (const relation of MUTUAL) {
+        for (const rule of entry[relation] ?? []) {
+          if (rule.when.minRank) continue;
+          for (const kind of ['skill', 'talent']) {
+            const key = rule.when[kind];
+            if (key === undefined) continue;
+            const index = reverse.get(relation)[kind];
+            if (!index.has(key)) index.set(key, []);
+            index.get(key).push({ when: { [otherKind]: other }, reason: rule.reason });
+          }
+        }
+      }
+    }
+  }
+
   function mirrored(kind, key, relation) {
-    return ['skill', 'talent'].flatMap(otherKind => rules.keys(otherKind).flatMap(other =>
-      (rules.entry(otherKind, other)[relation] ?? [])
-        .filter(rule => rule.when[kind] === key && !rule.when.minRank)
-        .map(rule => ({ when: { [otherKind]: other }, reason: rule.reason }))));
+    return reverse.get(relation)[kind].get(key) ?? [];
   }
 
   function matching(player, kind, key, relation, fallback) {

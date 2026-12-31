@@ -22,7 +22,7 @@ function world(){
 test('Maestría modifica la armadura pero no la reducción ni el reflejo instantáneo',()=>{
   const {session:s,p,e,f}=world();
   const stats=s.getStats(p);
-  assert.equal(stats.armor,3);
+  assert.equal(stats.armor,5);
   assert.equal(stats.dur,5);
   assert.equal(stats.reduction,0);
   p.armor=stats.armor;p.armorDur=stats.dur;

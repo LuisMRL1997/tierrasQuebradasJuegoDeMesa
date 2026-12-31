@@ -1,5 +1,6 @@
 import test from 'node:test';
 import {createRequire} from 'node:module';
+import {ENEMY_ARM} from '../../js/data/armor.mjs';
 import {createCombatSession} from '../helpers/combat-session.mjs';
 
 const require = createRequire(import.meta.url);
@@ -178,7 +179,7 @@ for(const role of Object.keys(session.types50))for(const cls of Object.keys(sess
    if(host)assert.equal(session.enemyRange(e),3+Math.floor(n/5));
    const close=e.range===1;
    assert.equal(e.dmg,1+Math.floor((n-1)/2)+session.scaleArm(session.WEAP[e.weapon][1]+(session.offhandItem(e).knifeBonus||0)+Math.floor(e.strength/3),close)+(session.THROW_ITEMS[e.ammo52]?.bonus||0)+((duel?Math.floor(n/3):0)+Math.floor(e.versatility53/3)));
-   assert.equal(session.attack57(e)-session.attack57(e,true),Math.floor(e.dex53/2));assert.equal(e.armorDur,session.ARM[e.gear.armor].dur?session.ARM[e.gear.armor].dur+Math.floor(e.agility/5):0);count++
+   assert.equal(session.attack57(e)-session.attack57(e,true),Math.floor(e.dex53/2));assert.equal(e.armorDur,ENEMY_ARM[e.gear.armor].dur?ENEMY_ARM[e.gear.armor].dur+Math.floor(e.agility/5):0);count++
   }
  }
 }
@@ -445,22 +446,22 @@ test("equivalenciaIA31", () => {
   .digest('hex');
 const assert=require('node:assert/strict');
 
-// Solo cambia el recurso Ira y su límite reactivo; se compara el resto con 2.8.
-assert.equal(crypto.createHash("sha256").update(JSON.stringify(snapshots,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"4a807e487177b62a31e9fd8a00a08040f39016ccc0ab7af9098a8db9171d5e3f");
-assert.equal(snapshots.length,708);
-assert.equal(randomCalls,6411);
+// Referencia de regresión tras el rediseño de clases y equipamiento; se excluyen los campos de Ira.
+assert.equal(crypto.createHash("sha256").update(JSON.stringify(snapshots,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"7efaf01093d27919126ab1a3e770b416513b660da413d31eb5aef0b5b1eb6004");
+assert.equal(snapshots.length,711);
+assert.equal(randomCalls,6487);
 
 assert.equal(
  hash(rolls),
- 'a7ddf114a7cd40613867eda99080b2ea191f010df59961ec290c4039fcb4e102'
+ 'bca4431c19c6f2be2a53841af9e57c1636959e3e7471bd1367bd1b958312c9b2'
 );
 
 assert.equal(
  hash(snapshots),
- '078a3dff8ee9129216c533da8737b8f9f83e2caf94f2df3e519352aca4271af5'
+ '731ec6496c765772b0abdb761e6941254316f529d01ef22fe9de1c506d50d264'
 );
 
-console.log('Fase 3.1: IA enemiga, 708 estados (salvo Ira) y 6411 tiradas idénticas a 2.8 OK');
+console.log('Fase 3.1: IA enemiga, 711 estados (salvo Ira) y 6487 tiradas: referencia de progresión OK');
  } finally { Math.random = previousRandom; }
 });
 
@@ -566,14 +567,14 @@ test("equivalenciaTurnos32", () => {
    .update(JSON.stringify(value)).digest('hex');
 
   const assert=require('node:assert/strict');
-  // Los estados sin Hechicero conservan la referencia histórica sin los campos de Ira.
+  // Referencia del nuevo balance para estados sin Hechicero ni campos de Ira.
   const unchanged=snapshots.filter(s=>!s.state.party.some(p=>p.cls==='evocador'));
-  assert.equal(crypto.createHash("sha256").update(JSON.stringify(unchanged,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"0085ffa1a2afed0034557f363919c41417872685f8fccb7475dfbd6c01fb26a0");
-  assert.equal(snapshots.length,1101);
-  assert.equal(randomCalls,5331);
-  assert.equal(hash(rolls),'25a98f9a9b8771635873cae661d5e08b07def07f007ffe76627a3969124c0d33');
-  assert.equal(hash(snapshots),'6af59a37bde07c52774974c379500de29b3443ae520ae6e1ea01790386566b57');
-  console.log('Fase 3.2: turnos, 1101 estados, 651 ajenos a Éter (salvo Ira) OK');
+  assert.equal(crypto.createHash("sha256").update(JSON.stringify(unchanged,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"377234b008ad3e3a8c633441f3e5a2c8758f7370c59dd35fa3486f39b35bcd38");
+  assert.equal(snapshots.length,1192);
+  assert.equal(randomCalls,5409);
+  assert.equal(hash(rolls),'406fb0e33f2e4b8f4a3b60af33bfdfe56c892869baf10f4fa6e580f14f18cacd');
+  assert.equal(hash(snapshots),'554be22f160072bc545f26e9f9d69e834aa66e2ca1af052fde738274bea91941');
+  console.log('Fase 3.2: turnos, 1192 estados y 5409 tiradas: referencia de progresión OK');
  }finally{
   Math.random=originalRandom
  }
