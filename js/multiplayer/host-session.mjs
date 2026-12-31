@@ -40,9 +40,12 @@ export function leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, r
 
 // «Nueva campaña» tras la derrota: se deja la sala solo en este navegador. No se cierra,
 // para que quien se reconecte siga viendo el resumen.
-export function leaveFinishedRoom(tabStorage, deviceStorage, {owner, protocol}) {
+export function leaveFinishedRoom(tabStorage, deviceStorage, {roomId, owner, protocol}) {
   const record = readRoomSession(tabStorage, SESSION_KEY, protocol);
-  const remembered = Boolean(record) && readRoomSession(deviceStorage, REMEMBERED_KEY, protocol)?.token === record.token;
+  // El asiento guardado puede ser ya de otra sala, con la misma identidad de anfitrión.
+  if (!record || record.roomId !== roomId) return;
+  const saved = readRoomSession(deviceStorage, REMEMBERED_KEY, protocol);
+  const remembered = saved?.roomId === roomId && saved.token === record.token;
   leaveClosedRoom(tabStorage, deviceStorage, {remembered, owner, record});
 }
 

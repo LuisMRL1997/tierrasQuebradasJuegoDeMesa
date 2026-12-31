@@ -35,7 +35,7 @@ test('every player sees the same Game Over from the shared state, once, and can 
   const dialog = document.createElement('dialog');
   dialog.ownerDocument = document;
   const results = createOnlineResults({ dialog, api: {
-    heroId: () => 'p1', view: () => ({ memberId: 'm1', snapshot: { ownerMemberId: 'm1' } })
+    heroId: () => 'p1', view: () => ({ memberId: 'm1', snapshot: { id: 'r1', ownerMemberId: 'm1' } })
   } });
   tab.setItem('tq:online:session:v1', JSON.stringify({ version: 1, baseUrl: 'http://127.0.0.1:8080',
     token: 'a'.repeat(43), expiresAt: Date.now() + 60000, roomId: 'r1', memberId: 'm1', inviteCode: null, pending: null }));

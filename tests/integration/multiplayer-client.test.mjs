@@ -135,7 +135,7 @@ test('tras la derrota, ni ?campana=nueva ni una campaña nueva cierran la sala',
   assert.ok(!posts.some(body=>body.includes('room.close')),posts.join());
   assert.ok(tab.getItem(SESSION_KEY),'the URL does not drop the seat either');
 
-  leaveFinishedRoom(tab,device,{owner:true,protocol:'http:'});
+  leaveFinishedRoom(tab,device,{roomId:JSON.parse(tab.getItem(SESSION_KEY)).roomId,owner:true,protocol:'http:'});
   const next=open({save(){}});
   later.push(next);
   await next.resume(hostSession(tab,baseUrl));

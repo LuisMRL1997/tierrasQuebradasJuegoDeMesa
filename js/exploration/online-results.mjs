@@ -26,7 +26,7 @@ export function createOnlineResults({ dialog, api }) {
       const { snapshot, memberId } = api.view();
       try {
         leaveFinishedRoom(host.sessionStorage, host.localStorage,
-          { owner: snapshot?.ownerMemberId === memberId, protocol: host.location.protocol });
+          { roomId: snapshot?.id, owner: snapshot?.ownerMemberId === memberId, protocol: host.location.protocol });
       } catch { /* sin almacenamiento no hay sesión que soltar */ }
       exits.restart();
     };
