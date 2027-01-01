@@ -7,8 +7,8 @@ import { CreatorPreview } from '../../js/ui/creator-preview.mjs';
 test('la apariencia 3D está siempre disponible, sin selector de modo, por grupos', () => {
   const hero = { cls: 'barbaro', portrait: 4, appearance3d: { hair: '<imagen>' } };
   const html = renderAppearanceOptions({ hero, openGroups: new Set(['hair']), escape: value => String(value) });
-  assert.doesNotMatch(html, /data-appearance-mode|clásico/i);
-  assert.equal((html.match(/data-appearance="/g) || []).length, 21);
+  assert.doesNotMatch(html, /data-appearance-mode|clásico|modelVariant/i);
+  assert.equal((html.match(/data-appearance="/g) || []).length, 20);
   assert.deepEqual([...html.matchAll(/data-appearance-group="(\w+)"/g)].map(match => match[1]),
     ['body', 'hair', 'clothes', 'extras']);
   assert.match(html, /data-appearance-group="hair" open/);
