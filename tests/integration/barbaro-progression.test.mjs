@@ -38,9 +38,9 @@ test('Bárbaro: cuatro iniciales, sin Golpe de Aura, y 32 habilidades escalonada
   assert.equal(c.canRank(hero({level:20,learned:{bladeStorm:1}}),'stampede'),false);
 });
 
-test('107 rangos de talentos respetan nivel y prerrequisitos',()=>{
+test('108 rangos de talentos respetan nivel y prerrequisitos',()=>{
   const c=createCombatSession();
-  assert.equal(Object.keys(talentMetadata).length,107);
+  assert.equal(Object.keys(talentMetadata).length,108);
   assert.deepEqual(new Set(c.talentOptions(hero({level:20}))),new Set(Object.keys(talentMetadata)));
   for(const [key,meta] of Object.entries(talentMetadata)){
     const previous=previousTalentRank(key),p=hero({level:meta.level,talents:previous?[previous]:[]});
@@ -49,7 +49,7 @@ test('107 rangos de talentos respetan nivel y prerrequisitos',()=>{
     if(previous)assert.equal(canTalent(c,{...p,talents:[]},key),false,key);
   }
   assert.equal(talentMetadata.baScavenge4.level,10);
-  assert.equal(Object.keys(talents).length,107);
+  assert.equal(Object.keys(talents).length,108);
 });
 
 test('las recomendaciones no son restricciones y el nivel bloqueado va al final',()=>{

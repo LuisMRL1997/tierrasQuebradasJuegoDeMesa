@@ -17,10 +17,12 @@ const foe = entry => Object.freeze({
 export const REGION_FOES = Object.freeze({
   serpent: foe({ name: 'Serpiente', hp: 3, dmg: 1, venomous: true, agility: 3 }),
   rat: foe({ name: 'Rata', hp: 3, dmg: 1, agility: 4 }),
-  sewerCrocodile: foe({ name: 'Cocodrilo de las alcantarillas', hp: 22, dmg: 3, armor: 1, armorDur: 3, actions: 2, skills: ['deathRoll', 'crushingJaws'] }),
+  sewerCrocodile: foe({ name: 'Cocodrilo de las alcantarillas', boss: true, hp: 22, dmg: 3, armor: 1, armorDur: 3, actions: 2, skills: ['deathRoll', 'crushingJaws'] }),
   thug: foe({ name: 'Malandro', hp: 7, dmg: 2, skills: ['lowBlow'] }),
   knifer: foe({ name: 'Navajero', hp: 5, dmg: 2, mobility: 3, agility: 4, skills: ['slash'] }),
   burglar: foe({ name: 'Ladrón', hp: 6, dmg: 2, range: 3, agility: 3 }),
   bruiser: foe({ name: 'Matón con palanca', hp: 9, dmg: 2, armor: 1, armorDur: 2, skills: ['crowbar'] }),
-  mobster: foe({ name: 'Mafioso', hp: 24, dmg: 3, range: 3, armor: 1, armorDur: 4, actions: 2, agility: 3, skills: ['pointBlank', 'caneStrike', 'bribedMedic'] })
+  mobster: foe({ name: 'Mafioso', boss: true, hp: 24, dmg: 3, range: 3, armor: 1, armorDur: 4, actions: 2, agility: 3, skills: ['pointBlank', 'caneStrike', 'bribedMedic'] })
 });
+
+export const isRegionBoss = unit => REGION_FOES[unit?.foeKind]?.boss === true;

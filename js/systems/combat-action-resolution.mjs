@@ -1,3 +1,4 @@
+import { isRegionBoss } from '../data/region-foes.mjs';
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
 export function resolveBase(context, x, y){
@@ -332,7 +333,7 @@ function dispatchAction(context,p,k,t,x,y,st,dragging38){
       log(p.name+' despliega su familiar.');
       break;
     case 'normal':
-      if(t.id.startsWith('e')&&t.aberration&&t.hp<=6){
+      if(t.id.startsWith('e')&&t.aberration&&!isRegionBoss(t)&&t.hp<=6){
         t.hp=0;
         log(p.name+' destierra a '+t.name+'.')
       }else{

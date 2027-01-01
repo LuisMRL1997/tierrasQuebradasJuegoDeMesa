@@ -52,7 +52,7 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(attributes.ADESC.length, 10);
   assert.equal(Object.keys(catalogs.C).length, 7);
   assert.equal(Object.keys(catalogs.S).length, 294);
-  assert.equal(Object.keys(talents.TAL).length, 705);
+  assert.equal(Object.keys(talents.TAL).length, 706);
   assert.equal(classCatalog.ULT.length, 18);
   assert.equal(historicWeapons.length, 556);
   assert.equal(catalogs.WEAP.length, 557);
@@ -82,8 +82,8 @@ test('las habilidades por clase, ARC y tech32 conservan orden, contenido y exclu
   assert.equal(new Set(classTalentKeys).size, classTalentKeys.length);
   assert.deepEqual(Object.keys(talents.TAL), talents.TAL_ORDER);
   assert.deepEqual(talents.TAL, Object.fromEntries(talents.TAL_ORDER.map(key => [key, composedTalents[key]])));
-  assert.equal(classTalentKeys.length, 704);
-  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [97, 182, 87, 77, 107, 94, 60]);
+  assert.equal(classTalentKeys.length, 705);
+  assert.deepEqual(classTalentCatalogs.map(catalog => Object.keys(catalog).length), [97, 182, 87, 77, 108, 94, 60]);
 
   const abilityClassCatalogs = [
     aruspiceAbilities.abilities,

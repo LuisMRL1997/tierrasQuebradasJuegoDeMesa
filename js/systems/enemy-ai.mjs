@@ -9,6 +9,7 @@ import {
   THROW_SKILLS as DEFAULT_THROW_SKILLS
 } from '../data/throwables.mjs';
 import { prepareFoeStrike, resolveFoeStrike } from './region-foe-strikes.mjs';
+import { approachCell, beginEnemyTargeting, endEnemyTargeting, interceptedTarget } from './enemy-turn-targets.mjs';
 
 const BOARD_SIZE = 10;
 const MAX_ENEMY_COUNT = 80;
@@ -93,7 +94,7 @@ export function chooseBaseEnemyTarget(e, targets, { enemyRange, enemyMove, reach
 
 // --- Decisiones de movimiento (funciones puras) ---
 
-export function selectRadianceMoveCell(e, t, { enemyMove, enemyRange, reachable, distance, isChallenged }) {
+export function selectRadianceMoveCell(e, t, { enemyMove, enemyRange, reachable, distance, isChallenged, free }) {
   const cells = reachable(e, enemyMove(e));
   const d = distance(e, t);
   const range = enemyRange(e);
@@ -103,9 +104,7 @@ export function selectRadianceMoveCell(e, t, { enemyMove, enemyRange, reachable,
       .sort((a, b) => distance(b, t) - distance(a, t))[0] || null;
   }
   if (d > range) {
-    return cells
-      .filter(c => distance(c, t) < d)
-      .sort((a, b) => distance(a, t) - distance(b, t))[0] || null;
+    return approachCell(e, t, cells, { distance, free, range });
   }
   return null;
 }
@@ -128,6 +127,7 @@ export function selectDashCell(
   } else {
     options.push(...reachable(e, limit));
   }
+  if (!away && !blink) return approachCell(e, t, options, { distance, free, range: enemyRange(e) });
   return options
     .filter(c => away
       ? distance(c, t) > distance(e, t) && near62(c, t, enemyRange(e))
@@ -238,7 +238,7 @@ export function createEnemyAI(context, deps) {
   function move61(e, t) {
     if (e.root || evImmobile(e) || anchored38(e) || !alive(e) || !alive(t)) return;
     const q = selectRadianceMoveCell(e, t, {
-      enemyMove, enemyRange, reachable, distance, isChallenged: () => challenged(e)
+      enemyMove, enemyRange, reachable, distance, free, isChallenged: () => challenged(e)
     });
     if (q) {
       if (e.acGravity) e.acGravity.travel = q.d;
@@ -390,16 +390,15 @@ export function createEnemyAI(context, deps) {
     const all = foes62().filter(a => near62(a, e, range));
     const front = all.slice().sort((x, y) => distance(x, t) - distance(y, t))[0] || e;
     const hurt = wounded61(e, range);
-    const weak = all.slice().sort((x,y)=>x.hp/x.max-y.hp/y.max)[0]||e;
-    const cell = herbalCell61(e);
+    const cell = ['turret', 'enContact', 'enProximity'].includes(k) && herbalCell61(e);
     const freeCell = a => near62(a, e, range) && free(a.x, a.y);
-    const corpse = state.enemies.find(a => !alive(a) && a.stats52 && !a.raised62 && freeCell(a));
+    const corpse = k === 'evraise' && state.enemies.find(a => !alive(a) && a.stats52 && !a.raised62 && freeCell(a));
     const ally = all.find(a => a !== e && a.hp * 2 < a.max && distance(a, t) < d);
     const swap = ally || all.find(a => a !== e && distance(a, t) < d && a.archetype !== 'centinela');
     const field = SUPPORT_TARGET_FIELDS[k];
     const a = field && [front, ...all].find(u => !u[field] && (!STATS52_SUPPORT_SKILLS.includes(k) || u.stats52));
     const move = !e.root && !evImmobile(e) && !anchored38(e);
-    const wall = reachable(e, 1).find(c => distance(c, t) < d);
+    const wall = k === 'evwall' && reachable(e, 1).find(c => distance(c, t) < d);
     if (field && !a) return false;
     if (k === 'acSwap' && swap?.lock62) return false;
     if (d > range && !field && !LONG_RANGE_SCHOOL_SKILLS.includes(k)) return false;
@@ -429,7 +428,7 @@ export function createEnemyAI(context, deps) {
       enEdge: e.edge62,
       enFocus: e.focus62,
       enSkate: !move || d === 1,
-      enHeavy: t.heavy62 || !t.cls || getStats(t).actions < 2,
+      enHeavy: k === 'enHeavy' && (t.heavy62 || !t.cls || getStats(t).actions < 2),
       enHarpoon: t.lock62,
       enDismantle: !t.armorDur || t.break62,
       enContact: r.mine,
@@ -437,7 +436,7 @@ export function createEnemyAI(context, deps) {
       turret: !cell || state.enemies.some(u => u.id === e.station62 && alive(u)),
       enFlare: t.flare62,
       enGrenade: r.grenade,
-      baExecute: !t.cls || 2 * t.hp >= getStats(t).hp,
+      baExecute: k === 'baExecute' && (!t.cls || 2 * t.hp >= getStats(t).hp),
       intervene: front === e || !move,
       prepare: d > 2,
       charge: !move || d <= 1 || d > enemyMove(e) + 1 + trait62(e, 'Ímpetu') * 2,
@@ -805,141 +804,159 @@ export function createEnemyAI(context, deps) {
   }
 
   function runEnemyTurns(enemies) {
+    for (const enemy of enemies) {
+      beginEnemyTargeting(enemy);
+      try {
+        if (runEnemyTurn(enemy) === false) break;
+      } finally {
+        endEnemyTargeting(enemy);
+      }
+    }
+  }
+
+  function runEnemyTurn(e) {
     const state = context.state;
-    for (let e of enemies) {
-      if (!alive(e) || e.plant61 || e.stationary62) continue;
-      onCombatActor?.(state, e, 'Turno enemigo');
-      if (e.sleep62) delete e.sleep62;
-      let budget33 = enemyBudget33(e) + (e.haste62 || 0);
-      if (e.acSleepActions) {
-        budget33 = Math.max(0, budget33 - e.acSleepActions);
-        delete e.acSleepActions;
-        if (!budget33) log(e.name + ' pierde sus acciones por Dormir.');
-      }
-      delete e.haste62;
-      delete e.pulseDebt;
-      normInitEnemy(e, state.stage);
-      spent57(e);
-      if (e.regen53) e.fv = Math.min(e.maxFV, e.fv + e.regen53);
-      airEnemyTick(e, 'start');
-      if (!alive(e)) continue;
-      start57(e);
-      if (!alive(e)) continue;
-      if (!state.party.some(alive)) break;
-      let skip = e.ecoSkip || e.baKicked;
-      delete e.ecoSkip;
-      if (skip) {
-        log(e.name + ' pierde su ataque por ' + (e.baKicked ? 'Patada' : 'Usurpación') + '.');
-        delete e.evPossess;
-        e.fury = false;
-      }
-      if (e.stun) {
-        e.stun--;
-        delete e.evPossess;
-        log(e.name + ' pierde su turno por aturdimiento.');
-        clawEnd(e);
-        continue;
-      }
-      if (!skip) budget33 = remove38(e, budget33);
-      if (!budget33) {
-        if (e.root) e.root--;
-        clawEnd(e);
-        continue;
-      }
-      if (challenged(e)) {
-        delete e.evPossess;
-        e.fury = false;
-      }
-      if (evPossessedTurn(e)) { clawEnd(e); continue; }
-      if (e.fury && !(distCount(e) >= 4 && !distBoss(e))) { furyTurn(e); clawEnd(e); continue; }
-      const targets = selectEnemyTargets(
-        e,
-        [...state.party, ...state.fam].filter(alive),
-        { prefer: prefer63, priority: priority61, distance }
-      );
-      let t = chooseEnemyTarget(e, targets);
-      if (!t) { clawEnd(e); continue; }
-      const rad = e.rad61 && !skip && !(distCount(e) >= 4 && !distBoss(e));
-      const ai = e.ai62 && !skip && !(distCount(e) >= 4 && !distBoss(e)) && !t.id.startsWith('e');
-      const b = { left: budget33, basic: 0 };
-      if (ai) opening62(e, t, b);
-      else if (rad) {
-        radiance61(e, t, true);
-        if (alive(e) && !e.root && !evImmobile(e) && distance(e, t) > 1 && distance(e, t) <= enemyMove(e) + 1 && e.archetype === 'centinela' && !immune31(t) && cast61(e, 'vine', t)) {
-          budget33--;
-        }
-        move61(e, t);
-      } else if (distance(e, t) > enemyRange(e) && !e.root && !evImmobile(e)) {
-        const r = reachable(e, enemyMove(e)).sort((a, b2) => distance(a, t) - distance(b2, t))[0];
-        if (r && distance(r, t) < distance(e, t)) {
-          if (e.acGravity) e.acGravity.travel = r.d;
-          enemyTravel(e, r);
-        }
-      }
+    if (!alive(e) || e.plant61 || e.stationary62) return;
+    onCombatActor?.(state, e, 'Turno enemigo');
+    if (e.sleep62) delete e.sleep62;
+    let budget33 = enemyBudget33(e) + (e.haste62 || 0);
+    if (e.acSleepActions) {
+      budget33 = Math.max(0, budget33 - e.acSleepActions);
+      delete e.acSleepActions;
+      if (!budget33) log(e.name + ' pierde sus acciones por Dormir.');
+    }
+    delete e.haste62;
+    delete e.pulseDebt;
+    normInitEnemy(e, state.stage);
+    spent57(e);
+    if (e.regen53) e.fv = Math.min(e.maxFV, e.fv + e.regen53);
+    airEnemyTick(e, 'start');
+    if (!alive(e)) return;
+    start57(e);
+    if (!alive(e)) return;
+    if (!state.party.some(alive)) return false;
+    let skip = e.ecoSkip || e.baKicked;
+    delete e.ecoSkip;
+    if (skip) {
+      log(e.name + ' pierde su ataque por ' + (e.baKicked ? 'Patada' : 'Usurpación') + '.');
+      delete e.evPossess;
+      e.fury = false;
+    }
+    if (e.stun) {
+      e.stun--;
+      delete e.evPossess;
+      log(e.name + ' pierde su turno por aturdimiento.');
+      clawEnd(e);
+      return;
+    }
+    if (!skip) budget33 = remove38(e, budget33);
+    if (!budget33) {
       if (e.root) e.root--;
-      if (e.stun) { e.stun--; clawEnd(e); continue; }
-      if (!ai) b.left = budget33;
-      while (alive(e) && alive(t) && (b.left > 0 || b.basic > 0)) {
-        if (ai && b.left > 0 && plan62(e, t, b)) continue;
-        if (b.left > 0) b.left--;
-        else { b.basic--; if (distance(e, t) !== 1) break; }
-        if (rad && alive(e) && radiance61(e, t)) continue;
-        if (alive(e) && !skip && distance(e, t) <= enemyRange(e) && !(distCount(e) >= 4 && !distBoss(e))) {
-          const magic = !e.rad61 && !e.ai62 && !e.skeleton62 && normEnemyCast(e);
-          onCombatLabel?.(state, e, magic ? 'Ataque mágico' : 'Ataque básico');
-          if (e.disarmed26 && !magic) {
-            log(e.name + ' no puede atacar por Desarmar.');
-            break;
-          }
-          if (!alive(e)) break;
-          let armorBonus;
-          [t, armorBonus] = interceptAttack(territoryIntercept(t));
-          if (t.baReady) {
-            preparedCounter(t, e);
-            if (e.cjCurse) { e.corrupt = 0; e.cjCurse = false; }
-            else if (e.corrupt) e.corrupt--;
-            break;
-          }
-          setAttackShieldOwner(t.evShield?.owner);
-          const technique = prepareFoeStrike(e, state.round);
-          if (technique) log(e.name + ' · ' + technique.name + '.');
-          const v = normEnemyDamage(
-            e,
-            t,
-            Math.max(
-              0,
-              attack57(e, magic) + (technique?.damage || 0) +
-              (magic ? Math.floor((e.cunning || 0) / 2) + (e.spell53 || 0) : 0) -
-              (e.corrupt || 0) - calmValue(e) - enemyAirWeak(e) -
-              (e.evChill?.damage || 0) - (magic ? e.acForceDebuff?.penalty || 0 : 0) - fearCut(e) - armorBonus
-            ),
-            magic
-          );
-          earthRetaliate(t, v);
-          wildSpinesAttack(e, t, v);
-          log(e.name + (magic && e.school57 ? ' · ' + e.school57 : '') + ' golpea a ' + t.name + ' por ' + v + '.');
-          if (v > 0 && distance(e, t) === 1 && t.thorns) {
-            const th = Object.values(t.thorns).reduce((a, b2) => a + b2, 0);
-            if (th > 0) {
-              const d = damage(e, th);
-              log(e.name + ' recibe ' + d + ' daño de Espinas.');
-            }
-          }
+      clawEnd(e);
+      return;
+    }
+    if (challenged(e)) {
+      delete e.evPossess;
+      e.fury = false;
+    }
+    if (evPossessedTurn(e)) { clawEnd(e); return; }
+    if (e.fury && !(distCount(e) >= 4 && !distBoss(e))) { furyTurn(e); clawEnd(e); return; }
+    const choose = (inRange = false) => {
+      const targets = [...state.party, ...state.fam].filter(unit =>
+        alive(unit) && (!inRange || distance(e, unit) <= enemyRange(e)));
+      return chooseEnemyTarget(e, selectEnemyTargets(e, targets, {
+        prefer: prefer63, priority: priority61, distance
+      }));
+    };
+    let strategicTarget = choose();
+    let t = strategicTarget;
+    if (!t) { clawEnd(e); return; }
+    const rad = e.rad61 && !skip && !(distCount(e) >= 4 && !distBoss(e));
+    const ai = e.ai62 && !skip && !(distCount(e) >= 4 && !distBoss(e)) && !t.id.startsWith('e');
+    const b = { left: budget33, basic: 0 };
+    if (ai) opening62(e, t, b);
+    else if (rad) {
+      radiance61(e, t, true);
+      if (alive(e) && !e.root && !evImmobile(e) && distance(e, t) > 1 && distance(e, t) <= enemyMove(e) + 1 && e.archetype === 'centinela' && !immune31(t) && cast61(e, 'vine', t)) {
+        budget33--;
+      }
+      move61(e, t);
+    } else if (distance(e, t) > enemyRange(e) && !e.root && !evImmobile(e)) {
+      const r = approachCell(e, t, reachable(e, enemyMove(e)), {
+        distance, free, range: enemyRange(e)
+      });
+      if (r) {
+        if (e.acGravity) e.acGravity.travel = r.d;
+        enemyTravel(e, r);
+      }
+    }
+    if (e.root) e.root--;
+    if (e.stun) { e.stun--; clawEnd(e); return; }
+    if (!ai) b.left = budget33;
+    while (alive(e) && (b.left > 0 || b.basic > 0)) {
+      const forced = interceptedTarget(e);
+      if (!alive(strategicTarget)) strategicTarget = choose(!ai && !rad);
+      t = forced && alive(forced) && !forced.burrow && !immune31(forced) &&
+          (ai || rad || distance(e, forced) <= enemyRange(e)) ? forced : strategicTarget;
+      if (!t || !alive(t)) break;
+      if (ai && b.left > 0 && plan62(e, t, b)) continue;
+      if (b.left > 0) b.left--;
+      else { b.basic--; if (distance(e, t) !== 1) break; }
+      if (rad && alive(e) && radiance61(e, t)) continue;
+      if (alive(e) && !skip && distance(e, t) <= enemyRange(e) && !(distCount(e) >= 4 && !distBoss(e))) {
+        const magic = !e.foeKind && !e.rad61 && !e.ai62 && !e.skeleton62 && normEnemyCast(e);
+        onCombatLabel?.(state, e, magic ? 'Ataque mágico' : 'Ataque básico');
+        if (e.disarmed26 && !magic) {
+          log(e.name + ' no puede atacar por Desarmar.');
+          break;
+        }
+        if (!alive(e)) break;
+        const [recipient, armorBonus] = interceptAttack(territoryIntercept(t), e);
+        if (recipient.baReady) {
+          preparedCounter(recipient, e);
           if (e.cjCurse) { e.corrupt = 0; e.cjCurse = false; }
           else if (e.corrupt) e.corrupt--;
-          if (v > 0 && magic && t.id.startsWith('p') && alive(t) && !t.dodged && !evAnchor(t)) {
-            t.root = 2;
-            t.normRootMagic = true;
-            log(t.name + ' queda inmovilizado.');
-          }
-          resolveFoeStrike(e, t, v, technique, { alive, log, timeline: state.timeline51 });
-          evOffense(e, t);
-          setAttackShieldOwner(null);
+          break;
         }
+        setAttackShieldOwner(recipient.evShield?.owner);
+        const technique = prepareFoeStrike(e, state.round);
+        if (technique) log(e.name + ' · ' + technique.name + '.');
+        const v = normEnemyDamage(
+          e,
+          recipient,
+          Math.max(
+            0,
+            attack57(e, magic) + (technique?.damage || 0) +
+            (magic ? Math.floor((e.cunning || 0) / 2) + (e.spell53 || 0) : 0) -
+            (e.corrupt || 0) - calmValue(e) - enemyAirWeak(e) -
+            (e.evChill?.damage || 0) - (magic ? e.acForceDebuff?.penalty || 0 : 0) - fearCut(e) - armorBonus
+          ),
+          magic
+        );
+        earthRetaliate(recipient, v);
+        wildSpinesAttack(e, recipient, v);
+        log(e.name + (magic && e.school57 ? ' · ' + e.school57 : '') + ' golpea a ' + recipient.name + ' por ' + v + '.');
+        if (v > 0 && distance(e, recipient) === 1 && recipient.thorns) {
+          const th = Object.values(recipient.thorns).reduce((a, b2) => a + b2, 0);
+          if (th > 0) {
+            const d = damage(e, th);
+            log(e.name + ' recibe ' + d + ' daño de Espinas.');
+          }
+        }
+        if (e.cjCurse) { e.corrupt = 0; e.cjCurse = false; }
+        else if (e.corrupt) e.corrupt--;
+        if (v > 0 && magic && recipient.id.startsWith('p') && alive(recipient) && !recipient.dodged && !evAnchor(recipient)) {
+          recipient.root = 2;
+          recipient.normRootMagic = true;
+          log(recipient.name + ' queda inmovilizado.');
+        }
+        resolveFoeStrike(e, recipient, v, technique, { alive, log, timeline: state.timeline51, getStats });
+        evOffense(e, recipient);
+        setAttackShieldOwner(null);
       }
-      end62(e);
-      clawEnd(e);
     }
+    end62(e);
+    clawEnd(e);
   }
 
   return {

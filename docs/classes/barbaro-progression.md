@@ -59,7 +59,7 @@ Guerra recupera Furia y potencia su siguiente uso. No duplica la bonificación d
 Verdugo III añade 2 de daño directo dentro del mismo impacto de Ejecutar, sin tirar otro crítico. Masacre III y Sed de combate pueden conceder acciones en la misma baja.
 Rebuscar conserva sus cuatro rangos y la generación de arrojadizas. Los rangos nuevos de Aura mantienen la suspensión por agotamiento o muerte.
 
-## 36 familias, 107 rangos de talentos
+## 37 familias, 108 rangos de talentos
 
 | Talento | Nivel | Efecto |
 |---|---:|---|
@@ -81,6 +81,7 @@ Rebuscar conserva sus cuatro rangos y la generación de arrojadizas. Los rangos 
 | Iniciativa I | 1 | El primer golpe básico del combate avanza dos pasos hacia el crítico. |
 | Fuerza descomunal I | 1 | Las piedras infligen 1 de daño adicional. |
 | Guardaespaldas I | 1 | +2 de protección cuando interceptas con Intervención. |
+| Instinto protector | 3 | Al interceptar mediante Intervención, el atacante prioriza al protector durante el resto de su actuación, sin ignorar alcance ni inmunidades. |
 | Voz atronadora I | 1 | +1 de radio y alcance a gritos. Grito desafiante ya cubre todo el tablero. |
 | Acorralado I | 3 | Mientras tienes un Frenesí activo, tus ataques con armas infligen +1 daño. |
 | Hendidura I | 3 | El primer impacto cuerpo a cuerpo del combate destruye 1 punto de armadura adicional. |
