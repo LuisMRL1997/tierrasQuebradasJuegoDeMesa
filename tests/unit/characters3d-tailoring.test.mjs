@@ -4,7 +4,6 @@ import { expressionAt } from "../../js/characters3d/facial-motion.mjs";
 import { fittedArm, fittedPoint } from "../../js/characters3d/tailoring.mjs";
 import { components } from "../../js/characters3d/catalog.mjs";
 import { sanitizeAppearance } from "../../js/characters3d/appearance-contract.mjs";
-import { modelAsset } from "../../js/characters3d/model-variants.mjs";
 
 test("la misma prenda sigue hombros, cintura y cadera sin desplazar manos ni cabeza", () => {
   const fit = (sex, y, x = .18) => fittedPoint("humanoid_" + sex, x, y, .1);
@@ -17,14 +16,11 @@ test("la misma prenda sigue hombros, cintura y cadera sin desplazar manos ni cab
   }
 });
 
-test("los estilos nuevos sobreviven a la carga de ficha en ambas variantes", () => {
-  for (const [slot, legacy] of [["hair", ["short","long","ponytail"]], ["beard", ["full","goatee"]]]) {
-    for (const {id, asset} of Object.values(components[slot])) {
-      for (const modelVariant of ["original", "refined"]) {
-        const data = JSON.parse(JSON.stringify({[slot]:id, modelVariant}));
-        assert.equal(sanitizeAppearance(data, "barbaro")[slot], id);
-        if (!legacy.includes(id)) assert.equal(modelAsset(asset, modelVariant), asset);
-      }
+test("los estilos nuevos sobreviven a la carga de una ficha antigua", () => {
+  for (const slot of ["hair", "beard"]) {
+    for (const {id} of Object.values(components[slot])) {
+      const data = JSON.parse(JSON.stringify({[slot]:id, modelVariant: "original"}));
+      assert.equal(sanitizeAppearance(data, "barbaro")[slot], id);
     }
   }
 });

@@ -17,8 +17,8 @@ export async function createPortraitRenderer(document) {
   const assembler = await createCharacterAssembler({ loader: createAssetCache() });
   const box = new THREE.Box3();
 
-  return async function render(config, variant) {
-    await assembler.apply(config, { variant });
+  return async function render(config) {
+    await assembler.apply(config);
     scene.add(assembler.model);
     box.setFromObject(assembler.model);
     const height = box.max.y - box.min.y;

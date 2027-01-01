@@ -23,9 +23,9 @@ export function createCreatorPreviewScene(viewport, onError) {
   });
 
   return {
-    async apply(config, variant) {
+    async apply(config) {
       await ready;
-      if (!closed) return character.apply(config, { variant });
+      if (!closed) return character.apply(config);
     },
     setCamera(preset) {
       scene?.setCamera(preset);

@@ -2,7 +2,6 @@ import { resolveMiniature } from '../data/miniatures.mjs';
 import { WEAP } from '../data/weapons.mjs';
 import { mergeAppearanceWithGear, sanitizeAppearance } from '../characters3d/appearance-contract.mjs';
 import { weapons } from '../characters3d/equipment-catalog.mjs';
-import { checkModelVariant } from '../characters3d/model-variants.mjs';
 import { species } from '../creatures3d/catalog.mjs';
 import { creaturePresets } from '../creatures3d/presets.mjs';
 import { ENEMY_COLORS } from '../data/enemies.mjs';
@@ -39,7 +38,7 @@ const grips = {
 };
 const sideColors = { ally: '#79dbc3', enemy: '#ef988c', familiar: '#aec7ff' };
 
-function heroModel(unit, name, variant) {
+function heroModel(unit, name) {
   const appearance = sanitizeAppearance(unit.appearance3d, unit.cls);
   const config = mergeAppearanceWithGear(appearance, unit, name);
   const { weapon } = config;
@@ -48,7 +47,6 @@ function heroModel(unit, name, variant) {
     anatomy: 'humanoid',
     grip: grips[weapon] ?? weapons[weapon]?.grip ?? 'unarmed',
     ranged: WEAP[unit.weapon]?.[2] > 1 && weapon !== 'pica_industrial',
-    variant: variant ?? appearance.modelVariant,
     config,
   };
 }
@@ -78,8 +76,7 @@ function monsterModel(unit, id, name) {
   };
 }
 
-export function mapUnit(unit, side, variant, maxHealth) {
-  if (variant !== undefined) checkModelVariant(variant);
+export function mapUnit(unit, side, maxHealth) {
   const miniature = resolveMiniature(unit, { isEnemy: side === 'enemy', isFamiliar: side === 'familiar' });
   const name = String(unit.name || miniature.name).trim().slice(0, 80) || miniature.name;
   const description = {
@@ -102,7 +99,7 @@ export function mapUnit(unit, side, variant, maxHealth) {
   }
   const hero = side === 'ally' && unit.cls && !disguised;
   if (hero && (miniature.category !== 'form' || miniature.id === 'exotraje')) {
-    return { ...description, ...heroModel(unit, name, variant), addons: addons(unit) };
+    return { ...description, ...heroModel(unit, name), addons: addons(unit) };
   }
   if (!disguised && Object.hasOwn(monsterPresets, miniature.id)) {
     return { ...description, ...monsterModel(unit, miniature.id, name) };
@@ -110,7 +107,7 @@ export function mapUnit(unit, side, variant, maxHealth) {
   return { ...description, kind: 'provisional', anatomy: null, silhouette: miniature.shape };
 }
 
-export function projectUnits(view, variant) {
+export function projectUnits(view) {
   const { state, actor, at, board, getStats } = view;
   const units = [];
   for (const tile of board.children) {
@@ -118,7 +115,7 @@ export function projectUnits(view, variant) {
     if (!unit || unit.hp <= 0) continue;
     const side = state.enemies.includes(unit) ? 'enemy' : state.fam.includes(unit) ? 'familiar' : 'ally';
     const maxHealth = side === 'ally' ? getStats?.(unit).hp : undefined;
-    const descriptor = mapUnit(unit, side, variant, maxHealth);
+    const descriptor = mapUnit(unit, side, maxHealth);
     units.push({ ...descriptor, active: unit.id === actor.id });
   }
   return units;

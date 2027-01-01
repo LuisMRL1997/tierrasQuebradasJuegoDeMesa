@@ -19,23 +19,23 @@ test('editar o sortear cambia solo la apariencia del héroe activo', () => {
   const hero = { cls: 'barbaro', portrait: 6, weapon: 3, offhand: 'shield',
     gear: { armor: 2 }, attrs: [1, 0], learned: { charge: 1 }, talents: ['baIra'] };
   const original = structuredClone(hero);
-  const camera = { type: 'select-one', dataset: { appearance: 'modelVariant' }, value: 'original' };
+  const body = { type: 'select-one', dataset: { appearance: 'body' }, value: 'humanoid_female' };
   const hairColor = { type: 'color', dataset: { appearance: 'hairColor' }, value: '#125689' };
   const random = {};
   let updates = 0;
   bindAppearanceOptions({
-    querySelectorAll: () => [camera, hairColor],
+    querySelectorAll: () => [body, hairColor],
     querySelector: () => random,
   }, hero, () => updates++, () => 0);
-  camera.onchange();
-  assert.equal(hero.appearance3d.modelVariant, 'original');
+  body.onchange();
+  assert.equal(hero.appearance3d.body, 'humanoid_female');
   hairColor.value = '#125689';
   hairColor.oninput();
   assert.equal(hero.appearance3d.hairColor, '#125689');
-  assert.equal(hero.appearance3d.modelVariant, 'original');
+  assert.equal(hero.appearance3d.body, 'humanoid_female');
   random.onclick();
   assert.ok(isValidAppearance(hero.appearance3d));
-  assert.equal(hero.appearance3d.modelVariant, 'refined');
+  assert.equal(Object.hasOwn(hero.appearance3d, 'modelVariant'), false);
   assert.equal(updates, 3);
   const { appearance3d, ...gameplay } = hero;
   assert.deepEqual(gameplay, original);

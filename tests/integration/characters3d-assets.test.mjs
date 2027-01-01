@@ -4,7 +4,6 @@ import test from "node:test";
 
 import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs";
 import { armorSlots, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
-import { modelAsset } from "../../js/characters3d/model-variants.mjs";
 import { buildEquipmentAssets } from "../../scripts/characters3d/build-equipment-assets.mjs";
 import { buildHumanoidAssets } from "../../scripts/characters3d/build-humanoid-assets.mjs";
 import { GltfWriter } from "../../scripts/characters3d/gltf-writer.mjs";
@@ -47,27 +46,6 @@ test("cada malla humanoide usa una sola primitiva por material", () => {
   }
 });
 
-test("los veinte respaldos conservan los nombres de malla, los materiales y la pose de enlace", () => {
-  const assets = [...buildHumanoidAssets(), ...buildEquipmentAssets()];
-  const backups = assets.filter(([path]) => modelAsset(path, "original") !== path);
-  assert.equal(backups.length, 20);
-  for (const [path, refined] of backups) {
-    const originalPath = modelAsset(path, "original");
-    const original = readFileSync(new URL(`../../${originalPath}`, import.meta.url));
-    assert.notDeepEqual(refined, original, path);
-    const old = decode(original);
-    const next = decode(refined);
-    assert.deepEqual(next.json.meshes.map(mesh => mesh.name), old.json.meshes.map(mesh => mesh.name), path);
-    assert.deepEqual(next.json.materials.map(item => item.name).sort(), old.json.materials.map(item => item.name).sort(), path);
-    const skin = next.json.skins?.[0];
-    if (skin) {
-      const originalSkin = old.json.skins[0];
-      assert.deepEqual(skin.joints.map(index => next.json.nodes[index]), originalSkin.joints.map(index => old.json.nodes[index]), path);
-      assert.deepEqual(next.unpack(skin.inverseBindMatrices), old.unpack(originalSkin.inverseBindMatrices), path);
-    }
-    assert.equal(modelAsset(path, "refined"), path);
-  }
-});
 
 test("las fronteras anatómicas comparten posición, normal y pesos sin anillos superpuestos", () => {
   const assets = buildHumanoidAssets();

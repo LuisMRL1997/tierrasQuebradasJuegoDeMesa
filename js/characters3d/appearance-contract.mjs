@@ -25,7 +25,6 @@ const choices = {
   ...Object.fromEntries(Object.entries(components)
     .filter(([slot]) => slot !== "body")
     .map(([slot, entries]) => [slot, ["none", ...Object.keys(entries)]])),
-  modelVariant: ["refined", "original"],
 };
 const skinPalette = ["#F2CBB2", "#C79470", "#A76F53", "#795039", "#4F3429"];
 const hairPalette = ["#211B1A", "#382820", "#793D29", "#B38354", "#D8BC91", "#AAA5A3"];
@@ -71,7 +70,7 @@ export function defaultAppearanceForClass(cls) {
   const accent = resolveClassTheme(cls).accent.toUpperCase();
   return {
     version: APPEARANCE_SCHEMA_VERSION,
-    ...Object.fromEntries(fields.map(field => [field, field === "modelVariant" ? "refined" : preset[field]])),
+    ...Object.fromEntries(fields.map(field => [field, preset[field]])),
     shirtColor: accent,
     capeColor: accent,
   };
@@ -80,7 +79,8 @@ export function defaultAppearanceForClass(cls) {
 export function isValidAppearance(value) {
   return value === undefined || (isRecord(value) &&
     Object.hasOwn(value, "version") && value.version === APPEARANCE_SCHEMA_VERSION &&
-    Object.keys(value).length === fields.length + 1 &&
+    Object.keys(value).length === fields.length + 1 + Number(Object.hasOwn(value, "modelVariant")) &&
+    (!Object.hasOwn(value, "modelVariant") || ["refined", "original"].includes(value.modelVariant)) &&
     fields.every(field => Object.hasOwn(value, field) && validField(field, value[field])));
 }
 
@@ -109,7 +109,7 @@ export function randomizeAppearance(rng = Math.random) {
 
 export function mergeAppearanceWithGear(appearance, hero, name) {
   const cls = hero?.cls;
-  const { version, modelVariant, ...cosmetics } = sanitizeAppearance(appearance, cls);
+  const { version, ...cosmetics } = sanitizeAppearance(appearance, cls);
   const family = WEAPON_FAMILY[hero?.weapon];
   const weaponIndex = WEAPON_VISUALS[family] ?? family;
   const weapon = Object.hasOwn(weaponIds, weaponIndex) ? weaponIds[weaponIndex] : "none";

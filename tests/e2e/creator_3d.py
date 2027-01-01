@@ -63,8 +63,7 @@ def run(page, url):
     page.locator('[data-appearance="beard"]').select_option("goatee")
     page.locator('[data-appearance="beardColor"]').fill("#334455")
     open_group(page, "body")
-    with page.expect_response(lambda response: "/original/humanoid/bodies/" in response.url and response.ok):
-        page.locator('[data-appearance="modelVariant"]').select_option("original")
+    expect(page.locator('[data-appearance="modelVariant"]')).to_have_count(0)
     preview = page.locator(PREVIEW)
     box = preview.bounding_box()
     x, y = box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
@@ -83,7 +82,6 @@ def run(page, url):
         fit(page)
         fit_control(page, CAMERA)
         fit_control(page, PREVIEW)
-        fit_control(page, '[data-appearance="modelVariant"]', frame=".creator-step-body")
         fit_control(page, '[data-random-appearance]', frame=".creator-step-body")
         fit_control(page, "#nextStep")
         assert page.locator(".creator-step-body").evaluate("el => el.scrollWidth <= el.clientWidth + 1")
