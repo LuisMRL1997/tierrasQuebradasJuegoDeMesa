@@ -2,6 +2,31 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artResources, isCazalStreet } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
 import { curbLayout } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
+import { stoneCanvases } from '../../js/scenarios3d/cazal-pilot/textures.mjs';
+
+test('las texturas de piedra se dibujan con Canvas2D sin roundRect', () => {
+  const paths = [];
+  const document = {
+    createElement() {
+      const canvas = {};
+      const steps = [];
+      paths.push(steps);
+      canvas.getContext = () => ({
+        canvas,
+        fillRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, fill() {}, stroke() {},
+        arcTo(...args) { steps.push(args); },
+        createLinearGradient: () => ({ addColorStop() {} })
+      });
+      return canvas;
+    }
+  };
+  for (const flagstone of [false, true]) {
+    const textures = stoneCanvases(document, flagstone);
+    assert.deepEqual(Object.values(textures).map(canvas => canvas.width), [512, 512, 512]);
+  }
+  assert.equal(paths.length, 6);
+  for (const steps of paths) assert.ok(steps.length > 0);
+});
 
 test('la decoración de Cazal reconoce solo el escenario de las calles', () => {
   assert.equal(isCazalStreet({ id: 'cazal-streets' }), true);

@@ -3,6 +3,19 @@ import { createSceneRandom } from '../random.mjs';
 export const streetTexturePeriod = 4;
 const size = 512;
 
+function roundedStone(ctx, x, y, width, height, radius) {
+  const right = x + width;
+  const bottom = y + height;
+  const r = Math.min(radius, width / 2, height / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(right, y, right, bottom, r);
+  ctx.arcTo(right, bottom, x, bottom, r);
+  ctx.arcTo(x, bottom, x, y, r);
+  ctx.arcTo(x, y, right, y, r);
+  ctx.closePath();
+}
+
 function canvas(document) {
   const image = document.createElement('canvas');
   image.width = image.height = size;
@@ -44,8 +57,7 @@ export function stoneCanvases(document, flagstone) {
         }
         for (const [ctx, fill] of [[color, face], [relief, gray(145 + tone)], [roughness, gray(wear < -0.35 ? 115 : 212)]]) {
           ctx.fillStyle = fill;
-          ctx.beginPath();
-          ctx.roundRect(x, y, width, height, radius);
+          roundedStone(ctx, x, y, width, height, radius);
           ctx.fill();
         }
       }
