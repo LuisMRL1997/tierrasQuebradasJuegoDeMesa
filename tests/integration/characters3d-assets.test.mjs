@@ -38,6 +38,15 @@ function decode(bytes) {
   return { json, unpack };
 }
 
+test("cada malla humanoide usa una sola primitiva por material", () => {
+  for (const [path, bytes] of buildHumanoidAssets()) {
+    const { json } = decode(bytes);
+    for (const { name, primitives } of json.meshes ?? []) {
+      assert.equal(new Set(primitives.map(part => part.material)).size, primitives.length, `${path}: ${name}`);
+    }
+  }
+});
+
 test("los veinte respaldos conservan los nombres de malla, los materiales y la pose de enlace", () => {
   const assets = [...buildHumanoidAssets(), ...buildEquipmentAssets()];
   const backups = assets.filter(([path]) => modelAsset(path, "original") !== path);

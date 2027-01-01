@@ -8,6 +8,7 @@ import { GltfWriter } from "./gltf-writer.mjs";
 import { garmentMeshes } from "./humanoid-garments.mjs";
 import { hairMeshes } from "./humanoid-hair.mjs";
 import { bodyMeshes } from "./humanoid-sculpt.mjs";
+import { combineSurfaces } from "./mesh-builder.mjs";
 import { writeHumanoidRig } from "./skeleton-humanoid.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -45,7 +46,8 @@ function makePartAsset(category, id) {
     });
   }
   const skin = writeHumanoidRig(writer);
-  for (const [name, primitives] of Object.entries(meshFactories[category](id, material))) {
+  for (const [name, surfaces] of Object.entries(meshFactories[category](id, material))) {
+    const primitives = combineSurfaces(surfaces);
     tintSurfaces(primitives, used, category);
     const mesh = writer.addMesh(name, primitives);
     writer.addNode(name, { mesh, skin });
