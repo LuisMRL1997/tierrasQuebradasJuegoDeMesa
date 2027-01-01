@@ -177,6 +177,7 @@ export async function createCharacterAssembler({
   let parts = new Map();
   let current;
   let draft;
+  let expressionTime;
   const hidden = new Set();
 
   // Los anillos del cuerpo refinado se generan de abajo arriba en pose
@@ -246,6 +247,7 @@ export async function createCharacterAssembler({
         const part = component.socket ? copyRigidPart(source.scene, component, config, finish)
           : copyPart(source.scene, skeleton, component, config, finish, tailored(slot));
         created.push({ ...part, parent });
+        if (slot === "body" && expressionTime !== undefined) part.setExpressionTime(expressionTime);
         next.set(slot, { ...part, component });
       }
     } catch (error) {
@@ -310,6 +312,7 @@ export async function createCharacterAssembler({
     model, skeleton, sockets, getSocket: name => sockets.get(name), helper,
     animations: rig.animations, apply, equip, unequip, setEquipmentVisible,
     setExpressionTime(time) {
+      expressionTime = time;
       parts.get("body")?.setExpressionTime(time);
     },
     dispose() {

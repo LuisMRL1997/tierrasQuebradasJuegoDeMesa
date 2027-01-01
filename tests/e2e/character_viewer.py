@@ -78,6 +78,45 @@ def verify_modern_assembly(page):
     }""")
 
 
+def verify_paused_expression(page):
+    page.evaluate("""async () => {
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { createViewerScene } = await import('/js/characters3d/viewer-scene.mjs');
+      const character = await createCharacterAssembler();
+      const viewport = document.createElement('div');
+      viewport.append(document.createElement('canvas'));
+      const config = { id: 'expresion', body: 'humanoid_male', eyeColor: '#113355' };
+      const nextFrame = () => new Promise(requestAnimationFrame);
+      const expressionTime = character.setExpressionTime;
+      let time;
+      character.setExpressionTime = value => { time = value; expressionTime(value); };
+      await character.apply(config);
+      const scene = createViewerScene(viewport, character);
+      const iris = () => character.model.getObjectByName('body_eyes').children.find(mesh => mesh.material.name === 'iris');
+      try {
+        scene.setPlaying(true);
+        for (let i = 0; i < 4; i++) await nextFrame();
+        scene.setPlaying(false);
+        const paused = time;
+        const before = iris();
+        const weights = [...before.morphTargetInfluences];
+        await character.apply({ ...config, eyeColor: '#668844' });
+        if (iris() === before || iris().material.color.getHexString() !== '668844' ||
+            !weights.every((value, index) => value === iris().morphTargetInfluences[index])) {
+          throw Error('Editar el iris no conservó la expresión pausada.');
+        }
+        for (let i = 0; i < 6; i++) await nextFrame();
+        if (time !== paused) throw Error('La expresión avanzó durante la pausa.');
+        scene.setPlaying(true);
+        for (let i = 0; i < 4 && time === paused; i++) await nextFrame();
+        if (!(time > paused && time - paused <= .050001)) throw Error('La expresión saltó al reanudar.');
+      } finally {
+        scene.dispose();
+        character.dispose();
+      }
+    }""")
+
+
 def verify_equipment_assembly(page):
     page.evaluate("""async () => {
       const { AnimationMixer } = await import('three');
@@ -310,12 +349,14 @@ def verify_viewer(page, screenshots):
     verify_assembly(page)
     verify_equipment_assembly(page)
     verify_modern_assembly(page)
+    verify_paused_expression(page)
     expect(page.locator("#model-variant")).to_have_count(0)
     verify_equipment_controls(page, screenshots)
     assert not errors, "\n".join(errors)
     print("Visor 3D: tres presets, animación, esqueleto compartido, tinte, cobertura y JSON OK; 0 errores de consola o página.")
     print("Fase 3: tres conjuntos, anclajes animados, equipo incremental, compatibilidad, importación y exportación OK.")
     print("Modelos modernos: se conserva la ficha si falla una carga y se puede reintentar.")
+    print("Expresión facial: editar el iris en pausa conserva la pose y reanuda sin saltos.")
 
 
 if __name__ == "__main__":
