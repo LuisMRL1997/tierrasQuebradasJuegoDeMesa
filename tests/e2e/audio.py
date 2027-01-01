@@ -30,7 +30,7 @@ def music_loaded(page, track):
         const [url] = engine.catalog[id].files;
         const response = await fetch(url, { method: 'HEAD' });
         if (response.headers.get('content-type') !== 'audio/mpeg') return 0;
-        const buffer = await engine.buffers.get(url);
+        const buffer = await (engine.buffers.get(url) ?? engine.loading.get(url));
         return buffer?.duration ?? 0;
     }""", track)
     assert 75 <= duration <= 120, f"{track}: duración decodificada {duration} s"
@@ -87,6 +87,19 @@ def scenarios_and_combat(page):
     assert inner.evaluate("() => window.tqAudio === window.parent.tqAudio")
     page.wait_for_function("() => window.tqAudio.music.track === 'music.combat.default'")
     music_loaded(page, "music.combat.default")
+    timing = page.evaluate("""async () => {
+        const { music } = window.tqAudio;
+        const base = music.voice;
+        music.set('combat', { ...music.layers.combat, intensity: .8 });
+        const layer = music.intense;
+        const times = await Promise.all([base.started, layer.started]);
+        music.set('combat', { ...music.layers.combat, intensity: .4 });
+        return {
+            unchanged: music.voice === base && music.intense === layer,
+            started: times.every(time => time?.buffered),
+        };
+    }""")
+    assert timing == {"unchanged": True, "started": True}
     inner.wait_for_selector(".combat3d-viewport canvas", timeout=60000)
     # Sincronía: el sonido se pide cuando el tablero 3D reproduce la acción ya resuelta.
     # Los aliados ceden el turno hasta que actúa un enemigo y el tablero lo reproduce.
@@ -175,6 +188,47 @@ def silent_and_missing(page):
     page.evaluate("() => window.tqAudio.engine.configure({ muted: false })")
 
 
+def soundtrack_audit(page):
+    result = page.evaluate("""async () => {
+        const { engine } = window.tqAudio;
+        const records = [];
+        for (const [id, track] of Object.entries(engine.catalog)) {
+            if (track.channel !== 'music' || !track.files.length) continue;
+            const response = await fetch(track.files[0]);
+            const buffer = await engine.context.decodeAudioData(await response.arrayBuffer());
+            let squares = 0;
+            let peak = 0;
+            let seam = 0;
+            for (let channel = 0; channel < buffer.numberOfChannels; ++channel) {
+                const samples = buffer.getChannelData(channel);
+                for (const sample of samples) {
+                    squares += sample * sample;
+                    peak = Math.max(peak, Math.abs(sample));
+                }
+                const jump = Math.abs(samples[0] - samples.at(-1));
+                let adjacent = 0;
+                for (let i = 1; i < 256; ++i) {
+                    adjacent = Math.max(adjacent, Math.abs(samples[i] - samples[i - 1]),
+                        Math.abs(samples.at(-i) - samples.at(-i - 1)));
+                }
+                if (track.loop) seam = Math.max(seam, jump / Math.max(1e-8, adjacent));
+            }
+            records.push({ id, frames: buffer.length, duration: buffer.duration, seam,
+                peak: 20 * Math.log10(peak),
+                rms: 10 * Math.log10(squares / (buffer.length * buffer.numberOfChannels)) });
+        }
+        return records;
+    }""")
+    assert len(result) == 14, result
+    for track in result:
+        assert track["seam"] <= 1 and track["peak"] < -6 and -26 < track["rms"] < -22, track
+    frames = {track["id"]: track["frames"] for track in result}
+    assert frames["music.combat.default"] == frames["music.combat.intense"], frames
+    print(f"Banda sonora: {len(result)} MP3; RMS {min(t['rms'] for t in result):.2f} a "
+          f"{max(t['rms'] for t in result):.2f} dBFS; pico máximo {max(t['peak'] for t in result):.2f} dBFS; "
+          f"salto de bucle / salto local ≤ {max(t['seam'] for t in result):.3f}")
+
+
 def main():
     server = subprocess.Popen([sys.executable, "servir.py"], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -200,6 +254,7 @@ def main():
                 refuge_music(desktop, phase)
             scenarios_and_combat(desktop)
             silent_and_missing(desktop)
+            soundtrack_audit(desktop)
             assert not errors, errors
             browser.close()
     finally:

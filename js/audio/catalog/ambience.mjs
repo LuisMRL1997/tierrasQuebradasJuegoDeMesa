@@ -25,27 +25,38 @@ export const AMBIENCE_SOUNDS = {
   'amb.water': bed(900, 0.035, 'bandpass'),
   'amb.resonance': detail([tone('sine', 190, 150, 1.1, 0.05), tone('sine', 285, 225, 0.9, 0.025, 0.2)]),
   'amb.murmur': detail([tone('triangle', 130, 150, 0.2, 0.03), tone('triangle', 150, 120, 0.25, 0.025, 0.26)]),
-  'amb.drip': detail([tone('sine', 1300, 700, 0.08, 0.1)])
+  'amb.drip': detail([tone('sine', 1300, 700, 0.08, 0.1)]),
+  'amb.axle': detail([noise(450, 190, .65, .12), tone('triangle', 214, 175, .42, .09, .14)]),
+  'amb.chain': detail([0, .095, .24].flatMap(at => [
+    noise(3700, 2100, .06, .12, at), tone('sine', 823, 811, .18, .065, at)
+  ])),
+  'amb.pipe': detail([tone('sine', 310, 270, .8, .08), noise(940, 570, .46, .11, .15)]),
+  'amb.gurgle': detail([0, .2, .36].map(at => tone('sine', 255, 620, .14, .13, at))),
+  'amb.latch': detail([noise(1600, 800, .08, .16), tone('triangle', 395, 210, .14, .09, .18)])
 };
 
 export const AMBIENCES = Object.freeze({
-  office: { loops: ['amb.room'], scatter: [['amb.clock', 4, 8], ['amb.creak', 12, 28], ['amb.fire', 3, 9]] },
+  office: { acoustics: 'warm', loops: ['amb.room'], scatter: [['amb.clock', 4, 8], ['amb.creak', 12, 28], ['amb.fire', 3, 9]] },
   streets: {
     loops: ['amb.wind', 'amb.machines'],
     scatter: [
-      ['amb.factory', 7, 18], ['amb.people', 9, 22], ['amb.whistle', 25, 50], ['amb.distantsteps', 11, 26]
+      ['amb.factory', 7, 18], ['amb.people', 9, 22], ['amb.whistle', 25, 50], ['amb.distantsteps', 11, 26],
+      ['amb.axle', 16, 35]
     ]
   },
   warehouse: {
+    acoustics: 'metal',
     loops: ['amb.room', 'amb.machines'],
     scatter: [
-      ['amb.metal', 8, 20], ['amb.gears', 10, 24], ['amb.creak', 10, 26], ['amb.steam', 9, 21]
+      ['amb.metal', 8, 20], ['amb.gears', 10, 24], ['amb.creak', 10, 26], ['amb.steam', 9, 21], ['amb.chain', 16, 33]
     ]
   },
-  interior: { loops: ['amb.room'], scatter: [['amb.creak', 14, 30]] },
-  cavern: { loops: ['amb.room'], scatter: [['amb.drip', 2, 7]] },
-  sewer: { loops: ['amb.room', 'amb.water'], scatter: [['amb.drip', 1.5, 5], ['amb.resonance', 10, 24]] },
-  hideout: { loops: ['amb.room'], scatter: [['amb.clock', 6, 14], ['amb.creak', 9, 20], ['amb.murmur', 12, 28]] },
+  interior: { acoustics: 'warm', loops: ['amb.room'], scatter: [['amb.creak', 14, 30], ['amb.latch', 20, 39]] },
+  cavern: { acoustics: 'damp', loops: ['amb.room'], scatter: [['amb.drip', 2, 7], ['amb.pipe', 14, 31]] },
+  sewer: { acoustics: 'damp', loops: ['amb.room', 'amb.water'],
+    scatter: [['amb.drip', 2, 6], ['amb.resonance', 10, 24], ['amb.gurgle', 5, 12], ['amb.pipe', 12, 26]] },
+  hideout: { acoustics: 'warm', loops: ['amb.room'],
+    scatter: [['amb.clock', 6, 14], ['amb.creak', 9, 20], ['amb.murmur', 12, 28], ['amb.latch', 15, 33]] },
   outdoor: { loops: ['amb.wind'], scatter: [] }
 });
 

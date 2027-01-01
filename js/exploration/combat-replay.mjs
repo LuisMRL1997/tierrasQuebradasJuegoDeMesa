@@ -1,5 +1,5 @@
 // Cola de las instantáneas del combate compartido: reproduce cada acción confirmada una sola vez.
-import { COMBAT_TAIL } from '../audio/combat-sounds.mjs';
+import { COMBAT_TAIL, INNATE_CUE } from '../audio/combat-sounds.mjs';
 
 // Con más pendientes que esto se salta a la situación actual sin reproducirlas.
 export const MAX_BACKLOG = 4;
@@ -11,7 +11,8 @@ const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 
 // Los cambios y avisos audibles se suceden sin controles propios; devuelve cómo interrumpirlos.
 export function playSteps({ events, cast }, { scene, still, closing = false, onSkip, timers = globalThis }, finished) {
-  const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? ''));
+  const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? '') ||
+    INNATE_CUE.test(event.detail ?? ''));
   const pace = still ? STILL_PACE : PACE;
   const gap = Math.min(pace.step, pace.all / (steps.length || 1));
   let index = 0;

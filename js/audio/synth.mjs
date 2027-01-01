@@ -14,14 +14,13 @@ function noise(context) {
   return noiseBuffers.get(context);
 }
 
-export const recipeLength = layers => Math.max(0, ...layers.map(layer => (layer.at ?? 0) + layer.length));
-
 // Capa: { wave, from, to?, at?, length, gain?, filter? }. Con wave «noise», from/to mueven el filtro.
-export function renderRecipe(context, layers, destination, { when, pitch = 1, loop = false }) {
+export function renderRecipe(context, layers, destination, { when, pitch = 1, loop = false, nodes }) {
   return layers.map(layer => {
     const start = when + (layer.at ?? 0);
     const end = start + layer.length;
     const gain = context.createGain();
+    nodes.push(gain);
     const level = layer.gain ?? 0.3;
     const source = layer.wave === 'noise' ? context.createBufferSource() : context.createOscillator();
     let input = gain;
@@ -30,6 +29,7 @@ export function renderRecipe(context, layers, destination, { when, pitch = 1, lo
       source.buffer = noise(context);
       source.loop = true;
       const filter = context.createBiquadFilter();
+      nodes.push(filter);
       filter.type = layer.filter ?? 'bandpass';
       filter.connect(gain);
       input = filter;

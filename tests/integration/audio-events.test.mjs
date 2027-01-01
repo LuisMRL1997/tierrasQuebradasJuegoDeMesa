@@ -145,15 +145,14 @@ test('teletransportarse sin perder PS suena a magia y caminar suena a pasos', ()
   }
 });
 
-test('los sonidos de combate terminados o cortados no quedan retenidos', async t => {
+test('los sonidos de combate terminados o cortados no quedan retenidos', async () => {
   const storage = memoryStorage();
   const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage });
   await engine.unlock();
   const audio = createAudio({}, { engine, music: { set() {} }, ambience: { enter() {} } });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
   audio.combat(shot, units);
   assert.ok(audio.pendingCombatVoices > 0);
-  t.mock.timers.tick(60000);
+  for (const source of engine.context.sources) source.onended?.();
   assert.equal(audio.pendingCombatVoices, 0);
   audio.combat(shot, units);
   engine.stopAll();

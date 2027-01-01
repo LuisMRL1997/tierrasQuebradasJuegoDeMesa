@@ -12,7 +12,13 @@ export class AmbiencePlayer {
     this.preset = null;
     this.loops = [];
     this.pending = new Set();
+    this.lastScatter = null;
+    this.scatterVoices = new Set();
     engine.onUnlock(() => this.start());
+    engine.onPreferences?.(() => {
+      if (engine.audible('ambience')) this.start();
+      else this.stop({ keepPreset: true });
+    });
   }
 
   enter(scenario) {
@@ -20,12 +26,15 @@ export class AmbiencePlayer {
     if (preset === this.preset) return;
     this.stop();
     this.preset = preset;
+    this.engine.acoustics = AMBIENCES[preset]?.acoustics;
     this.start();
   }
 
   start() {
     const ambience = AMBIENCES[this.preset];
-    if (!ambience || !this.engine.unlocked || this.loops.length) return;
+    if (!ambience || !this.engine.unlocked || this.loops.length || this.pending.size) return;
+    this.engine.acoustics = ambience.acoustics;
+    if (this.engine.audible?.('ambience') === false) return;
     this.loops = ambience.loops
       .map(id => this.engine.play(id, { loop: true, fade: AMBIENCE_FADE }))
       .filter(Boolean);
@@ -35,17 +44,34 @@ export class AmbiencePlayer {
   schedule([id, min, max]) {
     const timer = this.timers.setTimeout(() => {
       this.pending.delete(timer);
-      this.engine.play(id);
+      const scatter = AMBIENCES[this.preset]?.scatter ?? [];
+      if (id !== this.lastScatter || scatter.length < 2) {
+        const angle = this.random() * 2 * Math.PI;
+        const distance = 3 + this.random() * 10;
+        const voice = this.engine.play(id, {
+          position: { x: Math.cos(angle) * distance, z: Math.sin(angle) * distance },
+          listener: { x: 0, z: 0 },
+          onEnd: ended => this.scatterVoices.delete(ended)
+        });
+        if (voice && !voice.ended) {
+          this.scatterVoices.add(voice);
+          this.lastScatter = id;
+        }
+      }
       this.schedule([id, min, max]);
     }, (min + this.random() * (max - min)) * 1000);
     this.pending.add(timer);
   }
 
-  stop() {
+  stop({ keepPreset = false } = {}) {
     for (const voice of this.loops) voice.stop(AMBIENCE_FADE);
     for (const timer of this.pending) this.timers.clearTimeout(timer);
+    for (const voice of this.scatterVoices) voice.stop();
     this.loops = [];
     this.pending.clear();
-    this.preset = null;
+    this.scatterVoices.clear();
+    this.lastScatter = null;
+    this.engine.acoustics = undefined;
+    if (!keepPreset) this.preset = null;
   }
 }

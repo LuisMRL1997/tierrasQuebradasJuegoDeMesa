@@ -1,5 +1,5 @@
 // Director musical: cada capa declara su contexto y solo se cambia de pista si cambia la elegida.
-import { MUSIC_MAP, MUSIC_PRIORITY } from './catalog/music.mjs';
+import { COMBAT_INTENSITY, MUSIC_MAP, MUSIC_PRIORITY } from './catalog/music.mjs';
 
 export const CROSSFADE = 1.6;
 
@@ -50,7 +50,9 @@ export class MusicDirector {
     this.layers = {};
     this.track = null;
     this.voice = null;
+    this.intense = null;
     engine.onUnlock(() => this.apply());
+    engine.onPreferences?.(() => this.apply());
   }
 
   set(layer, context) {
@@ -61,12 +63,25 @@ export class MusicDirector {
 
   apply() {
     const next = chooseTrack(this.layers, { tracks: this.engine.catalog, map: this.map, priority: this.priority });
-    if (next === this.track && (this.voice || !this.engine.unlocked)) return;
     if (next !== this.track) {
+      this.skippedOutcome = false;
+      this.intense?.stop(CROSSFADE);
+      this.intense = null;
       this.voice?.stop(CROSSFADE);
       this.voice = null;
       this.track = next;
     }
-    if (next) this.voice = this.engine.play(next, { loop: this.engine.catalog[next]?.loop ?? true, fade: CROSSFADE });
+    if (next && (!this.voice || (this.voice.ended && this.voice.loop && !this.engine.isMissing?.(next))) &&
+      (!this.layers.outcome || !this.skippedOutcome)) {
+      this.voice = this.engine.play(next, { loop: this.engine.catalog[next]?.loop ?? true, fade: CROSSFADE });
+      if (this.layers.outcome && this.engine.unlocked && !this.voice) this.skippedOutcome = true;
+    }
+    const intensity = next === this.map.combat.default ? this.layers.combat?.intensity ?? 0 : 0;
+    if (intensity && this.voice && (!this.intense || this.intense.ended) && !this.engine.isMissing?.(COMBAT_INTENSITY)) {
+      this.intense = this.engine.play(COMBAT_INTENSITY, {
+        loop: true, fade: CROSSFADE, volume: intensity, sync: this.voice
+      });
+    }
+    this.intense?.setVolume?.(intensity, CROSSFADE);
   }
 }
