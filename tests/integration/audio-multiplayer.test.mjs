@@ -270,3 +270,28 @@ test('un clic en el tablero durante la animación la salta y corta sus efectos',
   assert.deepEqual(calls, ['clear', 'skip']);
   assert.deepEqual(shown, [1, 2]);
 });
+
+test('pulsar un enemigo lejano presenta la arrojadiza lanzada, no «Mover»', () => {
+  const service = createRecoverableRoomService({ rulesVersion: 'test', makeSeed: () => 'semilla' });
+  const room = table(service);
+  room.toStreet();
+  const ambush = scenarioMaps()['cazal-streets'].interactions.find(item => item.kind === 'encounter' && item.encounter);
+  room.interact(1, ambush.id);
+  let events;
+  for (let turn = 0; turn < 20 && !events; turn++) {
+    const { actorId, game: state } = room.snapshot();
+    const player = Number(actorId.slice(1)) + 1;
+    const hero = state.party.find(unit => unit.id === actorId);
+    const far = state.enemies.filter(foe => foe.hp > 0 && Math.abs(foe.x - hero.x) + Math.abs(foe.y - hero.y) > 1);
+    if (far.some(({ x, y }) => room.act(player, { kind: 'act', action: 'move', target: { x, y }, choices: {} }).accepted &&
+      room.snapshot().presentation.events.some(event => event.target && event.skillId !== 'move'))) {
+      events = room.snapshot().presentation.events;
+    } else room.act(player, { kind: 'endTurn' });
+  }
+  assert.ok(events, 'ningún héroe llegó a lanzar');
+  const hit = events.find(event => event.sourceId && event.targetId?.startsWith('e'));
+  assert.match(hit.skillId, /^throw/);
+  assert.notEqual(hit.action, 'Mover');
+  const units = new Map([[hit.sourceId, { id: hit.sourceId, x: 0, y: 0 }], [hit.targetId, { id: hit.targetId, x: 3, y: 0 }]]);
+  assert.ok(planCombatSounds(hit, units).some(cue => cue.id === 'combat.throw'));
+});

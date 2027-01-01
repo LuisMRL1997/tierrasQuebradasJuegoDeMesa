@@ -102,7 +102,11 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
 
   function perform(heroId, intent) {
     const hero = activeHero();
-    const skill = intent.kind === 'act' ? intent.action : undefined;
+    let skill = intent.kind === 'act' ? intent.action : undefined;
+    // «Mover» sobre un enemigo ataca: se presenta el arma o la arrojadiza que se usa de verdad.
+    if (skill === 'move' && hero && validCell(intent.target)) {
+      skill = context.basicAttack.attackSkill(hero, intent.target.x, intent.target.y) ?? skill;
+    }
     const label = intent.kind === 'endTurn' ? 'Finalizar turno'
       : context.skillDef(hero, skill)?.[0] ?? 'Usar objeto';
     const resources = () => JSON.stringify([hero?.fv, hero?.actions, hero?.attacks, hero?.used]);
