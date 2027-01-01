@@ -35,8 +35,14 @@ export function bindLibraryMusic(root, audio) {
     music.set('preview', null);
     status.textContent = '';
   };
+  const observer = new root.ownerDocument.defaultView.MutationObserver(() => {
+    if (root.contains(panel)) return;
+    observer.disconnect();
+    stop();
+  });
+  observer.observe(root, { childList: true, subtree: true });
   control('preview-stop').onclick = stop;
-  panel.ontoggle = () => { if (!panel.open) stop(); };
+  panel.ontoggle = () => { if (panel.isConnected && !panel.open) stop(); };
   cls.onchange = version.onchange = stop;
   volume.oninput = () => music.setPreviewVolume(Number(volume.value) / 100);
   control('preview-play').onclick = async () => {

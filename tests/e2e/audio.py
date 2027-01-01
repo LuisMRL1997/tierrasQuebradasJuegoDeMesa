@@ -171,6 +171,35 @@ def class_music(page):
     page.wait_for_function("() => window.tqAudio.music.track === 'music.class.arcanista.exploration'")
 
 
+def archive_preview_cleanup(page):
+    page.goto(f"{BASE}/index.html?modo=expedicion")
+    enter_archive(page)
+
+    def play_loop():
+        page.locator("[data-library-music] summary").click()
+        page.click("[data-preview-play]")
+        page.wait_for_function("() => window.tqAudio.music.track === 'music.class.arcanista.exploration'")
+        assert page.evaluate("async () => Boolean((await window.tqAudio.music.voice.started)?.buffered)")
+
+    play_loop()
+    page.click("#rulesBtn")
+    expect(page.locator("[data-library-music]")).to_have_count(0)
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.menu", "Reglas dejó la escucha activa"
+
+    page.reload()
+    enter_archive(page)
+    play_loop()
+    campaigns = page.locator("[data-card-menu]")
+    count = campaigns.count()
+    assert count > 0, "La prueba necesita una campaña guardada"
+    campaigns.first.evaluate("(button) => button.click()")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.locator("[data-delete]").evaluate("(button) => button.click()")
+    expect(campaigns).to_have_count(count - 1)
+    expect(page.locator("[data-library-music]")).not_to_have_attribute("open", "")
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.menu", "Borrar dejó la escucha activa"
+
+
 def dialog_pauses_route(page):
     page.evaluate("""() => {
         const { x, z } = window.scenarioExplorer.state().party[0];
@@ -274,6 +303,7 @@ def main():
             settings(desktop, {"width": 1280, "height": 800})
             for phase in ("camp", "victory"):
                 refuge_music(desktop, phase)
+            archive_preview_cleanup(desktop)
             class_music(desktop)
             scenarios_and_combat(desktop)
             silent_and_missing(desktop)
