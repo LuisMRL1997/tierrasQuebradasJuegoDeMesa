@@ -96,10 +96,11 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
     const previous = sessionState.state;
     sessionState.state = game;
     try {
-      const legacy = game.rewardGearBalance === undefined;
+      const legacy = game.rewardGearBalance === undefined && Array.isArray(game.party);
       const previousGear = legacy ? game.party.map(p => [p.weapon, p.gear?.armor, p.offhand]) : [];
       const result = initializeProgression(initDisplayNames(game));
-      if (legacy) {
+      if (legacy && Array.isArray(result?.party)) {
+        let adjusted = false;
         for (const [i, p] of result.party.entries()) {
           const budget = relicSystem.legacyRewardGearBudget(p, result.relicInventory);
           if (budget.strength && previousGear[i].some((value, index) => value !== [p.weapon, p.gear.armor, p.offhand][index])) {
@@ -109,9 +110,13 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
             trimWisdom(p);
             result.log.unshift(p.name + ' · Habilidades ajustadas al retirar la bonificación antigua de Intelecto de la reliquia.');
           }
-          if (budget.strength || budget.wisdom || p.gear.armor === CROCODILE_CUIRASS_ID) progressionClamp(p);
+          if (budget.strength || budget.wisdom || p.gear.armor === CROCODILE_CUIRASS_ID) {
+            progressionClamp(p);
+            adjusted = true;
+          }
         }
-        result.rewardGearBalance = 1;
+        // Las campañas sin objetos afectados no necesitan versión de migración.
+        if (adjusted) result.rewardGearBalance = 1;
       }
       return result;
     } finally {
@@ -149,7 +154,13 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
   }
 
   function equipRelic(p, uid) {
-    return relicSystem.equipRelic(sessionState.state, p, uid, {capacity: relicCap, clamp: progressionClamp});
+    const game = sessionState.state;
+    const equipped = relicSystem.equipRelic(game, p, uid, {capacity: relicCap, clamp: progressionClamp});
+    if (equipped) {
+      const budget = relicSystem.legacyRewardGearBudget(p, game.relicInventory);
+      if (budget.strength || budget.wisdom) game.rewardGearBalance = 1;
+    }
+    return equipped;
   }
 
   function unequipRelic(p, uid) {

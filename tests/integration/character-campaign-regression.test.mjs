@@ -286,6 +286,9 @@ test('un guardado anterior al rebalance de reliquias recupera presupuestos legal
   session.draft = [{name:'Ada', cls:'barbaro', attrs:[5,0,0,0,0,0,0,0,0,0], level:1, portrait:1, weapon:0, gear:{armor:1}, offhand:'none', learned:{charge:1}, talents:['baIra']}];
   session.start();
   const hero = session.state.party[0];
+  assert.equal(Object.hasOwn(session.state, 'rewardGearBalance'), false);
+  const ordinary = session.initState(JSON.parse(JSON.stringify(session.state)));
+  assert.equal(Object.hasOwn(ordinary, 'rewardGearBalance'), false);
   for (const key of ['colossusGauntlet', 'foresightCrystal']) {
     assert(session.equipRelic(hero, session.addRelic(key).id));
   }
@@ -296,6 +299,7 @@ test('un guardado anterior al rebalance de reliquias recupera presupuestos legal
   assert.ok(hero.weapon >= 0);
   hero.learned = { charge:4 };
   const old = JSON.parse(JSON.stringify(session.state));
+  assert.equal(old.rewardGearBalance, 1);
   assert.equal(session.validImport(old), false, 'un guardado nuevo no puede exceder los presupuestos');
   delete old.rewardGearBalance;
   assert.equal(session.validImport(old), true, 'se acepta el presupuesto legal bajo las reglas antiguas');
