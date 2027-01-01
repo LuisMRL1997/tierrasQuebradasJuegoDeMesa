@@ -73,8 +73,8 @@ export function sewerArchitecture(map, materials, own) {
   }).rotateY(-Math.PI / 2));
   return (object, group) => {
     if (object.type === 'muro') wall(object, group);
-    else if (['tuberia', 'rejilla_paso', 'reja'].includes(object.type)) {
+    else if (['tuberia', 'reja'].includes(object.type)) {
       for (const mesh of group.children) skin(mesh, materials.steel);
-    } else if (['suelo', 'canal_aguas', 'charco'].includes(object.type)) group.visible = false;
+    } else if (['suelo', 'canal_aguas', 'charco', 'rejilla_paso'].includes(object.type)) group.visible = false;
   };
 }

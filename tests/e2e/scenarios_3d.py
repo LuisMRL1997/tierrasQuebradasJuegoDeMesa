@@ -341,6 +341,12 @@ def sewer_effects(page):
                 const root = view.built.root;
                 const ground = root.getObjectByName('sewer-ground');
                 const effects = root.getObjectByName('sewer-effects');
+                const grate = root.getObjectByName('sewer-grates');
+                const grateWater = root.getObjectByName('sewer-grate-water');
+                if (view.scene.background.getHex() !== 0) throw Error('El exterior no es negro');
+                if (id === 'alcantarillado') {
+                    if (!grate?.isInstancedMesh || grateWater?.count !== 7) throw Error('Faltan rejillas sobre agua');
+                } else if (grate || grateWater) throw Error('Rejillas ajenas al plano');
                 const { group } = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
                 view.built.fade(view.built.occluders.find(item => item.group === group), true);
                 if (!group.getObjectByName('sewer-vault-rib').material.transparent) throw Error('Nervio sin atenuación');

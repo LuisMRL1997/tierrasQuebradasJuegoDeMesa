@@ -1,8 +1,10 @@
 import { objectBox, terrainAt } from '../collision.mjs';
+import { footprintBox } from './footprint.mjs';
 
 export const isSewer = map => ['cazal-sewers', 'alcantarillado'].includes(map?.id);
 export const sewerAtmosphere = { effects: ['fog'], fogColor: '#121c19', fogNear: 36, fogFar: 57 };
 export const sewerEffectsEnabled = level => level !== 'off';
+export const waterDepth = 0.26;
 
 export function sewerWater(map) {
   return map.objects.filter(({ type }) => type === 'canal_aguas' || type === 'charco').map(object => {
@@ -13,12 +15,16 @@ export function sewerWater(map) {
   });
 }
 
-export function channelCutouts(water) {
-  return water.filter(zone => zone.canal).map(zone => {
-    const c = Math.abs(Math.cos(zone.angle));
-    const s = Math.abs(Math.sin(zone.angle));
-    return { ...zone, width: zone.width * c + zone.depth * s, depth: zone.width * s + zone.depth * c };
+export function sewerGrates(map) {
+  return map.objects.filter(({ type }) => type === 'rejilla_paso').map(object => {
+    const { size: [width, height, depth], angle } = objectBox(map, object);
+    const elevation = terrainAt(map, object.x, object.z).elevation + (object.y ?? 0);
+    return { x: object.x, z: object.z, width, height, depth, angle, elevation };
   });
+}
+
+export function channelCutouts(water) {
+  return water.filter(zone => zone.canal).map(zone => ({ ...zone, ...footprintBox(zone) }));
 }
 
 export function corridorSide(map, wall, width) {

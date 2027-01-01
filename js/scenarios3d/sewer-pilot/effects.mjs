@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createSceneRandom } from '../random.mjs';
-import { sewerEffectsEnabled } from './layout.mjs';
+import { sewerEffectsEnabled, waterDepth } from './layout.mjs';
 
 export function sewerEffects(root, zones, own) {
   const rig = new THREE.Group();
@@ -23,8 +23,8 @@ export function sewerEffects(root, zones, own) {
     rig.add(mesh);
     return mesh;
   }
-  const bubbles = instances(globe, transparent('#c5e777', 0.53), 5);
-  const ripples = instances(ring, transparent('#acc771', 0.45), 5);
+  const bubbles = instances(globe, transparent('#89b784', 0.47), 5);
+  const ripples = instances(ring, transparent('#8fb588', 0.39), 5);
   const droplets = instances(globe, transparent('#abcbd0', 0.6), 2);
   const swarm = instances(globe, flies, 7);
   const fogCanvas = document.createElement('canvas');
@@ -42,7 +42,7 @@ export function sewerEffects(root, zones, own) {
   const seeds = zones.map(zone => ({
     ...zone,
     phases: Array.from({ length: 7 }, () => random()),
-    y: zone.elevation + (zone.canal ? -0.14 : 0.01)
+    y: zone.elevation + (zone.canal ? -waterDepth : 0.01)
   }));
 
   function place(mesh, index, zone, x, y, z, w, h, d, yaw = 0) {
