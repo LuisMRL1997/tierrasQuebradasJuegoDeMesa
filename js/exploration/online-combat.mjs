@@ -40,10 +40,11 @@ async function start(api) {
   });
   const choices = () => Object.fromEntries(COMBAT_CHOICES
     .flatMap(key => (session.ports.sessionState[key] === undefined ? [] : [[key, session.ports.sessionState[key]]])));
-  // Con una acción aún reproduciéndose, el primer toque solo pone el tablero al día.
   const order = intent => {
+    const current = seq === api.view().snapshot.seq;
+    const canSend = mine() && current && (!replay.playing || battle.deferOnlinePlayback);
     if (replay.playing) replay.skip();
-    else if (mine()) send(intent);
+    if (canSend) send(intent);
   };
   const act = (x, y) => order({ kind: 'act', action: session.ports.sessionState.selected, target: { x, y }, choices: choices() });
   const endTurn = () => order({ kind: 'endTurn' });
@@ -89,6 +90,14 @@ async function start(api) {
 
   // Muestra el estado confirmado; con «presented» los golpes ya han sonado al reproducirse.
   function show(snapshot, presented) {
+    if (battle.deferOnlinePlayback) {
+      battle.deferOnlinePlayback = false;
+      battle.representation.sync({ resume: true });
+    }
+    showSnapshot(snapshot, presented);
+  }
+
+  function showSnapshot(snapshot, presented) {
     const options = { id: 'online', combat: presented ? 'summons' : true };
     if (snapshot.game.phase !== 'battle') {
       heard.observe(snapshot.game, options);
@@ -114,17 +123,28 @@ async function start(api) {
     // Sin tablero 3D no hay con qué sincronizar: el sonido se deduce del estado.
     ready: () => !!battle.representation.scene && !!ports.sessionState.state,
     present(steps, finished, snapshot) {
-      document.documentElement.classList.add('not-my-turn');
-      status('Resolviendo la acción…');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const closing = snapshot.game.phase !== 'battle';
-      return playSteps(steps, { scene: battle.representation, still, closing, onSkip: () => replay.skip() }, finished);
+      const interactive = !closing && mine() && snapshot.seq === api.view().snapshot.seq &&
+        steps.events.every(event => !event.moved);
+      if (interactive) {
+        battle.deferOnlinePlayback = true;
+        showSnapshot(snapshot, true);
+      } else {
+        document.documentElement.classList.add('not-my-turn');
+        status('Resolviendo la acción…');
+      }
+      return playSteps(steps, {
+        scene: battle.representation, still, closing, blocking: !interactive, onSkip: () => replay.skip()
+      }, finished);
     }
   });
 
   function apply(view) {
     if (view.connection && view.connection !== 'live') {
       heard.reset();
+      battle.deferOnlinePlayback = false;
+      seq = -1;
       return replay.reset();
     }
     if (view.snapshot?.game) replay.accept(view.snapshot);

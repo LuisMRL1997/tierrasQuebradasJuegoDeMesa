@@ -111,7 +111,7 @@ test('confirmar ejecuta el evento original; cancelar solo refresca', () => {
   bindTargetConfirmation({board:{children:[yes,no,marked]},p:hero,skill:['Golpe','',0,1,'Texto'],
     currentSkill:'hit',valid:api.valid,at:api.at,
     showInlineConfirm:options=>{confirmation=options;},
-    refresh:()=>calls.push('refresh'),run:(name,fn)=>{calls.push(name);fn();}});
+    refresh:()=>calls.push('refresh'),cancel:()=>calls.push('cancel'),run:(name,fn)=>{calls.push(name);fn();}});
   yes.onclick('click');
   assert.deepEqual(calls,[]);
   assert.match(confirmation.copy,/Vigía · 4 PS/);
@@ -121,10 +121,26 @@ test('confirmar ejecuta el evento original; cancelar solo refresca', () => {
   confirmation.onConfirm();
   assert.deepEqual(calls,['refresh','Golpe',[yes,'again']]);
   no.onclick('invalid');
-  assert.deepEqual(calls.at(-1),[no,'invalid']);
+  assert.equal(calls.at(-1),'cancel');
   marked.onclick('marked');
   assert.equal(confirmation.tile,marked);
   assert.match(confirmation.copy,/Casilla 2, 2/);
+});
+
+test('el ataque contextual ejecuta la acción original sin abrir una confirmación', () => {
+  const { hero, api } = fixture();
+  const enemy = tile(2, 1, true);
+  enemy.dataset.attack = 'hit';
+  const calls = [];
+  enemy.onclick = () => calls.push('act');
+  bindTargetConfirmation({
+    board: { children: [enemy] }, p: hero, skill: ['Mover'], currentSkill: 'move',
+    valid: api.valid, at: api.at, skillDef: () => ['Golpe'],
+    showInlineConfirm: () => assert.fail('confirmación redundante'),
+    run: (name, act, action) => { calls.push([name, action]); act(); }
+  });
+  enemy.onclick();
+  assert.deepEqual(calls, [['Golpe', 'hit'], 'act']);
 });
 
 test('los dispositivos conservan área, centro y cargas en sus marcas visuales', async () => {

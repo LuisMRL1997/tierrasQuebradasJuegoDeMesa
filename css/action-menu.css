@@ -1,6 +1,7 @@
 /* Menú de combate de cuatro botones. */
 .am-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .am-head h2 { margin: 0; flex: 1 1 auto; }
+#app .am-quick { max-width: 100%; min-height: 32px; overflow-wrap: anywhere; }
 #app .am-confirm { flex-basis: 100%; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; min-height: 32px; }
 #app .am-confirm input { width: 18px; height: 18px; margin: 0; }
 #app .am-cancel { width: 40px; height: 40px; padding: 0; flex: none; background: #b3261e; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 700; }

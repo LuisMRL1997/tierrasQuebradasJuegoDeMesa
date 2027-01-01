@@ -51,24 +51,25 @@ export function createAudio(win, { engine = new AudioEngine({
     get pendingCombatVoices() {
       return combatVoices.size;
     },
-    combat(event, units) {
+    combat(event, units, speed = 1) {
       const hero = units.get(event.sourceId) ?? units.get(event.targetId);
       if (hero) engine.listener = { x: hero.x, z: hero.y };
       const bossHit = event.side === 'Enemigo' && event.to < event.from &&
         isCombatBoss(units.get(event.sourceId) ?? { name: event.source });
       for (const cue of planCombatSounds(event, units, registry)) {
-        const voice = fight(cue.id, { delay: cue.at, position: cue.position, volume: cue.volume });
+        const delay = cue.at / speed;
+        const voice = fight(cue.id, { delay, position: cue.position, volume: cue.volume });
         if (voice && (DUCK_CUES.has(cue.id) || (bossHit && cue.at > 0))) {
-          engine.duck?.({ delay: Math.max(0, cue.at - .08) });
+          engine.duck?.({ delay: Math.max(0, delay - .08) });
         }
       }
     },
-    cast(skillId) {
+    cast(skillId, speed = 1) {
       const { id, special } = planCastSound(skillId, registry);
       const accent = special && special !== id;
       const voice = fight(id);
-      const detail = accent && fight(special, { volume: .65, delay: .22 });
-      if (special === 'combat.explosion' && (accent ? detail : voice)) engine.duck?.({ delay: accent ? .14 : 0 });
+      const detail = accent && fight(special, { volume: .65, delay: .22 / speed });
+      if (special === 'combat.explosion' && (accent ? detail : voice)) engine.duck?.({ delay: accent ? .14 / speed : 0 });
     },
     cancelCombat() {
       for (const voice of combatVoices) voice.stop();

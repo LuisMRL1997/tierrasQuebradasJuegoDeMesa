@@ -11,6 +11,7 @@ Documentos del área: [Guía visual](../../guia_visual.md), [criterios de interf
 | [Ayudas interactivas](../tutorial.md) y progreso local del tutorial | `js/tutorial/`, `css/tutorial.css` | `tests/unit/tutorial-*.test.mjs`, `tests/e2e/tutorial.py`, `tests/e2e/multiplayer.py` |
 | Efectos del navegador y almacenamiento inyectado | `js/ui/browser-platform.mjs` | `tests/unit/browser-platform.test.mjs` |
 | Composición y controles especializados de combate | `js/ui/battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-scene.mjs` | `tests/unit/battle-render-pipeline.test.mjs`, `tests/integration/combat-actions-regression.test.mjs` |
+| [Atajos, cancelación y ritmo del combate](../fase-11-1a-combate.md) | `js/ui/battle.mjs`, `battle-targets.mjs`, `js/combat/playback-timing.mjs` | `tests/unit/combat-board.test.mjs`, `tests/integration/combat-playback-speed.test.mjs`, `tests/e2e/expedition.py` |
 | Creador histórico sin servicios de escritorio | `js/ui/legacy-creator-view.mjs` | `tests/integration/character-campaign-regression.test.mjs` y `tests/integration/campaign-persistence-regression.test.mjs` |
 | Color de las barras de vida (tablero 3D y fichas) | `js/ui/health-color.mjs` | `tests/unit/campaign-screens.test.mjs` |
 | Creación de héroes por pasos | `js/ui/creator.mjs`, `js/ui/creator-steps.mjs`, `js/ui/creator-cards.mjs`, `css/creator.css`, `css/creator-steps.css` | `tests/unit/creator.test.mjs`, `tests/e2e/expedition.py` |

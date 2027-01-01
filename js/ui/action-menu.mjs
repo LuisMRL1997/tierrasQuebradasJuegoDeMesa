@@ -20,7 +20,7 @@ function renderCard(entry, slot, editable) {
   </div>`;
 }
 
-export function renderActionMenu({ path, page, entries, confirm, selected, cancellable, editable = true }) {
+export function renderActionMenu({ path, page, entries, confirm, selected, cancellable, editable = true, quickSkill }) {
   const view = paginate(entries, page);
   const pager = view.pages > 1
     ? `<nav class="am-pager" aria-label="Páginas">
@@ -31,6 +31,7 @@ export function renderActionMenu({ path, page, entries, confirm, selected, cance
   return `<div class="am" data-menu-path="${path}">
     <div class="am-head">
       <h2 id="battleActionsTitle">${MENU_TITLES[path]}</h2>
+      ${!path && quickSkill ? `<button type="button" class="btn-secondary am-quick" data-quick-skill>Rápida: ${escapeHtml(quickSkill.title)}</button>` : ''}
       ${cancellable ? '<button type="button" class="am-cancel" data-menu-cancel aria-label="Cancelar (Esc)" title="Cancelar (Esc)">✕</button>' : ''}
       <label class="am-confirm"><input type="checkbox" data-menu-confirm ${confirm ? 'checked' : ''}> Confirmar acciones</label>
     </div>
@@ -54,7 +55,6 @@ export class ActionMenu {
     this.page = 0;
   }
 
-  // data: { catalog, editable, confirm, selected, pending, run(entry), cancel(), preference(change) }
   mount(host, data) {
     this.host = host;
     this.data = data;
@@ -66,13 +66,14 @@ export class ActionMenu {
   }
 
   draw(focus) {
-    const { confirm, selected, pending, catalog, editable } = this.data;
+    const { confirm, selected, pending, catalog, editable, quickSkill } = this.data;
     this.page = this.view().page;
     this.host.innerHTML = renderActionMenu({
       path: this.path, page: this.page, entries: menuEntries(this.path, catalog), confirm, selected, editable,
-      cancellable: Boolean(this.path || selected || pending())
+      cancellable: Boolean(this.path || selected || pending()), quickSkill
     });
     const each = (selector, bind) => this.host.querySelectorAll(selector).forEach(bind);
+    each('[data-quick-skill]', button => { button.onclick = () => this.data.run(quickSkill); });
     each('[data-menu-option]', button => { button.onclick = () => this.choose(Number(button.dataset.menuOption)); });
     each('[data-menu-star]', button => { button.onclick = () => this.favorite(Number(button.dataset.menuStar)); });
     each('[data-menu-move]', button => {
@@ -121,7 +122,8 @@ export class ActionMenu {
   }
 
   keydown(event, document) {
-    if (!this.host?.isConnected || !this.host.offsetParent || document.querySelector('dialog[open]')) return;
+    if (!this.host?.isConnected || !this.host.offsetParent || this.host.closest?.('[inert]') ||
+        document.querySelector('dialog[open]')) return;
     const intent = keyIntent(event);
     if (!intent) return;
     if (intent.type === 'option') this.choose(intent.slot);

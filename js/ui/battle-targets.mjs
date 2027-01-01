@@ -39,25 +39,28 @@ export function createInlineConfirmation({ root, board, center, document }) {
   };
 }
 
-export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,showInlineConfirm,refresh,run,skillDef}) {
+export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,showInlineConfirm,refresh,run,skillDef,cancel}) {
   for (const b of board.children) {
     const original = b.onclick;
     b.onclick = ev => {
       const x = +b.dataset.x;
       const y = +b.dataset.y;
       if (!valid(p, currentSkill, x, y) && !b.matches('.target,.move')) {
-        return original?.call(b, ev);
+        if (currentSkill !== 'move') cancel?.();
+        return;
       }
       const target = at(x, y);
       // Con «mover» seleccionado, la casilla de un enemigo anuncia el ataque que se hará.
       const attack = b.dataset?.attack;
       const used = attack ? skillDef(attack) : skill;
+      const execute = () => run(used[0], () => original?.call(b, ev), attack || currentSkill, { x, y });
+      if (attack) return execute();
       showInlineConfirm({
         title: used[0],
         copy: `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${used[3] || 0} FV base. ${used[4] || ''}`,
         tile: b,
         onCancel: () => refresh(),
-        onConfirm: () => run(used[0], () => original?.call(b, ev), attack || currentSkill, { x, y })
+        onConfirm: execute
       });
     };
   }

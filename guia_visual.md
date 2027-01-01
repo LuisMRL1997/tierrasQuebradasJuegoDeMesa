@@ -52,7 +52,7 @@ Los colores se comparten entre héroes y enemigos: amarillo Teurgo (`#ffda35`), 
 | Daño / curación / bloqueo | PS anteriores y posteriores, signo del cambio, texto para efectos sin daño |
 | Selección / foco | Borde `--gold-bright` y estado accesible / contorno de teclado independiente (`#65badf`) |
 | Vacío / error | Una acción para empezar / mensaje legible que diga qué se conservó |
-| Reproducción | Pausa, siguiente y omitir; con movimiento reducido, comenzar en pausa |
+| Reproducción | Pausa, siguiente y omitir; con movimiento reducido, comenzar en pausa. El control de velocidad 1× / 1.5× / 2× es local y no altera el turno. |
 
 Las recomendaciones de la build usan borde verde (recomendado), naranja (poco compatible), rojo (no recomendado), violeta (obsoleto) o gris (descartado), siempre con el nombre del estado y su motivo en texto. Son avisos: no deshabilitan ningún botón.
 
