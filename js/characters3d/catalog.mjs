@@ -28,9 +28,15 @@ export const components = Object.freeze({
   ]),
   hair: group("hair", { hair: "hairColor" }, [
     ["short", "Cabello corto"], ["long", "Cabello largo"], ["ponytail", "Coleta"],
+    ["crop", "Rapado"], ["crest", "Cresta"], ["sweep", "Raya lateral"],
+    ["knot", "Moño alto"], ["plaits", "Trenzas gemelas"], ["bob", "Melena corta"],
+    ["curls", "Rizos"], ["braid", "Trenza de guardia"], ["shag", "Despeinado"],
   ]),
   beard: group("beard", { hair: "beardColor" }, [
     ["full", "Barba completa"], ["goatee", "Perilla"],
+    ["moustache", "Bigote"], ["handlebar", "Bigote imperial"], ["chops", "Patillas"],
+    ["pointed", "Barba en punta"], ["fork", "Barba partida"], ["braided", "Barba trenzada"],
+    ["boxed", "Barba recortada"],
   ]),
   shirt: group("shirts", { cloth: "shirtColor" }, [
     ["sleeveless", "Chaleco sin mangas", ["torso"]],

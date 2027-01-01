@@ -1,5 +1,7 @@
+import { strand, styleLocks, beardLocks } from "./humanoid-locks.mjs";
 import { centered } from "./humanoid-meshes.mjs";
-import { combineSurfaces, loft } from "./mesh-builder.mjs";
+import { roundedLoft as loft } from "./rounded-loft.mjs";
+import { combineSurfaces, smoothNormals } from "./mesh-builder.mjs";
 
 function locks(m, long) {
   return [-1, 1].flatMap(sign => (long ? [0, 1] : [0]).map(index => {
@@ -16,26 +18,47 @@ function locks(m, long) {
 }
 
 function haircut(id, m) {
-  const hairline = id === "short" ? 1.710 : id === "ponytail" ? 1.702 : 1.685;
+  const close = ["crop", "crest"].includes(id);
+  const hairline = 1.693;
   const parts = [
     loft(m.hair, centered("head", [
-      [hairline, 0.100, 0.105, -0.010],
+      [hairline, .094, .084, -.002],
+      [1.718, .105, .105, -.010],
       [1.752, 0.108, 0.108, -0.014],
       [1.784, 0.098, 0.104, -0.011],
       [1.820, 0.082, 0.084, -0.006],
-      [1.846, 0.047, 0.056, -0.006],
-      [1.858, 0.012, 0.016, -0.011],
+      [1.844, 0.057, 0.063, -0.006],
+      [1.852, 0.031, 0.036, -0.009],
+      [close ? 1.842 : 1.854, 0.008, 0.010, -0.011],
     ]), {
       sides: 24,
       cap: [false, true],
       shape: (x, z, ring, angle) => {
-        const wave = 1 + Math.cos(7 * angle + ring * 0.42) * 0.035;
+        const wave = 1 + Math.cos(7 * angle + ring * 0.42) * 0.017;
         const swept = Math.max(0, z) * (0.019 * Math.sin(3 * angle + 0.8) + 0.012 * x);
-        const edge = ring === 0 ? 0.038 * z + swept : ring === 1 ? swept * 0.72 : swept * 0.32;
-        return [x * wave, z * wave, edge + 0.010 * x];
+        const edge = ring === 0 ? 0.058 * z - .011 * Math.max(0,z)**2 + swept * .4 : ring === 1 ? .04 * z - .008 * Math.max(0,z)**2 + swept * .4 : swept * .15;
+        const size = close ? .963 : wave;
+        const crown = ring === 7 ? 0 : close ? -.012 * ring / 7 : .003 * x * (7-ring)/7;
+        return [x * size, z * size, edge + (ring === 0 ? -.016 * Math.max(0,-z) : 0) + crown];
       },
     }),
   ];
+  if (["plaits","knot","ponytail","long","braid"].includes(id)) {
+    for (const sign of [-1,1]) {
+      for (let i=0; i<5; i++) {
+        const x = sign*(10+i*17);
+        const z = 90-i*i*2.8;
+        parts.push(strand(m.hair, [
+          [1742-i*6, x+sign*14,z-4,5,7],
+          [1753-i*5,x+sign*8,z,15,13],[1788-i*3,x-5,z-7,22,20],
+          [1822-i*2,x*.76-8,z*.61,21,26],[1846-i*3,x*.44-5,5,14,22],
+        ]));
+      }
+      parts.push(strand(m.hair, [
+        [1616,sign*83,64,3],[1667,sign*90,65,10,12],[1726,sign*83,52,13,16],[1787,sign*64,25,17,19],
+      ]));
+    }
+  }
   if (id === "long") {
     parts.push(loft(m.hair, centered("head", [
       [1.354, 0.124, 0.053, -0.123, ["head", "chest", 0.50]],
@@ -47,7 +70,8 @@ function haircut(id, m) {
       x, z * (1 + 0.12 * Math.cos(theta * 7 + ring * 0.4)), ring < 2 ? 0.017 * Math.cos(theta * 3) : 0,
     ] }));
   }
-  if (id !== "ponytail") parts.push(...locks(m, id === "long"));
+  if (["short","long"].includes(id)) parts.push(...locks(m, id === "long"));
+  else parts.push(...styleLocks(id, m));
   if (id === "ponytail") {
     parts.push(loft(m.hair, centered("head", [
       [1.437, 0.007, 0.006, -0.173, ["head", "neck", 0.38]],
@@ -63,32 +87,28 @@ function haircut(id, m) {
       [1.713, 0.027, 0.031, -0.111],
     ]), { sides: 9 }));
   }
+  // Acercar la coronilla al cráneo sin mover las patillas ni las puntas largas.
+  // Por encima de la base del peinado, conservar la altura propia del moño y la cresta.
+  for (const part of parts) {
+    const {positions,indices} = part;
+    for (let i=1;i<positions.length;i+=3) {
+      const height = Math.max(0,positions[i]-1.715);
+      positions[i] -= Math.min(height,.14)*.30;
+    }
+    part.normals = smoothNormals(positions,indices);
+  }
   return combineSurfaces(parts);
 }
 
 function beard(id, m) {
-  const full = id === "full";
+  if (id !== "goatee") return combineSurfaces(beardLocks(id, m));
   return combineSurfaces([
+    ...beardLocks(id, m),
     loft(m.hair, centered("head", [
-      [full ? 1.535 : 1.545, full ? 0.034 : 0.010, 0.009, 0.066],
-      [1.558, full ? 0.058 : 0.020, 0.025, 0.073],
-      [1.580, full ? 0.074 : 0.030, 0.031, 0.064],
-      [1.585, full ? 0.081 : 0.027, 0.025, 0.068],
-    ]), { sides: 18, shape: (x, z, ring, theta) => [
-      x, z * (1 + Math.cos(theta * 6) * 0.07), (full ? 0.037 : 0.009) * Math.abs(x) ** 1.6 * ring / 3,
-    ] }),
-    ...(full ? [-1, 1].map(sign => loft(m.hair, [
-      [1.578, sign * 0.060, 0.052, 0.013, 0.021, ["head"]],
-      [1.607, sign * 0.076, 0.040, 0.012, 0.025, ["head"]],
-      [1.635, sign * 0.088, 0.020, 0.010, 0.017, ["head"]],
-      [1.672, sign * 0.095, 0.006, 0.008, 0.010, ["head"]],
-    ], { sides: 8 })) : []),
-    ...[-1, 1].map(sign => loft(m.hair, [
-      [1.604, sign * 0.036, 0.074, 0.006, 0.005, ["head"]],
-      [1.611, sign * 0.026, 0.087, 0.018, 0.009, ["head"]],
-      [1.619, sign * 0.019, 0.090, 0.017, 0.011, ["head"]],
-      [1.625, sign * 0.012, 0.093, 0.011, 0.006, ["head"]],
-    ], { sides: 8, shape: (x, z) => [x, z, -sign * x * 0.004] })),
+      [1.511, .007, .006, .085],
+      [1.558, .029, .025, .073],
+      [1.593, .024, .014, .084],
+    ])),
   ]);
 }
 

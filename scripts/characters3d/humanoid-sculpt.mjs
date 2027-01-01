@@ -1,7 +1,10 @@
-import { faceFeatures, faceRings, faceSection } from "./humanoid-face.mjs";
+import { handShape, digits } from "./humanoid-hands.mjs";
+import { bareFoot, footSection } from "./humanoid-footwear.mjs";
+import { legProfiles } from "./humanoid-legs.mjs";
+import { softenFace, faceFeatures, faceRings, faceSection } from "./humanoid-face.mjs";
 import { centered, limbRings, pelvisRings, sides, tailored, torsoRings } from "./humanoid-meshes.mjs";
 import { stitchShoulder } from "./humanoid-shoulders.mjs";
-import { combineSurfaces, loft, splitLoft } from "./mesh-builder.mjs";
+import { combineSurfaces, splitLoft } from "./mesh-builder.mjs";
 
 const trunkSides = 20;
 const limbSides = 14;
@@ -16,8 +19,9 @@ function trunk(female, m) {
   torso[6][3] = 0.075;
   const neck = centered("neck", [
     [1.484, female ? 0.063 : 0.071, 0.059, -0.006, ["chest", "neck", 0.59]],
-    [1.509, female ? 0.058 : 0.065, 0.054, -0.005, ["neck"]],
-    [1.531, female ? 0.056 : 0.063, 0.053, -0.001, ["neck", "head", 0.44]],
+    [1.509, female ? .050 : .059, .051, -.014, ["neck"]],
+    [1.531, female ? .045 : .054, .048, -.015, ["neck", "head", 0.44]],
+    [1.542, female ? .045 : .053, .050, -.012, ["neck", "head", .67]],
   ]);
   const head = faceRings(female);
   const collar = torso.length + pelvis.length - 1;
@@ -59,6 +63,14 @@ function trunk(female, m) {
     const lower = Array.from({ length: 7 }, (_, j) => vertex(collar - 2, start + j));
     return [side, [...upper, ...lower.reverse()]];
   }));
+  softenFace(skull, female);
+  // El primer anillo de la mandíbula también pertenece al cuello.
+  for (let i = 0; i < throat.positions.length; i += 3) {
+    const index = skull.positions.findIndex((x, j) => j % 3 === 0 &&
+      x === throat.positions[i] && skull.positions[j+1] === throat.positions[i+1] &&
+      skull.positions[j+2] === throat.positions[i+2]);
+    if (index >= 0) throat.normals.splice(i, 3, ...skull.normals.slice(index, index+3));
+  }
   const face = faceFeatures(m, female);
   return { openings, body: {
     body_head: combineSurfaces([skull, ...face.skin]),
@@ -71,9 +83,8 @@ function trunk(female, m) {
 
 function arm(female, side, m, body, torso, opening) {
   const sign = side === "l" ? 1 : -1;
-  const hand = limbRings("hand", side, female).slice(0, -1);
-  hand[0] = [hand[0][0] + 0.001, hand[0][1], hand[0][2], 0.015, 0.017, hand[0][5]];
-  hand[1] = [hand[1][0], hand[1][1], hand[1][2], female ? 0.022 : 0.025, 0.024, hand[1][5]];
+  const shape = handShape(side,female);
+  const hand = shape.palm;
   const forearm = limbRings("forearm", side, female).slice(1, -1);
   const upperArm = limbRings("upper_arm", side, female).slice(1);
   const shoulder = upperArm.at(-1);
@@ -90,24 +101,16 @@ function arm(female, side, m, body, torso, opening) {
       return [px, pz];
     },
   });
-  const [, x, z] = hand[2];
-  const thumb = loft(m.skin, [
-    [hand[2][0] - 0.023, x - sign * 0.019, z + 0.026, 0.009, 0.008, [`hand_${side}`]],
-    [hand[2][0] - 0.009, x - sign * 0.027, z + 0.026, 0.011, 0.011, [`hand_${side}`]],
-    [hand[2][0] + 0.012, x - sign * 0.023, z + 0.017, 0.013, 0.013, [`hand_${side}`]],
-    [hand[2][0] + 0.030, x - sign * 0.012, z + 0.010, 0.012, 0.014, [`hand_${side}`]],
-  ], { sides: 8 });
   stitchShoulder(torso, humerus, opening, side);
   body[`body_upper_arm_${side}`] = [humerus];
   body[`body_forearm_${side}`] = [radius];
-  body[`body_hand_${side}`] = combineSurfaces([palm, thumb]);
+  body[`body_hand_${side}`] = combineSurfaces([palm, ...digits(m.skin,shape)]);
 }
 
 function leg(female, side, m, body) {
   const sign = side === "l" ? 1 : -1;
-  const foot = limbRings("foot", side, female).slice(0, -1);
-  const shin = limbRings("shin", side, female).slice(1, -1);
-  const thigh = limbRings("thigh", side, female).slice(1);
+  const foot = bareFoot(side);
+  const {calf:shin,thigh} = legProfiles(side);
   const hip = thigh.at(-1);
   thigh.push([hip[0] + 0.018, hip[1] - sign * 0.017, hip[2], 0.071, 0.080, ["pelvis", `thigh_${side}`, 0.23]]);
   const rings = [...foot, ...shin, ...thigh];
@@ -115,9 +118,10 @@ function leg(female, side, m, body) {
     sides: limbSides,
     shape: (x, z, ring) => {
       const [px, pz] = tailored(x, z);
-      if (ring < 3) {
+      if (ring < foot.length-2) {
+        const [u,v] = footSection(x,z,sign);
         const arch = Math.max(0, -sign * x) * (1 - Math.abs(z));
-        return [px * (z > 0 ? 1 : 0.76), pz, (ring === 0 ? 0.013 * arch : 0) + sign * x * z * 0.003];
+        return [u, v, (ring === 0 ? 0.013 * arch : 0) + sign * x * z * 0.003];
       }
       if (ring === foot.length + shin.length) return [px, pz + Math.max(0, z) * 0.15];
       return [px, pz];

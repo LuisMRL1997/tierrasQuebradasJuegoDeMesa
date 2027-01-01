@@ -73,4 +73,5 @@ export function stitchShoulder(torso, arm, opening, side) {
     torso.normals.splice(target * 3, 3, ...normal);
     arm.normals.push(...normal);
   }
+  return targets;
 }

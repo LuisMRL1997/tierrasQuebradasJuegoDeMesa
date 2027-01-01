@@ -221,3 +221,20 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
     }
   }
 });
+
+test("los tintes de los humanoides son RGB lineales y cubren cada vértice", () => {
+  const tinted = new Set();
+  for (const [path, data] of buildHumanoidAssets()) {
+    const {json, unpack} = decode(data);
+    for (const mesh of json.meshes ?? []) {
+      for (const {attributes, material} of mesh.primitives) {
+        if (attributes.COLOR_0 === undefined) continue;
+        const colors = unpack(attributes.COLOR_0);
+        assert.equal(colors.length, 3 * json.accessors[attributes.POSITION].count, path);
+        assert.ok(colors.every(c => Number.isFinite(c) && c >= 0 && c <= 1), path);
+        tinted.add(json.materials[material].name);
+      }
+    }
+  }
+  for (const name of ["skin", "hair", "cloth", "leather"]) assert.ok(tinted.has(name), name);
+});

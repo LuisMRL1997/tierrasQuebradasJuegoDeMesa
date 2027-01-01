@@ -1,3 +1,5 @@
+import { expressionAt, prepareExpression } from "./facial-motion.mjs";
+import { fitGeometry } from "./tailoring.mjs";
 import { Bone, Group, Object3D, Skeleton, SkeletonHelper } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
@@ -71,7 +73,12 @@ function partMaterials(component, config, finish) {
   };
 }
 
-function copyPart(source, skeleton, component, config, finish) {
+function copyPart(source, skeleton, component, config, finish, fit) {
+  const geometries = new Set();
+  function dispose() {
+    for (const geometry of geometries) geometry.dispose();
+    materials.dispose();
+  }
   const group = new Group();
   group.name = component.id;
   const materials = partMaterials(component, config, finish);
@@ -88,6 +95,10 @@ function copyPart(source, skeleton, component, config, finish) {
           throw new Error("La pieza no coincide con el esqueleto humanoide.");
         }
         const copy = mesh.clone(false);
+        if (fit) {
+          copy.geometry = fitGeometry(mesh.geometry, config.body, skeleton.bones);
+          if (copy.geometry !== mesh.geometry) geometries.add(copy.geometry);
+        }
         copy.material = materials.forMesh(mesh.material);
         copy.bind(skeleton, mesh.bindMatrix);
         copy.castShadow = true;
@@ -101,10 +112,26 @@ function copyPart(source, skeleton, component, config, finish) {
       }
     }
   } catch (error) {
-    materials.dispose();
+    dispose();
     throw error;
   }
-  return { group, meshesByPart, dispose: materials.dispose };
+  let expressions;
+  function setExpressionTime(time) {
+    if (!expressions) {
+      expressions = [];
+      for (const part of meshesByPart.keys()) {
+        const eyes = part.name === "body_eyes";
+        for (const mesh of part.children) {
+          if (!eyes && !(part.name === "body_head" && mesh.material.name === "lip")) continue;
+          geometries.add(prepareExpression(mesh,eyes));
+          expressions.push(mesh);
+        }
+      }
+    }
+    const weights = expressionAt(time);
+    for (const mesh of expressions) mesh.morphTargetInfluences.splice(0,3,...weights);
+  }
+  return { group, meshesByPart, dispose, setExpressionTime };
 }
 
 function copyRigidPart(source, component, config, finish) {
@@ -155,6 +182,27 @@ export async function createCharacterAssembler({
   let draft;
   const hidden = new Set();
 
+  // Los anillos del cuerpo refinado se generan de abajo arriba en pose
+  // de enlace. Cada malla ajustada tiene geometría propia, fuera de caché.
+  function fitHem(part) {
+    const arm = part.name.startsWith("body_upper_arm_");
+    if (!arm && !part.name.startsWith("body_thigh_")) return;
+    const crop = arm
+      ? !hidden.has("shirt") && ["short_sleeve","tunic"].includes(current.shirt)
+      : !hidden.has("pants") && current.pants === "shorts";
+    const limit = arm ? 1.23 : .68;
+    for (const {geometry} of part.children) {
+      const index = geometry.index;
+      const position = geometry.attributes.position;
+      let count = 0;
+      if (crop && index) {
+        while (count < index.count && position.getY(index.getX(count)) <= limit &&
+          position.getY(index.getX(count+1)) <= limit && position.getY(index.getX(count+2)) <= limit) count += 3;
+      }
+      geometry.setDrawRange(0,crop && index ? count : Infinity);
+    }
+  }
+
   function updateVisibility() {
     const offhandSuppressed = !isOffhandCompatible(current.weapon, current.offhand);
     const covered = new Set();
@@ -168,6 +216,7 @@ export async function createCharacterAssembler({
     for (const [slot, { group, meshesByPart }] of parts) {
       group.visible = !hidden.has(slot) && (slot !== "offhand" || !offhandSuppressed);
       for (const [part, count] of meshesByPart) {
+        if (slot === "body" && activeVariant === "refined") fitHem(part);
         if (part !== group) part.visible = slot !== "body" || !covered.has(part.name);
         if (group.visible && part.visible) meshes += count;
         totalMeshes += count;
@@ -185,9 +234,11 @@ export async function createCharacterAssembler({
     if (config.dualWield && config.weapon !== "none") chosen.push(["weaponLeft", leftHanded(config.weapon)]);
     const selected = chosen
       .map(([slot, component]) => [slot, component, modelAsset(component.asset, variant)]);
+    const tailored = slot => !["hair", "beard"].includes(slot);
     const changed = selected.filter(([slot, component, asset]) =>
       parts.get(slot)?.component !== component ||
       parts.get(slot).asset !== asset ||
+      (tailored(slot) && !component.socket && config.body !== current.body) ||
       [...styleFields(slot, component)].some(field => config[field] !== current[field]));
     const next = new Map(parts);
     const created = [];
@@ -200,7 +251,7 @@ export async function createCharacterAssembler({
         const parent = component.socket ? sockets.get(component.socket) : wardrobe;
         if (!parent) throw new Error(`No existe el anclaje ${component.socket}.`);
         const part = component.socket ? copyRigidPart(source.scene, component, config, finish)
-          : copyPart(source.scene, skeleton, component, config, finish);
+          : copyPart(source.scene, skeleton, component, config, finish, tailored(slot));
         created.push({ ...part, parent });
         next.set(slot, { ...part, component, asset });
       }
@@ -276,6 +327,9 @@ export async function createCharacterAssembler({
   return {
     model, skeleton, sockets, getSocket: name => sockets.get(name), helper,
     animations: rig.animations, apply, equip, unequip, setEquipmentVisible,
+    setExpressionTime(time) {
+      if (activeVariant === "refined") parts.get("body")?.setExpressionTime(time);
+    },
     setVariant, getVariant: () => activeVariant,
     dispose() {
       revision++;

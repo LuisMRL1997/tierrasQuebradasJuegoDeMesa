@@ -1,39 +1,49 @@
+import { sculptNose } from "./humanoid-nose.mjs";
 import { centered } from "./humanoid-meshes.mjs";
 import { loft, rigidSurface } from "./mesh-builder.mjs";
 
 export function faceRings(female) {
-  const jaw = female ? 0.067 : 0.078;
-  const cheek = female ? 0.090 : 0.096;
+  const jaw = female ? 0.058 : 0.067;
+  const cheek = female ? 0.085 : 0.091;
   return centered("head", [
-    [1.549, jaw * 0.90, 0.057, 0.008, ["neck", "head", 0.88]],
-    [1.573, jaw, 0.069, 0.013],
-    [1.601, jaw + 0.006, 0.078, 0.009],
-    [1.626, cheek - 0.010, 0.079, 0.007],
+    [1.548, jaw * .82, .057, -.004, ["neck", "head", .88]],
+    [1.555, jaw * .85, .071, .005],
+    [1.567, jaw * .94, .078, .010],
+    [1.583, jaw * 1.03, .077, .011],
+    [1.601, jaw + 0.009, 0.078, 0.009],
+    [1.626, cheek - 0.008, 0.079, 0.007],
     [1.639, cheek - 0.004, 0.080, 0.006],
     [1.651, cheek, 0.081, 0.005],
     [1.662, cheek + 0.001, 0.083, 0.003],
-    [1.680, cheek + 0.002, 0.087, 0.001],
-    [1.697, cheek, 0.090, -0.001],
+    [1.680, cheek + 0.002, 0.084, 0.001],
+    [1.697, cheek, 0.093, -0.001],
     [1.715, 0.093, 0.091, -0.005],
-    [1.755, 0.093, 0.088, -0.009],
-    [1.793, 0.080, 0.076, -0.010],
-    [1.822, 0.053, 0.050, -0.010],
-    [1.834, 0.025, 0.024, -0.011],
+    [1.746, 0.091, 0.086, -0.009],
+    [1.772, 0.078, 0.073, -0.010],
+    [1.791, 0.051, 0.048, -0.010],
+    [1.800, 0.022, 0.022, -0.011],
   ]);
 }
 
-const nose = [0, 0, 0, 0.003, 0.020, 0.044, 0.039, 0.031, 0.023, 0.012, 0, 0, 0, 0];
-const cheek = [0, 0, 0, 0.002, 0.005, 0.005, 0.005, 0.006, 0.011, 0, 0, 0, 0, 0];
+const cheek = [0, 0, 0, 0.002, 0.005, 0.005, 0.005, 0.006, 0.006, 0, 0, 0, 0, 0];
 
 export function faceSection(x, z, ring, female) {
-  if (z <= 0) return [x, z];
-  const lowerJaw = ring < 4;
-  const nasalRings = ring >= 3 && ring <= 9;
-  const width = Math.sign(x) * Math.abs(x) ** (lowerJaw ? (female ? 0.77 : 0.65) : nasalRings ? 1.35 : 0.93);
-  const spread = ring === 4 || ring === 5 ? 0.23 : 0.16;
-  const bridge = nose[ring] * Math.exp(-((width / spread) ** 2));
-  const cheeks = cheek[ring] * Math.max(0, 1 - Math.abs(Math.abs(x) - 0.56) * 3.2);
-  return [width, z ** (lowerJaw ? 0.73 : 0.90) + (bridge + cheeks) / 0.084];
+  // El ángulo mandibular asciende hacia la oreja. La barbilla se
+  // proyecta hacia delante, separada de la inserción de la garganta.
+  const rise = [ .017,.021,.022,.020,.015,.007,.003 ][ring] ?? 0;
+  const lift = rise*(z<0 ? 1-.35*z : 1-z**1.5);
+  if (z <= 0) return [x, z, lift];
+  // Dos anillos de transición bajo la barbilla, antes del perfil nasal.
+  const lowerJaw = ring < 6;
+  const feature = Math.max(0,ring-2);
+  const nasalRings = feature >= 3 && feature <= 9;
+  const width = Math.sign(x) * Math.abs(x) ** (lowerJaw ? (female ? 1.06 : 0.98) : nasalRings ? 1.26 : 0.93);
+  const cheeks = cheek[feature] * Math.max(0, 1 - Math.abs(Math.abs(x) - 0.56) * 3.2);
+  const chin = (ring === 2 ? .016 : ring === 3 ? .01 : 0)*z**6;
+  // Hundir la órbita bajo el arco de la ceja sin desplazar el puente nasal.
+  const socket = Math.exp(-(((Math.abs(width)-.40)/.29)**2));
+  const relief = (ring === 9 ? -.056 : ring === 8 ? -.022 : ring === 10 ? .024 : 0)*socket;
+  return [width, relief + z ** (lowerJaw ? 0.91 : 0.90) + cheeks / 0.084 + chin, lift];
 }
 
 function faceDepth(rings, female, x, y) {
@@ -65,10 +75,10 @@ function relief(material, edge, center, depth) {
 }
 
 function faceFeature(material, depth, x, y, width, height, bulge, { curve = 0, tilt = 0, almond = false, offset = 0 } = {}) {
-  const contour = Array.from({ length: 10 }, (_, side) => {
-    const angle = side * Math.PI / 5;
+  const contour = Array.from({ length: 20 }, (_, side) => {
+    const angle = side * Math.PI / 10;
     const horizontal = Math.cos(angle);
-    const vertical = Math.sin(angle) * (almond ? 1 - 0.45 * Math.abs(horizontal) : 1);
+    const vertical = Math.sin(angle) * (almond ? 1 - 0.30 * Math.abs(horizontal) : 1);
     return [x + width * horizontal, y + height * vertical + curve * horizontal ** 2 + tilt * horizontal, offset];
   });
   return relief(material, contour, [x, y, bulge], depth);
@@ -93,33 +103,76 @@ function ears(m, female) {
   });
 }
 
+// Un solo contorno con una comisura común y relieve a cada lado del cierre.
+function mouth(material,depth,female) {
+  const positions = [], indices = [];
+  for (let i=0;i<=24;i++) {
+    const t = i/12-1;
+    const x = t*(female ? .027 : .029);
+    const line = 1.602 + .0017*t*t;
+    const taper = 1-.96*t*t;
+    const arch = Math.exp(-(((Math.abs(t)-.32)/.23)**2));
+    const h = taper*(female ? .0083 : .0067);
+    const rows = [[-h,.001],[-h*.56,.0037],[0,.0026],[h*.38,.0038],[h*(.70+.29*arch),.001]];
+    for (const [j,[dy,dz]] of rows.entries()) {
+      const y = line+dy;
+      const v = positions.length/3;
+      positions.push(x,y,depth(x,y)+.0011+taper*dz*1.13);
+      if (i && j) indices.push(v-6,v-1,v,v-6,v,v-5);
+    }
+  }
+  return rigidSurface(material,positions,indices,"head");
+}
+
 export function faceFeatures(m, female) {
   const rings = faceRings(female);
   const depth = (x, y) => faceDepth(rings, female, x, y);
-  const skin = ears(m, female);
+  const skin = [...ears(m, female), sculptNose(m.skin,female,depth)];
   const eyes = [];
-  const lipWidth = female ? 0.029 : 0.031;
-  skin.push(
-    faceFeature(m.lip, depth, 0, 1.604, lipWidth, female ? 0.0039 : 0.0033, 0.006, { curve: 0.004 }),
-    faceFeature(m.lip, depth, 0, 1.598, lipWidth * 0.90, 0.0044, 0.008, { curve: 0.007 }),
-  );
+  skin.push(mouth(m.lip,depth,female));
   for (const sign of [-1, 1]) {
-    const x = sign * 0.043;
-    const y = 1.677;
-    const eyeSlope = sign * (female ? 0.0033 : 0.0017);
-    const eyePlane = (px, py) => Math.max(depth(px, py) + 0.001, 0.090 - 0.44 * (Math.abs(px) - 0.042));
-    const irisDepth = (px, py) => eyePlane(px, py) + 0.007 * Math.max(0, 1 - Math.abs(px - x) / 0.025 - Math.abs(py - y) / 0.011);
+    const x = sign * 0.035;
+    const y = 1.679;
+    const eyeSlope = sign * (female ? 0.0024 : 0.0007);
+    const eyePlane = (px, py) => depth(px, py) + .001;
+    const irisDepth = (px, py) => eyePlane(px, py) + .0025;
     skin.push(
-      faceFeature(m.lip, depth, sign * 0.012, 1.639, 0.0034, 0.0018, 0.0016, { tilt: sign * 0.0015 }),
-      faceFeature(m.lip, depth, x, 1.701, 0.025, female ? 0.0031 : 0.0042, 0.007,
-        { curve: -0.004, tilt: eyeSlope, almond: true, offset: 0.004 }),
+      faceFeature(m.lip, depth, x, (female ? 1.704 : 1.701) + sign*.0013, 0.026, female ? 0.0033 : 0.0053, 0.006,
+        { curve: -.005, tilt: eyeSlope + sign*(female ? -.0022 : .001), almond: true, offset: .005 }),
     );
     eyes.push(
-      faceFeature(m.skin, eyePlane, x, y, 0.027, 0.0125, 0.009, { tilt: eyeSlope, almond: true }),
-      faceFeature(m.sclera, eyePlane, x, y, 0.0225, 0.0088, 0.010, { tilt: eyeSlope, almond: true, offset: 0.003 }),
-      faceFeature(m.iris, irisDepth, x - sign * 0.002, y, 0.0082, 0.0080, 0.006, { offset: 0.005 }),
-      faceFeature(m.pupil, irisDepth, x - sign * 0.002, y, 0.0039, 0.0045, 0.008, { offset: 0.007 }),
+      faceFeature(m.lip, eyePlane, x, y+.0015, .021, .0092, .002, { tilt: eyeSlope, almond: true, offset: .0012 }),
+      faceFeature(m.sclera, eyePlane, x, y, 0.0195, 0.0076, 0.0036, { tilt: eyeSlope, almond: true, offset: 0.0016 }),
+      faceFeature(m.iris, irisDepth, x - sign * 0.0016, y, 0.0082, 0.0072, 0.002, { offset: 0.0016 }),
+      faceFeature(m.pupil, irisDepth, x - sign * 0.0016, y, 0.0051, 0.0051, 0.0028, { offset: 0.0024 }),
+      faceFeature(m.sclera, irisDepth, x-.002-sign*.0016, y+.002, .0022, .0022, .0035, {offset:.0032}),
     );
   }
   return { skin, eyes };
+}
+
+// El abanico de triángulos de la nariz sesga la luz hacia una mejilla.
+// Reconstruir la pendiente a ambos lados con el mismo perfil de profundidad.
+export function softenFace(skull, female) {
+  const rings = faceRings(female);
+  for (let i = 0; i < skull.positions.length; i += 3) {
+    const [x, y, z] = skull.positions.slice(i, i + 3);
+    if (z < .025 || y > 1.755 || y < 1.56 || (y<1.617 && z<.067)) continue;
+    if (y < 1.59) {
+      const nx = x * 14;
+      const ny = Math.min(-.12, (y - 1.586) * 18);
+      const length = Math.hypot(nx, ny, 1);
+      skull.normals.splice(i, 3, nx / length, ny / length, 1 / length);
+      continue;
+    }
+    const depth = (dx, dy) => faceDepth(rings, female, x + dx, y + dy);
+    const dx = (depth(-.012, 0) - depth(.012, 0)) / .024;
+    const dy = (depth(0, -.017) - depth(0, .017)) / .034;
+    const nx = dx * .52 + x * 5;
+    const ny = dy * .64;
+    const length = Math.hypot(nx, ny, 1);
+    skull.normals[i] = nx / length;
+    skull.normals[i+1] = ny / length;
+    skull.normals[i+2] = 1 / length;
+  }
 }
