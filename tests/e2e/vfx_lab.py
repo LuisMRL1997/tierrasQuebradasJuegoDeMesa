@@ -37,6 +37,13 @@ def run(page):
         wait_for(page, "+active > 0")
         wait_for(page, "+active === 0")
 
+    page.select_option("#class", "arcanista")
+    for skill in ("acTeleport", "teleport"):
+        page.select_option("#skill", skill)
+        page.locator("#play").click()
+        expect(page.locator("#viewport")).to_have_attribute("data-target", "caster")
+    wait_for(page, "+active === 0")
+
     page.select_option("#class", "evocador")
     for skill, receiver in [("evDivine", "caster"), ("evAegis", "caster"), ("evwave", "target")]:
         page.select_option("#skill", skill)
