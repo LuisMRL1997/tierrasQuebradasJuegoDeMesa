@@ -2,8 +2,10 @@ import { createInlineConfirmation, bindTargetConfirmation } from './battle-targe
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
+import { beatDuration, blocksPlaybackInput, playbackBeats } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
+import { menuEntries } from './action-menu-model.mjs';
 import { getArenaForStage } from '../data/miniatures.mjs';
 import { BattleRepresentation } from './battle-representation.mjs';
 import {
@@ -44,6 +46,7 @@ export class BattleView {
   reset() {
     this.stopPlayback?.(false);
     this.terminalPlayback = false;
+    this.deferOnlinePlayback = false;
     this.representation.reset();
     this.tab = 'Tablero';
     this.lastSkill = null;
@@ -115,6 +118,8 @@ export class BattleView {
       return;
     }
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
+    const beats = playbackBeats(batch);
+    const blocking = terminal || blocksPlaybackInput(batch);
     let index = 0;
     let timer;
     let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -181,7 +186,7 @@ export class BattleView {
 
     const next = () => {
       clearTimeout(timer);
-      if (++index >= batch.length) {
+      if (++index >= beats.length) {
         stop();
       } else {
         draw();
@@ -208,15 +213,23 @@ export class BattleView {
     const draw = (advanceScene = true) => {
       clearTimeout(timer);
       clearMarks();
-      const e = batch[index];
-      this.representation.play(e, { paused, advanceScene });
-      const isEnemy = e.side === 'Enemigo';
+      const beat = beats[index];
+      const [e] = beat;
+      beat.forEach((event, step) => this.representation.play(event, {
+        paused, advanceScene, blocking, parallel: step > 0,
+        onPick: terminal ? undefined : () => {
+          this.representation.skip();
+          stop();
+        }
+      }));
+      const enemyEvent = beat.find(event => event.side === 'Enemigo');
+      const isEnemy = Boolean(enemyEvent);
       stage?.classList.toggle('is-enemy-turn', isEnemy);
       bar.classList.toggle('bp-live-card--enemy', isEnemy);
       if (header) {
-        const enemy = isEnemy && state.enemies.find(unit => unit.name === e.source);
+        const enemy = isEnemy && state.enemies.find(unit => unit.name === enemyEvent.source);
         header.innerHTML = isEnemy ? renderTurnHeader({
-          actor: enemy || { name: e.source },
+          actor: enemy || { name: enemyEvent.source },
           ...nextInOrder(state, enemy),
           isEnemy: true
         }) : turnHeader;
@@ -242,7 +255,7 @@ export class BattleView {
       const detail = describe(e);
       const resolution = detail === e.action ? detail : `${e.action} · ${detail}`;
       bar.innerHTML = `<div class="bp-live-card__head">
-          <span class="battle-playback-bar__step">${index + 1}/${batch.length}</span>
+          <span class="battle-playback-bar__step">${index + 1}/${beats.length}</span>
           <strong></strong>
         </div>
         <p class="bp-live-card__copy"></p>
@@ -252,7 +265,7 @@ export class BattleView {
           <button type="button" data-pb-skip>Omitir</button>
         </div>`;
       bar.querySelector('strong').textContent = `${e.side} · ${e.source}`;
-      bar.querySelector('.bp-live-card__copy').textContent = resolution;
+      bar.querySelector('.bp-live-card__copy').textContent = [resolution, ...beat.slice(1).map(describe)].join(' · ');
       const pauseBtn = bar.querySelector('[data-pb-pause]');
       pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
       pauseBtn.onclick = () => {
@@ -266,7 +279,7 @@ export class BattleView {
       };
 
       if (!paused) {
-        timer = setTimeout(next, 1100);
+        timer = setTimeout(next, beatDuration(beat, 1100) / this.representation.speed);
       }
     };
     draw();
@@ -344,14 +357,23 @@ export class BattleView {
       }
     }
 
-    bindTargetConfirmation({ board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run, skillDef: actions.skillDef });
+    bindTargetConfirmation({
+      board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run,
+      skillDef: actions.skillDef, cancel: () => this.menu.cancel()
+    });
+    center.oncontextmenu = event => {
+      if (!event.target.closest('.board, .combat3d-viewport canvas')) return;
+      event.preventDefault();
+      if (!this.terminalPlayback) this.menu.cancel();
+    };
 
     const classified = classifyCombatButtons(rightButtons, currentSkill);
     const order = nextInOrder(state, p);
 
     const isAiming = currentSkill !== 'move';
+    const canAim = isAiming || Boolean(board.querySelector('[data-attack]'));
     const targetTiles = [...board.querySelectorAll('.target')];
-    const targetCoords = isAiming ? targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y })) : [];
+    const targetCoords = targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y }));
     const nearestTarget = findNearestTarget(p, state.enemies, targetCoords);
 
     const header = document.createElement('div');
@@ -365,6 +387,10 @@ export class BattleView {
     stageWrap.append(center, sideWrap);
 
     const buttons = [classified.moveBtn, ...classified.combat, ...classified.support].filter(Boolean);
+    const menuCatalog = { actor: p, buttons, ...actions.catalog };
+    const quickSkill = menuEntries('skills/favorites', menuCatalog).find(entry => !entry.disabled) ??
+      menuEntries('skills/offensive', menuCatalog).find(entry => !entry.disabled) ??
+      menuEntries('skills/other', menuCatalog).find(entry => !entry.disabled);
     // Cada entrada del menú pulsa el botón original o usa el objeto a través de la sesión.
     const runEntry = entry => {
       if (entry.kind === 'skill') {
@@ -383,10 +409,11 @@ export class BattleView {
       }
     };
     const mountMenu = () => this.menu.mount(sideWrap.querySelector('[data-action-menu]'), {
-      catalog: { actor: p, buttons, ...actions.catalog },
+      catalog: menuCatalog,
       // Las favoritas de un compañero solo se consultan: cada jugador ajusta su héroe.
       editable: actions.preferenceHero()?.id === p.id,
       confirm,
+      quickSkill,
       selected: isAiming ? skill?.[0] : '',
       pending: () => Boolean(root.querySelector('#battleConfirm')),
       run: runEntry,
@@ -405,7 +432,7 @@ export class BattleView {
         actor: p,
         turnEvents: this.turnEvents,
         nearestTarget,
-        canAim: isAiming,
+        canAim,
         canEndTurn: Boolean(end && !end.disabled)
       });
       mountMenu();
@@ -471,7 +498,7 @@ export class BattleView {
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
       this.representation.show({
         board, center, state, actor: p, at, getStats, currentSkill,
-        visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)
+        visible: tab === 'Tablero', defer: this.deferOnlinePlayback || this.recorder.recording || Boolean(this.stopPlayback)
       });
       const ownsTurn = actions.preferenceHero()?.id === p.id;
       showTutorial(root, tab === 'Tablero' ? combatHints(p, ownsTurn, actions.describeSkill) : []);

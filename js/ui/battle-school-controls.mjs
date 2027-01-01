@@ -151,7 +151,7 @@ export function automaticTurn(previous, context) {
           if(!context.desktop?.busy()&&context.state===g&&context.mode==='battle'&&context.state.phase==='battle'&&(context.state.autoTurn||(0,context.current)()?.evFrozenTurn)&&context.state.round===round&&(0,context.current)()?.id===id&&!(0,context.current)().windPending&&(!(0,context.alive)((0,context.current)())||(0,context.current)().actions<=0)&&!(0,context.pendingReserved)((0,context.current)())){
             if(context.desktop)context.desktop.battle.run(context.state,(0,context.current)(),'Fin de turno',context.endTurn,context.render);else (0,context.endTurn)()
           }
-        },180);
+        },0);
       }
     }
 };

@@ -1,7 +1,15 @@
+import { playbackSpeed, readPlaybackSpeed, writePlaybackSpeed } from '../combat/playback-timing.mjs';
+
 export class BattleRepresentation {
   constructor(root, load = () => import('../combat3d/board-scene.mjs'),
     reload = () => root.ownerDocument.defaultView.location.reload()) {
     this.root = root;
+    try {
+      this.storage = root.ownerDocument?.defaultView?.localStorage;
+    } catch {
+      this.storage = null;
+    }
+    this.speed = readPlaybackSpeed(this.storage);
     this.load = load;
     this.reload = reload;
     // El navegador recuerda un módulo que no se descargó: solo recargar vuelve a pedirlo.
@@ -41,6 +49,7 @@ export class BattleRepresentation {
       this.viewport.hidden = false;
     }
     if (!view.defer) this.sync();
+    else this.scene?.bindInput(view.board);
     if (!this.request && !this.error) this.start();
     else this.controls();
   }
@@ -55,12 +64,25 @@ export class BattleRepresentation {
       controls.innerHTML = `<select aria-label="Calidad de efectos visuales" hidden>
         <option value="off">Sin efectos</option><option value="low">Efectos bajos</option>
         <option value="medium">Efectos medios</option><option value="high">Efectos altos</option>
+      </select><select aria-label="Velocidad de animaciones" data-animation-speed>
+        <option value="1">Animación 1×</option><option value="1.5">Animación 1.5×</option>
+        <option value="2">Animación 2×</option>
       </select><button type="button" class="combat3d-retry" hidden>Reintentar</button><span class="combat3d-status" role="status"></span>`;
       center.append(controls);
     }
     controls.hidden = false;
     const effects = controls.querySelector('select');
     if (effects) this.bindEffects(effects);
+    const speed = controls.querySelector('[data-animation-speed]');
+    if (speed) {
+      speed.value = String(this.speed);
+      speed.onchange = () => {
+        this.speed = playbackSpeed(speed.value);
+        writePlaybackSpeed(this.storage, this.speed);
+        const scene = this.scene ?? this.pendingScene;
+        if (scene) scene.speed = this.speed;
+      };
+    }
     const retry = controls.querySelector('.combat3d-retry');
     if (retry) {
       retry.hidden = !this.error;
@@ -100,6 +122,7 @@ export class BattleRepresentation {
       });
       if (this.request !== request) return;
       const scene = createCombatScene(this.viewport, onError);
+      scene.speed = this.speed;
       this.pendingScene = scene;
       await scene.sync({ ...this.view, visible: true });
       if (this.request !== request) {

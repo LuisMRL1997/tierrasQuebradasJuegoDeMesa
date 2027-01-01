@@ -155,7 +155,7 @@ El menú (`action-menu-model.mjs` decide las entradas y las órdenes de teclado;
 
 `js/ui/game-presentation.mjs` monta las vistas con `session-presentation.mjs`, `navigation.mjs`, `library.mjs`, `home-menu.mjs`, `creator.mjs`, `camp*.mjs`, `battle*.mjs`, `combat-*.mjs`, `manual.mjs` y los compositores `character-view-composition.mjs` y `camp-view-composition.mjs`. `view-context.mjs` proyecta las dependencias compartidas entre combate y vistas sin conceder permisos nuevos.
 
-`js/combat/playback.mjs` es el registrador de la reproducción. Observa instantáneas escalares de las unidades y de la acción ya resuelta; las vistas reproducen esos resultados con pausa, avance o omisión sin escribir en los PS, sin volver a ejecutar la orden y sin consumir azar adicional. `battle-phases.mjs`, `battle-board.mjs` y `battle-render-pipeline.mjs` organizan el tablero 2.5D y los controles sin imponer una secuencia de fases jugable.
+`js/combat/playback.mjs` es el registrador de la reproducción. Observa instantáneas escalares de las unidades y de la acción ya resuelta; las vistas reproducen esos resultados con pausa, avance u omisión sin escribir en los PS, sin volver a ejecutar la orden y sin consumir azar adicional. La [cadencia local de 11.1A](fase-11-1a-combate.md) acelera la presentación y solapa impactos independientes sin alterar el orden lógico. Los botones de la rejilla táctica reciben las órdenes del tablero 3D; no son una representación visible.
 
 Vistas y coordinación de interfaz:
 

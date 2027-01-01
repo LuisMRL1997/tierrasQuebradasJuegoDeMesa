@@ -1,5 +1,6 @@
 // Cola de las instantáneas del combate compartido: reproduce cada acción confirmada una sola vez.
 import { COMBAT_TAIL, INNATE_CUE } from '../audio/combat-sounds.mjs';
+import { beatDuration, playbackBeats, playbackSpeed } from '../combat/playback-timing.mjs';
 
 // Con más pendientes que esto se salta a la situación actual sin reproducirlas.
 export const MAX_BACKLOG = 4;
@@ -10,24 +11,30 @@ const STILL_PACE = { step: 120, all: 600 };
 const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 
 // Los cambios y avisos audibles se suceden sin controles propios; devuelve cómo interrumpirlos.
-export function playSteps({ events, cast }, { scene, still, closing = false, onSkip, timers = globalThis }, finished) {
+export function playSteps({ events, cast }, {
+  scene, still, closing = false, blocking = true, onSkip, timers = globalThis
+}, finished) {
   const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? '') ||
     INNATE_CUE.test(event.detail ?? ''));
   const pace = still ? STILL_PACE : PACE;
-  const gap = Math.min(pace.step, pace.all / (steps.length || 1));
+  const beats = still ? steps.map(event => [event]) : playbackBeats(steps);
   let index = 0;
   let timer;
   // Al cerrarse el combate se callan sus sonidos: antes hay que dejar sonar el golpe final.
   let tail = closing ? COMBAT_TAIL * 1000 : 0;
   const next = () => {
-    if (index >= steps.length) {
+    if (index >= beats.length) {
       if (!tail) return finished();
       timer = timers.setTimeout(next, tail);
       tail = 0;
       return;
     }
-    scene.play(steps[index++], { paused: still, advanceScene: true, soundOnly: still, onPick: onSkip });
-    timer = timers.setTimeout(next, gap);
+    const beat = beats[index++];
+    beat.forEach((event, step) => scene.play(event, {
+      paused: still, advanceScene: true, soundOnly: still, onPick: onSkip, blocking, parallel: step > 0
+    }));
+    const gap = Math.min(still ? pace.step : beatDuration(beat, pace.step), pace.all / beats.length);
+    timer = timers.setTimeout(next, gap / (still ? 1 : playbackSpeed(scene.speed)));
   };
   if (cast) scene.cast(cast, { soundOnly: still });
   next();

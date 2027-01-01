@@ -229,13 +229,26 @@ def check_free_combat(page, fixture):
         "name": "Combate libre.json", "mimeType": "application/json", "buffer": json.dumps(fixture).encode()
     })
     page.wait_for_selector(".board")
-    before = active_hero()
     check_action_menu(page)
+    before = active_hero()
+    quick = page.locator("[data-quick-skill]")
+    expect(quick).to_be_visible()
+    for cancel in [
+        lambda: page.keyboard.press("Escape"),
+        lambda: page.locator(".tile.wall").first.dispatch_event("click"),
+        lambda: page.locator(".board").dispatch_event("contextmenu", {"button": 2}),
+    ]:
+        quick.click()
+        expect(page.locator(".board.is-aiming")).to_be_visible()
+        cancel()
+        expect(page.locator(".board.is-aiming")).to_have_count(0)
+    speed = page.get_by_role("combobox", name="Velocidad de animaciones")
+    speed.select_option("2")
+    assert page.evaluate("localStorage.getItem('tq:combat-animation-speed')") == "2"
+    assert active_hero() == before
+    speed.select_option("1")
     page.locator(".tile.attack").first.dispatch_event("click")
-    assert page.locator(".bp-panel #battleConfirm").is_visible()
-    page.get_by_role("button", name="Confirmar", exact=True).click()
-    if page.locator("#battlePlayback").is_visible():
-        page.get_by_role("button", name="Omitir", exact=True).click()
+    assert page.locator(".bp-panel #battleConfirm").count() == 0
     after_hit = active_hero()
     assert after_hit["actions"] + after_hit.get("physical59", 0) < before["actions"] + before.get("physical59", 0)
     assert page.locator(".board.is-aiming").count() == 0
@@ -394,6 +407,15 @@ def finish_automatic_playback(page):
     raise AssertionError("La reproducción automática no terminó en 90 segundos virtuales")
 
 
+def start_paused_playback(page):
+    end_turn = page.get_by_role("button", name="Finalizar turno", exact=True)
+    end_turn.evaluate("""button => {
+      button.click();
+      document.querySelector('#battlePlayback [data-pb-pause]').click();
+    }""")
+    expect(page.get_by_role("button", name="Reanudar", exact=True)).to_be_visible()
+
+
 def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
@@ -405,11 +427,13 @@ def compare_playback(page, fixture):
         name="Reproducción "+mode
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
-        page.get_by_role("button",name="Finalizar turno",exact=True).click()
+        if mode == "manual":
+            start_paused_playback(page)
+        else:
+            page.get_by_role("button",name="Finalizar turno",exact=True).click()
         if mode=="automático":
             finish_automatic_playback(page)
         elif mode=="manual":
-            page.get_by_text("Pausar",exact=True).click()
             assert not page.locator("#duel").is_visible(), "La reproducción no debe abrir la modal narrativa"
             for _ in range(120):
                 if not page.locator("#battlePlayback").is_visible():
@@ -541,15 +565,16 @@ def run(page, url):
         hero["prison62"] = 0
     else:
         free_fixture = None
-    page.get_by_role("button", name="Finalizar turno", exact=True).click()
-    page.get_by_role("button", name="Pausar", exact=True).click()
+    start_paused_playback(page)
     assert not page.locator("#duel").is_visible()
     stored = page.evaluate("JSON.stringify(localStorage)")
+    shown = []
     for _ in range(30):
         if page.locator(".battle-turn--enemy").count() or not page.locator("#battlePlayback").count():
             break
+        shown.append(page.locator("#battlePlayback strong").inner_text())
         page.get_by_text("Siguiente",exact=True).click()
-    assert page.locator(".battle-turn--enemy").is_visible()
+    assert page.locator(".battle-turn--enemy").is_visible(), shown
     assert page.locator(".battle-stage.is-enemy-turn").is_visible()
     screenshot(page, "turno-enemigo")
     if page.locator("#battlePlayback").is_visible():
