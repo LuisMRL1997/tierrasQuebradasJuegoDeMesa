@@ -5,7 +5,7 @@ export const QUESTS = Object.freeze({
   'nino-desaparecido': {
     title: 'Choco ha desaparecido', kind: 'main', giver: { map: 'alveric-office', npc: 'alveric' },
     summary: 'Llegar a la escuela e investigar el secuestro.',
-    goal: 'Encontrad el camino hacia la escuela.',
+    goal: 'Buscad por los barrios de Cazal el camino hacia la escuela.',
     // Acceso hacia el que apunta el mapa mientras no haya un objetivo contable.
     destination: { map: 'cazal-streets', transition: 'salida-region' }
   },

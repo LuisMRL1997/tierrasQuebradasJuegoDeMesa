@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { artResources, isCazalStreet } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
+import { addDistrictEdges, dressDisruptions } from '../../js/scenarios3d/cazal-pilot/district-details.mjs';
 import { curbLayout, streetClearance, wallNooks } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
 import { stoneCanvases } from '../../js/scenarios3d/cazal-pilot/textures.mjs';
 import { dryGround, waterZones } from '../../js/scenarios3d/cazal-pilot/water-layout.mjs';
@@ -93,4 +94,19 @@ test('la presentación libera los recursos una sola vez aunque se comparta un ma
   resources.dispose();
   resources.dispose();
   assert.deepEqual(disposed, ['geometry', 'material', 'texture', 'instances']);
+});
+
+test('el borde tiene barreras locales salvo en el enlace reservado y no invade el mapa', () => {
+  const pieces = [];
+  addDistrictEdges({ size: { width: 64, depth: 56 } }, [
+    { side: 'west', at: -8.5, span: 2.4, reserved: true },
+    { side: 'west', at: 0, span: 4.4 }
+  ], (...args) => pieces.push(args));
+  assert.ok(pieces.every(([, x, , z, w, , d]) => Math.abs(x) - w / 2 >= 32 - 1e-8
+    || Math.abs(z) - d / 2 >= 28 - 1e-8));
+  assert.ok(pieces.some(([, x, , z]) => x < -32 && z === 0));
+  assert.equal(pieces.some(([, x, , z, , , d]) => x < -32 && Math.abs(z + 8.5) < (d + 2.4) / 2), false);
+  let unrelated = 0;
+  dressDisruptions({ colliders: [{ id: 'otro' }] }, () => { unrelated++; });
+  assert.equal(unrelated, 0);
 });

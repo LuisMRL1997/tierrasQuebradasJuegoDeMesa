@@ -190,9 +190,14 @@ Todavía sin mapa, NPC ni interfaz; son los datos y reglas que usarán.
 - **Piezas únicas**: se añaden al final de los catálogos, quedan fuera de tienda, creador y enemigos, y solo las usa quien las tiene en `uniqueGear`. Guantes y botas ocupan `gear.gloves` y `gear.boots`; «Destreza» es Pericia.
 - **Contenedores** (`js/campaign/containers.mjs`): `searchContainer` resuelve una sola vez y guarda el resultado en `game.containers`. Con `searcher` (online) cobra ese héroe; sin él, el dinero es común y `claimContainerItem` entrega el objeto.
 
-## Región de Cazal: mapas y definiciones
+## Primer distrito de Cazal: mapas y definiciones
 
-`js/data/regions/cazal.mjs` declara subzonas, salida, comerciantes, bolsas, basureros y zonas de encuentro
+`cazal-streets` representa solo el distrito inicial. Toda la campaña de Choco transcurre en la misma metrópolis;
+la escuela está en un barrio posterior. El puente caído y el accidente cortan la avenida local, no la salida de la ciudad.
+El acceso `salida-region` conserva su identificador y por ahora no tiene destino jugable. Los futuros barrios e interiores
+pueden registrarse como mapas independientes y enlazarse mediante transiciones con su propio punto de llegada.
+
+`js/data/regions/cazal.mjs` declara subzonas, el enlace al siguiente distrito, comerciantes, bolsas, basureros y zonas de encuentro
 de la región; las misiones están en `js/data/quests.mjs`. La geometría y los diálogos siguen en
 `assets/scenarios/` (`cazal-streets`, `cazal-sewers`, `cazal-mafia-house`). Sobre cada PNJ,
 `quest-indicators.mjs` decide la señal (bocadillo, `!` dorada, `?` gris o `?` dorada) e
@@ -205,7 +210,7 @@ de la región; las misiones están en `js/data/quests.mjs`. La geometría y los 
 - **Puestos:** cada comerciante vende solo su especialidad y compra consumibles a mitad de precio.
 - **Recompensas:** `js/campaign/rewards.mjs` entrega las de misión una vez y vende el botín rechazado.
 - **Online:** cada jugador cruza puertas por su cuenta (`participant.scenario`) y puede «Señalar» (orden `ping`). Iniciar un combate reúne a todos junto a quien lo activa.
-- **Salida:** exige al grupo reunido; es provisional y no pide misiones opcionales.
+- **Paso al siguiente barrio:** exige al grupo reunido; es provisional y no pide misiones opcionales. Véase [Urbanismo y límites de Cazal](cazal-bloque-a-urbanismo.md).
 
 ## Minimapa, mapa regional y diario
 
