@@ -19,12 +19,23 @@ function encode(score, directory, input, pcm) {
   if (result.error || result.status !== 0) throw new Error(`No se pudo codificar ${score.name}: ${result.error ?? result.status}`);
 }
 
+function findPython3() {
+  for (const [command, ...args] of [['python3'], ['python'], ['py', '-3']]) {
+    const version = spawnSync(command, [...args, '--version'], { encoding: 'utf8' });
+    if (version.status === 0 && /^Python 3\./m.test(`${version.stdout}\n${version.stderr}`)) {
+      return [command, args];
+    }
+  }
+  throw new Error('El combate del Arcanista requiere Python 3 (python3, python o py -3).');
+}
+
 function renderArcanista(score, directory, wavDirectory) {
+  const [python, args] = findPython3();
   const temporary = wavDirectory ? null : mkdtempSync(join(tmpdir(), 'tq-arcanista-'));
   try {
     const master = resolve(wavDirectory ?? temporary, `${score.name}.wav`);
     const script = fileURLToPath(new URL('./arcanista-combat.py', import.meta.url));
-    const result = spawnSync('python3', [script, master], { stdio: 'inherit' });
+    const result = spawnSync(python, [...args, script, master], { stdio: 'inherit' });
     if (result.error || result.status !== 0) throw new Error('El combate del Arcanista requiere Python 3, NumPy y SciPy.');
     encode(score, directory, master);
     console.log(`${score.name}.mp3 · ${score.title}`);
