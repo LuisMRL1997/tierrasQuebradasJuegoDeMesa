@@ -7,21 +7,21 @@ import time
 from pathlib import Path
 from urllib.request import urlopen
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import TimeoutError, expect, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
 SHOTS = os.getenv("TQ_SCENARIO_SCREENSHOTS")
 NEW_SHOTS = os.getenv("TQ_PHASE9E1_SCREENSHOTS")
 
-SEED_CAMPAIGN = """async () => {
+SEED_CAMPAIGN = """async ({ slot = 'prueba', size = 1, stage = 0 } = {}) => {
   const { createCommandSession } = await import('./js/engine/command-session.mjs');
   const { DEMO_HEROES } = await import('./js/exploration/party-members.mjs');
   const { SaveRepository } = await import('./js/storage/saves.mjs');
   const session = createCommandSession();
-  const result = session.dispatch({ type: 'game.create', party: DEMO_HEROES.slice(0, 1).map(hero => ({ ...hero })) });
+  const result = session.dispatch({ type: 'game.create', party: DEMO_HEROES.slice(0, size).map(hero => ({ ...hero })) });
   if (!result.ok) throw new Error(result.code);
-  new SaveRepository(window.localStorage).write('prueba', result.snapshot, 'Grupo de prueba');
+  new SaveRepository(window.localStorage).write(slot, { ...result.snapshot, stage }, 'Grupo de prueba');
 }"""
 
 
@@ -400,6 +400,56 @@ def mobile(browser, errors):
     page.close()
 
 
+def mobile_victories(browser, errors):
+    for name, encounter, spot in (
+            ("cazal-streets", "acecho-cazal", (2.2, 1.4)),
+            ("cazal-sewers", "serpientes", (-14, 2)),
+            ("cazal-warehouse", "banda-almacen", (0, 0))):
+        page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.goto(f"{BASE}/explore.html?map={name}")
+        entered(page, name)
+        if name == "cazal-warehouse":
+            page.evaluate(SEED_CAMPAIGN, {"slot": "exploracion-demo", "size": 3, "stage": 1})
+            page.reload()
+            entered(page, name)
+        page.evaluate("([x, z]) => window.scenarioExplorer.teleport(x, z)", spot)
+        inner = combat_frame(page)
+        expect(inner.locator(".combat3d-viewport canvas")).to_be_visible(timeout=60000)
+        page.wait_for_function("() => window.scenarioExplorer.state().renderMode === 'covered'")
+        frames = state(page)["renderedFrames"]
+        # El tablero de combate no debe dibujar también el escenario que queda debajo.
+        page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
+        assert state(page)["renderedFrames"] == frames
+        inner.evaluate("() => window.tqExploreCombat.finishForTest()")
+        expect(page.locator("iframe.combat-frame")).to_have_count(0, timeout=30000)
+        expect(page.locator("#results")).to_be_visible()
+        page.locator("#results").get_by_role("button", name="Volver a explorar").tap()
+        expect(page.locator("#results")).to_be_hidden()
+        assert encounter in story(page)["encounters"]
+        before = state(page)
+        assert not before["fighting"] and not before["busy"]
+        touch = page.context.new_cdp_session(page)
+        box = page.locator("#stick").bounding_box()
+        for fraction, direction in ((.95, "derecha"), (.05, "izquierda")):
+            touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [
+                {"x": box["x"] + box["width"] * fraction, "y": box["y"] + box["height"] / 2}]})
+            try:
+                page.wait_for_function(
+                    "({x,z}) => Math.hypot(window.scenarioExplorer.state().x-x, window.scenarioExplorer.state().z-z) > .2",
+                    arg=before, timeout=1800)
+                break
+            except TimeoutError:
+                if direction == "izquierda":
+                    raise
+            finally:
+                touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+        page.locator("#manage").tap()
+        panel(page).get_by_role("button", name="Volver a explorar").tap()
+        expect(page.locator("iframe.manage-frame")).to_have_count(0)
+        page.close()
+
+
 def main():
     server = subprocess.Popen([sys.executable, "servir.py"], cwd=ROOT,
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -424,6 +474,7 @@ def main():
             others(page)
             continuation(page, first)
             mobile(browser, errors)
+            mobile_victories(browser, errors)
             browser.close()
             assert not errors, errors
     finally:

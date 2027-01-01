@@ -40,6 +40,7 @@ let hud = null;
 const rules = createCampaignRules();
 let group = groups[0];
 let registry = null;
+let combatCovered = false;
 
 function readSaved() {
   try {
@@ -153,11 +154,17 @@ const encounter = createEncounterRunner({
     return message ? { message } : null;
   },
   party: () => adventures.game(group.id)?.party ?? group.heroes ?? [],
-  fight: ({ definition, scenario, area, participants, encounter, exploration: state, resume }) =>
-    fightInOverlay(document.body, {
-      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, side: !!definition.side, encounter, key: definition.id, foe: definition.foe, scenario, map: area,
-      participants, exploration: state, resume
-    }),
+  async fight({ definition, scenario, area, participants, encounter, exploration: state, resume }) {
+    combatCovered = true;
+    try {
+      await fightInOverlay(document.body, {
+        slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, side: !!definition.side, encounter, key: definition.id, foe: definition.foe, scenario, map: area,
+        participants, exploration: state, resume
+      });
+    } finally {
+      combatCovered = false;
+    }
+  },
   outcome: () => adventures.outcome(group.id)
 });
 
@@ -177,7 +184,8 @@ async function begin(mapId, saved = null) {
     view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
     guide: (scenario, kind) => showTutorial(document.body, explorationHints(scenario, kind), { host: $('viewport').parentNode }),
     fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || hud?.open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
-    modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
+    modalOpen: () => $('results').open || hud?.open, combatCovered: () => combatCovered,
+    openCharacters: () => exploration.attend('characters'),
     settled: () => { conclude(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });

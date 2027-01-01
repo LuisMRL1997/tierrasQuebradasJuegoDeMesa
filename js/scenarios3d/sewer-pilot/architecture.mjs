@@ -2,7 +2,19 @@ import * as THREE from 'three';
 import { catalog } from '../catalog/index.mjs';
 import { corridorSide } from './layout.mjs';
 
-export function sewerArchitecture(map, materials, own) {
+function chamberSide(board, { x, z, rotation = 0 }) {
+  const dx = board.x + board.columns * board.cell / 2 - x;
+  const dz = board.z + board.rows * board.cell / 2 - z;
+  const turn = rotation * Math.PI / 180;
+  const across = dx * Math.sin(turn) + dz * Math.cos(turn);
+  const along = dx * Math.cos(turn) - dz * Math.sin(turn);
+  const halfWidth = (Math.abs(Math.cos(turn)) * board.columns + Math.abs(Math.sin(turn)) * board.rows) * board.cell / 2;
+  const halfDepth = (Math.abs(Math.sin(turn)) * board.columns + Math.abs(Math.cos(turn)) * board.rows) * board.cell / 2;
+  return Math.abs(along) <= halfWidth && Math.abs(across) >= halfDepth && Math.abs(across) <= halfDepth + 2
+    ? Math.sign(across) : 0;
+}
+
+export function sewerArchitecture(map, materials, own, board) {
   const box = own(new THREE.BoxGeometry(1, 1, 1));
   const pipe = own(new THREE.CylinderGeometry(1, 1, 1, 12).rotateZ(Math.PI / 2));
   const ring = own(new THREE.TorusGeometry(1, 0.13, 8, 24));
@@ -34,7 +46,7 @@ export function sewerArchitecture(map, materials, own) {
 
   function wall(object, group) {
     const [w, h, d] = object.size ?? catalog.muro.size;
-    const side = corridorSide(map, object, w);
+    const side = corridorSide(map, object, w) || (board && chamberSide(board, object));
     if ((!object.options?.opening || object.options.opening === 'ninguno')
         && (!object.options?.state || object.options.state === 'habitada')) {
       group.clear();

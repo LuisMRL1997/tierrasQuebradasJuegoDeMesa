@@ -7,7 +7,7 @@ import { radialCanvas } from './textures.mjs';
 import { canvasTexture, industrialCanvas } from './industrial-textures.mjs';
 import { dressPopulation } from './population.mjs';
 
-export function dressStreet(root, map, own, streets) {
+export function dressStreet(root, map, own, streets, board) {
   const batches = new Map();
   const box = own(new THREE.BoxGeometry());
   const stone = own(new RoundedBoxGeometry(1, 1, 1, 1, 0.12));
@@ -35,6 +35,11 @@ export function dressStreet(root, map, own, streets) {
   const glow = decal('#c47b3264', '#b1672400', true);
   const damp = decal('#232a354b', '#21232a00');
   const add = (geometry, material, color, x, y, z, w, h, d, turn = 0, tilt = 0) => {
+    if (board && y + h / 2 > 0.12) {
+      const radius = Math.hypot(w, h * Math.sin(tilt), d) / 2;
+      if (x + radius > board.x && x - radius < board.x + board.columns * board.cell
+          && z + radius > board.z && z - radius < board.z + board.rows * board.cell) return;
+    }
     const key = `${geometry.id}:${material.id}:${Math.floor(x / 16)}:${Math.floor(z / 16)}`;
     if (!batches.has(key)) batches.set(key, { geometry, material, items: [] });
     batches.get(key).items.push({ color, x, y, z, w, h, d, turn, tilt });
@@ -42,7 +47,7 @@ export function dressStreet(root, map, own, streets) {
   const block = (color, x, y, z, w, h, d, turn, tilt) => add(box, standard, color, x, y, z, w, h, d, turn, tilt);
   addDistrictEdges(map, streets, block);
   dressDisruptions(map, block);
-  dressPopulation(block,
+  if (!board) dressPopulation(block,
     (...args) => add(stone, standard, ...args),
     (...args) => add(post, standard, ...args),
     (x, z) => terrainAt(map, x, z).elevation);

@@ -16,6 +16,8 @@ La escena usa los [escenarios modulares](scenarios-3d.md#combate-sobre-escenario
 
 Las piezas que taparían el tablero se atenúan. Si el escenario no carga, se avisa y se juega en el tablero genérico. Las partículas siguen la calidad de efectos y usan azar propio.
 
+Al entrar desde la exploración se conserva el mapa y la región del encuentro. Las calles reutilizan el asfalto, las fachadas y el ambiente industrial de Cazal; las alcantarillas, su hormigón húmedo, tuberías, rejas y agua en los sectores que las tienen. Los interiores de Cazal usan acabados de madera y ladrillo sobre el mobiliario del mapa. Se omiten las figuras ambientales y los efectos animados extra de las alcantarillas; la decoración alta de la calle no invade la región de batalla. Las casillas y los obstáculos siguen siendo los del motor.
+
 Limitaciones: los muros creados por habilidades se dibujan como bloques de arena; los modelos externos no se atenúan; no se ha probado en un teléfono físico ni se ha medido el rendimiento.
 
 ## Animaciones
