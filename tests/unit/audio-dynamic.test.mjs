@@ -60,6 +60,33 @@ test('la capa entra en la posición de la base y los cambios de peligro no reini
   engine.stopAll();
 });
 
+test('bajar Ambiente a cero conserva el eco de los pasos hasta salir del interior', async () => {
+  const { engine, context } = makeEngine();
+  const timers = { setTimeout: run => run, clearTimeout() {} };
+  const ambience = new AmbiencePlayer(engine, { timers });
+  const createDelay = context.createDelay;
+  const reflections = [];
+  context.createDelay = (...args) => {
+    const node = createDelay(...args);
+    reflections.push(node.delayTime);
+    return node;
+  };
+  await engine.unlock();
+  ambience.enter('cazal-warehouse');
+  assert.ok(engine.play('step.stone'));
+  assert.equal(reflections.length, 1);
+  engine.configure({ ambience: 0 });
+  assert.equal(ambience.pending.size, 0);
+  assert.equal(engine.play('amb.chain'), null);
+  assert.ok(engine.play('step.stone'));
+  assert.equal(reflections.length, 2);
+  assert.equal(reflections[1].value, reflections[0].value);
+  ambience.enter(null);
+  assert.ok(engine.play('step.stone'));
+  assert.equal(reflections.length, 2);
+  engine.stopAll();
+});
+
 test('tras muchos cambios se sueltan voces y nodos y se acota la caché; en silencio no hay efectos', async () => {
   const { engine, context } = makeEngine();
   await engine.unlock();

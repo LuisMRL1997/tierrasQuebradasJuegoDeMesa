@@ -71,7 +71,9 @@ export class AmbiencePlayer {
     this.pending.clear();
     this.scatterVoices.clear();
     this.lastScatter = null;
-    this.engine.acoustics = undefined;
-    if (!keepPreset) this.preset = null;
+    if (!keepPreset) {
+      this.preset = null;
+      this.engine.acoustics = undefined;
+    }
   }
 }
