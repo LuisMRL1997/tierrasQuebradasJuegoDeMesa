@@ -40,7 +40,7 @@ test('la música no se reinicia mientras el contexto elige la misma pista', () =
 
 test('jefes, narrativa, desenlaces, refugios y familias de clase siguen la prioridad', () => {
   const tracks = { ...SOUND_CATALOG, 'music.class.barbaro.combat': { files: ['x.ogg'] } };
-  const choose = (layers, priority) => chooseTrack(layers, { tracks, priority });
+  const choose = (layers, priority) => chooseTrack(layers, { tracks, priority, musicMode: 'class' });
   const combat = { cls: 'barbaro' };
   assert.equal(choose({ combat }), 'music.class.barbaro.combat');
   assert.equal(choose({ combat: { ...combat, boss: true } }), 'music.combat.boss');
@@ -48,9 +48,21 @@ test('jefes, narrativa, desenlaces, refugios y familias de clase siguen la prior
   assert.equal(choose({ combat, outcome: 'defeat' }), 'music.defeat');
   assert.equal(choose({ scenario: { id: 'alveric-office' } }), 'music.safe');
   assert.equal(choose({ scenario: { id: 'nuevo' } }), 'music.exploration.default');
-  assert.equal(choose({ screen: { name: 'creator', cls: 'barbaro' } }), 'music.creator');
-  assert.equal(choose({ combat }, ['combat', 'class']), 'music.combat.default');
+  assert.equal(choose({ screen: { name: 'creator', cls: 'barbaro' } }), 'music.class.barbaro.exploration');
+  assert.equal(choose({ combat }, ['combat', 'classCombat']), 'music.combat.default');
   assert.equal(Object.keys(MUSIC_MAP.families).length, 7);
+});
+
+test('el modo de clase conserva el contexto regional y usa el tema personal cuando no hay prioridad superior', () => {
+  const choose = (layers, musicMode) => chooseTrack(layers, { tracks: SOUND_CATALOG, musicMode });
+  const identity = { cls: 'conjurador', specialization: 'water' };
+  assert.equal(choose({ identity, scenario: { id: 'new-map' } }, 'class'), 'music.class.conjurador.exploration');
+  assert.equal(choose({ identity, scenario: { id: 'new-map' } }), 'music.exploration.default');
+  assert.equal(choose({ identity, scenario: { id: 'cazal-sewers' } }, 'class'), 'music.exploration.sewers');
+  assert.equal(choose({ combat: identity }, 'class'), 'music.class.conjurador.combat');
+  assert.equal(choose({ combat: identity }), 'music.combat.default');
+  assert.equal(choose({ combat: { cls: 'invalid' } }, 'class'), 'music.combat.default');
+  assert.equal(choose({ preview: 'not-a-track' }, 'class'), null);
 });
 
 test('el desenlace interrumpe el combate una sola vez, no se repite y devuelve la música al escenario', () => {

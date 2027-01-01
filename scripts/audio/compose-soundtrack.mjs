@@ -5,13 +5,16 @@ import { fileURLToPath } from 'node:url';
 import { arrange } from './arrange.mjs';
 import { mix, wav } from './mixer.mjs';
 import { scores } from './scores.mjs';
+import { arrangeClass } from './class-arrange.mjs';
+import { classScores } from './class-scores.mjs';
 
 function main() {
   const args = process.argv.slice(2);
   const wavOption = args.find(arg => arg.startsWith('--wav-dir='));
   const wavDirectory = wavOption?.slice('--wav-dir='.length);
   const names = args.filter(arg => arg !== wavOption);
-  const selection = names.length ? scores.filter(score => names.includes(score.name)) : scores;
+  const allScores = [...scores, ...classScores];
+  const selection = names.length ? allScores.filter(score => names.includes(score.name)) : allScores;
   if ((names.length && selection.length !== new Set(names).size) || (wavOption && !wavDirectory)) {
     throw new Error('Uso: node scripts/audio/compose-soundtrack.mjs [--wav-dir=directorio] [nombre-de-pista ...]');
   }
@@ -21,7 +24,7 @@ function main() {
   const directory = fileURLToPath(new URL('../../assets/audio/music/', import.meta.url));
   mkdirSync(directory, { recursive: true });
   for (const score of selection) {
-    const arrangement = arrange(score);
+    const arrangement = score.cls ? arrangeClass(score) : arrange(score);
     const pcm = wav(mix(arrangement, score.loop));
     if (wavDirectory) writeFileSync(resolve(wavDirectory, `${score.name}.wav`), pcm);
     const result = spawnSync('ffmpeg', [

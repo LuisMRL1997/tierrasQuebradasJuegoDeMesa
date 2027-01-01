@@ -16,7 +16,7 @@ import { createExploration } from './exploration.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
-import { installAudio } from '../audio/index.mjs';
+import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { createCampaignObserver } from '../audio/campaign-sounds.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
@@ -169,6 +169,7 @@ async function begin(mapId, saved = null) {
   const initial = saved && matches(saved) && mapsFor(registry, 'exploration').some(([id]) => id === saved.scenario)
     ? saved : null;
   const owner = group.id;
+  audio.music.set('identity', musicalIdentity(adventures.game(owner)?.party?.[0] ?? group.musicHero ?? group.heroes?.[0]));
   exploration = createExploration({
     view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
     fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || hud?.open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),

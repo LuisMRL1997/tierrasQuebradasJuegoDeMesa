@@ -127,6 +127,33 @@ test('el desenlace toma prioridad antes de retirar el combate, sin cargar la pis
   engine.stopAll();
 });
 
+test('dos clientes eligen música local sin depender del turno ni de los eventos anteriores', async () => {
+  const local = cls => ({ id: cls, cls, hp: 10, max: 10 });
+  const game = state({ party: [local('barbaro'), local('mistico')] });
+  const clients = game.party.map(hero => {
+    const storage = memoryStorage();
+    const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext,
+      storage: () => storage, fetcher: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) });
+    const audio = createAudio({}, { engine });
+    return { audio, observer: audio.observer({ heroId: hero.id }) };
+  });
+  for (const { audio, observer } of clients) {
+    await audio.engine.unlock();
+    audio.engine.configure({ musicMode: 'class' });
+    observer.observe(game, { id: 'online' });
+    const voice = audio.music.voice;
+    observer.observe({ ...game, active: 1 }, { id: 'online' });
+    assert.equal(audio.music.voice, voice);
+  }
+  assert.deepEqual(clients.map(({ audio }) => audio.engine.history), [
+    ['music.class.barbaro.combat'], ['music.class.mistico.combat']
+  ]);
+  clients[1].audio.engine.configure({ musicMode: 'contextual' });
+  assert.equal(clients[1].audio.music.track, 'music.combat.default');
+  assert.equal(clients[0].audio.music.track, 'music.class.barbaro.combat');
+  for (const { audio } of clients) audio.engine.stopAll();
+});
+
 test('la armadura rota, la reparación y el aprendizaje se oyen con los campos reales del estado', () => {
   const broken = { action: 'Ataque básico', detail: 'Ada · armadura rota.', sourceId: 'a' };
   assert.deepEqual(planCombatSounds(broken, units).map(cue => cue.id), ['combat.armorbreak']);

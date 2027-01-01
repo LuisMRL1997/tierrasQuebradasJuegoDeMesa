@@ -88,7 +88,8 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    const phase=sessionState.state?.phase;
    const inRefuge=sessionState.mode==='camp'&&(phase==='camp'||phase==='victory');
    const screen=inRefuge?'safe':'menu';
-   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:screen});
+   const heroIndex=sessionState.desktop?.creator?.hero??0;
+   audio.music.showScreen(creating?{name:'creator',cls:sessionState.draft?.[heroIndex]?.cls}:{name:screen});
    if(creating)progress?.reset();
    else observeProgress();
   }
@@ -290,10 +291,10 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    makeId:()=>platform.makeId(),maps:MAPS,portraits:PORTRAITS,escape:esc,
    openCampaign,importCampaign,resetBattle:()=>sessionState.desktop.battle.reset(),resetCreator:()=>sessionState.desktop.creator.reset(),
    clearReport:()=>sessionState.desktop.shell.report(''),report:message=>sessionState.desktop.shell.report(message),
-   render,setup,camp,makeApprentice,onLibraryShown:announce,
+   render,setup,camp,makeApprentice,onSetupShown:announce,
    normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
    getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
-    refresh:()=>{setup();announce()},rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
+    refresh:()=>setup(),rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
     allocate,resetAttrs:player=>{player.attrs=zeroAttrs()},changeClass:(player,cls)=>{player.cls=cls;player.portrait=1;player.learned={};player.talents=[];player.weapon=defaultWeapon(player)},
     missing:player=>buildProgression.creationIssues(player).map(issue=>[issue.step,issue.message]),
     warnings:player=>buildProgression.creationWarnings(player),

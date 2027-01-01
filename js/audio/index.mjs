@@ -17,6 +17,10 @@ const OUTCOME_SECONDS = 12;
 const LATE = new Set(['combat.victory', 'combat.defeat', 'ui.combatend']);
 const DUCK_CUES = new Set(['combat.critical', 'combat.death', 'combat.explosion']);
 
+export function musicalIdentity(hero) {
+  return hero && { cls: hero.cls, specialization: MUSIC_ELEMENTS.find(key => hero.talents?.includes(key)) };
+}
+
 export function createAudio(win, { engine = new AudioEngine({
   catalog: SOUND_CATALOG,
   createContext: () => new (win.AudioContext ?? win.webkitAudioContext)(),
@@ -71,7 +75,7 @@ export function createAudio(win, { engine = new AudioEngine({
       combatVoices.clear();
     },
     // Un observador por fuente de estado; el primero que recibe solo fija la base.
-    observer() {
+    observer({ heroId } = {}) {
       let difficult = false;
       const health = new Map();
       const sounds = createStateObserver(id => {
@@ -99,11 +103,8 @@ export function createAudio(win, { engine = new AudioEngine({
           if (state.phase === 'battle') {
             const danger = combatDanger(state, difficult, health);
             difficult = danger.difficult;
-            music.set('combat', {
-              ...danger,
-              cls: state.party?.[0]?.cls,
-              specialization: state.party?.[0]?.talents?.find(key => MUSIC_ELEMENTS.includes(key))
-            });
+            const hero = heroId == null ? state.party?.[0] : state.party?.find(unit => unit.id === heroId);
+            music.set('combat', { ...danger, ...musicalIdentity(hero) });
             outcome(null);
           }
           sounds.observe(state, options);

@@ -10,7 +10,7 @@ export function createSessionPresentation(dependencies) {
     $, document, platform, session, makeId, maps, portraits, escape,
     openCampaign, importCampaign, resetBattle, resetCreator, clearReport,
     report, render, setup, camp, getCreatorOptions, makeApprentice,
-    save, rules, onLibraryShown
+    save, rules, onSetupShown
   } = dependencies;
 
   function campContext() {
@@ -82,13 +82,14 @@ export function createSessionPresentation(dependencies) {
         resume(id);
       }
     });
-    onLibraryShown?.();
+    onSetupShown?.();
   }
 
   function showCreator() {
     session.mode = 'setup';
     for (const player of session.draft) dependencies.normalizePlayer(player);
     renderCreator({ $, desktop: session.desktop, ...getCreatorOptions() });
+    onSetupShown?.();
   }
 
   function mount(services) {
