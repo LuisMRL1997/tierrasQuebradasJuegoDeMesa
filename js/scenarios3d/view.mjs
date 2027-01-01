@@ -160,6 +160,7 @@ export function createView(viewport, { presentationFor } = {}) {
     clear() {
       built?.dispose();
       built = null;
+      presentation = null;
       visualRevision++;
     },
     render(dt) {
@@ -171,6 +172,7 @@ export function createView(viewport, { presentationFor } = {}) {
         system.update(dt);
         points.geometry.attributes.position.needsUpdate = true;
       }
+      presentation?.update?.(dt, level, camera());
       resolution.paint(aim, () => renderer.render(scene, camera()));
     },
     dispose() {
