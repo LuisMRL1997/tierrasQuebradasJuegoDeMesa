@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { createSceneRandom } from '../random.mjs';
 import { stoneCanvases, streetTexturePeriod } from './textures.mjs';
 
-const colors = { stone: '#828183', dirt: '#5c5040', water: '#446778' };
+const colors = { stone: '#828183', dirt: '#5c5040' };
 
 function surface(type, own) {
   if (type !== 'cobble' && type !== 'pavement') {
@@ -37,7 +37,7 @@ export function buildStreetGround(root, cells, own) {
     for (const [dx, dz] of [[-1, -1], [-1, 1], [1, 1], [1, -1]]) {
       const px = x + dx * width / 2;
       const pz = z + dz * depth / 2;
-      batch.positions.push(px, elevation - (type === 'water' ? 0.08 : 0), pz);
+      batch.positions.push(px, elevation, pz);
       batch.uv.push(px / streetTexturePeriod, pz / streetTexturePeriod);
       batch.colors.push(shade, shade, shade);
     }

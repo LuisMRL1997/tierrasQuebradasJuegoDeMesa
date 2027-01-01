@@ -3,6 +3,31 @@ import assert from 'node:assert/strict';
 import { artResources, isCazalStreet } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
 import { curbLayout, streetFires } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
 import { stoneCanvases } from '../../js/scenarios3d/cazal-pilot/textures.mjs';
+import { dryGround, waterZones } from '../../js/scenarios3d/cazal-pilot/water-layout.mjs';
+
+test('el canal y las albercas sustituyen el pavimento sin recortar el suelo contiguo', () => {
+  const map = {
+    size: { width: 12, depth: 12 },
+    ground: 'cobble',
+    terrain: [{ type: 'water', x: -4, z: 0, width: 2, depth: 4 }],
+    objects: [{ type: 'water_pool', x: 1, z: 1, size: [1, 0.06, 1], scale: 2 }]
+  };
+  const [canal, pool] = waterZones(map);
+  assert.deepEqual(canal, { ...map.terrain[0], elevation: 0, canal: true });
+  assert.deepEqual(pool, { x: 1, z: 1, width: 2, depth: 2, elevation: 0, canal: false });
+  const dryCell = { type: 'cobble', x: 1, z: 1, width: 4, depth: 4, elevation: 0 };
+  const wetCell = { ...dryCell, type: 'water', x: -4 };
+  const remaining = dryGround([dryCell, wetCell], [pool]);
+  assert.equal(remaining.reduce((area, part) => area + part.width * part.depth, 0), 12);
+  for (const part of remaining) {
+    assert.equal(part.type, 'cobble');
+    assert.ok(Math.abs(part.x - pool.x) >= (part.width + pool.width) / 2
+      || Math.abs(part.z - pool.z) >= (part.depth + pool.depth) / 2);
+  }
+  assert.deepEqual(waterZones({ ...map, terrain: [], objects: [] }), []);
+  assert.deepEqual(dryGround([dryCell], []), [dryCell]);
+  assert.deepEqual(dryGround([{ ...dryCell, width: 1, depth: 1 }], [pool]), []);
+});
 
 test('las texturas de piedra se dibujan con Canvas2D sin roundRect', () => {
   const paths = [];
