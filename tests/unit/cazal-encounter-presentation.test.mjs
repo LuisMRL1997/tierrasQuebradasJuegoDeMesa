@@ -63,3 +63,13 @@ test('los civiles del distrito son humanos y el ambiente cambia de zona sin osci
   assert.equal(sample(9, -8), null);
   assert.equal(urbanAmbience('cazal-sewers', { x: 0, z: -18 }, 'market'), null);
 });
+
+test('el callejón de las tuberías y el cofre se distingue de la avenida contigua', () => {
+  const street = map('cazal-streets');
+  const chest = street.interactions.find(item => item.id === 'cofre-callejon');
+  assert.equal(urbanAmbience(street.id, chest), 'alley');
+  assert.equal(urbanAmbience(street.id, { x: 3, z: -4 }), 'alley');
+  assert.equal(urbanAmbience(street.id, { x: 3, z: -3.25 }, 'alley'), 'alley');
+  assert.equal(urbanAmbience(street.id, { x: 3, z: -2.8 }, 'alley'), null);
+  assert.equal(urbanAmbience(street.id, { x: 0, z: -4 }), null);
+});
