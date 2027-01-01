@@ -4,7 +4,7 @@ Las referencias sirven **solo** para describir atmósfera, instrumentación, gé
 
 ## Identidad general
 
-Fantasía industrial de tono victoriano: investigación, ruinas y fuerzas que superan a quien las usa. Cada clase aporta una familia con dos caras, exploración y combate, que comparten material musical para pasar de una a otra sin ruptura. La música acompaña al encuentro entero: no cambia por turno ni por personaje seleccionado.
+Fantasía industrial de tono victoriano: investigación, ruinas y fuerzas que superan a quien las usa. Cada clase aporta una familia con dos caras, exploración y combate, unidas por su identidad sonora. La música acompaña al encuentro entero: no cambia por turno ni por personaje seleccionado.
 
 ## Arcanistas — Arcano
 
@@ -13,7 +13,7 @@ Referencias: Halo, especialmente Halo 2 (*Pursuit of Truth*, *Peril*, *Under Cov
 - Música cósmica, misteriosa y contemplativa.
 - Sintetizadores atmosféricos, percusión y bajo electrónicos, coro ambiental, cristal y cuerdas cinematográficas.
 - Inmensidad, espacio, tecnología y fenómenos sobrenaturales.
-- En combate aumenta la intensidad electrónica y rítmica.
+- En combate, «El Cántico de la Materia Oscura» tiene un motivo propio: dos ciclos de ritual cósmico con tambores resonantes, percusión metálica, coros de «uuu» y «aaa», cristal electrónico y cuerdas. El segundo ciclo reexpone el motivo con nueva armonía y contrapuntos antes de regresar al inicio del bucle.
 
 ## Bárbaros — Aura interna
 

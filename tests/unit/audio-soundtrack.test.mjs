@@ -51,7 +51,11 @@ test('las 21 piezas de clase son MP3 estéreo; solo sus motivos breves no tienen
       assert.deepEqual(MUSIC_TRACKS[id].files, [filename]);
       assert.equal(MUSIC_TRACKS[id].loop, !motif);
       const duration = mp3Seconds(readFileSync(new URL(`../../${filename}`, import.meta.url)), filename);
-      assert.ok(motif ? duration >= 5 && duration <= 15 : duration >= 120 && duration <= 180, filename);
+      if (cls === 'arcanista' && mode === 'combat') {
+        assert.ok(duration >= 205 && duration <= 220, filename);
+      } else {
+        assert.ok(motif ? duration >= 5 && duration <= 15 : duration >= 120 && duration <= 180, filename);
+      }
     }
   }
 });

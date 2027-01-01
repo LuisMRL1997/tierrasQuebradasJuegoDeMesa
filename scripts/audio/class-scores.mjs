@@ -1,8 +1,8 @@
 // Each hook lists [bar, beat fraction, semitones above the tonic, beats held].
 const identities = {
   arcanista: {
-    titles: ['Cartografía del vacío', 'El tiempo se pliega', 'Meridiano imposible'],
-    key: 52, bpm: [78, 116, 76], meter: [4, 4, 4], bars: [48, 64],
+    titles: ['Cartografía del vacío', 'El Cántico de la Materia Oscura', 'Meridiano imposible'],
+    key: 52, bpm: [78, 86, 76], meter: [4, 4, 4], bars: [48, 76],
     hook: [[0, .08, 0, 1.4], [0, .5, 11, 1.5], [1, .06, 7, .9], [1, .35, 9, .9], [1, .68, 2, 1.2]],
     harmony: [['m9 bVImaj7 IVsus bVIIadd', 'bIIImaj7 IVsus Im bVImaj7', 'bIImaj7 m9 bIIImaj7 V7'],
       ['Im bIImaj7 bVImaj7 V7', 'm9 IVsus bVIIadd bIImaj7', 'bVImaj7 bVIIadd bIIImaj7 V7']],

@@ -82,7 +82,7 @@ El servidor, al aceptar una acción, registra lo ejecutado con `CombatPlayback` 
 | Recursos | Autoría y procedencia | Condiciones de uso |
 | --- | --- | --- |
 | Los 14 MP3 de `assets/audio/music/` (13 temas y la capa de asedio) | Composiciones procedurales originales de Tierras Quebradas, realizadas para el proyecto con `scripts/audio/compose-soundtrack.mjs`. No incorporan grabaciones, muestras, arreglos ni melodías de terceros. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
-| Los 21 MP3 `class-*.mp3` (14 temas y 7 motivos) | Composiciones instrumentales originales de Tierras Quebradas, con síntesis y arreglo en `scripts/audio/{class-scores,class-arrange,voices}.mjs`; incluso los coros son timbres sintetizados sin texto ni grabaciones. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
+| Los 21 MP3 `class-*.mp3` (14 temas y 7 motivos) | Composiciones instrumentales originales de Tierras Quebradas, con síntesis y arreglo en `scripts/audio/{class-scores,class-arrange,voices}.mjs` y una partitura propia para el combate del Arcanista en `scripts/audio/arcanista-combat.py`. Incluso los coros son timbres sintetizados sin texto ni grabaciones. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
 | Efectos y ambientes | Recetas originales de síntesis de `js/audio/catalog/`, sin grabaciones externas. | Recursos propios de Tierras Quebradas. |
 
 «La grieta» (salto de sexta menor y retroceso cromático), «El engranaje» (anacrusa y descenso de cuarta) y «La linterna» (respuesta más luminosa) reaparecen con otras armonías, timbres y ritmos. En Cazal se oyen compases de cinco tiempos y percusión de metal y madera; el almacén reduce el pulso a golpes espaciados, las alcantarillas añaden órgano y gotas resonantes y la guarida usa maderas y cuerdas graves. Los once fondos desarrollan cuatro secciones; los desenlaces condensan los motivos en una cadencia.
@@ -93,12 +93,14 @@ Medición en Chromium de los 14 MP3 decodificados: RMS de −24,45 a −24,44 dB
 
 ### Pistas de clase
 
-Los 21 MP3 nuevos ocupan 26,87 MiB. Las cifras se midieron en Chromium a partir del audio decodificado. «Junta» compara el salto entre la última y la primera muestra con el mayor salto adyacente; no se aplica a los motivos. Para regenerar solo estas pistas: `node scripts/audio/compose-soundtrack.mjs $(node --input-type=module -e 'import {classScores} from "./scripts/audio/class-scores.mjs"; console.log(classScores.map(score => score.name).join(" "))')`.
+«El Cántico de la Materia Oscura» recorre dos ciclos distintos a 86 BPM: el segundo retoma el motivo principal con nuevas armonías y contrapuntos. El arreglo para el juego devuelve al inicio las colas de coro y reverberación. Para regenerarlo: `node scripts/audio/compose-soundtrack.mjs class-arcanista-combat` (requiere también Python 3 con NumPy y SciPy, solo para generar la pista).
+
+Los 21 MP3 de clase ocupan 27,93 MiB. Las cifras se midieron en Chromium a partir del audio decodificado. «Junta» compara el salto entre la última y la primera muestra con el mayor salto adyacente; no se aplica a los motivos. Para regenerar solo estas pistas: `node scripts/audio/compose-soundtrack.mjs $(node --input-type=module -e 'import {classScores} from "./scripts/audio/class-scores.mjs"; console.log(classScores.map(score => score.name).join(" "))')`.
 
 | Pieza | Clase y versión | Timbres principales | Duración | KiB | RMS (dBFS) | Pico (dBFS) | Junta |
 | --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Cartografía del vacío | Arcanista · exploración | Cristal, coro, celesta | 147.69 s | 2020.1 | -24.45 | -10.69 | 0.479 |
-| El tiempo se pliega | Arcanista · combate | Sintetizador, cuerdas, electrónica | 132.41 s | 1811.2 | -24.44 | -9.94 | 0.400 |
+| El Cántico de la Materia Oscura | Arcanista · combate | Coro, tambores resonantes, metal, cristal y cuerdas | 212.09 s | 2900.9 | -24.44 | -8.17 | 0.021 |
 | Meridiano imposible | Arcanista · motivo | Cristal, celesta, coro | 9.47 s | 130.5 | -24.45 | -11.65 | — |
 | La raíz del trueno | Zahorí · exploración | Madera folk, cuerda, guitarra | 147.27 s | 2014.4 | -24.45 | -10.30 | 0.298 |
 | Pacto de las nueve fuerzas | Zahorí · combate | Guitarra eléctrica, batería, metales, coro | 137.14 s | 1875.9 | -24.45 | -9.99 | 0.235 |
