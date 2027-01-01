@@ -106,8 +106,8 @@ function softenShoulders(mesh) {
   mesh.normals = smoothNormals(positions,indices);
 }
 
-function shirt(id, m) {
-  const torso = paddedTorso(0.022);
+export function shirt(id, m, { equipment = false, heavy = false } = {}) {
+  const torso = paddedTorso(heavy ? 0.037 : 0.022);
   torso.at(-1)[0] = 1.479;
   torso.at(-1)[3] = 0.080;
   torso.at(-1)[4] = 0.073;
@@ -123,7 +123,7 @@ function shirt(id, m) {
   shoulder[0] -= .008;
   torso.splice(-1,0,[1.437,0,0,.153,.094,["chest"]]);
   const parts = [plainLoft(m.cloth, torso, {sides:20, shape:tailored})];
-  if (id === "long_sleeve") parts.push(...baldric(m), ...pair(side => wraps(m,side)));
+  if (id === "long_sleeve" && !equipment) parts.push(...baldric(m), ...pair(side => wraps(m,side)));
   // Cuello vuelto, tira de cierre y broches sobre la costura central.
   parts.push(tailoredLoft(m.leather, centered("chest", [
     [1.446,.159,.103], [1.474,.101,.09], [1.513,.086,.079],
@@ -150,13 +150,14 @@ function shirt(id, m) {
   }
   if (id !== "sleeveless") {
     parts.push(...pair(side => {
-      const rows = sleeveRings(side,id === "long_sleeve");
+      const rows = sleeveRings(side,id === "long_sleeve").map(([y, x, z, w, d, bind]) =>
+        [y, x, z, w + (heavy ? 0.008 : 0), d + (heavy ? 0.008 : 0), bind]);
       const cuff = rows.slice(0, 2).map(([y, x, z, w, d, bind], index, [first]) => [
         index ? Math.min(y, first[0] + 0.022) : y - 0.006, x, z, w + 0.005, d + 0.005, bind,
       ]);
       joinSleeve(parts[0],rows,side,torso.length-3);
       const pieces = [tailoredLoft(m.trim, cuff, 12)];
-      if (id === "long_sleeve") {
+      if (id === "long_sleeve" && !equipment) {
         const sign = side === "l" ? 1 : -1;
         const fold = (h,w) => [h,sign*(.327-(h-1.145)*.388),.01,w,w+.003,["upper_arm_"+side]];
         pieces.push(tailoredLoft(m.cloth, [

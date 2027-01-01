@@ -105,7 +105,7 @@ def run(page, url):
     expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
     page.locator('[data-gear-open$=",armor"]').click()
     assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["0 F", "1 F", "3 F", "5 F"]
-    with page.expect_response(lambda response: response.url.endswith("/chest_pesado.glb") and response.ok):
+    with page.expect_response(lambda response: response.url.endswith("/chest_chaqueta_pesada.glb") and response.ok):
         page.locator('[data-gear-pick="s0,armor,2"]').click()
     page.locator('[data-gear-open$=",weapon"]').click()
     page.locator('[data-gear-hands="s0,2"]').click()
@@ -118,7 +118,7 @@ def run(page, url):
     assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["1 F", "3 F", "5 F"]
     expect(page.locator('[data-gear-pick="s0,offhand,none"]')).to_be_visible()
     page.locator('[data-gear-cost="s0,1"]').click()
-    with page.expect_response(lambda response: response.url.endswith("/escudo_antidisturbios.glb") and response.ok):
+    with page.expect_response(lambda response: response.url.endswith("/escudo_guardian.glb") and response.ok):
         page.locator('[data-gear-pick="s0,offhand,wardShield"]').click()
     page.locator('[data-gear-open$=",offhand"]').click()
     page.locator('[data-gear-cost="s0,5"]').click()

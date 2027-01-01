@@ -1,4 +1,5 @@
 import { block, crystal, faceForward, grip, profile, rod } from "./equipment-shapes.mjs";
+import { specialOffhandMeshes } from "./equipment-special-offhands.mjs";
 
 function shield(m) {
   return [
@@ -63,6 +64,7 @@ function reserveCell(m) {
 }
 
 export const offhandMeshes = {
+  ...specialOffhandMeshes,
   escudo_antidisturbios: shield,
   cuchillo_auxiliar: knife,
   foco_portatil: portableFocus,

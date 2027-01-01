@@ -102,9 +102,10 @@ export class GltfWriter {
     if (!parts.length) throw new TypeError("La malla no tiene superficies.");
     const { materials, meshes } = this.#document;
     const attribute = (data, type, bounds = false) => this.#accessor(data, type, { target: 34962, bounds });
-    const primitives = parts.map(({ positions, normals, colors, joints, weights, indices, material }) => {
+    const primitives = parts.map(({ positions, normals, colors, joints, weights, uv, indices, material }) => {
       const count = positions.length / 3;
       if ((colors && colors.length !== positions.length) || !Number.isInteger(count) || count === 0 || normals.length !== positions.length ||
+          (uv && (uv.length !== count * 2 || uv.some(value => !Number.isFinite(value)))) ||
           (skinned && (joints.length !== count * 4 || weights.length !== count * 4)) || !indices.length ||
           indices.length % 3 || indices.some(index => !Number.isInteger(index) || index < 0 || index >= count)) {
         throw new TypeError(`Malla no válida: ${name}.`);
@@ -114,6 +115,7 @@ export class GltfWriter {
         attributes: {
           POSITION: attribute(new Float32Array(positions), "VEC3", true),
           ...(colors && { COLOR_0: attribute(new Float32Array(colors), "VEC3") }),
+          ...(uv && { TEXCOORD_0: attribute(new Float32Array(uv), "VEC2") }),
           NORMAL: attribute(new Float32Array(normals), "VEC3"),
           ...(skinned && {
             JOINTS_0: attribute(new Uint16Array(joints), "VEC4"),

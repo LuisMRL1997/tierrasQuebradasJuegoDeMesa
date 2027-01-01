@@ -150,6 +150,9 @@ def verify_equipment_assembly(page):
           materials.get('metal_dark').roughness === primary.roughness) {
         throw Error('La utilería no se ancla o no respeta color, acabado y materiales fijos.');
       }
+      if (!primary.map || !primary.bumpMap || !primary.roughnessMap) {
+        throw Error('El arma no tiene mapas de color, relieve y rugosidad.');
+      }
       view.model.updateMatrixWorld(true);
       const before = weapon.matrixWorld.clone();
       const mixer = new AnimationMixer(view.model);
@@ -198,6 +201,32 @@ def verify_equipment_assembly(page):
         throw Error('La operación incremental altera el cuerpo, el rig o la animación.');
       }
     }""")
+
+
+def verify_chest_dyes(page):
+    page.evaluate("""async () => {
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { armorSlots } = await import('/js/characters3d/equipment-catalog.mjs');
+      const view = await createCharacterAssembler();
+      await view.apply({ id: 'camisas', body: 'humanoid_female', shirt: 'long_sleeve', boots: 'shoes' });
+      for (const [id, piece] of Object.entries(armorSlots.armorChest).filter(([_, piece]) => !piece.tier)) {
+        await view.equip('armorChest', id, { shirtColor: '#b96238' });
+        let primary;
+        view.model.getObjectByName(id).traverse(mesh => {
+          if (mesh.isMesh && mesh.material.name === 'armor_primary') primary = mesh.material;
+        });
+        if (!primary?.map || !primary.bumpMap || !primary.roughnessMap || primary.color.getHexString() !== 'b96238') {
+          throw Error('Faltan textura o tinte en ' + id);
+        }
+        if (view.model.getObjectByName('long_sleeve').visible || view.model.getObjectByName('head_ligero')) {
+          throw Error('La armadura de pecho deja visible la camisa inferior o añade un casco.');
+        }
+      }
+      await view.unequip('armorChest');
+      if (!view.model.getObjectByName('long_sleeve').visible) throw Error('No se restauró la camisa.');
+      view.dispose();
+    }""")
+    print("Equipamiento PBR: siete diseños de pecho tintados y camisa inferior restaurada.")
 
 
 def verify_equipment_controls(page, screenshots):
@@ -348,6 +377,7 @@ def verify_viewer(page, screenshots):
     expect(page.locator("#status")).to_have_text("Ficha JSON copiada.")
     verify_assembly(page)
     verify_equipment_assembly(page)
+    verify_chest_dyes(page)
     verify_modern_assembly(page)
     verify_paused_expression(page)
     expect(page.locator("#model-variant")).to_have_count(0)

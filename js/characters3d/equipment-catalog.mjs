@@ -22,8 +22,23 @@ export const weapons = Object.freeze(Object.fromEntries([
   ["cuchilla_vibratoria", "Cuchilla vibratoria", "one_hand"],
   ["carabina_resortes", "Carabina de resortes", "two_hand"],
   ["amplificador_campo", "Amplificador de campo", "two_hand"],
-].map(([id, label, grip, socket = "socket_hand_r"], catalogIndex) => [id, Object.freeze({
-  id, catalogIndex, label, grip, socket,
+  ["espadon", "Espadón", "two_hand", "socket_hand_r", 277],
+  ["hacha_mano", "Hacha", "one_hand", "socket_hand_r", 298],
+  ["hacha_guerra", "Hacha de guerra", "two_hand", "socket_hand_r", 320],
+  ["martillo_mano", "Martillo", "one_hand", "socket_hand_r", 341],
+  ["martillo_guerra", "Martillo de guerra", "two_hand", "socket_hand_r", 363],
+  ["hoz", "Hoz", "one_hand", "socket_hand_r", 384],
+  ["guadana", "Guadaña", "two_hand", "socket_hand_r", 406],
+  ["cuchillo_carnicero", "Cuchillo de carnicero", "one_hand", "socket_hand_r", 427],
+  ["cuchilla_verdugo", "Cuchilla de verdugo", "two_hand", "socket_hand_r", 449],
+  ["daga", "Daga", "one_hand", "socket_hand_r", 470],
+  ["katana", "Katana", "two_hand", "socket_hand_r", 492],
+  ["lanza", "Lanza", "two_hand", "socket_hand_r", 513],
+  ["varita_magica", "Varita mágica", "one_hand", "socket_hand_r", 534],
+  ["cuchilla_demolicion", "Cuchilla de demolición", "one_hand", "socket_hand_r", 30],
+  ["daga_serpiente", "Daga de la serpiente", "one_hand", "socket_hand_r", 556],
+].map(([id, label, grip, socket = "socket_hand_r", catalogIndex], index) => [id, Object.freeze({
+  id, catalogIndex: catalogIndex ?? index, label, grip, socket,
   asset: `${equipmentPath}/weapons/${id}.glb`,
   materials: weaponMaterials,
   compatibleWithOffhand: grip === "one_hand",
@@ -37,6 +52,11 @@ export const offhands = Object.freeze(Object.fromEntries([
   ["foco_portatil", "focus", "Foco portátil", "socket_hand_l"],
   ["manual_sellos", "manual", "Manual de sellos", "socket_hand_l"],
   ["reserva_canalizacion", "cell", "Reserva de canalización", "socket_hip_l"],
+  ["incienso", "incenseGear", "Incienso", "socket_hand_l"],
+  ["medallon_sanador", "healingMedal", "Medallón sanador", "socket_hand_l"],
+  ["escudo_guardian", "wardShield", "Escudo", "socket_arm_l"],
+  ["foco_concentracion", "concentration", "Foco de concentración", "socket_hand_l"],
+  ["pistola_auxiliar", "auxPistol", "Pistola auxiliar", "socket_hand_l"],
 ].map(([id, catalogKey, label, socket]) => [id, Object.freeze({
   id, catalogKey, label, socket,
   asset: `${equipmentPath}/offhands/${id}.glb`,
@@ -50,6 +70,35 @@ const armorMaterials = Object.freeze({
 });
 
 const tiers = ["ligero", "intermedio", "pesado"];
+const sleeves = ["body_upper_arm_l", "body_upper_arm_r", "body_forearm_l", "body_forearm_r"];
+const equippedPieces = {
+  armorChest: [
+    ["chest_camisa_liviana", "Camisa de manga corta", "weave"],
+    ["chest_camisa_normal", "Camisa de manga larga", "weave", sleeves],
+    ["chest_camisa_astucia", "Camisa de Astucia", "lightning", sleeves],
+    ["chest_camisa_versatilidad", "Camisa de Versatilidad", "plaid", sleeves],
+    ["chest_camisa_pericia", "Camisa de Pericia", "chevron", sleeves],
+    ["chest_chaqueta_pesada", "Chaqueta de cuero pesada", "leather", sleeves],
+    ["chest_cocodrilo", "Pechera de piel de cocodrilo", "scales"],
+  ],
+  armorGloves: [["gloves_cocodrilo", "Guantes de piel de cocodrilo", "scales", ["body_hand_l", "body_hand_r"]]],
+  armorBoots: [["boots_cocodrilo", "Botas de piel de cocodrilo", "scales", ["body_foot_l", "body_foot_r"]]],
+};
+
+function equippedArmor(slot) {
+  return (equippedPieces[slot] ?? []).map(([id, label, texture, covered = []]) => {
+    const chest = slot === "armorChest";
+    return [id, Object.freeze({
+      id, label, texture, skeleton: "humanoid",
+      asset: `${equipmentPath}/armor/${id}.glb`,
+      materials: chest ? Object.freeze({ ...armorMaterials, armor_primary: "shirtColor" }) : armorMaterials,
+      coversSlot: chest ? "shirt" : slot === "armorGloves" ? "gloves" : "boots",
+      shortSleeves: id === "chest_camisa_liviana",
+      hidesBodyParts: Object.freeze(chest ? ["body_torso", ...covered] : covered),
+    })];
+  });
+}
+
 const slotDefinitions = [
   ["armorHead", "head", ["Casquete de exploración", "Yelmo de asalto", "Casco industrial"]],
   ["armorShoulders", "shoulders", ["Hombreras flexibles", "Hombreras laminadas", "Hombreras de placas"]],
@@ -72,7 +121,7 @@ function hiddenParts(slot, tier) {
 
 export const armorSlots = Object.freeze(Object.fromEntries(slotDefinitions.map(([slot, prefix, labels]) => [
   slot,
-  Object.freeze(Object.fromEntries(tiers.map((tier, index) => {
+  Object.freeze(Object.fromEntries([...tiers.map((tier, index) => {
     const id = `${prefix}_${tier}`;
     return [id, Object.freeze({
       id, label: labels[index], tier,
@@ -81,7 +130,7 @@ export const armorSlots = Object.freeze(Object.fromEntries(slotDefinitions.map((
       hidesBodyParts: Object.freeze(hiddenParts(slot, tier)),
       skeleton: "humanoid",
     })];
-  }))),
+  }), ...equippedArmor(slot)])),
 ])));
 
 export const armorSets = Object.freeze(Object.fromEntries([

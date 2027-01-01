@@ -33,8 +33,8 @@ test("normaliza fichas completas de Fase 1 con el equipamiento vacío y los acab
 });
 
 test("acepta todas las armas, piezas auxiliares y armaduras en su propia ranura", () => {
-  assert.equal(Object.keys(weapons).length, 12);
-  assert.equal(Object.keys(offhands).length, 5);
+  assert.equal(Object.keys(weapons).length, 27);
+  assert.equal(Object.keys(offhands).length, 10);
   assert.deepEqual(Object.keys(armorSlots), [
     "armorHead", "armorShoulders", "armorChest", "armorBack", "armorBracers", "armorGloves",
     "armorBelt", "armorLegs", "armorBoots", "armorAccessory",

@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 
 import { armorSlots, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
 import { armorMesh } from "./equipment-armor.mjs";
+import { garmentArmorMeshes } from "./equipment-garments.mjs";
+import { withEquipmentUV } from "./equipment-uv.mjs";
 import { offhandMeshes } from "./equipment-offhands.mjs";
 import { weaponMeshes } from "./equipment-weapons.mjs";
 import { GltfWriter } from "./gltf-writer.mjs";
@@ -15,6 +17,7 @@ const styles = {
   accent: { color: [0.81, 0.40, 0.13, 1], metallic: 0.27, roughness: 0.46 },
   grip: { color: [0.055, 0.038, 0.028, 1], roughness: 0.86 },
   metal_dark: { color: [0.065, 0.081, 0.095, 1], metallic: 0.53, roughness: 0.57 },
+  ember: { color: [0.94, 0.19, 0.037, 1], roughness: 0.69, emissive: [0.85, 0.18, 0.025] },
   armor_primary: { color: [0.18, 0.24, 0.28, 1], metallic: 0.36, roughness: 0.59 },
   armor_secondary: { color: [0.066, 0.079, 0.097, 1], metallic: 0.23, roughness: 0.74 },
   armor_accent: { color: [0.69, 0.35, 0.12, 1], metallic: 0.25, roughness: 0.52 },
@@ -33,7 +36,7 @@ function makeAsset(id, makeMesh, skinned = false) {
     });
   }
   const skin = skinned ? writeHumanoidRig(writer) : undefined;
-  const mesh = writer.addMesh(id, makeMesh(materials), { skinned });
+  const mesh = writer.addMesh(id, makeMesh(materials).map(part => withEquipmentUV(part, skinned)), { skinned });
   writer.addNode(id, { mesh, skin });
   return writer.toBuffer();
 }
@@ -47,7 +50,8 @@ export function buildEquipmentAssets() {
   }
   for (const [slot, pieces] of Object.entries(armorSlots)) {
     for (const { id, asset, tier } of Object.values(pieces)) {
-      assets.set(asset, makeAsset(id, materials => armorMesh(slot, tier, materials), true));
+      const geometry = garmentArmorMeshes[id] ?? (materials => armorMesh(slot, tier, materials));
+      assets.set(asset, makeAsset(id, geometry, true));
     }
   }
   return assets;

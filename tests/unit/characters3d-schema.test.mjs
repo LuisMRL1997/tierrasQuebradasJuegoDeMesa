@@ -5,8 +5,8 @@ import { appearanceDefaults, normalizeCharacterConfig } from "../../js/character
 import { characterPresets } from "../../js/characters3d/presets.mjs";
 import { equipmentSockets } from "../../js/characters3d/catalog.mjs";
 import { armorSetPatch, armorSets, armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
-import { BASE_OFFHAND } from "../../js/data/offhands.mjs";
-import { BASE_WEAP } from "../../js/data/weapons.mjs";
+import { OFFHAND } from "../../js/data/offhands.mjs";
+import { BASE_WEAP, WEAP, WEAPON_FAMILY } from "../../js/data/weapons.mjs";
 
 test("acepta el ejemplo JSON del herrero y normaliza los campos de apariencia", () => {
   const input = JSON.parse(`{
@@ -66,16 +66,22 @@ test("rechaza fichas vacías, identificadores o colores inválidos y piezas ajen
 });
 
 test("el catálogo visual conserva los índices de armas y las claves de equipo auxiliar", () => {
-  assert.deepEqual(Object.values(weapons).map(weapon => weapon.label), BASE_WEAP.map(([label]) => label));
-  for (const [index, weapon] of Object.values(weapons).entries()) {
+  const legacyWeapons = Object.values(weapons).slice(0, BASE_WEAP.length);
+  assert.deepEqual(legacyWeapons.map(weapon => weapon.label), BASE_WEAP.map(([label]) => label));
+  for (const [index, weapon] of legacyWeapons.entries()) {
     assert.equal(weapon.catalogIndex, index);
     assert.equal(weapon.grip, BASE_WEAP[index][3] === 1 ? "one_hand" : "two_hand");
     assert.equal(weapon.socket, weapon.id === "arco_compuesto" ? "socket_hand_l" : "socket_hand_r");
     assert.equal(weapon.compatibleWithOffhand, weapon.grip === "one_hand");
   }
-  const { none, ...baseOffhands } = BASE_OFFHAND;
+  assert.deepEqual(new Set(Object.values(weapons).map(({ catalogIndex }) => catalogIndex)), new Set(WEAPON_FAMILY));
+  for (const { catalogIndex, grip, compatibleWithOffhand } of Object.values(weapons)) {
+    assert.equal(grip, WEAP[catalogIndex][3] === 1 ? "one_hand" : "two_hand");
+    assert.equal(compatibleWithOffhand, grip === "one_hand");
+  }
   assert.deepEqual(Object.fromEntries(Object.values(offhands).map(item => [item.catalogKey, item.label])),
-    Object.fromEntries(Object.entries(baseOffhands).map(([key, item]) => [key, item.name])));
+    Object.fromEntries(Object.entries(OFFHAND).filter(([key]) => key !== "none" && !/\d$/.test(key))
+      .map(([key, item]) => [key, item.name])));
   for (const { socket } of Object.values(offhands)) assert.ok(Object.hasOwn(equipmentSockets, socket));
   assert.equal(offhands.reserva_canalizacion.socket, "socket_hip_l");
 });
@@ -87,7 +93,7 @@ test("los conjuntos completan las diez ranuras y declaran un acabado y colores",
     assert.ok(Object.hasOwn(materialFinishes, set.armorFinish));
     for (const channel of ["Primary", "Secondary", "Accent"]) assert.match(set[`armor${channel}Color`], /^#[0-9A-F]{6}$/);
     for (const [slot, pieces] of Object.entries(armorSlots)) {
-      assert.equal(Object.keys(pieces).length, 3);
+      assert.equal(Object.values(pieces).filter(piece => piece.tier).length, 3);
       if (tier === "none") assert.equal(set[slot], "none");
       else assert.equal(pieces[set[slot]].tier, tier);
     }
