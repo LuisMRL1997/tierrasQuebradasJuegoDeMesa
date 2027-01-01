@@ -26,3 +26,43 @@ test('un equipo ya por debajo del mínimo conserva su resolución', () => {
   assert.equal(run(governor, 0, 400, 20), 0);
   assert.equal(governor.ratio, 0.4);
 });
+
+const atFloor = () => {
+  const governor = createResolutionGovernor(0.5);
+  governor.sample(0);
+  return governor;
+};
+
+test('en el mínimo, un fotograma lento deja descansar antes de volver a dibujar', () => {
+  const governor = atFloor();
+  governor.sample(400);
+  assert.equal(governor.draws, false);
+  governor.sample(1100);
+  assert.equal(governor.draws, false);
+  governor.sample(1200);
+  assert.equal(governor.draws, true);
+  // Con fotogramas rápidos vuelve a dibujar todos.
+  governor.sample(1216);
+  assert.equal(governor.draws, true);
+});
+
+test('la pausa está acotada y se cancela al borrarse el lienzo', () => {
+  const governor = atFloor();
+  governor.sample(60000);
+  assert.equal(governor.draws, false);
+  governor.sample(63000);
+  assert.equal(governor.draws, true);
+  governor.sample(63400);
+  assert.equal(governor.draws, false);
+  governor.wake();
+  governor.sample(63416);
+  assert.equal(governor.draws, true);
+});
+
+test('por encima del mínimo se dibujan todos los fotogramas', () => {
+  const governor = createResolutionGovernor(1.75);
+  for (let now = 0; now <= 800; now += 400) {
+    governor.sample(now);
+    assert.equal(governor.draws, true);
+  }
+});

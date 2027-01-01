@@ -57,6 +57,7 @@ export function createView(viewport) {
     const width = viewport.clientWidth || 1;
     const height = viewport.clientHeight || 1;
     renderer.setSize(width, height, false);
+    resolution.wake();
     const aspect = width / height;
     const half = zoom / 2;
     // En pantallas estrechas se conserva el ancho visible para no recortar el entorno.
@@ -162,7 +163,7 @@ export function createView(viewport) {
         points.geometry.attributes.position.needsUpdate = true;
       }
       aim();
-      renderer.render(scene, camera());
+      if (resolution.draws) renderer.render(scene, camera());
     },
     dispose() {
       revision++;
