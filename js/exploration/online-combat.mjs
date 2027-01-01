@@ -4,6 +4,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { createCombatReplay, playSteps } from './combat-replay.mjs';
+import { blocksPlaybackInput } from '../combat/playback-timing.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { findEncounter } from './region-encounters.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
@@ -126,7 +127,7 @@ async function start(api) {
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const closing = snapshot.game.phase !== 'battle';
       const interactive = !closing && mine() && snapshot.seq === api.view().snapshot.seq &&
-        steps.events.every(event => !event.moved);
+        !blocksPlaybackInput(steps.events);
       if (interactive) {
         battle.deferOnlinePlayback = true;
         showSnapshot(snapshot, true);

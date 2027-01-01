@@ -2,7 +2,7 @@ import { createInlineConfirmation, bindTargetConfirmation } from './battle-targe
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
-import { beatDuration, playbackBeats } from '../combat/playback-timing.mjs';
+import { beatDuration, blocksPlaybackInput, playbackBeats } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
 import { menuEntries } from './action-menu-model.mjs';
@@ -119,7 +119,7 @@ export class BattleView {
     }
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
     const beats = playbackBeats(batch);
-    const blocking = terminal || batch.some(event => event.moved);
+    const blocking = terminal || blocksPlaybackInput(batch);
     let index = 0;
     let timer;
     let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;

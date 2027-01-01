@@ -22,6 +22,10 @@ export function writePlaybackSpeed(storage, speed) {
   }
 }
 
+export function blocksPlaybackInput(events) {
+  return events.some(event => event.moved || (event.from > 0 && event.to <= 0));
+}
+
 export function playbackBeats(events) {
   const participants = event => event?.from !== undefined && !event.moved && event.sourceId && event.targetId
     ? new Set([event.sourceId, event.targetId]) : null;

@@ -1,11 +1,29 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { playbackBeats, readPlaybackSpeed, writePlaybackSpeed, PLAYBACK_SPEEDS } from '../../js/combat/playback-timing.mjs';
+import { blocksPlaybackInput, playbackBeats, readPlaybackSpeed, writePlaybackSpeed, PLAYBACK_SPEEDS } from '../../js/combat/playback-timing.mjs';
+import { createPlaybackGuard } from '../../js/combat3d/tile-highlights.mjs';
 import { playSteps } from '../../js/exploration/combat-replay.mjs';
 import { createCombatSession } from '../helpers/combat-session.mjs';
 
 const enemy = { sourceId: 'e1', targetId: 'p1', side: 'Enemigo', from: 10, to: 6 };
 const familiar = { sourceId: 'f1', targetId: 'e2', side: 'Familiar', from: 10, to: 8 };
+
+test('un golpe letal bloquea el clic de casilla aunque el combate continúe', () => {
+  const events = [{ ...enemy, to: 0 }, familiar];
+  const guard = createPlaybackGuard();
+  const clicks = [];
+  if (blocksPlaybackInput(events)) guard.hold(() => {
+    clicks.push('omitir');
+    guard.release();
+  });
+  guard.click({ select: () => clicks.push('mover') });
+  assert.deepEqual(clicks, ['omitir']);
+  guard.click({ select: () => clicks.push('mover') });
+  assert.deepEqual(clicks, ['omitir', 'mover']);
+  assert.equal(blocksPlaybackInput([enemy, familiar]), false);
+  assert.equal(blocksPlaybackInput([]), false);
+  assert.equal(blocksPlaybackInput([{ moved: true }]), true);
+});
 
 test('solo los golpes de participantes distintos pueden reproducirse al mismo tiempo', () => {
   const dependent = { ...enemy, from: 6, to: 1 };

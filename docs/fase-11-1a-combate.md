@@ -71,13 +71,13 @@ válidas. Ninguna de estas rutas decide costes, alcance o munición en la vista.
 
 Los impactos consecutivos sin movimiento que no comparten participantes pueden compartir
 un paso. Los que comparten unidad, los desplazamientos y los pasos con dependencias
-conservan su orden. En solitario los golpes sin desplazamiento ya no bloquean la entrada;
-si hay un desplazamiento, un clic durante la reproducción la omite sin elegir una casilla
-que todavía se esté mostrando en su posición anterior. La última acción de un encuentro
+conservan su orden. En solitario los golpes que no desplazan ni derrotan a una unidad no
+bloquean la entrada. Si cambia la ocupación, un clic durante la reproducción la omite
+sin elegir una casilla que aún muestra la figura anterior. La última acción de un encuentro
 sigue siendo solo presentación hasta mostrar el resultado.
 
 En cooperativo, solo se permite actuar mientras se reproduce si ya se muestra la última
-instantánea confirmada, no hay desplazamientos pendientes y el turno es propio. Una orden
+instantánea confirmada, no hay cambios de ocupación pendientes y el turno es propio. Una orden
 desde esa vista interrumpe la presentación y se envía al servidor; una vista vieja o ajena
 nunca envía la orden. Se mantiene la cola para el resto de los casos.
 
