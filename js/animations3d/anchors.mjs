@@ -14,6 +14,7 @@ const creature = {
   rodent: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
   serpent: { chest: "mid", jaw: "socket_jaw" },
   cobra: { chest: "front_3", jaw: "socket_jaw" },
+  crocodile: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
   turret: { chest: "yaw", jaw: "socket_muzzle" },
   drone: { chest: "hull", jaw: "head" },
   crawler: { chest: "segment_1", jaw: "head" },

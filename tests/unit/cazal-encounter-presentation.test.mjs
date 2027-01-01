@@ -7,6 +7,7 @@ import { urbanAmbience } from '../../js/exploration/urban-ambience.mjs';
 import { cazalCivilians } from '../../js/characters3d/cazal-civilians.mjs';
 import { characterPresets } from '../../js/characters3d/presets.mjs';
 import { AMBIENCE_SOUNDS } from '../../js/audio/catalog/ambience.mjs';
+import { mapUnit } from '../../js/combat3d/unit-mapper.mjs';
 
 const map = id => ({ encounters: [], ...JSON.parse(readFileSync(new URL(`../../assets/scenarios/${id}.json`, import.meta.url))) });
 const party = [{ id: 'p1' }];
@@ -20,7 +21,11 @@ test('Cazal muestra las mismas especies y roles que el combate sin reproducir to
     ['monster', 'monster']);
   assert.ok(figures.find(({ id }) => id === 'acecho-cazal').item.hidden);
   const sewer = map('cazal-sewers');
-  assert.equal(encounterFigures(sewer, party).find(({ id }) => id === 'cocodrilo').models.length, 1);
+  const crocodiles = encounterFigures(sewer, party).find(({ id }) => id === 'cocodrilo').models;
+  assert.deepEqual(crocodiles.map(({ config }) => config.species), ['crocodile']);
+  const crocodile = mapUnit({ id: 'boss', foeKind: 'sewerCrocodile' }, 'enemy');
+  assert.equal(crocodile.anatomy, 'crocodile');
+  assert.equal(crocodile.config.species, crocodiles[0].config.species);
   assert.ok(encounterFigures(map('cazal-warehouse'), party)[0].item.hidden);
   assert.deepEqual(encounterFigures({ id: 'otro-mapa', interactions: [], encounters: [] }, party), []);
 });

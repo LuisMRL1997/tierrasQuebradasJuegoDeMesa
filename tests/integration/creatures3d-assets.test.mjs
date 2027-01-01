@@ -182,6 +182,8 @@ test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias",
       ..."fl fr bl br".split(" ").flatMap(id => [`upper_${id}`, `paw_${id}`]), "tail_1", "tail_2", "tail_3", "tail_4"],
     serpent: serpentJoints,
     cobra: serpentJoints,
+    crocodile: ["pelvis", "chest", "neck", "head", "jaw",
+      ..."fl fr bl br".split(" ").flatMap(id => [`upper_${id}`, `paw_${id}`]), "tail_1", "tail_2", "tail_3", "tail_4"],
   };
   assert.equal(species.dragon_tempest.asset, species.dragon_neutral.asset);
   for (const [family, joints] of Object.entries(expectedJoints)) {
@@ -229,8 +231,8 @@ test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias",
   }
 });
 
-test("roedores y serpientes no atraviesan el suelo en ningún fotograma", async () => {
-  for (const family of ["rodent", "serpent", "cobra"]) {
+test("roedores, serpientes y cocodrilos no atraviesan el suelo en ningún fotograma", async () => {
+  for (const family of ["rodent", "serpent", "cobra", "crocodile"]) {
     const familyRig = loadGlb(await readAsset(rigCatalog[family].asset));
     const jointNodes = familyRig.skins[0].joints;
     const inverses = familyRig.read(familyRig.skins[0].inverseBindMatrices);

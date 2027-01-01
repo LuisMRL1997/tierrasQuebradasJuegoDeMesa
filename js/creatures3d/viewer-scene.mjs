@@ -21,6 +21,7 @@ const framing = {
   rodent: { extent: 0.3, focus: 0.9 },
   serpent: { extent: 0.55, focus: 0.45 },
   cobra: { extent: 0.6, focus: 0.75 },
+  crocodile: { extent: 1.28, focus: 0.3 },
   humanoid: { extent: 0.95, focus: 1 },
   turret: { extent: 0.75, focus: 0.62 },
   drone: { extent: 0.75, focus: 0.82 },

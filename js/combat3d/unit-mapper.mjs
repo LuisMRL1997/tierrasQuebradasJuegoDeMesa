@@ -26,7 +26,7 @@ const creatureSpecies = {
 const foeCreatures = {
   serpent: { species: 'snake' },
   rat: { species: 'rat' },
-  sewerCrocodile: { species: 'dragon_neutral', coatColor: '#4f6b3a', secondaryColor: '#a9a86a' }
+  sewerCrocodile: { species: 'crocodile' }
 };
 const foeHumanoids = { thug: 'hostigador', knifer: 'duelista', burglar: 'auxiliar', bruiser: 'devastador', mobster: 'centinela' };
 const speciesLooks = {
