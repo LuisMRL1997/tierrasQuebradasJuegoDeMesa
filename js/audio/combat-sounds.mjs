@@ -91,11 +91,15 @@ export function planCombatSounds(event, units, registry = createGameEffects()) {
     return cues;
   }
   const effect = plan.effect;
+  const mineHit = (effect.id === 'enContact' || effect.id === 'enProximity') &&
+    !event.moved && event.from !== undefined && event.to <= event.from;
   const family = magicFamily(effect, registry.ownerOf(effect.id));
-  const special = specialSound(effect);
+  const special = mineHit ? null : specialSound(effect);
   const throwing = event.skillId?.startsWith('throw');
   const lands = effect.travel || effect.cast?.length || event.from !== undefined ? IMPACT_AT : 0.08;
-  if (family) {
+  if (mineHit) {
+    add('combat.explosion', IMPACT_AT, target);
+  } else if (family) {
     add(`magic.${family}.cast`, 0);
     if (effect.travel) add(`magic.${family}.travel`, IMPACT_AT * 0.45);
     add(`magic.${family}.impact`, lands, target, special ? .68 : 1);
