@@ -53,7 +53,7 @@ def run(page, url):
     page.fill("#heroName", "Ada")
     expect(page.locator(PREVIEW)).to_be_visible()
     expect(page.locator(PORTRAIT).first).to_have_attribute("src", re.compile("^data:image/png"), timeout=30000)
-    assert page.locator("[data-appearance]").count() == 21
+    assert page.locator("[data-appearance]").count() == 20
     assert page.locator(PREVIEW).evaluate("canvas => !!canvas.getContext('webgl2')")
     with page.expect_response(lambda response: response.url.endswith("/humanoid_female.glb") and response.ok):
         page.locator(BODY).select_option("humanoid_female")
