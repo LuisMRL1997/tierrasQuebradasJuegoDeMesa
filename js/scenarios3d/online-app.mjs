@@ -6,6 +6,8 @@ import { combatInOverlay, onlineManageInOverlay } from '../exploration/combat-ov
 import { createEventBus } from '../exploration/events.mjs';
 import { figure } from '../exploration/party-members.mjs';
 import { createOnlineResults } from '../exploration/online-results.mjs';
+import { explorationHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
 import { containerType, merchantStock } from '../exploration/region-encounters.mjs';
@@ -174,6 +176,7 @@ function start(api) {
         if (!exploration) {
           exploration = createExploration({
             view, loadMap, events, remote, service,
+            guide: (scenario, kind) => showTutorial(document.body, explorationHints(scenario, kind), { host: $('viewport').parentNode }),
             paused: () => $('results').open || hud?.open || audioDialogOpen(document),
             modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),

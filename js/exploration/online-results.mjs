@@ -5,6 +5,8 @@ import { QUESTS } from '../data/quests.mjs';
 import { groupExperience } from '../campaign/spoils.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { leaveFinishedRoom } from '../multiplayer/host-session.mjs';
+import { rewardHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 
 export function createOnlineResults({ dialog, api }) {
   const document = dialog.ownerDocument;
@@ -67,6 +69,7 @@ export function createOnlineResults({ dialog, api }) {
     done.onclick = () => dialog.close();
     dialog.replaceChildren(title, ...body, done);
     if (!dialog.open) dialog.showModal();
+    showTutorial(dialog, rewardHints, { host: dialog });
   }
 
   // Se abre con la victoria más reciente y se actualiza con cada voto hasta que el jugador la cierra.

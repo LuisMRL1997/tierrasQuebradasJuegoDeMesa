@@ -38,7 +38,7 @@ export function createExploration({
   // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
   remote = null, modalOpen = () => false,
   // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
-  region = null
+  region = null, guide = () => {}
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
@@ -51,6 +51,7 @@ export function createExploration({
   let walker = null;
   let npcs = [];
   let trigger = null;
+  let guideKind;
   let route = [];
   let approach = null;
   let down = new Set();
@@ -194,6 +195,8 @@ export function createExploration({
     ui.status.textContent = places || walker.free(spawn.x, spawn.z) ? ''
       : `La aparición «${spawn.id}» está bloqueada.`;
     events.emit('enter', { scenario: map.id });
+    guideKind = undefined;
+    guide(map.id);
     events.emit('ambience', {
       scenario: map.id, lighting: map.lighting.time ?? 'night', effects: map.atmosphere.effects ?? []
     });
@@ -464,6 +467,11 @@ export function createExploration({
     }
     ui.action.hidden = !trigger;
     ui.action.textContent = trigger ? `${trigger.item.prompt} (E)` : '';
+    const item = trigger?.item;
+    if (item !== guideKind) {
+      guideKind = item;
+      guide(map.id, item && (containerType(map.id, item.id) ? 'container' : item.kind));
+    }
   }
 
   function hearOthers() {

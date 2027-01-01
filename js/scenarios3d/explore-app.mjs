@@ -6,6 +6,8 @@ import { createEncounterRunner } from '../exploration/encounter.mjs';
 import { checkEncounter, sideBlock } from '../exploration/campaign.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createResultsPanel } from '../exploration/results-panel.mjs';
+import { explorationHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
 import { CAZAL_REGION } from '../data/regions/cazal.mjs';
@@ -172,6 +174,7 @@ async function begin(mapId, saved = null) {
   audio.music.set('identity', musicalIdentity(adventures.game(owner)?.party?.[0] ?? group.musicHero ?? group.heroes?.[0]));
   exploration = createExploration({
     view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
+    guide: (scenario, kind) => showTutorial(document.body, explorationHints(scenario, kind), { host: $('viewport').parentNode }),
     fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || hud?.open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
     modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
     settled: () => { conclude(); journal(exploration.story); },
