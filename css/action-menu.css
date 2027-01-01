@@ -1,6 +1,7 @@
 /* Menú de combate de cuatro botones. */
 .am-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .am-head h2 { margin: 0; flex: 1 1 auto; }
+#app .am-quick { max-width: 100%; min-height: 32px; overflow-wrap: anywhere; }
 #app .am-confirm { flex-basis: 100%; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; min-height: 32px; }
 #app .am-confirm input { width: 18px; height: 18px; margin: 0; }
 #app .am-cancel { width: 40px; height: 40px; padding: 0; flex: none; background: #b3261e; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 700; }
@@ -24,3 +25,24 @@
 #app .am-order button { flex: 1; min-height: 32px; padding: 0; }
 .am-pager { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; position: sticky; bottom: 0; z-index: 2; background: var(--panel, #14181d); }
 #app .am-pager button { min-width: 64px; min-height: 40px; }
+
+.am-shortcuts { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; margin-block: 6px; }
+.am-shortcut { position: relative; min-width: 0; }
+#app .am-shortcut .am-quick { width: 100%; min-height: 44px; padding: 3px 24px 3px 5px; text-align: left; }
+.am-quick strong, .am-quick small { display: block; font-size: .72rem; }
+.am-quick[aria-disabled="true"] { opacity: .64; cursor: not-allowed; }
+.am-shortcut summary { position: absolute; right: 0; top: 0; min-width: 24px; min-height: 44px; box-sizing: border-box; display: grid; place-items: center; }
+.am-shortcut p { margin: 4px 0; font-size: .75rem; overflow-wrap: anywhere; }
+@media (max-width: 950px) {
+  .am-shortcut:nth-child(n + 3) { display: none; }
+}
+@media (max-width: 420px) {
+  .am-shortcut:nth-child(n + 2) { display: none; }
+}
+
+@media (max-width: 950px) and (orientation: landscape) and (max-height: 519px) {
+  #app .am-confirm { flex-basis: auto; }
+  #app .am-head h2 { margin: 0; }
+  #app .am-card { min-height: 44px; padding: 4px 5px 4px 25px; justify-content: center; }
+  .am-card > kbd { top: 50%; translate: 0 -50%; }
+}

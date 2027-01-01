@@ -27,7 +27,7 @@ function decode(bytes) {
   function unpack(id) {
     const { bufferView, componentType, count, type } = json.accessors[id];
     const { byteOffset, byteLength } = json.bufferViews[bufferView];
-    const width = { SCALAR: 1, VEC3: 3, VEC4: 4, MAT4: 16 }[type];
+    const width = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[type];
     const size = componentType === 5123 ? 2 : 4;
     assert.equal(byteOffset % 4, 0);
     assert.equal(byteLength, count * width * size);
@@ -170,7 +170,8 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
   const assets = buildEquipmentAssets();
   const rigid = [...Object.values(weapons), ...Object.values(offhands)];
   const armor = Object.values(armorSlots).flatMap(Object.values);
-  assert.equal(assets.size, 47);
+  assert.equal(assets.size, 76);
+  const rigidGeometry = new Set();
   const body = decode(readFileSync(new URL(`../../${components.body.humanoid_male.asset}`, import.meta.url)));
   const bodySkin = body.json.skins[0];
   for (const { id, asset, materials, hidesBodyParts } of [...rigid, ...armor]) {
@@ -181,7 +182,15 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
     const materialNames = json.materials.map(item => item.name);
     for (const material of Object.keys(materials)) assert.ok(materialNames.includes(material), `${id}: ${material}`);
     assert.equal(json.meshes[0].name, id);
-    assert.equal(json.meshes.length, 1);
+    const posedGlove = id.startsWith("gloves_") && id !== "gloves_ligero";
+    assert.equal(json.meshes.length, posedGlove ? 7 : 1);
+    if (posedGlove) {
+      for (const side of ["l", "r"]) {
+        for (const pose of ["open", "axial", "vertical"]) {
+          assert.ok(json.meshes.some(mesh => mesh.name === `armor_hand_${side}_${pose}`), asset);
+        }
+      }
+    }
     assert.ok(json.meshes[0].primitives.length > 2);
     if (skinned) {
       const skin = json.skins[0];
@@ -192,9 +201,17 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
     } else {
       assert.equal(json.nodes.length, 1);
       assert.equal(json.skins, undefined);
+      const signature = JSON.stringify(json.meshes[0].primitives.map(({ attributes }) => unpack(attributes.POSITION)));
+      assert.ok(!rigidGeometry.has(signature), `Geometría duplicada: ${id}`);
+      rigidGeometry.add(signature);
+      if (id === "incienso") {
+        assert.ok(json.materials.find(({ name }) => name === "ember").emissiveFactor[0] > 0);
+      }
     }
-    for (const { attributes, indices } of json.meshes[0].primitives) {
+    for (const { attributes, indices } of json.meshes.flatMap(mesh => mesh.primitives)) {
       const { count } = json.accessors[attributes.POSITION];
+      assert.equal(json.accessors[attributes.TEXCOORD_0].count, count, asset);
+      assert.ok(unpack(attributes.TEXCOORD_0).every(Number.isFinite), asset);
       assert.ok(unpack(indices).every(index => index < count), asset);
       assert.equal(Object.hasOwn(attributes, "JOINTS_0"), skinned, asset);
       assert.equal(Object.hasOwn(attributes, "WEIGHTS_0"), skinned, asset);

@@ -1,9 +1,9 @@
-import { ARM } from "../data/armor.mjs";
+import { ARM, BASE_ARM, CROCODILE_CUIRASS_ID } from "../data/armor.mjs";
 import { resolveClassTheme } from "../data/class-themes.mjs";
-import { WEAPON_FAMILY, WEAPON_VISUALS } from "../data/weapons.mjs";
+import { WEAPON_FAMILY } from "../data/weapons.mjs";
 import { OFFHAND } from "../data/offhands.mjs";
 import { builds, components } from "./catalog.mjs";
-import { armorSets, isOffhandCompatible, offhands, weapons } from "./equipment-catalog.mjs";
+import { isOffhandCompatible, offhands, weapons } from "./equipment-catalog.mjs";
 import { characterPresets } from "./presets.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
 
@@ -51,18 +51,17 @@ const validField = (field, value) => typeof value === "string" &&
 
 const weaponIds = Object.fromEntries(Object.values(weapons).map(item => [item.catalogIndex, item.id]));
 const offhandIds = Object.fromEntries(Object.values(offhands).map(item => [item.catalogKey, item.id]));
-const armorTiers = {
-  "Chaleco estándar": "ligero",
-  "Traje de placas industriales": "pesado",
-  "Abrigo ultraligero": "ligero",
-  "Chaleco reforzado": "ligero",
-  "Gabardina de canalización": "ligero",
-  "Traje de operador": "intermedio",
-  "Chaleco de asalto": "intermedio",
-  "Abrigo de exploración": "ligero",
-  "Traje de aislamiento": "intermedio",
-  "Chaqueta de puntería": "ligero",
-};
+const chestStyles = [
+  "none", "chest_camisa_normal", "chest_chaqueta_pesada", "chest_camisa_liviana",
+  "chest_camisa_normal", "chest_camisa_astucia", "chest_camisa_pericia",
+  "chest_chaqueta_pesada", "chest_camisa_versatilidad", "chest_camisa_astucia", "chest_camisa_pericia",
+];
+
+function chestPiece(id) {
+  if (id === CROCODILE_CUIRASS_ID) return "chest_cocodrilo";
+  const family = ARM[id]?.name.split(" Mk ")[0];
+  return chestStyles[BASE_ARM.findIndex(armor => armor.name === family)] ?? "none";
+}
 
 export function defaultAppearanceForClass(cls) {
   const presetId = Object.hasOwn(heroPresets, cls) ? heroPresets[cls] : "exploradora_alba";
@@ -71,6 +70,11 @@ export function defaultAppearanceForClass(cls) {
   return {
     version: APPEARANCE_SCHEMA_VERSION,
     ...Object.fromEntries(fields.map(field => [field, preset[field]])),
+    pants: "long",
+    boots: "shoes",
+    gloves: "none",
+    belt: "none",
+    cape: "none",
     shirtColor: accent,
     capeColor: accent,
   };
@@ -111,26 +115,25 @@ export function mergeAppearanceWithGear(appearance, hero, name) {
   const cls = hero?.cls;
   const { version, ...cosmetics } = sanitizeAppearance(appearance, cls);
   const family = WEAPON_FAMILY[hero?.weapon];
-  const weaponIndex = WEAPON_VISUALS[family] ?? family;
-  const weapon = Object.hasOwn(weaponIds, weaponIndex) ? weaponIds[weaponIndex] : "none";
+  const weapon = Object.hasOwn(weaponIds, family) ? weaponIds[family] : "none";
   const offhandKey = hero?.offhand;
   const offhandFamily =
     typeof offhandKey === "string" &&
     Object.hasOwn(OFFHAND, offhandKey)
-      ? (OFFHAND[offhandKey].visual ?? offhandKey.replace(/\d+$/, ""))
+      ? offhandKey.replace(/\d+$/, "")
       : "none";
   const auxiliary = Object.hasOwn(offhandIds, offhandFamily)
     ? offhandIds[offhandFamily]
     : "none";
-  const armorName = ARM[hero?.gear?.armor]?.name?.split(" Mk ")[0];
-  const armorTier = Object.hasOwn(armorTiers, armorName) ? armorTiers[armorName] : "none";
-  const { id, label, ...armor } = armorSets[armorTier];
+  const gear = hero?.gear;
   const heroName = String(name ?? hero?.name ?? "").trim().slice(0, 80).trim();
   const heroId = typeof hero?.id === "string" && hero.id.length <= 64 &&
     /^[a-z0-9]+(?:_[a-z0-9]+)*$/.test(hero.id) ? hero.id : "heroe";
   return normalizeCharacterConfig({
     ...cosmetics,
-    ...armor,
+    armorChest: chestPiece(gear?.armor),
+    armorGloves: gear?.gloves === "crocodileGloves" ? "gloves_cocodrilo" : "none",
+    armorBoots: gear?.boots === "crocodileBoots" ? "boots_cocodrilo" : "none",
     id: heroId,
     name: heroName || "Héroe",
     armorAccentColor: resolveClassTheme(cls).accent,

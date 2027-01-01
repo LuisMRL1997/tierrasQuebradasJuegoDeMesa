@@ -130,6 +130,17 @@ test('los nueve elementos mantienen su firma tanto al lanzar como al impactar', 
     ['magic.detail.drive']);
 });
 
+test('los ataques básicos de tajo pesado usan el sonido de corte', () => {
+  const registry = createGameEffects();
+  const event = { sourceId: 'p', targetId: 'e', skillId: 'hit', from: 10, to: 7 };
+  const units = new Map([['e', { x: 3, y: 2 }]]);
+  for (const weapon of ['espadon', 'hacha_guerra', 'cuchilla_verdugo', 'cuchilla_demolicion']) {
+    units.set('p', { kind: 'hero', grip: 'two_hand', config: { weapon }, x: 2, y: 2 });
+    assert.deepEqual(planCombatSounds(event, units, registry).map(cue => cue.id),
+      ['combat.swing', 'combat.cut'], weapon);
+  }
+});
+
 test('las dos minas y la torreta suenan a mecanismo al colocarlas', () => {
   const registry = createGameEffects();
   for (const skillId of ['enContact', 'enProximity', 'turret']) {

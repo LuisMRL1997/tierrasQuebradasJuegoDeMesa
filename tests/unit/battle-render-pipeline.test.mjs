@@ -19,7 +19,7 @@ test('la composición conserva las consultas previas al render fuera del combate
 });
 
 function autoFixture() {
-  let callback,ended=0;
+  let callback,ended=0,delay;
   const cancelled=[];
   const p={id:'p0',actions:0};
   const button={parentElement:{parentElement:{insertBefore(){}}}};
@@ -28,16 +28,17 @@ function autoFixture() {
     mode:'battle',state:{phase:'battle',round:1,autoTurn:true},
     current:()=>p,alive:()=>true,pendingReserved:()=>false,
     $:key=>nodes[key],document:{createElement:()=>({style:{}})},
-    setTimeout:fn=>{callback=fn;return 7},clearTimeout:id=>cancelled.push(id),
+    setTimeout:(fn, ms)=>{callback=fn;delay=ms;return 7},clearTimeout:id=>cancelled.push(id),
     endTurn:()=>{ended++}
   };
   const render=automaticTurn(()=>{},context);
-  return {context,p,render,cancelled,fire:()=>callback(),get ended(){return ended}};
+  return {context,p,render,cancelled,fire:()=>callback(),get ended(){return ended},get delay(){return delay}};
 }
 
 test('el turno automático se cancela al redibujar y no actúa sobre otra campaña', () => {
   const f=autoFixture();
   f.render();
+  assert.equal(f.delay,0);
   f.render();
   assert.deepEqual(f.cancelled,[7]);
   f.context.state={...f.context.state};

@@ -1,3 +1,14 @@
+export function potentialHealing(t, n, getStats, normMax) {
+  return Math.min(
+    Math.max(0, (t.id.startsWith('p') ? getStats(t).hp : t.max) - t.hp),
+    Math.max(0, n + (t.rejuv || []).length - normMax(t, 'normHeal'))
+  );
+}
+
+export function radiantHealPower(p, rank, hasTalent, skill58) {
+  return rank + 2 + Number(hasTalent(p, 'signature')) + skill58(p, 'heal');
+}
+
 // Resolucion de curacion y sus efectos asociados.
 export function createCombatHealing(
   context,
@@ -29,10 +40,7 @@ export function createCombatHealing(
 
   function restore(t, n) {
     if (!alive(t) || n <= 0) return 0
-    let v = Math.min(
-      Math.max(0, (t.id.startsWith('p') ? getStats(t).hp : t.max) - t.hp),
-      Math.max(0, n + (t.rejuv || []).length - normMax(t, 'normHeal'))
-    )
+    let v = potentialHealing(t, n, getStats, normMax)
     v = parasitize(t, v)
     t.hp += v
     if (v > 0 && t.cls === 'aruspice' && (t.tiger || t.bear) && talRank(t, 'wildregen')) {

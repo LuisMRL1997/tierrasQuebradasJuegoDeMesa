@@ -1,6 +1,14 @@
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
 export function findReachable(context, p, max){
+  return searchReachable(context,p,max,false);
+}
+
+export function findMovePath(context, p, max, destination) {
+  return searchReachable(context,p,max,true).find(cell => cell.x === destination.x && cell.y === destination.y)?.path ?? [];
+}
+
+function searchReachable(context, p, max, trace){
   const {
     havens31, zoneReach31, free
   } = context;
@@ -14,6 +22,7 @@ export function findReachable(context, p, max){
       if((dx||dy)&&!seen.has(k)&&free(x,y)){
         seen.add(k);
         let b={x,y,d:a.d+1};
+        if(trace)b.path=[...(a.path??[]),{x,y}];
         q.push(b);
         r.push(b)
       }

@@ -170,6 +170,7 @@ test('la salida de la región exige reunir al grupo y no exige misiones', () => 
   assert.equal(together.use(1, 'salida-region').ok, true);
   assert.ok(together.game().exploration.flags.includes(EXIT_FLAG));
   assert.ok(together.game().exploration.talks.p2);
+  assert.match(together.game().exploration.talks.p2.page.text, /siguiente barrio de Cazal/);
 });
 
 test('online se entrega la misión en el diálogo, se compra y el voto de venta reparte el dinero', () => {

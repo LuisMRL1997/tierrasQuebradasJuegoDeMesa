@@ -34,18 +34,20 @@ const speciesLooks = {
 };
 const grips = {
   arco_compuesto: 'bow', pistola: 'pistol', carabina_resortes: 'rifle',
-  baston_conductor: 'staff', foco_canalizacion: 'focus', amplificador_campo: 'focus'
+  baston_conductor: 'staff', foco_canalizacion: 'focus', amplificador_campo: 'focus',
+  varita_magica: 'focus', pistola_auxiliar: 'pistol'
 };
 const sideColors = { ally: '#79dbc3', enemy: '#ef988c', familiar: '#aec7ff' };
 
 function heroModel(unit, name) {
   const appearance = sanitizeAppearance(unit.appearance3d, unit.cls);
   const config = mergeAppearanceWithGear(appearance, unit, name);
-  const { weapon } = config;
+  const { weapon, offhand } = config;
   return {
     kind: 'hero',
     anatomy: 'humanoid',
     grip: grips[weapon] ?? weapons[weapon]?.grip ?? 'unarmed',
+    ...(grips[offhand] && { offhandGrip: grips[offhand] }),
     ranged: WEAP[unit.weapon]?.[2] > 1 && weapon !== 'pica_industrial',
     config,
   };

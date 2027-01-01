@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { favoriteSkills, keyIntent, menuEntries, paginate } from '../../js/ui/action-menu-model.mjs';
+import { favoriteSkills, keyIntent, menuEntries, paginate, quickSkills } from '../../js/ui/action-menu-model.mjs';
 import { ActionMenu } from '../../js/ui/action-menu.mjs';
 import { changeCombatPreference, confirmsActions, recordSkillUse, validCombatPreferences } from '../../js/systems/combat-preferences.mjs';
 
@@ -39,6 +39,17 @@ test('favoritas: las marcadas mandan; sin ellas, las más usadas y luego el orde
   assert.deepEqual(keys(favoriteSkills(skills)), ['charge', 'heal', 'stars']);
   assert.deepEqual(keys(favoriteSkills(skills, { uses: { stars: 3, heal: 1 } })), ['stars', 'heal', 'charge']);
   assert.deepEqual(keys(favoriteSkills(skills, { favorites: ['heal', 'perdida'], uses: { stars: 3 } })), ['heal']);
+});
+
+test('el acceso rápido mantiene las favoritas bloqueadas y admite un repertorio vacío', () => {
+  const model = catalog({ actions: 1, combatPrefs: { favorites: ['heal', 'charge'] } });
+  Object.assign(model.buttons.find(entry => entry.skillKey === 'heal'), {
+    disabled: true, cost: '1 FV', reason: 'FV insuficiente'
+  });
+  const [first, second] = quickSkills(model);
+  assert.deepEqual([first.key, first.cost, first.reason, first.disabled], ['heal', '1 FV', 'FV insuficiente', true]);
+  assert.equal(second.key, 'charge');
+  assert.deepEqual(quickSkills(catalog({ actions: 1 }, [])), []);
 });
 
 test('consumibles separados y arrojadizas con la siguiente munición según la prioridad', () => {

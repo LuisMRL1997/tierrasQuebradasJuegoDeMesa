@@ -20,6 +20,7 @@ export const universal = {
 // Respaldos según el arma o la anatomía, sin pretender ser animaciones de habilidad.
 export const fallbacks = {
   'weapon:blade': generic('acero', { impact: 'corte' }),
+  'weapon:heavy-blade': generic('acero', { impact: 'corte_pesado polvo@ground' }),
   'weapon:spear': generic('acero', { impact: 'estocada' }),
   'weapon:blunt': generic('acero', { impact: 'contundente polvo@ground' }),
   'weapon:unarmed': generic('acero', { impact: 'punetazo' }),

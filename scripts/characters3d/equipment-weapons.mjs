@@ -1,5 +1,7 @@
 import { block, crystal, faceForward, grip, profile, rod } from "./equipment-shapes.mjs";
 import { axe, machete, pistol } from "./equipment-refined-weapons.mjs";
+import { meleeWeaponMeshes } from "./equipment-melee-weapons.mjs";
+import { specialWeaponMeshes } from "./equipment-special-weapons.mjs";
 
 function blade(m, rows, guard) {
   return [
@@ -132,6 +134,8 @@ function amplifier(m) {
 }
 
 export const weaponMeshes = {
+  ...meleeWeaponMeshes,
+  ...specialWeaponMeshes,
   machete_industrial: machete,
   baston_conductor: staff,
   hacha_demolicion: axe,

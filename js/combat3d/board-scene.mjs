@@ -66,6 +66,7 @@ export function createCombatScene(viewport, onError) {
   let height;
   let previous = 0;
   let paused = false;
+  let speed = 1;
   const playback = createPlaybackGuard();
   let closed = false;
   const gate = createFrameGate();
@@ -77,6 +78,7 @@ export function createCombatScene(viewport, onError) {
 
   let lastView;
   let syncs = 0;
+  let settling = false;
   let cut = '';
   const towards = new THREE.Vector3();
   const toolbar = createToolbar(viewport, storage, {
@@ -147,13 +149,15 @@ export function createCombatScene(viewport, onError) {
   }
 
   function paint(time) {
-    const dt = Math.min(0.05, (time - (previous || time)) / 1000);
+    const elapsed = (time - (previous || time)) / 1000;
+    const dt = Math.min(0.05, elapsed);
     previous = time;
     if (!width || !height || viewport.hidden) {
       gate.invalidate();
     } else if (gate.due(!paused || vfx.stats().active > 0)) {
-      if (!paused) for (const unit of actors.units.values()) updateCue(unit, dt);
-      vfx.update(paused ? 0 : dt, dt);
+      const animationDt = Math.min(0.15, elapsed) * speed;
+      if (!paused) for (const unit of actors.units.values()) updateCue(unit, animationDt);
+      vfx.update(paused ? 0 : animationDt, dt);
       report();
       actors.layout(camera, width, height);
       scenery.update3d(paused ? 0 : dt);
@@ -181,12 +185,14 @@ export function createCombatScene(viewport, onError) {
   }
 
   let hovered;
+  let preview;
   function hover(key) {
     if (hovered === key) return;
     tiles.get(hovered)?.button.onmouseleave?.();
     hovered = key;
     const button = tiles.get(key)?.button;
     button?.onmouseenter?.();
+    preview?.(button);
     canvas.title = button?.title ?? '';
     canvas.dataset.hoverTile = key ?? '';
     canvas.style.cursor = button ? 'pointer' : '';
@@ -194,9 +200,10 @@ export function createCombatScene(viewport, onError) {
   }
   canvas.onpointermove = event => hover(pick(event));
   canvas.onpointerleave = () => hover(null);
-  canvas.onclick = event => playback.click({
-    dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event))
-  });
+  canvas.onclick = event => {
+    if (settling) return;
+    playback.click({ dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event), event) });
+  };
   // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
   function mark(key) {
     canvas.dataset.focusTile = key ?? '';
@@ -228,7 +235,14 @@ export function createCombatScene(viewport, onError) {
     element?.[method]('focusin', focused);
     element?.[method]('focusout', blurred);
     element?.[method]('keydown', move);
+    element?.[method]('click', guardBoardClick, true);
   };
+  function guardBoardClick(event) {
+    if (!settling && !playback.playing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!settling) playback.click({});
+  }
   const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(viewport);
 
@@ -240,10 +254,26 @@ export function createCombatScene(viewport, onError) {
     }
   }
 
+  function bindInput(nextBoard, projected = projectTiles(nextBoard)) {
+    tiles = new Map(projected.map(tile => [tile.key, tile]));
+    if (board !== nextBoard) {
+      observer?.disconnect();
+      bindBoard(board, 'removeEventListener');
+      hovered = null;
+      mark(null);
+      board = nextBoard;
+      bindBoard(board, 'addEventListener');
+      observer = new MutationObserver(refreshTiles);
+      observer.observe(board, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
+    }
+    refreshTiles();
+  }
+
   async function sync(view) {
     if (closed || !view.visible) return;
     const request = ++syncs;
     lastView = view;
+    settling = true;
     try {
       endStep();
       paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -264,7 +294,6 @@ export function createCombatScene(viewport, onError) {
       const themed = scenery.current;
       viewport.dataset.scenario = themed?.id ?? 'generic';
       const key = JSON.stringify([arena.id, themed?.revision, projected.map(tile => [tile.key, tile.wall])]);
-      tiles = new Map(projected.map(tile => [tile.key, tile]));
       if (key !== terrainKey) {
         terrain.setBoard(projected, arena, nextBounds, { themed: Boolean(themed), props: themed?.props });
         light(themed?.lighting, arena);
@@ -272,17 +301,8 @@ export function createCombatScene(viewport, onError) {
       }
       if (JSON.stringify(bounds) !== JSON.stringify(nextBounds)) view3d.frame(nextBounds);
       bounds = nextBounds;
-      if (board !== view.board) {
-        observer?.disconnect();
-        bindBoard(board, 'removeEventListener');
-        hovered = null;
-        mark(null);
-        board = view.board;
-        bindBoard(board, 'addEventListener');
-        observer = new MutationObserver(refreshTiles);
-        observer.observe(board, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
-      }
-      refreshTiles();
+      preview = view.preview;
+      bindInput(view.board, projected);
       resize();
       const figuresShown = projectUnits(view);
       await actors.sync(figuresShown);
@@ -294,34 +314,40 @@ export function createCombatScene(viewport, onError) {
       if (!closed && !frame) frame = requestAnimationFrame(paint);
     } catch {
       if (!closed) onError();
+    } finally {
+      if (request === syncs) settling = false;
     }
   }
 
   return {
     sync,
+    bindInput,
+    set speed(value) {
+      speed = value;
+    },
     // «soundOnly»: se anuncia lo ocurrido sin animar ni redibujar el tablero.
-    play(event, { paused: pause, advanceScene, soundOnly = false, onPick }) {
+    play(event, { paused: pause, advanceScene, soundOnly = false, onPick, blocking = true, parallel = false }) {
       if (closed) return;
+      if (blocking) playback.hold(onPick);
+      else playback.release();
       if (soundOnly) {
-        playback.hold(onPick);
         audio()?.combat(event, new Map([...actors.units].map(([id, unit]) => [id, unit.data])));
         return;
       }
       try {
-        playback.hold(onPick);
         paused = pause;
         if (!advanceScene) return;
-        endStep();
+        if (!parallel) endStep();
         vfx.event(event, { still: reducedMotion });
         const source = actors.units.get(event.sourceId)?.data;
         // Seguimiento opcional: solo desplaza si ya se ha ampliado la vista.
-        if (toolbar.state.follow && source && view3d.zoom > 1) {
+        if (!parallel && toolbar.state.follow && source && view3d.zoom > 1) {
           view3d.moveTo(source.x, source.y);
           aim();
         }
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
-        audio()?.combat(event, units);
-        for (const cue of playbackCues(event, units)) {
+        audio()?.combat(event, units, speed);
+        for (const cue of playbackCues(event, units, vfx.registry.get(event.skillId)?.body)) {
           const unit = actors.units.get(cue.id);
           // Una figura recién invocada aún no está en el tablero compartido.
           if (!unit) continue;
@@ -335,7 +361,7 @@ export function createCombatScene(viewport, onError) {
     cast(action, { soundOnly = false } = {}) {
       if (closed) return;
       if (!soundOnly) vfx.cast(action, { still: reducedMotion });
-      audio()?.cast(action.skillId);
+      audio()?.cast(action.skillId, soundOnly ? 1 : speed);
     },
     skip() {
       if (closed) return;

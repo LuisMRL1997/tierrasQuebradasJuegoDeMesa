@@ -29,7 +29,7 @@ export const searchedFlag = id => `registrado-${id}`;
 export const isRegionExit = (mapId, transitionId) =>
   CAZAL_REGION.exit.map === mapId && CAZAL_REGION.exit.transition === transitionId;
 export const EXIT_FLAG = `region-${CAZAL_REGION.id}-superada`;
-export const EXIT_TEXT = 'El grupo deja Cazal atrás. La siguiente región todavía está en construcción: aquí continuará la búsqueda de Choco.';
+export const EXIT_TEXT = 'Este pasaje lleva al siguiente barrio de Cazal. La búsqueda de Choco continuará allí cuando el sector esté disponible.';
 
 export function merchantStock(mapId, id) {
   return mapId === CAZAL_REGION.subzones.city ? CAZAL_REGION.merchants.find(item => item.npc === id) ?? null : null;

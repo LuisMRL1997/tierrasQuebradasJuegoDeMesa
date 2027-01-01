@@ -2,9 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameEffects } from '../../js/vfx3d/catalog.mjs';
 import { fallbackFor, planEvent } from '../../js/vfx3d/event-plan.mjs';
+import { previewRifts, riftRoute } from '../../js/vfx3d/displacement.mjs';
 import { boardFields, shapeTiles } from '../../js/vfx3d/fields.mjs';
 import { unitStates } from '../../js/vfx3d/states.mjs';
 
+test('la vista previa intercambia las casillas de ambas figuras solo para los intercambios', () => {
+  const caster = { id: 'caster', x: -2, y: 0 };
+  const target = { id: 'target', x: 2, y: 1 };
+  for (const skillId of ['acSwap', 'acUbiSwap']) {
+    const events = previewRifts(skillId, caster, target);
+    assert.deepEqual(events.map(event => event.targetId), ['caster', 'target']);
+    assert.deepEqual(events.map(riftRoute), [
+      { from: [-2, 0], to: [2, 1] },
+      { from: [2, 1], to: [-2, 0] }
+    ]);
+  }
+  assert.deepEqual(previewRifts('fireball', caster, target), []);
+  assert.deepEqual(previewRifts('acTeleport', caster, caster).map(riftRoute), [{ from: [-2, 0], to: [0, 0] }]);
+});
 const registry = createGameEffects();
 const units = new Map([
   ['a', { kind: 'hero', grip: 'bow', ranged: true }],
@@ -18,6 +33,27 @@ test('el daño usa la habilidad confirmada o el respaldo del arma', () => {
   assert.equal(planEvent(event({}), units, registry).effect.id, 'weapon:bow');
   assert.equal(planEvent(event({ skillId: 'hit' }), units, registry).effect.id, 'weapon:bow');
   assert.equal(fallbackFor({ kind: 'creature', anatomy: 'quadruped' }), 'creature:claw');
+});
+
+test('el ataque básico distingue el filo, peso, estocada, golpe y magia de las armas nuevas', () => {
+  const attacks = {
+    blade: ['hacha_mano', 'hoz', 'cuchillo_carnicero', 'katana'],
+    'heavy-blade': ['espadon', 'hacha_guerra', 'guadana', 'cuchilla_verdugo', 'cuchilla_demolicion'],
+    spear: ['daga', 'lanza', 'daga_serpiente'],
+    blunt: ['martillo_mano', 'martillo_guerra'],
+    magic: ['varita_magica'],
+  };
+  for (const [category, models] of Object.entries(attacks)) {
+    for (const weapon of models) {
+      const actors = new Map(units);
+      const grip = weapon === 'varita_magica' ? 'focus' : 'one_hand';
+      actors.set('a', { kind: 'hero', grip, config: { weapon } });
+      const { effect } = planEvent(event({ skillId: 'hit' }), actors, registry);
+      assert.equal(effect.id, `weapon:${category}`, weapon);
+      assert.ok(effect.travel?.length || effect.impact?.length, weapon);
+    }
+  }
+  assert.equal(registry.get('weapon:heavy-blade').impact[0].component, 'corte_pesado');
 });
 
 test('bloqueo, curación, movimiento y muerte salen del acontecimiento', () => {

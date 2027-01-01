@@ -51,7 +51,7 @@ function turnOrderUnit({ unit, isEnemy, current }) {
   </div>`;
 }
 
-export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nextIsEnemy = false }) {
+export function renderTurnHeader({ actor, stats, nextActor, resources = [], isEnemy = false, nextIsEnemy = false }) {
   const className = C[resolveClassTheme(actor).key]?.name;
   const actions = actor?.actions ?? '—';
   const physical = actor?.physical59 || 0;
@@ -67,9 +67,10 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
     </div>
     <div class="bp-stats-strip" aria-label="Recursos del turno">
       <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}${actor?.auxAmmoActions ? ` +${actor.auxAmmoActions} arroj.` : ''}</strong></span>
-      <span class="bp-stat-chip"><span aria-hidden="true">👣</span> Alcance <strong>${escapeHtml(stats?.move ?? actor?.move ?? '—')} cas.</strong></span>
-      <span class="bp-stat-chip"><span aria-hidden="true">◆</span> FV <strong>${escapeHtml(actor?.fv ?? '—')}</strong></span>
+      <span class="bp-stat-chip"><span aria-hidden="true">👣</span> Mov. <strong>${escapeHtml(stats?.move ?? actor?.move ?? '—')} cas.</strong></span>
+      <span class="bp-stat-chip"><span aria-hidden="true">◆</span> FV <strong>${escapeHtml(actor?.fv == null ? '—' : stats?.fv == null ? actor.fv : `${actor.fv}/${stats.fv}`)}</strong></span>
       <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong>${bar}</span>
+      ${resources.length ? `<span class="bp-stat-chip bp-resource" data-class-resource>${escapeHtml(resources[0])}</span>` : ''}
     </div>
     <div class="battle-order-card" aria-label="Orden de turno">
       ${turnOrderUnit({ unit: actor, isEnemy, current: true })}
@@ -108,7 +109,7 @@ function renderNearestAlert(target, canAim) {
     : `<div class="bp-target-alert is-out-range">${content}</div>`;
 }
 
-export function renderUnifiedActionPanel({ actor, nearestTarget, canAim = true, turnEvents, canEndTurn }) {
+export function renderUnifiedActionPanel({ actor, nearestTarget, canAim = true, turnEvents, canEndTurn, details = '' }) {
   const total = turnEvents.length;
   const summary = total
     ? `<details class="bp-summary"><summary>${total} ${total === 1 ? 'acción registrada' : 'acciones registradas'}</summary>
@@ -118,6 +119,7 @@ export function renderUnifiedActionPanel({ actor, nearestTarget, canAim = true, 
     <div class="bp-panel__body" role="region" aria-label="Lista de acciones" tabindex="0">
       <section aria-labelledby="battleActionsTitle" data-action-menu></section>
       ${renderNearestAlert(nearestTarget, canAim)}
+      ${details}
       <section class="bp-turn-summary" aria-label="Resumen de turno">${summary}</section>
     </div>
     <div class="bp-panel__foot">

@@ -155,7 +155,7 @@ El menú (`action-menu-model.mjs` decide las entradas y las órdenes de teclado;
 
 `js/ui/game-presentation.mjs` monta las vistas con `session-presentation.mjs`, `navigation.mjs`, `library.mjs`, `home-menu.mjs`, `creator.mjs`, `camp*.mjs`, `battle*.mjs`, `combat-*.mjs`, `manual.mjs` y los compositores `character-view-composition.mjs` y `camp-view-composition.mjs`. `view-context.mjs` proyecta las dependencias compartidas entre combate y vistas sin conceder permisos nuevos.
 
-`js/combat/playback.mjs` es el registrador de la reproducción. Observa instantáneas escalares de las unidades y de la acción ya resuelta; las vistas reproducen esos resultados con pausa, avance o omisión sin escribir en los PS, sin volver a ejecutar la orden y sin consumir azar adicional. `battle-phases.mjs`, `battle-board.mjs` y `battle-render-pipeline.mjs` organizan el tablero 2.5D y los controles sin imponer una secuencia de fases jugable.
+`js/combat/playback.mjs` es el registrador de la reproducción. Observa instantáneas escalares de las unidades y de la acción ya resuelta; las vistas reproducen esos resultados con pausa, avance u omisión sin escribir en los PS, sin volver a ejecutar la orden y sin consumir azar adicional. La [cadencia local de 11.1A](fase-11-1a-combate.md) acelera la presentación y solapa impactos independientes sin alterar el orden lógico. La [interfaz de 11.1B](fase-11-1b-interfaz-combate.md) mantiene bloqueada la selección cuando cambia la ocupación y usa consultas del motor para las previsualizaciones. Los botones de la rejilla táctica reciben las órdenes del tablero 3D; no son una representación visible.
 
 Vistas y coordinación de interfaz:
 
@@ -199,7 +199,7 @@ Los generadores de equipamiento reciben definiciones base congeladas, no las mut
 
 ### Progresión y recomendaciones
 
-Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md).
+Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md). Los arquetipos y sinergias de consulta son declarativos y no alteran las reglas de aprendizaje ni las recomendaciones existentes; véase [build-archetypes.md](build-archetypes.md).
 
 ### Especializaciones del Zahorí
 

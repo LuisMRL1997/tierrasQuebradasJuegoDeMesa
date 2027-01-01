@@ -10,7 +10,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 
-from expedition import enter_archive, fit, fit_control, reach, return_to_archive
+from expedition import enter_archive, fit, fit_control, reach, return_to_archive, start_paused_playback
 
 ROOT = Path(__file__).resolve().parents[2]
 URL = "http://127.0.0.1:8000"
@@ -51,9 +51,7 @@ def screenshot(page, name):
 
 
 def skip(page):
-    button = page.get_by_role("button", name="Omitir", exact=True)
-    if button.is_visible():
-        button.click()
+    page.evaluate("document.querySelector('#battlePlayback [data-pb-skip]')?.click()")
 
 
 def create_encounter(page):
@@ -102,8 +100,15 @@ def pick(page, x, y, *, unit=False):
     for ox, oy in [(0, 0), (0, 5), (0, -5), (5, 0), (-5, 0), (0, 10)]:
         page.mouse.move(px + ox, py + oy)
         if canvas.get_attribute("data-hover-tile") == f"{x},{y}":
+            if unit:
+                canvas.evaluate("""canvas => canvas.addEventListener('click', () => {
+                  document.querySelector('#battlePlayback [data-pb-pause]').click();
+                }, { once: true })""")
             page.mouse.click(px + ox, py + oy)
-            expect(page.locator("#battleConfirm")).to_be_visible()
+            if unit:
+                expect(page.locator("#battleConfirm")).to_have_count(0)
+            else:
+                expect(page.locator("#battleConfirm")).to_be_visible()
             return
     raise AssertionError(f"No se pudo seleccionar la casilla 3D {(x, y)}")
 
@@ -200,12 +205,14 @@ def run(page):
 
     pick(page, *destination)
     screenshot(page, "movement")
-    page.get_by_role("button", name="Confirmar", exact=True).click()
+    page.get_by_role("button", name="Confirmar", exact=True).evaluate("""button => {
+      button.click();
+      document.querySelector('#battlePlayback [data-pb-pause]').click();
+    }""")
     hero_label = page.locator(f'[data-unit="{hero["id"]}"]')
     expect(hero_label).to_have_attribute("data-animation", "walk")
     expect(hero_label).to_have_attribute("data-tile", f"{current[0]},{current[1]}")
-    pause = page.get_by_role("button", name="Pausar", exact=True)
-    pause.click()
+    expect(page.get_by_role("button", name="Reanudar", exact=True)).to_be_visible()
     old_x = hero_label.evaluate("label => label.style.left")
     page.wait_for_timeout(120)
     assert hero_label.evaluate("label => label.style.left") == old_x
@@ -216,7 +223,7 @@ def run(page):
     moved = snapshot(page, title)
     assert (moved["party"][0]["x"], moved["party"][0]["y"]) == destination
 
-    page.get_by_role("button", name="Finalizar turno", exact=True).click()
+    start_paused_playback(page)
     expect(page.locator("#battlePlayback")).to_be_visible()
     skip(page)
     assert snapshot(page, title)["round"] > moved["round"]
@@ -234,10 +241,9 @@ def run(page):
     import_encounter(page, moved, strike)
     start_3d(page)
     pick(page, *close, unit=True)
-    page.get_by_role("button", name="Confirmar", exact=True).click()
     expect(page.locator(f'[data-unit="{enemy["id"]}"]')).to_have_attribute("data-animation", "death")
     expect(page.locator("#battlePlayback")).to_be_visible()
-    page.get_by_role("button", name="Pausar", exact=True).click()
+    expect(page.get_by_role("button", name="Reanudar", exact=True)).to_be_visible()
     expect(hero_label).to_have_attribute("data-animation", re.compile("(^melee_|^ranged_|^attack_melee$)"))
     screenshot(page, "attack")
     # Durante el último golpe el tablero anterior es solo visual.
@@ -282,7 +288,6 @@ def run(page):
     page.wait_for_timeout(500)
     screenshot(page, "foco-teclado")
     page.keyboard.press("Enter")
-    page.get_by_role("button", name="Confirmar", exact=True).click()
     skip(page)
     assert snapshot(page, fallback)["phase"] == "victory"
     assert not errors, errors

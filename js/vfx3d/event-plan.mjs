@@ -1,7 +1,15 @@
 // Decide qué efecto representa cada acontecimiento confirmado. No inventa impactos.
+import { riftRoute } from './displacement.mjs';
 const BLUNT = /martillo|maza|hammer|mace|porra|mayal/i;
 const SPEAR = /pica|lanza|spear|pike|estoque/i;
 const BLADE = /machete|espada|hacha|daga|cuchill|sable|hoz|sword|axe|dagger|blade/i;
+const equipmentEffects = new Map([
+  ['espadon', 'heavy-blade'], ['hacha_mano', 'blade'], ['hacha_guerra', 'heavy-blade'],
+  ['martillo_mano', 'blunt'], ['martillo_guerra', 'blunt'], ['hoz', 'blade'], ['guadana', 'heavy-blade'],
+  ['cuchillo_carnicero', 'blade'], ['cuchilla_verdugo', 'heavy-blade'], ['daga', 'spear'],
+  ['katana', 'blade'], ['lanza', 'spear'], ['varita_magica', 'magic'],
+  ['cuchilla_demolicion', 'heavy-blade'], ['daga_serpiente', 'spear'],
+]);
 
 export function fallbackFor(unit) {
   if (!unit) return 'generic:damage';
@@ -11,11 +19,12 @@ export function fallbackFor(unit) {
   if (unit.kind === 'monster' && unit.anatomy !== 'humanoid') {
     return unit.ranged ? 'creature:shot' : 'creature:bite';
   }
+  const weapon = String(unit.config?.weapon ?? unit.config?.character?.weapon ?? '');
+  if (equipmentEffects.has(weapon)) return `weapon:${equipmentEffects.get(weapon)}`;
   if (unit.grip === 'bow') return 'weapon:bow';
   if (unit.grip === 'pistol' || unit.grip === 'rifle') return 'weapon:gun';
   if (unit.grip === 'staff' || unit.grip === 'focus') return unit.ranged ? 'weapon:magic' : 'weapon:blunt';
   if (unit.ranged) return 'weapon:magic';
-  const weapon = String(unit.config?.weapon ?? unit.config?.character?.weapon ?? '');
   if (BLUNT.test(weapon)) return 'weapon:blunt';
   if (SPEAR.test(weapon)) return 'weapon:spear';
   return BLADE.test(weapon) ? 'weapon:blade' : 'weapon:unarmed';
@@ -31,6 +40,11 @@ export function planEvent(event, units, registry, seen = new Set()) {
     effect: registry.resolve(id), sourceId: event.sourceId, targetId
   });
   if (!target && event.from === undefined) return null;
+  const rift = riftRoute(event);
+  if (rift && known) {
+    const planned = { ...result(event.skillId), rift };
+    return event.to <= 0 && event.from > 0 ? { ...planned, death: registry.get('generic:death') } : planned;
+  }
   if (event.moved && !(event.to < event.from)) {
     if (known && event.skillId !== 'move') return result(event.skillId);
     // Un «Mover» puede superar las 4 casillas (Estampida y otras bonificaciones) y sigue siendo caminar.

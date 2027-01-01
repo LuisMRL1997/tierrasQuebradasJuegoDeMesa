@@ -111,7 +111,7 @@ test('confirmar ejecuta el evento original; cancelar solo refresca', () => {
   bindTargetConfirmation({board:{children:[yes,no,marked]},p:hero,skill:['Golpe','',0,1,'Texto'],
     currentSkill:'hit',valid:api.valid,at:api.at,
     showInlineConfirm:options=>{confirmation=options;},
-    refresh:()=>calls.push('refresh'),run:(name,fn)=>{calls.push(name);fn();}});
+    refresh:()=>calls.push('refresh'),cancel:()=>calls.push('cancel'),run:(name,fn)=>{calls.push(name);fn();}});
   yes.onclick('click');
   assert.deepEqual(calls,[]);
   assert.match(confirmation.copy,/Vigía · 4 PS/);
@@ -121,10 +121,74 @@ test('confirmar ejecuta el evento original; cancelar solo refresca', () => {
   confirmation.onConfirm();
   assert.deepEqual(calls,['refresh','Golpe',[yes,'again']]);
   no.onclick('invalid');
-  assert.deepEqual(calls.at(-1),[no,'invalid']);
+  assert.equal(calls.at(-1),'cancel');
   marked.onclick('marked');
   assert.equal(confirmation.tile,marked);
   assert.match(confirmation.copy,/Casilla 2, 2/);
+});
+
+test('el ataque contextual ejecuta la acción original sin abrir una confirmación', () => {
+  const { hero, api } = fixture();
+  const enemy = tile(2, 1, true);
+  enemy.dataset.attack = 'hit';
+  const calls = [];
+  enemy.onclick = () => calls.push('act');
+  bindTargetConfirmation({
+    board: { children: [enemy] }, p: hero, skill: ['Mover'], currentSkill: 'move',
+    valid: api.valid, at: api.at, skillDef: () => ['Golpe'],
+    showInlineConfirm: () => assert.fail('confirmación redundante'),
+    run: (name, act, action) => { calls.push([name, action]); act(); }
+  });
+  enemy.onclick();
+  assert.deepEqual(calls, [['Golpe', 'hit'], 'act']);
+});
+
+test('un toque contextual sigue la confirmación configurada sin afectar al ratón', () => {
+  const { hero, api } = fixture();
+  for (const confirm of [true, false]) {
+    const enemy = tile(2, 1, true);
+    enemy.dataset.attack = 'hit';
+    let result = 0;
+    let pending;
+    enemy.onclick = () => result++;
+    bindTargetConfirmation({
+      board: { children: [enemy] }, p: hero, skill: ['Mover'], currentSkill: 'move',
+      valid: api.valid, at: api.at, skillDef: () => ['Golpe'],
+      showInlineConfirm: options => { if (confirm) pending = options; else options.onConfirm(); },
+      run: (_name, act) => act()
+    });
+    enemy.onclick({ pointerType: 'touch' });
+    assert.equal(result, confirm ? 0 : 1);
+    pending?.onConfirm();
+    enemy.onclick({ pointerType: 'mouse' });
+    assert.equal(result, 2);
+  }
+});
+
+test('una casilla inválida cancela un movimiento pendiente sin ejecutarlo', () => {
+  const { hero, api } = fixture();
+  const destination = tile(1, 0);
+  const invalid = tile(8, 8);
+  let pending;
+  let cancelled = 0;
+  const board = {
+    children: [destination, invalid],
+    querySelector: selector => selector === '.is-pending-target' ? pending?.tile : null
+  };
+  destination.onclick = () => assert.fail('se ejecutó un movimiento no confirmado');
+  bindTargetConfirmation({
+    board, p: hero, skill: ['Mover'], currentSkill: 'move', valid: api.valid, at: api.at,
+    showInlineConfirm: options => { pending = options; },
+    cancel: () => { cancelled++; pending = undefined; },
+    run: () => assert.fail('se ejecutó un movimiento no confirmado')
+  });
+  invalid.onclick();
+  assert.equal(cancelled, 0);
+  destination.onclick();
+  assert.equal(pending.tile, destination);
+  invalid.onclick();
+  assert.equal(cancelled, 1);
+  assert.equal(pending, undefined);
 });
 
 test('los dispositivos conservan área, centro y cargas en sus marcas visuales', async () => {

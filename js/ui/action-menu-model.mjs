@@ -29,7 +29,7 @@ export function favoriteSkills(skills, prefs = {}) {
 
 function unavailable(p, disabled) {
   if (!disabled) return '';
-  return p.actions > 0 ? 'No disponible ahora' : 'Sin acciones';
+  return p.actions > 0 ? 'No disponible ahora' : 'Sin acciones disponibles';
 }
 
 // Las categorías declaradas mandan; sin ellas decide el tipo de objetivo de la habilidad.
@@ -47,12 +47,19 @@ function learnedSkills(p, buttons, skillDef, categories = () => []) {
       key: button.skillKey,
       title: button.title,
       meta: button.meta,
+      cost: button.cost,
       disabled: button.disabled,
-      reason: unavailable(p, button.disabled),
+      reason: button.reason || unavailable(p, button.disabled),
       active: button.active,
       offensive: isOffensive(categories(button.skillKey), skillDef(button.skillKey)?.[1]),
       favorite: Boolean(p.combatPrefs?.favorites?.includes(button.skillKey))
     }));
+}
+
+export function quickSkills(catalog) {
+  const entries = menuEntries('skills/favorites', catalog);
+  if (entries.some(entry => entry.favorite)) return entries.slice(0, 3);
+  return [...entries].sort((a, b) => Number(a.disabled) - Number(b.disabled)).slice(0, 3);
 }
 
 function consumables(p, keys, { items, conjured, itemAllowed, itemEffect }) {

@@ -146,8 +146,8 @@ export function createUnits(group, labels, loader) {
 
   function layout(camera, width, height) {
     for (const unit of units.values()) {
-      const { x, z } = unit.root.position;
-      position.set(x, unit.height, z).project(camera);
+      const { x, y, z } = unit.root.position;
+      position.set(x, unit.height + y, z).project(camera);
       unit.label.style.left = `${(position.x + 1) * width / 2}px`;
       unit.label.style.top = `${(1 - position.y) * height / 2}px`;
       unit.label.style.zIndex = String(Math.round((1 - position.z) * 500));

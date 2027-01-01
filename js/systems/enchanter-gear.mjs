@@ -170,6 +170,7 @@ export function createEnchanterGear(context) {
     return (0,context.routes38)(p,max,t,drag).filter(a=>allowed.has(a.x+','+a.y))
   };
   function towPath38(p,x,y){
+    if(!p.rollers32)return null;
     const t=(0,context.hook38)(p);
     if(!t||(0,context.anchored38)(t))return null;
     const q=(0,context.reachable)(p,(0,context.skillDef)(p,'move')[2]).find(a=>a.x===x&&a.y===y);

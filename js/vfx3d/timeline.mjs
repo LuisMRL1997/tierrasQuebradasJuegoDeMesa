@@ -1,6 +1,7 @@
 // Convierte un efecto en instancias temporizadas, sincronizadas con la animación corporal.
 import { components } from './components.mjs';
 import { palettes } from './palettes.mjs';
+import { textureForPalette } from './texture-art.mjs';
 
 export const STEP_SECONDS = 0.85;
 // Coincide con el instante en que el tablero actualiza los PS.
@@ -18,6 +19,7 @@ export function instanceFor(step, effect, { start, duration, from, to }) {
     component: step.component,
     primitive: component.primitive,
     params,
+    texture: textureForPalette(step.palette ?? effect.palette),
     colors: resolvePalette(step.palette ?? effect.palette),
     start: start + (step.delay ?? 0) * STEP_SECONDS,
     duration: duration * (params.duration ?? 1),
@@ -27,8 +29,20 @@ export function instanceFor(step, effect, { start, duration, from, to }) {
 }
 
 // onHit: el impacto acompaña a un cambio de PS, aunque no haya preparación ni proyectil.
-export function planEffect(effect, { source, targets = [], onHit = Boolean(source) }) {
+export function planEffect(effect, { source, targets = [], onHit = Boolean(source), rift }) {
   const instances = [];
+  if (rift) {
+    for (const [steps, position, start, duration] of [
+      [effect.cast, rift.from, 0, IMPACT_AT + 0.035],
+      [effect.impact, rift.to, IMPACT_AT, 0.46]
+    ]) {
+      for (const step of steps ?? []) {
+        const at = { point: [position[0], step.anchor === 'ground' ? 0.05 : 0.55, position[1]] };
+        instances.push(instanceFor(step, effect, { start, duration, from: at, to: at }));
+      }
+    }
+    return instances;
+  }
   const receivers = targets.length ? targets : [null];
   const impactStart = onHit || effect.travel || effect.cast?.length ? IMPACT_AT : 0.08;
   if (source) {

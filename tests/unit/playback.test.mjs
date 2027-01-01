@@ -1,6 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {CombatPlayback,describe} from '../../js/combat/playback.mjs';
+import {blocksPlaybackInput} from '../../js/combat/playback-timing.mjs';
+
+test('aparición, retirada y resurrección marcan cambios de ocupación incluso sin movimiento', () => {
+  const hero = { id: 'p0', name: 'Ada', hp: 10, x: 0, y: 0 };
+  const dead = { id: 'e0', name: 'Vigía', hp: 0, x: 1, y: 1 };
+  const familiar = { id: 'f0', name: 'Familiar', hp: 2, x: 2, y: 2 };
+  const state = { round: 1, party: [hero], enemies: [dead], fam: [] };
+  const playback = new CombatPlayback();
+  playback.begin(state, hero, 'Invocar');
+  state.fam.push(familiar);
+  playback.checkpoint(state);
+  state.fam.pop();
+  playback.checkpoint(state);
+  dead.hp = 1;
+  const events = playback.finish(state);
+  assert.deepEqual(events.map(({targetId}) => targetId), ['f0', 'f0', 'e0']);
+  assert.ok(events.every(event => !event.moved && blocksPlaybackInput([event])));
+  assert.equal(blocksPlaybackInput([{ from: 1, to: 2 }]), false);
+  assert.equal(blocksPlaybackInput([{ from: 0, to: 0 }]), false);
+});
 
 test('preserva impactos, movimiento, salvamento y curación aunque el actor final sea otro',()=>{
   const ada={id:'p0',name:'Ada',hp:8,x:1,y:2},fox={id:'f1',name:'Zorro',hp:2,x:1,y:1};

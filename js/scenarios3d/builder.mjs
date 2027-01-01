@@ -122,12 +122,14 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true, p
       root.add(light);
       group.userData.light = light;
     }
-    if (object.occludes ?? entry.occludes) {
-      group.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(group);
-      occluders.push({ group, min: box.min.toArray(), max: box.max.toArray(), faded: false });
+    const occludes = object.occludes ?? entry.occludes;
+    if (occludes) group.updateMatrixWorld(true);
+    const bounds = occludes ? new THREE.Box3().setFromObject(group) : null;
+    const extraOccluder = presentation?.decorate(object, group);
+    if (bounds) {
+      if (extraOccluder) bounds.expandByObject(extraOccluder);
+      occluders.push({ group, min: bounds.min.toArray(), max: bounds.max.toArray(), faded: false });
     }
-    presentation?.decorate(object, group);
   }
 
   function dispose() {

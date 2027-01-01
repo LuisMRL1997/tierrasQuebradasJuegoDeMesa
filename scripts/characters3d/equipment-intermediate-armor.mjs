@@ -1,4 +1,5 @@
 import { block, profile, rod } from "./equipment-shapes.mjs";
+import { handShape } from "./humanoid-hands.mjs";
 import { centered, limbRings, sides, tailored, torsoRings } from "./humanoid-meshes.mjs";
 import { combineSurfaces, loft } from "./mesh-builder.mjs";
 import { restPosition } from "./skeleton-humanoid.mjs";
@@ -144,8 +145,8 @@ function bracers(m) {
 
 function gloves(m) {
   return paired((side, sign) => {
-    const rows = limbRings("hand", side, false, 0.015).slice(0, 4);
-    const [y, x, z, w, d] = rows[2];
+    const rows = handShape(side, false, 5).palm;
+    const [y, x, z, w, d] = rows.at(-2);
     const joint = `hand_${side}`;
     return [
       loft(m.armor_secondary, rows, { sides: 12, shape: tailored, cap: [true, false] }),

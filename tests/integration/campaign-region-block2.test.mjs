@@ -14,7 +14,7 @@ import { mapSigns, npcIndicator } from '../../js/exploration/quest-indicators.mj
 import { createState } from '../../js/exploration/state.mjs';
 import { available, choose, open, pass } from '../../js/exploration/story.mjs';
 import { combatIssues, withRegion } from '../../js/scenarios3d/battle-region.mjs';
-import { createWalker } from '../../js/scenarios3d/collision.mjs';
+import { createWalker, terrainAt } from '../../js/scenarios3d/collision.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
 
 const read = file => JSON.parse(readFileSync(new URL(`../../assets/scenarios/${file}.json`, import.meta.url), 'utf8'));
@@ -44,6 +44,7 @@ test('la salida de la región está apartada de la oficina y no pide contenido o
   const office = city.transitions.find(item => item.target === 'alveric-office');
   assert.equal(exit.target, undefined);
   assert.equal(exit.requires, undefined);
+  assert.match(exit.lockedText, /otro barrio de Cazal/);
   assert.ok(Math.hypot(exit.x - office.x, exit.z - office.z) > 25);
   assert.equal(pass(fresh(), city, exit).allowed, true);
 });
@@ -54,6 +55,18 @@ test('el accidente y el puente cortan el paso directo', () => {
     assert.equal(walker.free(16, z), false, `accidente ${z}`);
     assert.equal(walker.free(-26, z), false, `puente ${z}`);
   }
+});
+
+test('la avenida tiene aceras continuas y los cortes conservan pasos dentro del distrito', () => {
+  const walker = createWalker(city);
+  for (const x of [-31, -12, -6, 0, 6, 12, 31]) {
+    for (const z of [-3, 3]) assert.equal(terrainAt(city, x, z).type, 'pavement');
+    assert.equal(terrainAt(city, x, 0).type, 'cobble');
+  }
+  assert.ok(walker.move({ x: 14, z: 8 }, 4, 0).x > 17);
+  assert.ok(walker.move({ x: -23, z: -8.5 }, -3, 0).x < -25);
+  assert.ok(walker.move({ x: -29, z: -8.5 }, -1.8, 0).x < -30.7);
+  assert.equal(walker.free(-32.1, -8.5), false);
 });
 
 test('las definiciones de la región apuntan a contenido que existe', () => {
