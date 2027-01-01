@@ -1,5 +1,7 @@
 // Guardado de la exploración: viaja dentro del registro de la campaña local, junto a la partida.
 // El grupo de demostración no crea campaña hasta su primer combate.
+import { grantQuestRewards } from '../campaign/rewards.mjs';
+import { collectSpoils } from '../campaign/spoils.mjs';
 import { DEMO_CAMPAIGN, battleOutcome } from './campaign.mjs';
 import { parseState, STORAGE_KEY } from './state.mjs';
 
@@ -27,12 +29,18 @@ export function createAdventureStore(getStorage, repository) {
     },
     save(group, state) {
       const campaign = game(group);
-      if (campaign) {
-        write(group, { ...campaign, exploration: state });
+      // Recorrer una expedición clásica derrotada no la convierte: su refugio aún permite reintentar.
+      if (campaign && (campaign.exploration || campaign.phase !== 'lost')) {
+        const next = { ...campaign, exploration: state };
+        const granted = grantQuestRewards(next, state);
+        write(group, next);
+        return granted;
         getStorage().removeItem(keyOf(group));
       } else getStorage().setItem(keyOf(group), JSON.stringify(state));
       getStorage().setItem(STORAGE_KEY, JSON.stringify({ group }));
     },
+    // Cambia la partida sin tocar la aventura guardada dentro de ella.
+    update(group, next) { write(group, { ...next, exploration: game(group)?.exploration ?? next.exploration }); },
     // Reiniciar solo borra la aventura; una campaña real conserva su progreso.
     clear(group) {
       getStorage().removeItem(keyOf(group));
@@ -53,6 +61,8 @@ export function createAdventureStore(getStorage, repository) {
       const campaign = game(group);
       const combat = campaign?.exploration?.combat;
       const result = combat?.encounterId ? battleOutcome(campaign, combat) : null;
+      // El botín se anota antes de desligar el combate: una recarga no lo pierde ni lo repite.
+      if (result?.won && campaign.encounterId === combat.encounterId && collectSpoils(campaign, combat)) write(group, campaign);
       // Solo la campaña conoce el combate que se anotó al empezar.
       return result?.pending ? { ...result, combat } : result;
     }

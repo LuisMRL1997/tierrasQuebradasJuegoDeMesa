@@ -1,6 +1,6 @@
 # Forja de personajes 3D — Fase 3
 
-La Forja es un visor independiente: no importa el motor, el combate, las clases, los guardados, el mapa, el servidor multijugador ni Supabase. No modifica la presentación clásica. Las animaciones son demostraciones visuales, sin consecuencias jugables.
+La Forja es un visor independiente: no importa el motor, el combate, las clases, los guardados, el mapa, el servidor multijugador ni Supabase. Las animaciones son demostraciones visuales, sin consecuencias jugables.
 
 ## Abrir el visor y crear un personaje
 
@@ -82,13 +82,13 @@ Una ficha nueva basta para representar un NPC o enemigo de forma visual; no hay 
 
 ## Apariencia de campaña
 
-En **Identidad**, el modo **Clásico** conserva los retratos de siempre y no carga recursos 3D. **Personalizado 3D** activa los controles cosméticos y la vista previa interactiva: arrastra para girar, usa la rueda o pellizca para acercar, y el selector de cámara para cambiar de encuadre. **Apariencia aleatoria** solo cambia el aspecto del héroe activo.
+El creador muestra siempre el modelo 3D en los pasos de clase, equipo y revisión: arrastra para girar, usa la rueda o pellizca para acercar, y el selector de cámara para cambiar de encuadre. Los controles cosméticos se agrupan en Cuerpo y rostro, Cabello, Ropa y colores, y Complementos; **Apariencia aleatoria** solo cambia el aspecto del héroe activo. Si 3D no está disponible se ofrece **Reintentar** y se puede seguir creando; no se muestra arte antiguo.
 
-En **Equipo**, la vista previa refleja el equipamiento jugable que seleccionas. Puedes volver a **Clásico** sin perder la apariencia personalizada ni el retrato clásico. Si 3D no está disponible, el creador vuelve a mostrar el retrato y permite continuar.
+Los retratos de fichas, archivo, sala y gestión son renders del mismo modelo (`js/ui/hero-portraits.mjs` y `js/characters3d/portrait-renderer.mjs`). El campo `portrait` se conserva en las partidas, pero ya no se muestra ni se elige.
 
 Cada héroe puede guardar `appearance3d` junto a su retrato clásico (`portrait`, del 1 al 8). El contrato comparte las piezas y colores de la tabla anterior. Una ficha completa contiene `version: 1`, `modelVariant` (`refined` u `original`) y todos los campos cosméticos de la tabla, incluidos sus colores. No incluye nombre, retrato, equipo, estadísticas ni recursos del renderizador.
 
-[appearance-contract.mjs](../js/characters3d/appearance-contract.mjs) valida la ficha, recupera datos parciales con los valores de clase y descarta campos ajenos. Una versión desconocida se sustituye por la apariencia de clase. Si una campaña anterior no tiene ficha, no se añade nada al guardado: su héroe se ve con la apariencia de clase al pasar a 3D. La generación aleatoria elige piezas y colores cosméticos sin usar la secuencia de azar del combate.
+[appearance-contract.mjs](../js/characters3d/appearance-contract.mjs) valida la ficha, recupera datos parciales con los valores de clase y descarta campos ajenos. Una versión desconocida se sustituye por la apariencia de clase. Si una campaña anterior no tiene ficha, no se añade nada al guardado: su héroe se ve con la apariencia de clase. La generación aleatoria elige piezas y colores cosméticos sin usar la secuencia de azar del combate.
 
 `mergeAppearanceWithGear` compone una ficha de la Forja para renderizar: arma, equipo auxiliar y diez ranuras de armadura se derivan del equipo jugable actual del héroe. La ficha resultante no se persiste.
 
@@ -120,3 +120,5 @@ Es un prototipo procedural low poly estilizado, no arte final. Las prendas y arm
 ## Verificación
 
 `node pruebas.cjs` ejecuta las pruebas de esquema y de los activos generados. Con `servir.py` abierto, ejecuta `python tests/e2e/character_viewer.py` con el intérprete que tenga Playwright y Chromium instalados. Define `TQ_CHARACTER_SCREENSHOTS` para guardar seis capturas de referencia (tres de Fase 1 y tres de conjuntos de Fase 3) en un directorio externo al repositorio.
+
+Seleccionar «Sin armadura» vacía las diez ranuras, pero conserva los colores y el acabado elegidos; es posible volver a equipar una pieza sin perderlos.

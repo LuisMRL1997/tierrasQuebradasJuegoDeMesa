@@ -50,7 +50,6 @@ test('Arcano limita los rangos de talentos a su clase y conserva el coste especi
   assert.equal(rules.acR(p,'acDestiny'),3);
   assert.equal(rules.acR({...p,cls:'barbaro'},'acDestiny'),0);
   assert.equal(rules.acActions(p,'acWish'),4);
-  assert.equal(rules.acActions(p,'acGather'),0);
   assert.equal(rules.acActions(p,'acVamp'),0);
   assert.equal(rules.acActions(p,'acTeleport'),1);
   assert.equal(rules.acActions({...p,acUsed:{}},'acTeleport'),0);
@@ -106,7 +105,7 @@ test('Ralentizar limita los objetivos por lanzador y conserva el efecto de otro 
 
 test('el empuje respeta anclaje y aplica colisión una sola vez cuando se bloquea',()=>{
   const {c,calls,control}=fixture();
-  const p=hero({casting:'acCollision',talents:['acForce2']});
+  const p=hero({casting:'acCollision',talents:['acForce3']});
   const t=hero({id:'e0',x:1}), other=hero({id:'e1',x:3});
   c.free=(x,y)=>x!==3;
   c.at=()=>other;
@@ -169,17 +168,17 @@ test('el alcance pierde las cargas una sola vez incluso con consultas anidadas',
   assert.equal(c.acRawVision,0);
 });
 
-test('la lluvia de estrellas bloquea acciones normales solo mientras hay blancos válidos',()=>{
+test('la habilidad aprendida no bloquea otras acciones por una reserva antigua',()=>{
   const {c,stars}=fixture();
   const p=hero({acStars:2});
-  c.state.enemies=[hero({id:'e0',x:4})];
-  assert.equal(stars.acStarCount(p),2);
-  assert.equal(stars.acStarReady(p),true);
-  assert.equal(stars.canUseLayer(()=>true)(p,'move'),false);
-  assert.equal(stars.canUseLayer(()=>false)(p,'acStar'),true);
-  c.state.enemies[0].x=9;
+  c.canUseSkill=(p,k)=>!!p.learned?.[k];
   c.skillDef=()=>['Golpe','enemy',1];
+  assert.equal(stars.acStarCount(p),2);
   assert.equal(stars.acStarReady(p),false);
+  assert.equal(stars.canUseLayer(()=>true)(p,'move'),true);
+  assert.equal(stars.canUseLayer(()=>false)(p,'acStar'),false);
+  p.learned={acStar:1};
+  assert.equal(stars.acStarReady(p),true);
   assert.equal(stars.canUseLayer(()=>true)(p,'hit'),true);
 });
 
@@ -231,10 +230,10 @@ test('las definitivas y técnicas de un uso respetan nivel, reserva y contadores
     AC_ONCE:['acWish'],AC_TURN:['acTeleport','acClone'],
     personalUsable:()=>true,normBlocked:()=>false
   });
-  const p=hero({level:4,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
+  const p=hero({level:19,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
   const allowed=rules.canUseLayer(()=>true);
   assert.equal(allowed(p,'acWish'),false);
-  p.level=5;
+  p.level=20;
   assert.equal(allowed(p,'acWish'),true);
   p.actions=3;
   assert.equal(allowed(p,'acWish'),false);
@@ -463,17 +462,17 @@ test('el gasto de técnicas descuenta taquiones propios y respeta acciones y alc
   const {c,rules}=fixture();
   const calls=[];
   Object.assign(c,{
-    ARC:{acWish:['Deseo'],acGather:['Recolectar'],acSheep:['Polimorfia'],acTeleport:['Teletransporte']},
+    ARC:{acWish:['Deseo'],acVamp:['Vampirismo'],acSheep:['Polimorfia'],acTeleport:['Teletransporte']},
     AC_ULT:['acWish'],
     AC_ONCE:['acSheep'],
     AC_TURN:['acTeleport'],
     skillDef:()=>['Técnica','enemy',4],
   });
-  const p=hero({actions:5,acTachions:4,learned:{acWish:1,acGather:1,acSheep:1,acTeleport:1}});
+  const p=hero({actions:5,acTachions:4,learned:{acWish:1,acVamp:1,acSheep:1,acTeleport:1}});
   const spend=rules.spendLayer((owner,key)=>calls.push([owner.id,key]));
   spend(p,'acWish');
   assert.deepEqual([p.actions,p.acTachions,p.acCastRange],[2,4,4]);
-  spend(p,'acGather');
+  spend(p,'acVamp');
   assert.equal(p.actions,3);
   p.acTachions=2;
   spend(p,'acSheep');
@@ -492,7 +491,7 @@ test('el gasto de técnicas descuenta taquiones propios y respeta acciones y alc
 test('la clasificación de técnicas genera una carga solo en generadores y una vez por ejecución',()=>{
   const generators=['acDis','acSing','acDrain','acPush','acPull','acCollision','acGravity','acSwap','acCollapse','acHug','acTouch','acHyper','acDrainForce','acDrainWill'];
   const consumers=['acSheep','acClone','acHole','acPhotonGeyser','acTransfusion','acStrangle','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
-  const neutrals=['acVoid','acGather','acVolley','acExtract','acEmbed','acTeleport','acSlow','acHaste','acZone','acVamp','acChrono','acWish','acOmni','acUbi','acSleep'];
+  const neutrals=['acVoid','acVolley','acExtract','acEmbed','acTeleport','acSlow','acHaste','acZone','acVamp','acChrono','acWish','acOmni','acUbi','acSleep'];
   for(const key of generators){
     const {p,exec}=harness();
     p.learned[key]=1;
@@ -543,12 +542,12 @@ test('la Singularidad en área genera una sola carga y Convergencia convierte el
 });
 
 test('Drenar vida cura según Voracious y Consume devuelve FV al rematar',()=>{
-  const {c,p,t,exec}=harness({learned:{acDrain:1},talents:['acVoracious2'],hp:5,fv:2,acTachions:3,acOverload:0});
+  const {c,p,t,exec}=harness({learned:{acDrain:1},talents:['acVoracious3'],hp:5,fv:2,acTachions:3,acOverload:0});
   const restored=[];
   c.restore=(owner,amount)=>restored.push(amount);
   c.acHit=(attacker)=>{attacker.acExecCrit=true;attacker.acLastCrit=true;return 10;};
   exec('acDrain',t);
-  assert.deepEqual(restored,[8],'Voracious II duplica el límite de curación en crítico');
+  assert.deepEqual(restored,[8],'Voracious III duplica el límite de curación en crítico');
   const kill=harness({learned:{acDrain:1},talents:['acConsume'],hp:5,fv:2,acTachions:0,acOverload:0});
   kill.c.acFV=(owner,amount)=>{owner.fv+=amount;};
   kill.c.acHit=(attacker)=>{kill.t.hp=0;return 10;};
@@ -635,7 +634,7 @@ test('Gravedad, Distorsión, Polimorfia y Reflejo respetan marcas, rangos y lím
   assert.equal(new Set(ubiCopies.map(f=>f.x+','+f.y)).size,5);
 });
 
-test('Aceleración, Recoger y Teletransporte aplican acciones, botín, viaje y emboscada',()=>{
+test('Aceleración y Teletransporte aplican acciones, viaje y emboscada',()=>{
   const haste=harness({learned:{acHaste:1},talents:['acDilation2'],actions:2});
   haste.exec('acHaste',haste.p);
   assert.deepEqual([haste.p.actions,haste.p.acHasteMove,haste.p.acOverload],[4,2,undefined]);
@@ -646,12 +645,6 @@ test('Aceleración, Recoger y Teletransporte aplican acciones, botín, viaje y e
   assert.deepEqual(ally.acHaste,{actions:2,move:2});
   allyHaste.turns.beginArcaneTurn(()=>{},ally);
   assert.deepEqual([ally.actions,ally.acHasteMove,ally.acHaste,ally.acUsed,ally.acHungerUsed],[3,2,undefined,{},true],'el inicio de turno de un no Arcanista conserva su Hambre');
-  const gather=harness({learned:{acGather:1}});
-  gather.exec('acGather',gather.t);
-  assert.equal(gather.p.inventory.stone,5);
-  gather.p.talents=['acCarve'];
-  gather.exec('acGather',gather.t);
-  assert.deepEqual([gather.p.inventory.stone,gather.p.inventory.knife,gather.p.acOverload],[5,5,undefined]);
   const tp=harness({learned:{acTeleport:1},talents:['acAmbush'],x:1,y:1});
   tp.exec('acTeleport',{x:3,y:2});
   assert.deepEqual([tp.p.x,tp.p.y,tp.p.acTravel,tp.p.acAmbush,tp.p.talTurn.acAmbush],[3,2,2,true,true]);
@@ -697,8 +690,9 @@ test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimient
   pull.t.x=4;
   pull.exec('acPull',pull.t);
   assert.equal(pull.t.x,2,'Atracción se detiene antes de la casilla del Arcanista');
-  assert.deepEqual(hits,[['e0',2]]);
-  const collision=harness({learned:{acCollision:1},talents:['acForce2']});
+  assert.deepEqual(hits,[['e0',4]]); // 2 base + 2 de Maestría
+  assert.equal(pull.p.talTurn.acMasteryUsed,true);
+  const collision=harness({learned:{acCollision:1},talents:['acForce3']});
   let collisionHit=null;
   const pres=[];
   collision.c.free=(x,y)=>!(x===3&&y===1);
@@ -708,4 +702,109 @@ test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimient
   assert.equal(collisionHit,5);
   assert.deepEqual([collision.t.x,collision.t.stun,collision.p.talTurn.acForce],[2,1,true]);
   assert.deepEqual(pres,[['e0',3]]);
+});
+
+test('Tallado III solo incrusta piedras de Ráfaga y extraerlas no fabrica munición', () => {
+  const { projectiles } = fixture();
+  const p = hero({ talents: ['acCarve','acCarve2','acCarve3'] });
+  const t = hero({ id: 'e0' });
+  projectiles.acStore(p,t,'throwStone');
+  assert.equal(projectiles.acNum(t,p),0);
+  projectiles.acStore(p,t,'throwStone',true);
+  t.dodged=true;
+  projectiles.acStore(p,t,'throwStone',true);
+  t.dodged=false;
+  projectiles.acStore(p,t,'throwKnife');
+  assert.deepEqual(t.acEmbedded,{p0:{stone:1,knife:1}});
+  projectiles.acRecover(p,t);
+  assert.deepEqual(p.inventory,{knife:1});
+  assert.equal(projectiles.acNum(t,p),0);
+});
+
+test('Vacío profundo, Impacto devastador y Drenaje voraz aplican los tres rangos', () => {
+  for (const rank of [1,2,3]) {
+    const key = name => name+(rank===1?'':rank);
+    const deep=harness({level:9,learned:{acVoid:1},talents:[key('acDeep')]});
+    let amount;
+    deep.c.acHit=(_,__,base)=>{amount=base;return 1;};
+    deep.exec('acVoid');
+    assert.equal(amount,[6,10,15][rank-1]);
+    const collapse=harness({level:9,learned:{acCollapse:1},talents:[key('acDevastate')]});
+    let returned=0;
+    collapse.c.acHit=(p,t,base)=>{p.acLastCrit=true;amount=base;return 1;};
+    collapse.c.acFV=(_,fv)=>returned+=fv;
+    collapse.exec('acCollapse');
+    assert.equal(amount,[10,15,15][rank-1]);
+    assert.equal(returned,rank===3?1:0);
+    const drain=harness({learned:{acDrain:1},talents:[key('acVoracious'),key('acConsume')]});
+    let heal=0, fv=0;
+    drain.c.acHit=p=>{p.acLastCrit=true;drain.t.hp=0;return 20;};
+    drain.c.restore=(_,n)=>heal=n;
+    drain.c.acFV=(_,n)=>fv=n;
+    drain.exec('acDrain');
+    assert.equal(heal,[3,4,8][rank-1]);
+    assert.equal(fv,rank);
+  }
+});
+
+test('Perforación profunda conserva el bono de daño e ignora 0/50/100 % de armadura', () => {
+  for (const rank of [1,2,3]) {
+    const {c,p,t,exec}=harness({learned:{acEmbed:1},talents:['acPierce'+(rank===1?'':rank)]},{armor:5});
+    p.attrs=Array(10).fill(0);
+    c.effectiveAttr=()=>0;
+    let hit;
+    c.presenceHit=(_,target,amount,defense)=>hit=[amount,defense];
+    exec('acEmbed');
+    assert.deepEqual(hit,[4,[0,2,5][rank-1]]);
+    assert.equal(t.acEmbedded.p0,undefined);
+  }
+});
+
+test('Inercia temporal III mantiene tres objetivos y Fuerza de impacto II no aturde', () => {
+  const {c,control}=fixture();
+  const p=hero({talents:['acInertia3','acForce2']});
+  const enemies=Array.from({length:4},(_,i)=>hero({id:'e'+i,x:1,y:1}));
+  c.state.enemies=enemies;
+  for (const enemy of enemies) control.slow27(p,enemy);
+  assert.deepEqual(enemies.map(e=>e.acSlow?.p0),[undefined,2,2,2]);
+  c.free=()=>false;
+  c.at=()=>null;
+  c.presenceHit=()=>{};
+  control.acShift(p,enemies[0],1,0,3,1);
+  assert.equal(enemies[0].stun,undefined);
+});
+
+test('Segar, Desintegración crítica y Emboscada escalan sin multiplicar las activaciones', () => {
+  for (const rank of [1,2,3]) {
+    const key = name => name+(rank===1?'':rank);
+    const {c,offense}=fixture({effectiveAttr:()=>0});
+    const p=hero({level:9,casting:'acDis',learned:{acDis:1},talents:[key('acCrit'),key('acReap'),key('acAmbush')]});
+    const t=hero({id:'e0',hp:100,armor:5});
+    let damage, restored=0;
+    Object.assign(c,{armContribution:()=>0,skill58:()=>0,battlePresence:()=>0,takeCry:()=>0,distDamageCut:()=>0,spectralStrike:()=>0,
+      restore:(_,amount)=>restored+=amount,damage:(target,amount,ignore)=>{damage=[amount,ignore];target.hp-=amount;return amount;}});
+    offense.acHit(p,t,4,{forced:true});
+    assert.deepEqual(damage,[6+(rank===1?4:9),rank===3?5:0]);
+    p.casting='acCollapse';p.learned.acCollapse=1;p.acAmbush=true;
+    offense.acHit(p,t,4,{forced:true,melee:true});
+    assert.equal(damage[0],6+Math.min(2,rank)+[2,6,11][rank-1]);
+    assert.equal(p.acAmbush,false);
+    assert.equal(restored,rank===3?2:1);
+    offense.acHit(p,t,4,{forced:true,melee:true});
+    assert.equal(damage[0],6+Math.min(2,rank));
+  }
+});
+
+test('Extracción masiva y Dilatación temporal amplían el radio y movimiento a cada rango', () => {
+  for(const rank of [1,2,3]){
+    const key = name => name+(rank===1?'':rank);
+    const {c,p,t,exec}=harness({talents:[key('acMass'),key('acDilation')],learned:{acExtract:1,acHaste:1}});
+    c.state.enemies=[t,...[1,2,3,4].map(i=>hero({id:'e'+i,x:t.x+i,y:t.y}))];
+    const targets=[];
+    c.presenceHit=(_,target)=>targets.push(target.id);
+    exec('acExtract');
+    assert.deepEqual(targets,Array.from({length:rank+1},(_,i)=>'e'+i));
+    exec('acHaste',p);
+    assert.equal(p.acHasteMove,rank);
+  }
 });

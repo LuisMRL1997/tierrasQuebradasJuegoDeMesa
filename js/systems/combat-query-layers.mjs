@@ -1,3 +1,4 @@
+import {weaponEffect} from './equipment-combat.mjs';
 import {findReachable,findZoneReach,findAttachedRoutes} from './combat-geometry.mjs';
 import {chooseBaseEnemyTarget} from './enemy-ai.mjs';
 
@@ -20,7 +21,7 @@ export function createCommonQueryLayers(context){
   function abilityRange(p,k,n=context.rank(p,k)||1){
     const {getStats,WEAP,RANGE_RULES,S,talRank}=context;
     const mov=getStats(p).move;
-    if(k==='move'&&p.cls==='aruspice'&&p.radDeerMove)return mov+2*Number(talRank(p,'deer')>=2);
+    if(k==='move'&&p.cls==='aruspice'&&p.radDeerMove)return mov+2*Math.max(0,talRank(p,'deer')-1);
     if(k==='hit')return p.tiger||p.bear||WEAP[p.weapon][2]===1?1:mov+1;
     const key=k==='echo'?(p.echo&&RANGE_RULES[p.echo]?p.echo:'laser'):k;
     const rule=RANGE_RULES[key]||{fixed:S[key]?.[2]||0};
@@ -89,13 +90,14 @@ export function createCommonQueryLayers(context){
       if(weaponFamily(p.weapon)===8)r+=2;
       if(weaponFamily(p.weapon)===10)r+=1;
     }
+    if(weaponEffect(p,'spear')&&!p.tiger&&!p.bear&&!p.wolf&&
+        (k==='hit'||(r===1&&context.contactSkill(k)&&!context.isArea58(p,k))))r+=1;
     return r;
   };
 
   const leadershipReserved=delegate=>function(p){
     const {alive,physicalFor,canUseSkill,freeEchoRest,evBonus,reachable,skillDef,valid,THROW_SKILLS,state}=context;
     if(alive(p)){
-      if(physicalFor(p,'collectStones')&&canUseSkill(p,'collectStones'))return true;
       if(['radPrayer','radTransfusion'].some(k=>evBonus(p,k)&&valid(p,k,p.x,p.y)))return true;
       if(freeEchoRest(p)&&canUseSkill(p,'rest'))return true;
       if(evBonus(p,'move')&&reachable(p,skillDef(p,'move')[2]).some(a=>valid(p,'move',a.x,a.y)))return true;

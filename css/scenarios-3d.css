@@ -64,3 +64,11 @@ fieldset { display: flex; flex-wrap: wrap; gap: .5rem; border: 1px solid #5a4a3e
   .editor .stage { order: -1; height: 60dvh; flex: none; }
   .panel { width: 100%; overflow: visible; }
 }
+#manage.pending { border-color: #ffd36b; animation: pending-glow 1.6s ease-in-out infinite alternate; }
+#manage.pending::after { content: ' ●'; color: #ffd36b; }
+@keyframes pending-glow { from { box-shadow: 0 0 2px #ffb45c; } to { box-shadow: 0 0 14px 3px #ffb45c; } }
+@media (prefers-reduced-motion: reduce) { #manage.pending { animation: none; box-shadow: 0 0 8px 2px #ffb45c; } }
+#results { width: min(30rem, 92vw); max-height: 86dvh; overflow: auto; color: #f1e7da; background: #1d1714; border: 1px solid #b0793f; border-radius: 10px; }
+#results::backdrop { background: #000a; }
+#results label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin: .5rem 0; }
+.manage-frame { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: #12100f; }

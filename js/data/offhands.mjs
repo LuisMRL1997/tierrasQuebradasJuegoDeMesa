@@ -1,3 +1,4 @@
+import { appendOffhandEffects } from './equipment-effects.mjs';
 import { buildOffhandCatalog } from './equipment-generators.mjs';
 
 // Definiciones base del equipo secundario. Los grados Mk se generan de forma
@@ -31,5 +32,7 @@ export const BASE_OFFHAND = {
 
 const catalog = buildOffhandCatalog(BASE_OFFHAND);
 
+appendOffhandEffects(catalog);
+export const visibleOffhand = key => key === "none" || !!catalog.OFFHAND[key]?.effect;
 export const OFFHAND = catalog.OFFHAND;
 export const LEGACY_OFFHAND_REQUIREMENTS_55 = catalog.LEGACY_OFFHAND_REQUIREMENTS_55;

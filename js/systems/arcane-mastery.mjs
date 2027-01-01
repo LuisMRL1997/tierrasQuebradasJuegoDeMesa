@@ -67,7 +67,6 @@ export function createArcaneMastery(context) {
     return acVisionRange(p,acUnfaded(()=>delegate(p,k)))
   };
   const definitionLayer = delegate => function(p,k){
-    if(k==='acStar')return [context.S[k][0],'enemy',(0,context.acStarRange)(p),0,context.S[k][4]];
     if((p.cls!=='arcanista'&&!acFade(p))||context.acRawVision)return delegate(p,k);
     let d=acUnfaded(()=>delegate(p,k));
     if(!d)return d;
@@ -78,13 +77,13 @@ export function createArcaneMastery(context) {
   function acBlind(p){
     if(p?.cls!=='arcanista'||!acFade(p)||(0,context.getStats)(p).move>0)return false;
     let ks=['hit',...Object.keys(p.learned||{}).filter(k=>context.ARC[k]&&context.ARC[k][1]!=='self')];
-    if(p.inventory?.stone)ks.push('throwStone');
+    ks.push('throwStone');
     if(p.inventory?.knife)ks.push('throwKnife');
     if(p.inventory?.shuriken)ks.push('throwShuriken');
     if(p.inventory?.disc)ks.push('throwDisc');
     if(p.inventory?.tomahawk)ks.push('throwTomahawk');
     if(p.conjured?.conjknives?.length)ks.push('throwConj');
-    return !ks.some(k=>((0,context.skillDef)(p,k)?.[2]||0)>0)&&!((0,context.acStarCount)(p)&&(0,context.acStarRange)(p)>0)
+    return !ks.some(k=>((0,context.skillDef)(p,k)?.[2]||0)>0)
   }
   return {
     acFade,

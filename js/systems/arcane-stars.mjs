@@ -1,3 +1,4 @@
+import { firmamentRange } from './arcane-rules.mjs';
 export function createArcaneStars(context) {
   function acStarCount(p){
     return p?.cls==='arcanista'?Math.floor(Math.max(0,(0,context.effectiveAttr)(p,8))/3):0
@@ -6,12 +7,10 @@ export function createArcaneStars(context) {
     return (0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2)
   }
   function acStarReady(p){
-    return p?.cls==='arcanista'&&(0,context.alive)(p)&&context.state?.phase==='battle'&&(p.acStars||0)>0&&context.state.enemies.some(t=>(0,context.alive)(t)&&(0,context.distance)(p,t)<=acStarRange(p))
+    return p?.cls==='arcanista'&&(0,context.alive)(p)&&context.state?.phase==='battle'&&!!(0,context.canUseSkill)(p,'acStar')
   }
   const canUseLayer = delegate => function(p,k){
     if(p?.cls!=='arcanista')return delegate(p,k);
-    if(k==='acStar')return acStarReady(p);
-    if(acStarReady(p))return false;
     if((0,context.acBlind)(p))return k==='rest'&&delegate(p,k);
     if(k==='move'&&(0,context.getStats)(p).move===0)return false;
     let d=(0,context.skillDef)(p,k);
@@ -20,16 +19,12 @@ export function createArcaneStars(context) {
   };
   const targetLayer = delegate => function(p,k,x,y){
     if(p?.cls!=='arcanista')return delegate(p,k,x,y);
-    if(k==='acStar'){
-      let t=(0,context.at)(x,y);
-      return acStarReady(p)&&(0,context.alive)(t)&&(0,context.normEnemy)(t)&&(0,context.distance)(p,t)<=acStarRange(p)
-    }
-    if(acStarReady(p)||(0,context.acBlind)(p)&&k!=='rest')return false;
+    if((0,context.acBlind)(p)&&k!=='rest')return false;
     if(k==='acUbiSwap'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,9))return false;
-    if(k==='acOmniNext'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+(0,context.acR)(p,'acSky')))return false;
+    if(k==='acOmniNext'&&(0,context.distance)(p,{x,y})>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+firmamentRange((0,context.acR)(p,'acSky'))))return false;
     return delegate(p,k,x,y)
   };
-  // La Maestría usa el daño de batalla compartido sin alterar su contexto anterior.
+  // Impacto fijo reservado a la habilidad histórica 'stars'; no es la nueva Maestría.
   function star58(p,t){
     if(!(0,context.alive)(t))return 0;
     const prev=context.starTarget58;
@@ -38,26 +33,6 @@ export function createArcaneStars(context) {
   }
   const starActionLayer = delegate => function(x,y){
     let p=(0,context.current)();
-    if(p?.cls==='arcanista'&&context.selected==='acStar'){
-      if(!(0,context.valid)(p,'acStar',x,y))return;
-      let t=(0,context.at)(x,y),old=context.normContext;
-      p.acStars--;
-      context.normContext=null;
-      let v;
-      try{
-        v=star58(p,t)
-      }finally{
-        context.normContext=old
-      }
-      (0,context.log)(p.name+' · Lluvia de estrellas: '+v+' daño a '+t.name+' ('+p.acStars+' proyectil(es) restantes).');
-      if((0,context.check)()||!acStarReady(p)){
-        p.acStars=0;
-        context.selected='move'
-      }
-      (0,context.save)();
-      (0,context.render)();
-      return
-    }
     if(p?.cls==='arcanista'&&!(0,context.valid)(p,context.selected,x,y))return;
     return delegate(x,y)
   };
@@ -65,38 +40,30 @@ export function createArcaneStars(context) {
     next(p);
     if(p.cls==='arcanista'&&(0,context.alive)(p)){
       p.acFadeThisTurn=false;
-      p.acStars=acStarCount(p);
-      if(!acStarReady(p))p.acStars=0;
-      if(p.acStars)(0,context.log)(p.name+' · Lluvia de estrellas: selecciona '+p.acStars+' objetivo(s).')
+      if(p.acStars!==undefined)p.acStars=0; // Las reservas antiguas dejan de ser utilizables.
     }
   }
   function endArcaneStarsTurn(next){
     let p=(0,context.current)();
     if(context.state?.phase==='battle'&&p?.cls==='arcanista'&&!p.windPending){
-      p.acStars=0;
+      if(p.acStars!==undefined)p.acStars=0;
       if((0,context.alive)(p))(0,context.acFadeFinish)(p)
     }
     return next()
   }
   const pendingLayer = delegate => function(p){
-    return acStarReady(p)||delegate(p)
+    return delegate(p)
   };
   const itemLayer = delegate => function(p,k,conj){
-    return !(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))&&delegate(p,k,conj)
+    return !(p?.cls==='arcanista'&&((0,context.acBlind)(p)))&&delegate(p,k,conj)
   };
   const throwLayer = delegate => function(p,k){
-    return !(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))&&delegate(p,k)
+    return !(p?.cls==='arcanista'&&((0,context.acBlind)(p)))&&delegate(p,k)
   };
   const repairLayer = delegate => function(p){
-    return !(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))&&delegate(p)
-  };
-  const collectLayer = delegate => function(){
-    let p=(0,context.current)();
-    if(p?.cls==='arcanista'&&(acStarReady(p)||(0,context.acBlind)(p)))return;
-    return delegate()
+    return !(p?.cls==='arcanista'&&((0,context.acBlind)(p)))&&delegate(p)
   };
   const restLayer = delegate => function(){
-    if(acStarReady((0,context.current)()))return;
     return delegate()
   };
   return {
@@ -113,7 +80,6 @@ export function createArcaneStars(context) {
     itemLayer,
     throwLayer,
     repairLayer,
-    collectLayer,
     restLayer
   };
 }

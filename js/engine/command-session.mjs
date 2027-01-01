@@ -4,7 +4,7 @@ import {createCommandCharacter, hasFields, isRecord} from './command-character.m
 // Primera superficie de comandos: acciones con un único destino, sin opciones
 // de interfaz implícitas. Las restantes se incorporarán con su propio contrato.
 const actions = Object.freeze([
-  'move', 'hit', 'charge', 'rest', 'repair', 'collectStones',
+  'move', 'hit', 'charge', 'rest', 'repair',
   'throwStone', 'heal', 'fireball', 'evshock'
 ]);
 const schemas = Object.freeze({
@@ -27,11 +27,11 @@ function memoryStorage() {
 
 // No importa la presentación del navegador ni simula un DOM. Cada llamada
 // crea una sesión, una fuente aleatoria y un almacenamiento temporal propios.
-export function createCommandSession({randomSeed, random} = {}) {
+export function createCommandSession({randomSeed, random, progressionMetadata} = {}) {
   const storage = memoryStorage();
   let ports;
   const {context} = createGameSession({
-    randomSeed, random, getStorage: () => storage, confirm: () => false
+    randomSeed, random, progressionMetadata, getStorage: () => storage, confirm: () => false
   }, options => {
     ports = options;
     return {

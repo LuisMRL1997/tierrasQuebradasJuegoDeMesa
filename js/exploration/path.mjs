@@ -2,6 +2,9 @@
 import { PLAYER_RADIUS, terrainAt } from '../scenarios3d/collision.mjs';
 
 const CELL = 0.4;
+const STRIDE = 0.2;
+const NUDGE = 0.005;
+const NOOK = 0.2;
 export const SPACING = 0.6;
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
 
@@ -77,6 +80,57 @@ export function findPath(map, walker, from, goal) {
   const end = route.at(-1) ?? start;
   if (open && clearLine(walker, end, goal)) route.push({ x: goal.x, z: goal.z });
   return smooth(walker, start, route);
+}
+
+// Inundación que avanza como camina el jugador, resbalando: entra en huecos más estrechos que la rejilla.
+// Junto al origen da pasos cortos, para poder salir de un rincón arrimado a las paredes.
+function* flood(walker, start, goal) {
+  const stride = place => Math.hypot(place.x - start.x, place.z - start.z) < NOOK ? NUDGE : STRIDE;
+  const key = place => `${stride(place)}:${Math.round(place.x / stride(place))},${Math.round(place.z / stride(place))}`;
+  const remaining = place => Math.hypot(place.x - goal.x, place.z - goal.z);
+  const queue = [{ place: start, score: remaining(start) }];
+  const seen = new Set([key(start)]);
+  while (queue.length) {
+    const { place } = pop(queue);
+    if (remaining(place) <= STRIDE * 2) {
+      const end = walker.move(place, goal.x - place.x, goal.z - place.z);
+      if (remaining(end) < 0.05) return true;
+    }
+    const length = stride(place);
+    for (const [dx, dz] of NEIGHBOURS) {
+      const next = walker.move(place, dx * length, dz * length);
+      if (seen.has(key(next))) continue;
+      seen.add(key(next));
+      queue.push({ place: next, score: remaining(next) });
+    }
+    yield;
+  }
+  return false;
+}
+
+// Avanza las búsquedas por turnos: la que sale de un rincón no espera a que la otra agote el mapa.
+function anyArrives(searches) {
+  while (searches.length) {
+    for (const search of [...searches]) {
+      const { done, value } = search.next();
+      if (value) return true;
+      if (done) searches.splice(searches.indexOf(search), 1);
+    }
+  }
+  return false;
+}
+
+// ¿Se llega andando? Separa un destino libre pero cerrado de uno al que hay camino.
+export function reachable(map, walker, from, goal) {
+  const start = walker.free(from.x, from.z) ? from : walker.nearestFree(from.x, from.z) ?? from;
+  const end = findPath(map, walker, start, goal).at(-1) ?? start;
+  if (Math.hypot(end.x - goal.x, end.z - goal.z) < 0.05) return true;
+  // El camino vale en los dos sentidos, y desde dentro de un hueco es fácil salir pero no acertar a entrar.
+  // La vuelta desde la salida solo hace falta si es ella la que está arrimada: así un destino cerrado cuesta poco.
+  if (!walker.free(goal.x, goal.z)) return false;
+  const searches = [flood(walker, goal, start)];
+  if (!walker.free(start.x, start.z, undefined, PLAYER_RADIUS + 0.05)) searches.push(flood(walker, start, goal));
+  return anyArrives(searches);
 }
 
 // Desde cada giro salta al punto más lejano que se ve en línea recta.

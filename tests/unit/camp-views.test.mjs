@@ -146,3 +146,25 @@ test('la eleccion de rasgo delega al sistema de progresion y guarda solo si se a
   assert.deepEqual(f.game.traitChoices,[]);
   assert.deepEqual(f.calls,['save','refresh']);
 });
+
+test('en cooperativo «Comprar para» solo ofrece el héroe propio', () => {
+  const f=fixture();
+  f.game.party=[{...f.game.party[0],id:'p0',name:'Ada'},{...f.game.party[0],id:'p1',name:'Bruno'}];
+  f.game.buyFor='p1';
+  const options=()=>f.api.$('#campbody').innerHTML.match(/<select id="buyFor">.*?<\/select>/s)[0];
+  createCampShopView(f.api)();
+  assert.match(options(),/Ada[\s\S]*Bruno/);
+  f.game.buyOnly='p1';
+  createCampShopView(f.api)();
+  assert.match(options(),/Bruno/);
+  assert.doesNotMatch(options(),/Ada/);
+});
+
+test('la tienda no ofrece la bolsa de piedras aunque siga en el catálogo',()=>{
+  const f=fixture();
+  f.api.AMMO_BAGS={knife:{prices:[5],counts:[5,10],name:'Bolsa de cuchillos'},stone:{prices:[5],counts:[0,7],name:'Bolsa de piedras'}};
+  createCampShopView(f.api)();
+  const shop=f.api.$('#campbody').innerHTML;
+  assert.match(shop,/data-bag="knife"/);
+  assert.doesNotMatch(shop,/Bolsa de piedras|data-bag="stone"/);
+});

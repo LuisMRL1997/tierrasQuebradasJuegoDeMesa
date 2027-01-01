@@ -1,3 +1,7 @@
+import {criticalEquipmentStep} from './equipment-combat.mjs';
+import { rankedLevelBonus } from './arcane-rules.mjs';
+import {withArcaneMastery} from './arcane-mastery-damage.mjs';
+
 export function createArcaneOffense(context) {
   function acFV(p,n){
     p.fv=Math.min((0,context.getStats)(p).fv,p.fv+n)
@@ -7,7 +11,8 @@ export function createArcaneOffense(context) {
     return rank?Math.floor((0,context.effectiveAttr)(p,7)/(5-rank)):0
   }
   function contact27(p,t){
-    if((0,context.acR)(p,'acReap'))(0,context.restore)(p,1);
+    const reap=(0,context.acR)(p,'acReap');
+    if(reap)(0,context.restore)(p,reap===3?2:1);
     const level=(0,context.acR)(p,'acLock');
     if(!level||!(0,context.rank)(p,'acSlow'))return;
     const combo=p.acLockState??={};
@@ -29,7 +34,7 @@ export function createArcaneOffense(context) {
     if(!(0,context.alive)(t))return 0;
     let st=(0,context.getStats)(p),k=p.casting,crit=forced;
     if(!forced){
-      const step44=(0,context.cover44)(p,t);
+      const step44=criticalEquipmentStep(p,context.state?.round,(0,context.cover44)(p,t));
       p.attacks+=step44;
       crit=p.attacks%st.critEvery<step44||!!p.acFirstCrit;
       if(p.acFirstCrit){
@@ -37,18 +42,20 @@ export function createArcaneOffense(context) {
         p.attacks=0;
       }
     }
-    let n=base+destiny27(p)+(p.acForceBuff?.bonus||0)+(melee?(0,context.acR)(p,'acReap'):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,weaponMelee,true):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
+    let n=base+destiny27(p)+(p.acForceBuff?.bonus||0)+(melee?Math.min(2,(0,context.acR)(p,'acReap')):0)+(melee?(0,context.spectralStrike)(p,t,k):0)+(weapon?(0,context.armContribution)(p,weaponMelee,true,context.isArea58?.(p,k) ?? false):0)+(0,context.skill58)(p,p.casting)+(p.castBonus||0)+(p.boost||0)+(rankBonus?(0,context.acN)(p,k)-1:0);
     p.boost=0;
     if(crit)n+=st.crit;
     if(k==='acDis'&&crit&&(0,context.acR)(p,'acCrit')){
-      n+=p.level;
-      if((0,context.acR)(p,'acCrit')===2)ignore=t.armor||0
+      n+=rankedLevelBonus((0,context.acR)(p,'acCrit'),p.level);
+      if((0,context.acR)(p,'acCrit')===3)ignore=t.armor||0
     }
     if(melee&&p.acAmbush){
-      n+=(0,context.acR)(p,'acAmbush')===2?p.level+2:2;
+      n+=2+rankedLevelBonus((0,context.acR)(p,'acAmbush')-1,p.level);
       p.acAmbush=false;
     }
-    let old=t.hp,v=(0,context.damage)(t,Math.max(0,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p)),ignore),real=Math.min(old,v);
+    const defense=st.penetration?{armorIgnore:ignore,penetration:st.penetration}:ignore;
+    const impact=withArcaneMastery(context,p,k,Math.max(0,n+(0,context.battlePresence)(p)+(0,context.takeCry)(p)-(0,context.distDamageCut)(p)),defense);
+    let old=t.hp,v=(0,context.damage)(t,impact.total,impact.defense),real=Math.min(old,v);
     if(melee&&real>0)contact27(p,t);
     p.acLastCrit=crit;
     if(p.acTrackCrit)p.acExecCrit=!!p.acExecCrit||crit;
@@ -83,10 +90,10 @@ export function createArcaneOffense(context) {
     }
     let melee=(0,context.distance)(p,t)===1&&context.WEAP[p.weapon][2]===1;
     if(melee&&p.acAmbush){
-      b+=(0,context.acR)(p,'acAmbush')===2?p.level+2:2;
+      b+=2+rankedLevelBonus((0,context.acR)(p,'acAmbush')-1,p.level);
       p.acAmbush=false
     }
-    let old=t.hp,v=delegate(p,t,b+(melee?(0,context.acR)(p,'acReap'):0),ignore,magic,ability);
+    let old=t.hp,v=delegate(p,t,b+(melee?Math.min(2,(0,context.acR)(p,'acReap')):0),ignore,magic,ability);
     if(melee&&v>0)contact27(p,t);
     if(crit){
       if((0,context.acR)(p,'acPerfect')&&!p.acPerfectUsed){

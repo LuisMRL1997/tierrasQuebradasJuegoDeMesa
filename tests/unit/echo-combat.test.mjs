@@ -7,7 +7,7 @@ import {
 
 function fixture(overrides = {}) {
   const p={id:'p0',name:'Místico',cls:'mistico',hp:6,fv:3,level:5,
-    learned:{link:3,imitate:1},talents:['ecoAdapt','ecoGuard2','ecoRes2','ecoReturn2']};
+    learned:{link:1,imitate:1},talents:['ecoAdapt','ecoGuard2','ecoRes2','ecoReturn2']};
   const a={id:'p1',name:'Aliado',cls:'arcanista',hp:9,fv:2,learned:{spell:4,ultimate:1}};
   const e={id:'e0',name:'Enemigo',hp:8};
   const logs=[],calls=[];
@@ -85,7 +85,7 @@ test('las propias técnicas nunca cambian la clase ni consumen el préstamo',()=
   const {p,a,context,borrowing}=fixture();
   p.copyAlly=a.id;
   context.availableSkills=()=>['link','imitate','acStar','spell'];
-  for(const k of ['link','imitate','acStar']){
+  for(const k of ['link','imitate']){
     assert.equal(borrowing.ecoBorrow(p,k,()=>p.cls),'mistico');
     assert.equal(context.ecoCtx,null);
   }
@@ -133,11 +133,11 @@ test('el pulso de rango dos conserva el orden aliado y místico y golpea dos vec
   assert.deepEqual(calls,[['pulse',e,5],['pulse',e,5]]);
 });
 
-test('Adaptación concede estrellas una sola vez por turno',()=>{
+test('Adaptación no concede proyectiles de la Maestría anterior',()=>{
   const {p,a,links}=fixture();
   p.copyAlly=a.id;
   links.establish(p,a);
-  assert.equal(p.ecoStars,3);
+  assert.equal(p.ecoStars||0,0);
   assert.deepEqual(p.ecoSeen,[a.id]);
   p.ecoStars=1;
   links.establish(p,a);

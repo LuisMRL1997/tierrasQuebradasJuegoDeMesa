@@ -33,7 +33,8 @@ export function planEvent(event, units, registry, seen = new Set()) {
   if (!target && event.from === undefined) return null;
   if (event.moved && !(event.to < event.from)) {
     if (known && event.skillId !== 'move') return result(event.skillId);
-    const jumped = Math.max(Math.abs(event.x - event.fromX), Math.abs(event.y - event.fromY)) > 4;
+    // Un «Mover» puede superar las 4 casillas (Estampida y otras bonificaciones) y sigue siendo caminar.
+    const jumped = event.skillId !== 'move' && Math.max(Math.abs(event.x - event.fromX), Math.abs(event.y - event.fromY)) > 4;
     return result(jumped ? 'generic:teleport' : 'move');
   }
   const lethal = event.to <= 0 && event.from > 0;

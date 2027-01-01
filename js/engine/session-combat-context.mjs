@@ -28,12 +28,12 @@ const rules = [
   'BA25', 'new26', 'barbarianSkills', 'EN37', 'areas58', 'AC_MELEE',
 ];
 const readable = [
-  'gatheredAmmo', 'repairAllowed', 'repairAction', 'collectStones', 'restAction',
+  'repairAllowed', 'repairAction', 'restAction',
   'acAmmo', 'acDirection', 'evWallAxis', 'state',
 ];
 const writable = [
   'acAlly', 'acOmni', 'acRawVision', 'starTarget58', 'bonePick31', 'evPeriodic',
-  'echoMagic', 'normChoice', 'normContext', 'normTarget', 'wildChoice', 'wildEnemyPhase',
+  'echoMagic', 'normChoice', 'normContext', 'baChallengeAttacker', 'normTarget', 'wildChoice', 'wildEnemyPhase',
   'wildPeriodic', 'wildPoisonKiller', 'wildSupplyChoice', 'action24', 'aim44',
   'auraLoading', 'bouncePick', 'bounceTarget', 'ecoCtx', 'selected', 'source40',
   'evAttackShieldOwner', 'evImpact', 'echoAttacker', 'echoMatch', 'echoRealTarget',

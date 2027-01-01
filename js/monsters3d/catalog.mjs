@@ -39,7 +39,7 @@ export const bases = Object.freeze({
 export const groups = Object.freeze({
   humanoid_monster: "Monstruos humanoides", aberration: "Aberraciones y mutantes",
   demon: "Demonios", undead: "Muertos vivientes", construct: "Robots y construcciones",
-  summon: "Otras invocaciones", boss: "Jefes", archetype: "Arquetipos enemigos",
+  folk: "Pueblos y habitantes", summon: "Otras invocaciones", boss: "Jefes", archetype: "Arquetipos enemigos",
 });
 
 const partRows = [
@@ -61,6 +61,10 @@ const partRows = [
   ["exosuit_frame", "Armazón de exotraje"], ["shoulder_turret", "Torreta de hombro"], ["companion_drone", "Dron de reparación acoplado"],
   ["turret_tripod", "Trípode"], ["turret_gun", "Cabezal artillado"],
   ["drone_hull", "Chasis de dron"], ["drone_rotors", "Rotores"], ["drone_tools", "Brazos de dron"],
+  // Pueblos y habitantes
+  ["pointed_ears", "Orejas puntiagudas"], ["goblin_ears", "Orejas de duende"], ["goblin_nose", "Nariz de duende"],
+  ["fairy_wings", "Alas de hada"], ["rat_head", "Cabeza de rata"], ["rat_tail", "Cola de rata"],
+  ["patches", "Remiendos"], ["rags", "Jirones"], ["wool_cap", "Gorro de lana"],
   // Otras entidades
   ["crawler_body", "Cuerpo segmentado"], ["plant_body", "Tallo y flor"], ["crystal_wall", "Muro de cristales"],
 ];

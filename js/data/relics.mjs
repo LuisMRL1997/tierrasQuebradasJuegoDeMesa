@@ -108,7 +108,7 @@ export const REL = {
     "name": "Colmillo del Depredador",
     "icon": "🦷",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Destreza. El primer golpe básico cuerpo a cuerpo de cada turno inflige 1 daño directo adicional.",
+    "desc": "+2 Pericia. El primer golpe básico cuerpo a cuerpo de cada turno inflige 1 daño directo adicional.",
     "attrs": {
       "9": 2
     },
@@ -201,7 +201,7 @@ export const REL = {
     "name": "Brazalete del Duelista",
     "icon": "🛡️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Agilidad y +1 Destreza. La primera vez que derrota a un enemigo en el combate obtiene una acción física.",
+    "desc": "+1 Agilidad y +1 Pericia. La primera vez que derrota a un enemigo en el combate obtiene una acción física.",
     "attrs": {
       "1": 1,
       "9": 1
@@ -242,7 +242,7 @@ export const REL = {
     "name": "Garra del Saqueador",
     "icon": "🐾",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza y +1 Destreza. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
+    "desc": "+1 Fuerza y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
     "attrs": {
       "0": 1,
       "9": 1
@@ -274,7 +274,7 @@ export const REL = {
     "name": "Insignia del Veterano",
     "icon": "🎖️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza, +1 Aguante, +1 Destreza y +1 Versatilidad.",
+    "desc": "+1 Fuerza, +1 Aguante, +1 Pericia y +1 Versatilidad.",
     "attrs": {
       "0": 1,
       "4": 1,
@@ -296,7 +296,7 @@ export const REL = {
     "name": "Carcaj del Cazador",
     "icon": "🏹",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Destreza, +1 alcance de arrojadizas y 2 cuchillos adicionales al comenzar cada combate.",
+    "desc": "+2 Pericia, +1 alcance de arrojadizas y 2 cuchillos adicionales al comenzar cada combate.",
     "attrs": {
       "9": 2
     },
@@ -345,12 +345,40 @@ export const REL = {
     "name": "Guante de Cuero",
     "icon": "🧤",
     "category": "Reliquia de tienda",
-    "desc": "+1 Destreza.",
+    "desc": "+1 Pericia.",
     "price": 10,
     "attrs": {
       "9": 1
     },
     "store": true
+  },
+  "ratKingFang": {
+    "name": "Colmillo del Rey Rata",
+    "icon": "🦷",
+    "category": "Reliquia del basurero",
+    "desc": "+1 de daño con armas.",
+    "price": 10,
+    "weaponDamage": 1
+  },
+  "luckyRatTail": {
+    "name": "Cola anudada de la suerte",
+    "icon": "🪢",
+    "category": "Reliquia del basurero",
+    "desc": "+1 Suerte.",
+    "price": 10,
+    "attrs": {
+      "7": 1
+    }
+  },
+  "scurryingPaw": {
+    "name": "Pata escurridiza",
+    "icon": "🐾",
+    "category": "Reliquia del basurero",
+    "desc": "+1 Agilidad.",
+    "price": 10,
+    "attrs": {
+      "1": 1
+    }
   }
 };
 
@@ -420,7 +448,7 @@ export const RELIC_CATALOG = {
     "name": "Colmillo del Depredador",
     "icon": "🦷",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Destreza. El primer golpe básico cuerpo a cuerpo de cada turno inflige 1 daño directo adicional.",
+    "desc": "+2 Pericia. El primer golpe básico cuerpo a cuerpo de cada turno inflige 1 daño directo adicional.",
     "attrs": {
       "9": 2
     },
@@ -513,7 +541,7 @@ export const RELIC_CATALOG = {
     "name": "Brazalete del Duelista",
     "icon": "🛡️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Agilidad y +1 Destreza. La primera vez que derrota a un enemigo en el combate obtiene una acción física.",
+    "desc": "+1 Agilidad y +1 Pericia. La primera vez que derrota a un enemigo en el combate obtiene una acción física.",
     "attrs": {
       "1": 1,
       "9": 1
@@ -554,7 +582,7 @@ export const RELIC_CATALOG = {
     "name": "Garra del Saqueador",
     "icon": "🐾",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza y +1 Destreza. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
+    "desc": "+1 Fuerza y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
     "attrs": {
       "0": 1,
       "9": 1
@@ -586,7 +614,7 @@ export const RELIC_CATALOG = {
     "name": "Insignia del Veterano",
     "icon": "🎖️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza, +1 Aguante, +1 Destreza y +1 Versatilidad.",
+    "desc": "+1 Fuerza, +1 Aguante, +1 Pericia y +1 Versatilidad.",
     "attrs": {
       "0": 1,
       "4": 1,
@@ -608,7 +636,7 @@ export const RELIC_CATALOG = {
     "name": "Carcaj del Cazador",
     "icon": "🏹",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Destreza, +1 alcance de arrojadizas y 2 cuchillos adicionales al comenzar cada combate.",
+    "desc": "+2 Pericia, +1 alcance de arrojadizas y 2 cuchillos adicionales al comenzar cada combate.",
     "attrs": {
       "9": 2
     },
@@ -657,7 +685,7 @@ export const RELIC_CATALOG = {
     "name": "Guante de Cuero",
     "icon": "🧤",
     "category": "Reliquia de tienda",
-    "desc": "+1 Destreza.",
+    "desc": "+1 Pericia.",
     "price": 10,
     "attrs": {
       "9": 1

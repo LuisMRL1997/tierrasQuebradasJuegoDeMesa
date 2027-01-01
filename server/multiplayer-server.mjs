@@ -10,14 +10,16 @@ import {createServerSecurity,DEFAULT_ORIGINS,requestUrl} from './server-security
 import {createServerTelemetry} from './server-telemetry.mjs';
 import {createServerLifecycle} from './server-lifecycle.mjs';
 import {createWriterLease} from './writer-lease.mjs';
+import {createMemorySession} from './session-factory.mjs';
 
 const DEFAULT_LIMITS = Object.freeze({
   maxRooms:32,maxReceipts:2000,maxGuests:128,maxStreams:64,maxStreamsPerGuest:4,
   requestsPerMinute:360,guestRequestsPerMinute:12,guestCommandsPerMinute:180,
-  maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
+  presencePerMinute:900,presenceRequestsPerMinute:1800,globalPresenceRequestsPerMinute:6000,maxConnections:128,globalRequestsPerMinute:1200,globalGuestRequestsPerMinute:24,bodyTimeoutMs:5000
 });
 const healthRoutes=new Set(['/health','/health/live','/health/ready']);
-const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events))?$/;
+const presencePath = /^\/api\/v1\/rooms\/[A-Za-z0-9_-]+\/presence$/;
+const roomRoute = /^\/api\/v1\/rooms\/([A-Za-z0-9_-]{1,128})(?:\/(targets|events|presence))?$/;
 
 function json(res,status,body) {
   if (res.destroyed || res.writableEnded) return;
@@ -53,7 +55,8 @@ function preflight(req,res,url) {
   const headers = (req.headers['access-control-request-headers'] ?? '').split(',')
     .map(header=>header.trim().toLowerCase()).filter(Boolean);
   const validRoute=method==='POST'
-    ? ['/api/v1/guests','/api/v1/commands'].includes(url.pathname)&&!url.search
+    ? !url.search&&(['/api/v1/guests','/api/v1/commands'].includes(url.pathname)||
+      roomRoute.exec(url.pathname)?.[2]==='presence')
     : method==='GET' && ((healthRoutes.has(url.pathname)&&!url.search)||roomRoute.test(url.pathname));
   if (!req.headers.origin || !validRoute || headers.some(header=>!['authorization','content-type'].includes(header))) {
     return reject(res,400,'INVALID_REQUEST');
@@ -66,8 +69,15 @@ function preflight(req,res,url) {
   res.end();
 }
 
+const isPose = body => body!==null && typeof body==='object' &&
+  Object.keys(body).sort().join()==='moving,rotation,scenario,x,z' && typeof body.moving==='boolean' &&
+  [body.x,body.z,body.rotation].every(value=>Number.isFinite(value)&&Math.abs(value)<=10000) && validToken(body.scenario);
+
+const isInviteRequest = body => body!==null && typeof body==='object' &&
+  Object.keys(body).length===1 && validToken(body.inviteCode);
+
 export function createMultiplayerServer({
-  now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 15*60*1000,
+  now = Date.now, guestTtlMs = 12*60*60*1000, invitationTtlMs = 2*60*60*1000,
   allowedOrigins = DEFAULT_ORIGINS, limits = {}, roomOptions = {},
   heartbeatMs, roomPersistence, mode='local', trustedProxies=[], accessKey, renderEdge=false, railwayEdge=false, railwayDomain,
   telemetry=createServerTelemetry(), shutdownTimeoutMs=30000
@@ -93,7 +103,7 @@ export function createMultiplayerServer({
     maxPending:roomPersistence.maxPending,
     onUnavailable:persistenceUnavailable
   });
-  const rooms = durable || createRoomService(options);
+  const rooms = durable || createRoomService({createSession:createMemorySession(),...options});
   const guestOptions={now,ttlMs:guestTtlMs,maxGuests:config.maxGuests};
   const guestRepository=roomPersistence&&(roomPersistence.guestRepository??roomPersistence.repository);
   const durableGuests=guestRepository && createDurableGuestRegistry({
@@ -106,6 +116,10 @@ export function createMultiplayerServer({
   const limitIP = createRateLimiter({now,limit:config.requestsPerMinute});
   const limitGuestCreation = createRateLimiter({now,limit:config.guestRequestsPerMinute});
   const limitGuest = createRateLimiter({now,limit:config.guestCommandsPerMinute,maxKeys:config.maxGuests});
+  const limitPresence = createRateLimiter({now,limit:config.presencePerMinute,maxKeys:config.maxGuests});
+  // La posición en vivo llega sin parar: sus cupos no pueden dejar sin órdenes a quien comparte red.
+  const limitPresenceIP = createRateLimiter({now,limit:config.presenceRequestsPerMinute});
+  const limitGlobalPresence = createRateLimiter({now,limit:config.globalPresenceRequestsPerMinute});
   const events = createRoomEvents({rooms,now,maxStreams:config.maxStreams,
     maxStreamsPerGuest:config.maxStreamsPerGuest,heartbeatMs});
 
@@ -136,6 +150,13 @@ export function createMultiplayerServer({
     return confirmed(rooms[method](...args));
   }
 
+  async function issueGuest(res,scope) {
+    if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
+    const guest=await guests.issue(scope);
+    if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
+    return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
+  }
+
   async function handle(req,res) {
     res.setHeader('Cache-Control','no-store');
     res.setHeader('X-Content-Type-Options','nosniff');
@@ -143,7 +164,8 @@ export function createMultiplayerServer({
     if (!checkOrigin(req,res,origins)) return reject(res,403,'ORIGIN_FORBIDDEN');
     const ip=security.clientIP(req);
     if (security.secure) res.setHeader('Strict-Transport-Security','max-age=31536000');
-    if (!limitIP(ip)) return rateLimited(res);
+    const livePosition=(req.method==='POST'||req.method==='OPTIONS') && presencePath.test(req.url);
+    if (!(livePosition?limitPresenceIP:limitIP)(ip)) return rateLimited(res);
     const url=requestUrl(req);
     if (req.method==='GET' && healthRoutes.has(url.pathname) && !url.search) {
       if (url.pathname==='/health/live') return json(res,200,{ok:true,protocol:1});
@@ -152,7 +174,7 @@ export function createMultiplayerServer({
       return json(res,200,{ok:true,protocol:1});
     }
     if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
-    if (!limitGlobal('all')) return rateLimited(res);
+    if (!(livePosition?limitGlobalPresence:limitGlobal)('all')) return rateLimited(res);
     if (req.method==='OPTIONS') return preflight(req,res,url);
     if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
     if (req.method==='POST' && url.pathname==='/api/v1/guests') {
@@ -160,11 +182,13 @@ export function createMultiplayerServer({
       if (!limitGuestCreation(ip)||!limitGlobalGuests('all')) return rateLimited(res);
       const body=await readJson(req,undefined,config.bodyTimeoutMs);
       if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
-      security.authorizeGuest(body);
-      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
-      const guest=await guests.issue();
-      if (!persistenceReady()) return reject(res,503,'PERSISTENCE_UNAVAILABLE');
-      return guest ? json(res,201,{protocol:1,...guest}) : reject(res,503,'GUEST_CAPACITY');
+      if (!isInviteRequest(body)) {
+        security.authorizeGuest(body);
+        return issueGuest(res);
+      }
+      // Sin clave global: un código vigente crea una identidad limitada a su sala.
+      return withRoom({expiresAt:Infinity},'invitation',[body.inviteCode],result=>result.accepted
+        ? issueGuest(res,result.roomId) : reject(res,403,result.error));
     }
 
     const route = roomRoute.exec(url.pathname);
@@ -172,7 +196,9 @@ export function createMultiplayerServer({
     if (!route && !commandRoute) return reject(res,404,'NOT_FOUND');
     const identity = guests.authenticate(req.headers.authorization);
     if (!identity) return reject(res,401,'UNAUTHORIZED');
-    if (!limitGuest(identity.subject)) return rateLimited(res);
+    // El movimiento llega varias veces por segundo y tiene su propio cupo.
+    const presence = req.method==='POST' && route?.[2]==='presence';
+    if (!(presence?limitPresence:limitGuest)(identity.subject)) return rateLimited(res);
 
     if (commandRoute) {
       if (req.method!=='POST' || url.search) return reject(res,400,'INVALID_REQUEST');
@@ -180,7 +206,8 @@ export function createMultiplayerServer({
       if (lifecycle.draining()) return reject(res,503,'SERVER_DRAINING');
       // La credencial podría caducar mientras llega un cuerpo lento.
       if (now()>=identity.expiresAt) return reject(res,401,'UNAUTHORIZED');
-      return withRoom(identity,'dispatch',[identity.subject,body],result=>{
+      return withRoom(identity,'dispatch',[identity.subject,body,identity.scope],result=>{
+        if (result.error==='ROOM_SCOPE') return reject(res,403,'ROOM_SCOPE');
         telemetry.commandResult(result.accepted,result.error==='ROOM_FAILED');
         const roomId = result.snapshot?.id ?? body?.roomId;
         if (validToken(roomId) && (result.accepted || result.error==='ROOM_FAILED')) events.publish(roomId);
@@ -189,7 +216,17 @@ export function createMultiplayerServer({
     }
 
     const [,roomId,operation] = route;
-    if (req.method!=='GET') return reject(res,400,'INVALID_REQUEST');
+    if (identity.scope && roomId!==identity.scope) return reject(res,403,'ROOM_SCOPE');
+    if (presence) {
+      if (url.search) return reject(res,400,'INVALID_REQUEST');
+      const pose=await readJson(req,512,config.bodyTimeoutMs);
+      if (!isPose(pose)) return reject(res,400,'INVALID_REQUEST');
+      return withRoom(identity,'heroOf',[identity.subject,roomId],result=>{
+        if (result.accepted) events.presence(roomId,{heroId:result.heroId,...pose});
+        return json(res,200,result.accepted?{accepted:true}:result);
+      });
+    }
+    if (req.method!=='GET' || operation==='presence') return reject(res,400,'INVALID_REQUEST');
     if (operation==='targets') {
       const pairs = [...url.searchParams];
       const actorId = url.searchParams.get('actorId');

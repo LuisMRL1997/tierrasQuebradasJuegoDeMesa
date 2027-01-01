@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {composeBattleRenderer} from '../../js/ui/battle-render-pipeline.mjs';
+import {backpack} from '../../js/ui/battle-inventory-controls.mjs';
 import {automaticTurn} from '../../js/ui/battle-school-controls.mjs';
 
 test('la composición conserva las consultas previas al render fuera del combate', () => {
@@ -14,7 +15,7 @@ test('la composición conserva las consultas previas al render fuera del combate
   };
   const render=composeBattleRenderer(()=>calls.push('base'),context);
   render();
-  assert.deepEqual(calls,['eco','resonance','links','stars','base']);
+  assert.deepEqual(calls,['eco','resonance','links','base']);
 });
 
 function autoFixture() {
@@ -59,4 +60,11 @@ test('el turno automático respeta acciones restantes y reservas', () => {
   f.render();
   f.fire();
   assert.equal(f.ended,1);
+});
+
+test('la mochila no falla si el tablero ya se retiró al ganar un combate de zona', () => {
+  const calls=[];
+  const context={mode:'battle',current:()=>({id:'p0'}),getStats:()=>({}),$:()=>null};
+  assert.doesNotThrow(backpack(()=>calls.push('base'),context));
+  assert.deepEqual(calls,['base']);
 });

@@ -5,3 +5,5 @@ header nav { display: none !important; }
 .explore-combat__bar button,
 .explore-combat__result button { font: inherit; padding: 0.5rem 0.9rem; cursor: pointer; }
 .arena-banner { display: none; }
+/* Partida compartida: fuera del turno propio las órdenes quedan bloqueadas. */
+.not-my-turn :is([data-skill], [data-item], [data-conjuse], [data-confirm-end], #end) { pointer-events: none; opacity: .5; }

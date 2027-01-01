@@ -1,3 +1,4 @@
+import {useCount} from './barbarian-progression-effects.mjs';
 // Reglas de Barión: Normalidad y supresión.
 export function createBaryonNormality(context) {
   function normRank(p,k){
@@ -105,14 +106,19 @@ export function createBaryonNormality(context) {
       }
     }
     n=(0,context.critical52)(e,n);
+    if(e.equipmentDaze){n=Math.max(0,n-e.equipmentDaze);delete e.equipmentDaze;}
     let prior=context.normContext;
     context.normContext=magic?e:null;
     try{
-      const saves=t.saves||0,v=(0,context.damage)(t,n);
+      const saves=t.saves||0;
+      const priorAttacker=context.baChallengeAttacker;
+      let v;
+      context.baChallengeAttacker=e;
+      try{v=(0,context.damage)(t,n)}finally{context.baChallengeAttacker=priorAttacker;}
       if(v&&(0,context.alive)(e)&&e.vamp62&&(0,context.distance)(e,t)===1)(0,context.recover61)(e,Math.floor(v/2));
       if(!magic)(0,context.after62)(e,t,v);else if(v&&(0,context.alive)(e)&&(0,context.distance)(e,t)===1&&(0,context.trait62)(e,"Segar"))(0,context.recover61)(e,1);
-      if(t.dodged&&t.saves<saves&&(0,context.combatRank)(t,'baReflex')===2&&!t.baCounterUsed&&(0,context.alive)(e)){
-        t.baCounterUsed=true;
+      if(t.dodged&&t.saves<saves&&(0,context.combatRank)(t,'baReflex')>=2&&useCount(t.baCounterUsed)<(0,context.combatRank)(t,'baReflex')-1&&(0,context.alive)(e)){
+        t.baCounterUsed=useCount(t.baCounterUsed)+1;
         context.normContext=prior;
         (0,context.log)(t.name+' activa Superreflejos.');
         (0,context.counterAttack)(t,e,0)

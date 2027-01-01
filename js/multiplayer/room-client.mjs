@@ -22,6 +22,8 @@ export function createRoomClient({
   const base = normalizeServerUrl(baseUrl);
   const lifecycle = new AbortController();
   const listeners = new Set();
+  const presenceListeners = new Set();
+  let posting = false;
   let token, expiresAt, roomId=null, memberId=null, inviteCode=null, snapshot=null;
   let saved=false;
   let connection='idle', error=null, busy=false, pending=null, disposed=false;
@@ -106,6 +108,17 @@ export function createRoomClient({
     if (data.seq>snapshot.seq) await refresh();
     return data;
   }
+  // Posición en vivo: se descarta si falla o si la anterior sigue en camino.
+  async function presence(pose) {
+    if (posting || !snapshot || connection!=='live') return;
+    posting=true;
+    try { await json(route()+'/presence',pose); } catch { /* la siguiente lectura la sustituye */ }
+    finally { posting=false; }
+  }
+  function onPresence(listener) {
+    presenceListeners.add(listener);
+    return () => presenceListeners.delete(listener);
+  }
   function reconnect() {
     if (disposed || !roomId || recovering || ['closed','unavailable'].includes(connection) || pending) return;
     stopStream(); attempts=0;
@@ -182,6 +195,7 @@ export function createRoomClient({
       await readRoomEvents(response.body,({type,data})=>{
         if (stream!==controller || disposed) return;
         if (type==='room.unavailable') { unavailable(data.error || 'ROOM_UNAVAILABLE');return; }
+        if (type==='room.presence') { for (const listener of presenceListeners) listener(data.presence); return; }
         if (type!=='room.snapshot') return;
         apply(data);
         if (snapshot.status!=='closed') {
@@ -206,7 +220,7 @@ export function createRoomClient({
       }
     }
   }
-  async function ensureGuest() {
+  async function ensureGuest(inviteCode) {
     if (token) return;
     const accessKey=getAccessKey();
     if (accessKey) {
@@ -216,7 +230,8 @@ export function createRoomClient({
       if (typeof accessKey!=='string'||!/^[A-Za-z0-9_-]{32,128}$/.test(accessKey))
         throw Object.assign(new Error('ACCESS_DENIED'),{httpError:'ACCESS_DENIED'});
     }
-    const guest=await json('/api/v1/guests',accessKey?{accessKey}:{});
+    // Sin clave privada, el código de la sala basta para una identidad limitada a ella.
+    const guest=await json('/api/v1/guests',accessKey?{accessKey}:inviteCode?{inviteCode}:{});
     if (guest.protocol!==PROTOCOL_VERSION || typeof guest.token!=='string' || !guest.token) throw new Error('INVALID_GUEST');
     token=guest.token;expiresAt=guest.expiresAt;
   }
@@ -231,7 +246,7 @@ export function createRoomClient({
       if (isEntryCommand(command.type)) {
         if (!validToken(result.memberId) || !result.snapshot.members.some(m=>m.id===result.memberId)) throw new Error('INVALID_MEMBER');
         memberId=result.memberId;inviteCode=result.inviteCode??null;
-      }
+      } else if (command.type==='room.invite') inviteCode=result.inviteCode??null;
       apply(result);
       if (command.type==='room.leave') {
         stopStream();snapshot=null;roomId=null;memberId=null;inviteCode=null;connection='idle';
@@ -264,7 +279,7 @@ export function createRoomClient({
     const entry=isEntryCommand(type);
     if (entry ? !!roomId || connection==='unavailable' : !snapshot || connection!=='live' || expectedSeq!==snapshot.seq) throw new Error('NOT_SYNCHRONIZED');
     return perform(async()=>{
-      await ensureGuest();
+      await ensureGuest(type==='room.join'?payload.inviteCode:undefined);
       pending={protocol:PROTOCOL_VERSION,commandId:makeId(),type,payload:structuredClone(payload),
         ...(entry?{}:{roomId:snapshot.id,expectedSeq})};
       return transmit();
@@ -277,5 +292,5 @@ export function createRoomClient({
   function dispose() {
     disposed=true;stopStream();lifecycle.abort();listeners.clear();token=null;
   }
-  return Object.freeze({view,subscribe,send,retry,targets,refresh,reconnect,resume,dispose});
+  return Object.freeze({view,subscribe,presence,onPresence,send,retry,targets,refresh,reconnect,resume,dispose});
 }

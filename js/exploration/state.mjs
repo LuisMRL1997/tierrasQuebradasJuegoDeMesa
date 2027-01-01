@@ -38,10 +38,20 @@ export function control(state, id) {
 export const move = (state, id, { x, z, rotation }) =>
   patch(state, id, { x, z, ...(rotation !== undefined && { rotation }) });
 
+// Online cada jugador puede estar en una subzona distinta; sin dato propio está donde el grupo.
+export const scenarioOf = (state, id) => state.participants.find(item => item.id === id)?.scenario ?? state.scenario;
+
+export function relocate(state, id, scenario, position) {
+  const visited = state.visited.includes(scenario) ? state.visited : [...state.visited, scenario];
+  return { ...patch(state, id, { ...position, scenario }), visited };
+}
+
 // El grupo cambia de escenario a la vez.
 export function travel(state, scenario, positions) {
   const visited = state.visited.includes(scenario) ? state.visited : [...state.visited, scenario];
-  return { ...positions.reduce((next, { id, ...place }) => move(next, id, place), state), scenario, visited };
+  const moved = positions.reduce((next, { id, ...place }) => move(next, id, place), state);
+  const participants = moved.participants.map(({ scenario: own, ...item }) => item);
+  return { ...moved, participants, scenario, visited };
 }
 
 export function beginCombat(state, encounter, participants) {
@@ -62,8 +72,11 @@ export function endCombat(state, won) {
 const isList = value => Array.isArray(value) && value.every(item => typeof item === 'string');
 const isPlace = item => item && typeof item.id === 'string' && Number.isFinite(item.x) && Number.isFinite(item.z);
 
+// La oficina cambió de nombre: los guardados anteriores conservan el progreso.
+const RENAMED = { 'albrecht-office': 'alveric-office', 'hablar-albrecht': 'hablar-alveric' };
+
 export function parseState(text) {
-  const state = JSON.parse(text);
+  const state = JSON.parse(text, (_, value) => (Object.hasOwn(RENAMED, value) ? RENAMED[value] : value));
   const valid = state?.version === EXPLORATION_VERSION && typeof state.scenario === 'string'
     && ['flags', 'items', 'unlocked', 'used', 'encounters', 'discovered'].every(key => isList(state[key]))
     && state.quests !== null && typeof state.quests === 'object'

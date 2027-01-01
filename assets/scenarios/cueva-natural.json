@@ -1,0 +1,444 @@
+{
+ "version": 1,
+ "id": "cueva-natural",
+ "name": "Cueva natural",
+ "size": {
+  "width": 22,
+  "depth": 30
+ },
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": 0,
+   "z": 13
+  }
+ ],
+ "ground": "dirt",
+ "models": {},
+ "lighting": {
+  "time": "interior",
+  "ambient": "#b9c4d8",
+  "ambientIntensity": 1.8
+ },
+ "atmosphere": {},
+ "materials": {},
+ "terrain": [],
+ "objects": [
+  {
+   "type": "suelo_roca",
+   "x": 0,
+   "z": 8,
+   "size": [
+    4,
+    0.05,
+    4
+   ],
+   "id": "suelo-roca-1",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": -2.4,
+   "z": 8,
+   "size": [
+    4,
+    2.4,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-1",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": 2.4,
+   "z": 8,
+   "size": [
+    4,
+    2.4,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-2",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "estalagmita",
+   "x": -1.6,
+   "z": 7,
+   "id": "estalagmita-1",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "estalactita",
+   "x": 1.4,
+   "z": 8.8,
+   "id": "estalactita-1",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "roca_suelta",
+   "x": 1.6,
+   "z": 6.6,
+   "options": {
+    "shape": "guijarros"
+   },
+   "id": "roca-suelta-1",
+   "group": "cueva-tunel-amplio-1"
+  },
+  {
+   "type": "suelo_roca",
+   "x": 0,
+   "z": 4,
+   "size": [
+    2,
+    0.05,
+    4
+   ],
+   "id": "suelo-roca-2",
+   "group": "cueva-tunel-estrecho-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": -1.4,
+   "z": 4,
+   "size": [
+    4,
+    2.2,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-3",
+   "group": "cueva-tunel-estrecho-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": 1.4,
+   "z": 4,
+   "size": [
+    4,
+    2.2,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-4",
+   "group": "cueva-tunel-estrecho-1"
+  },
+  {
+   "type": "suelo_roca",
+   "x": 0,
+   "z": 0,
+   "size": [
+    2,
+    0.05,
+    4
+   ],
+   "id": "suelo-roca-3",
+   "group": "cueva-tunel-estrecho-2"
+  },
+  {
+   "type": "pared_roca",
+   "x": -1.4,
+   "z": 0,
+   "size": [
+    4,
+    2.2,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-5",
+   "group": "cueva-tunel-estrecho-2"
+  },
+  {
+   "type": "pared_roca",
+   "x": 1.4,
+   "z": 0,
+   "size": [
+    4,
+    2.2,
+    0.9
+   ],
+   "rotation": 90,
+   "id": "pared-roca-6",
+   "group": "cueva-tunel-estrecho-2"
+  },
+  {
+   "type": "suelo_roca",
+   "x": 0,
+   "z": -7,
+   "size": [
+    10,
+    0.05,
+    10
+   ],
+   "id": "suelo-roca-4",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": 0,
+   "z": -12,
+   "size": [
+    10,
+    2.8,
+    1.1
+   ],
+   "id": "pared-roca-7",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": -5,
+   "z": -7,
+   "size": [
+    10,
+    2.8,
+    1.1
+   ],
+   "rotation": 90,
+   "id": "pared-roca-8",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": 5,
+   "z": -7,
+   "size": [
+    10,
+    2.8,
+    1.1
+   ],
+   "rotation": 90,
+   "id": "pared-roca-9",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": -3.5,
+   "z": -2,
+   "size": [
+    3,
+    2.2,
+    0.9
+   ],
+   "id": "pared-roca-10",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "pared_roca",
+   "x": 3.5,
+   "z": -2,
+   "size": [
+    3,
+    2.2,
+    0.9
+   ],
+   "id": "pared-roca-11",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "estalagmita",
+   "x": -3.4,
+   "z": -10,
+   "size": [
+    1,
+    1.8,
+    1
+   ],
+   "id": "estalagmita-2",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "estalagmita",
+   "x": 3,
+   "z": -10.4,
+   "id": "estalagmita-3",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "estalagmita",
+   "x": 3.8,
+   "z": -5.2,
+   "id": "estalagmita-4",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "estalactita",
+   "x": -2,
+   "z": -8,
+   "id": "estalactita-2",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "estalactita",
+   "x": 1.8,
+   "z": -9.4,
+   "id": "estalactita-3",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "cristales",
+   "x": -3.8,
+   "z": -4.4,
+   "id": "cristales-1",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "cristales",
+   "x": 3.6,
+   "z": -8,
+   "options": {
+    "color": "violeta",
+    "form": "geoda"
+   },
+   "id": "cristales-2",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "cristales",
+   "x": 0.5,
+   "z": -11,
+   "options": {
+    "color": "verde",
+    "form": "veta"
+   },
+   "id": "cristales-3",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "charco",
+   "x": 1,
+   "z": -6.5,
+   "size": [
+    3,
+    0.04,
+    2.6
+   ],
+   "id": "charco-1",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "roca_suelta",
+   "x": -1.8,
+   "z": -4.8,
+   "options": {
+    "shape": "penasco"
+   },
+   "id": "roca-suelta-2",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "roca_suelta",
+   "x": 2.4,
+   "z": -4,
+   "options": {
+    "tone": "ocre"
+   },
+   "id": "roca-suelta-3",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "type": "roca_suelta",
+   "x": -2.6,
+   "z": -6.8,
+   "options": {
+    "shape": "guijarros",
+    "tone": "oscura"
+   },
+   "id": "roca-suelta-4",
+   "group": "cueva-caverna-1"
+  },
+  {
+   "id": "pieza-1",
+   "type": "boca_cueva",
+   "x": 0,
+   "z": 10.4,
+   "size": [
+    6,
+    3,
+    0.9
+   ],
+   "options": {
+    "opening": "grande"
+   }
+  },
+  {
+   "id": "pieza-2",
+   "type": "boca_cueva",
+   "x": 0,
+   "z": -2,
+   "size": [
+    3,
+    2.6,
+    0.9
+   ],
+   "options": {
+    "opening": "pequena"
+   },
+   "scale": 1.3
+  },
+  {
+   "id": "pieza-3",
+   "type": "charco",
+   "x": -0.3,
+   "z": 6,
+   "size": [
+    1.6,
+    0.04,
+    5
+   ],
+   "options": {
+    "form": "corriente"
+   }
+  },
+  {
+   "id": "pieza-4",
+   "type": "tree",
+   "x": -5,
+   "z": 12
+  },
+  {
+   "id": "pieza-5",
+   "type": "bush",
+   "x": 4.5,
+   "z": 12
+  },
+  {
+   "id": "pieza-6",
+   "type": "roca_suelta",
+   "x": 3.6,
+   "z": 11.4,
+   "options": {
+    "shape": "penasco"
+   }
+  }
+ ],
+ "colliders": [],
+ "npcs": [
+  {
+   "id": "cobra",
+   "name": "Cobra",
+   "preset": "cobra_dorada",
+   "x": 1.8,
+   "z": -7,
+   "rotation": 0
+  },
+  {
+   "id": "raton",
+   "name": "Ratón",
+   "preset": "raton_gris",
+   "x": -0.5,
+   "z": 3,
+   "rotation": 0
+  }
+ ],
+ "interactions": [],
+ "transitions": [],
+ "combatZones": [],
+ "layers": [],
+ "levels": [],
+ "connections": [],
+ "pois": [],
+ "combatRegions": [],
+ "encounters": []
+}

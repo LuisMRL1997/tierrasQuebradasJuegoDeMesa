@@ -1,0 +1,26 @@
+/* Menú de combate de cuatro botones. */
+.am-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.am-head h2 { margin: 0; flex: 1 1 auto; }
+#app .am-confirm { flex-basis: 100%; display: flex; align-items: center; gap: 4px; margin: 0; font-size: 12px; min-height: 32px; }
+#app .am-confirm input { width: 18px; height: 18px; margin: 0; }
+#app .am-cancel { width: 40px; height: 40px; padding: 0; flex: none; background: #b3261e; border: 2px solid #fff; border-radius: 50%; color: #fff; font-size: 20px; font-weight: 700; }
+#app button.am-cancel:hover:not(:disabled), #app button.am-cancel:focus-visible:not(:disabled) { background: #d93025; color: #fff; }
+.am-selected { margin: 4px 0; font-weight: 700; }
+.am-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
+.am-grid > .bp-empty { grid-column: 1 / -1; }
+.am-slot { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#app .am-card { position: relative; flex: 1; width: 100%; min-height: 58px; padding: 28px 8px 6px; text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.am-card > kbd { position: absolute; top: 2px; left: 4px; font-size: 11px; font-weight: 700; border: 1px solid currentColor; border-radius: 4px; padding: 0 4px; }
+.am-card strong { font-size: 13px; line-height: 1.2; overflow-wrap: anywhere; }
+.am-card small { font-size: 11px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.am-card__reason, .am-card__next { font-weight: 700; }
+#app .am-card[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
+#app .am-card.is-selected { outline: 3px solid var(--class-ink, #c9a227); }
+#app .am-card:focus-visible, #app .am-star:focus-visible { outline: 3px dashed #4aa3ff; outline-offset: 1px; }
+#app .am-star { position: absolute; top: 0; right: 0; min-height: 28px; min-width: 44px; padding: 0 4px; background: transparent; border: 0; color: inherit; font-size: 16px; }
+#app .am-star.is-favorite { color: #e0a800; text-shadow: 0 0 2px #000; }
+.am-star kbd { font-size: 9px; margin-inline-start: 2px; }
+.am-order { display: flex; gap: 2px; }
+#app .am-order button { flex: 1; min-height: 32px; padding: 0; }
+.am-pager { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 6px; position: sticky; bottom: 0; z-index: 2; background: var(--panel, #14181d); }
+#app .am-pager button { min-width: 64px; min-height: 40px; }

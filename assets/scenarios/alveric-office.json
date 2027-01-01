@@ -1,7 +1,7 @@
 {
  "version": 1,
- "id": "albrecht-office",
- "name": "Oficina de Albrecht",
+ "id": "alveric-office",
+ "name": "Oficina de Alveric",
  "size": {
   "width": 12,
   "depth": 8
@@ -344,29 +344,39 @@
  ],
  "npcs": [
   {
-   "id": "albrecht",
-   "name": "Albrecht (provisional)",
+   "id": "alveric",
+   "name": "Alveric",
    "x": 1.4,
    "z": -1.6,
    "rotation": -20,
-   "preset": "herrero_cazal",
-   "interaction": "hablar-albrecht"
+   "preset": "alveric",
+   "interaction": "hablar-alveric"
   }
  ],
  "interactions": [
   {
-   "id": "hablar-albrecht",
+   "id": "descanso",
+   "x": -3,
+   "z": 2.4,
+   "radius": 1.1,
+   "prompt": "Descansar en la oficina",
+   "title": "Rincón de descanso",
+   "kind": "rest",
+   "text": "Un catre y agua caliente. Descansar repone salud, voluntad y armadura."
+  },
+  {
+   "id": "hablar-alveric",
    "x": 1.4,
    "z": -1.3,
    "radius": 1.3,
-   "prompt": "Hablar con Albrecht",
-   "title": "Albrecht (provisional)",
-   "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+   "prompt": "Hablar con Alveric",
+   "title": "Alveric",
+   "text": "«Pasad y cerrad la puerta. Malas noticias: un niño ha sido secuestrado. Se llama Choco. Id a la escuela a investigar su desaparición. Queda lejos, a varios barrios de aquí; empezad por abriros camino a través de Cazal.»",
    "kind": "quest",
    "nodes": [
     {
      "id": "saludo",
-     "text": "«Ha desaparecido un niño. Necesito que alguien salga a las calles y pregunte por él.» Demostración técnica: el texto no es definitivo.",
+     "text": "«Pasad y cerrad la puerta. Malas noticias: un niño ha sido secuestrado. Se llama Choco. Id a la escuela a investigar su desaparición. Queda lejos, a varios barrios de aquí; empezad por abriros camino a través de Cazal.»",
      "options": [
       {
        "text": "Aceptamos el encargo.",
@@ -397,7 +407,7 @@
     },
     {
      "id": "detalle",
-     "text": "«Cerca de las calderas. Preguntad a la obrera de la calle.» Texto provisional.",
+     "text": "«Nadie lo ha visto desde el toque de calderas. Preguntad a la obrera, y no descartéis a los que miran desde las esquinas.»",
      "options": [
       {
        "text": "Volver.",
@@ -407,7 +417,7 @@
     },
     {
      "id": "aceptado",
-     "text": "«Bien. La salida a las calles está a vuestra espalda.» Texto provisional.",
+     "text": "«Bien. La puerta a las calles está a vuestra espalda. Volved enteros.»",
      "options": [
       {
        "text": "En marcha."
@@ -416,7 +426,7 @@
     },
     {
      "id": "informe",
-     "text": "«Entonces alguien no quiere que preguntéis. Seguid buscando.» La investigación continuará en otra fase.",
+     "text": "«Así que alguien no quiere preguntas. Si las pistas señalan un almacén, entrad juntos.»",
      "options": [
       {
        "text": "De acuerdo."

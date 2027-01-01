@@ -3,16 +3,17 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>Tierras Quebradas · Combate cooperativo</title>
+  <title>Tierras Quebradas · Multijugador</title>
   <link rel="stylesheet" href="./css/tokens.css">
   <link rel="stylesheet" href="./css/multiplayer.css">
+<link rel="stylesheet" href="./css/audio.css">
 </head>
 <body>
   <main class="online-shell">
     <header class="online-header">
       <div>
         <a class="online-back" href="./index.html">← Menú principal</a>
-        <h1>Combate cooperativo</h1>
+        <h1>Multijugador</h1>
       </div>
       <span id="connection" role="status">Sin conexión</span>
     </header>
@@ -20,28 +21,45 @@
       <p id="online-message" role="status" aria-live="polite"></p>
       <button id="retry" hidden>Reintentar el mismo comando</button>
       <button id="reconnect" hidden>Reconectar</button>
-      <button id="new-session" hidden>Olvidar sesión / empezar otra</button>
+      <button id="another-room" hidden>Empezar otra sala</button>
+      <button id="new-session" hidden>Olvidar sesión</button>
     </div>
 
     <p id="session-notice" class="online-muted" role="status"></p>
 
     <section id="entry" class="online-panel online-entry">
-      <h2>Jugar con amigos</h2>
-      <p>Prueba de red para un grupo de hasta cuatro héroes. Cada invitado controla un personaje.</p>
-      <label for="server-url">Servidor de partida</label>
-      <input id="server-url" type="url" value="http://127.0.0.1:8080" required>
-      <label for="server-access-key">Clave privada del servidor (si corresponde)</label>
-      <input id="server-access-key" type="password" maxlength="128" autocomplete="off" spellcheck="false">
-      <label for="player-name">Tu nombre</label>
-      <input id="player-name" maxlength="80" autocomplete="off" placeholder="Nombre del jugador" required>
-      <button id="create-room" class="primary">Crear sala</button>
-      <div class="online-separator">O únete a una sala existente</div>
-      <label for="invite-input">Código de invitación</label>
-      <input id="invite-input" maxlength="128" autocomplete="off" spellcheck="false">
-      <button id="join-room">Unirse a sala</button>
-      <label><input id="remember-session" type="checkbox"> Recordar sesión en este dispositivo de confianza</label>
-      <button id="recover-session" hidden>Recuperar sesión recordada</button>
-      <small>El servidor debe estar en ejecución. No recuerdes la sesión en un dispositivo compartido.</small>
+      <div id="entry-choice">
+        <h2>Jugar con amigos</h2>
+        <p>Hasta cuatro jugadores. Cada uno crea y controla su propio personaje.</p>
+        <button id="choose-create" class="primary">Crear sala</button>
+        <button id="choose-join">Unirse a sala</button>
+        <button id="recover-session" hidden>Recuperar sesión recordada</button>
+      </div>
+      <form id="entry-form" novalidate hidden>
+        <h2 id="entry-title">Crear sala</h2>
+        <p class="online-muted">Los campos marcados con * son obligatorios.</p>
+        <label for="player-name">Tu nombre *</label>
+        <input id="player-name" maxlength="80" autocomplete="off" required aria-describedby="player-name-error">
+        <p id="player-name-error" class="field-error" role="alert"></p>
+        <div id="join-fields">
+          <label for="invite-input">Código de sala *</label>
+          <input id="invite-input" maxlength="128" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="invite-input-error">
+          <p id="invite-input-error" class="field-error" role="alert"></p>
+        </div>
+        <div id="create-fields">
+          <label for="server-access-key">Clave de la beta privada (solo para crear salas)</label>
+          <input id="server-access-key" type="password" maxlength="128" autocomplete="off" spellcheck="false">
+        </div>
+        <label><input id="remember-session" type="checkbox"> Recordar sesión en este dispositivo de confianza</label>
+        <details id="advanced">
+          <summary>Opciones avanzadas de desarrollo y pruebas</summary>
+          <label for="server-url">Servidor de partida</label>
+          <input id="server-url" type="url">
+        </details>
+        <button id="create-room" type="submit" class="primary">Crear sala</button>
+        <button id="join-room" type="submit" class="primary">Unirse a la sala</button>
+        <button id="entry-back" type="button">Volver</button>
+      </form>
     </section>
 
     <section id="room" hidden>
@@ -50,51 +68,32 @@
         <span id="room-revision"></span>
       </div>
       <div id="invite-box" class="online-panel online-invite" hidden>
-        <label for="invite-code">Invita a tus amigos (el código caduca en 15 minutos)</label>
+        <label for="invite-code">Código de sala: compártelo con tus amigos (caduca en 2 horas)</label>
         <div class="online-inline">
           <input id="invite-code" readonly>
-          <button id="copy-invite">Copiar</button>
+          <button id="copy-invite">Copiar código</button>
+        </div>
+        <div class="online-inline">
+          <button id="renew-invite">Generar otro código</button>
         </div>
       </div>
-      <div id="lobby" class="online-layout" hidden>
-        <section class="online-panel">
-          <h3>Tu personaje</h3>
-          <label for="hero-name">Nombre del héroe</label>
-          <input id="hero-name" maxlength="80" autocomplete="off">
-          <div id="hero-presets" class="online-presets" role="group" aria-label="Clase inicial"></div>
-          <p class="online-muted">Fichas iniciales para la prueba. El creador completo se incorporará más adelante.</p>
-          <button id="set-hero" class="primary">Confirmar personaje</button>
-          <button id="ready">Estoy listo</button>
-        </section>
-        <section class="online-panel">
-          <h3>Grupo de exploradores</h3>
-          <ul id="lobby-members" class="online-list"></ul>
-          <button id="start-room" class="primary" hidden>Iniciar partida</button>
-          <p id="lobby-hint" class="online-muted"></p>
-        </section>
+      <div id="lobby" class="online-panel" hidden>
+        <h3>Grupo de exploradores</h3>
+        <ul id="lobby-members" class="party-slots"></ul>
+        <button id="create-hero" class="primary">Crear mi personaje</button>
+        <button id="ready">Estoy listo</button>
+        <button id="start-room" class="primary" hidden>Iniciar partida</button>
+        <p id="lobby-hint" class="online-muted" role="status"></p>
       </div>
+      <section id="campaign" class="online-panel" hidden>
+        <h3>El niño desaparecido</h3>
+        <p>La campaña está en marcha.</p>
+        <button id="enter-campaign" class="primary">Entrar en la campaña</button>
+      </section>
       <section id="encounter" class="online-panel" hidden>
         <h3 id="encounter-title"></h3>
         <p id="encounter-text"></p>
-        <button id="start-encounter" class="primary" hidden>Comenzar encuentro</button>
       </section>
-      <div id="battle" class="online-battle" hidden>
-        <section class="online-panel online-board-panel">
-          <div class="online-room-heading">
-            <h3 id="battle-title">Encuentro</h3>
-            <span id="turn-label" role="status"></span>
-          </div>
-          <div id="online-board" class="online-board" aria-label="Tablero de combate"></div>
-          <p class="online-muted">Dorado: movimiento disponible. Rojo: objetivo disponible. Selecciona una casilla y confirma.</p>
-        </section>
-        <section class="online-panel online-actions-panel">
-          <h3>Acciones del turno</h3>
-          <div id="online-actions" class="online-actions" role="group" aria-label="Acciones"></div>
-          <p id="target-hint" role="status"></p>
-          <button id="confirm-action" class="primary" disabled>Confirmar acción</button>
-          <button id="end-turn" disabled>Fin de turno</button>
-        </section>
-      </div>
       <div id="game-info" class="online-layout" hidden>
         <section class="online-panel"><h3>Héroes y enemigos</h3><ul id="unit-list" class="online-list"></ul></section>
         <section class="online-panel"><h3>Diario de combate</h3><ol id="combat-log" class="online-list online-log"></ol></section>
@@ -105,6 +104,14 @@
       </div>
     </section>
   </main>
-  <script type="module" src="./js/ui/multiplayer-page.mjs"></script>
+  <script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module" src="./js/ui/multiplayer-page.mjs"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
 import {consumeTemptation} from './radiance-expansion.mjs';
-export function createRadianceMastery(context) {
+export function createRadianceMastery(context, random = () => Math.random()) {
   function masteryHeal(p){
-    return (p.cls==='aruspice'||(0,context.adapted)(p)==='aruspice')?2*Math.floor((0,context.effectiveAttr)(p,8)/3):0
+    return (p.cls==='aruspice'||(0,context.adapted)(p)==='aruspice')?Math.floor((0,context.effectiveAttr)(p,8)/3):0
   }
   function masteryRange(p){
     return (0,context.getStats)({...p,tiger:false,bear:false,wolf:false}).move+1
@@ -11,11 +11,19 @@ export function createRadianceMastery(context) {
     const n=(0,context.masteryHeal)(p);
     if(!n||!(0,context.alive)(p))return 0;
     const range=(0,context.masteryRange)(p);
-    const t=context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=range&&a.hp<(0,context.getStats)(a).hp).sort((a,b)=>((0,context.getStats)(b).hp-b.hp)-((0,context.getStats)(a).hp-a.hp)||a.id.localeCompare(b.id))[0];
-    if(!t)return 0;
-    const h=(0,context.restore)(t,n);
-    (0,context.log)(p.name+' · Maestría de Radiancia: restaura '+h+' PS a '+t.name+'.');
-    return h
+    let total=0;
+    for(let i=0;i<n;i++){
+      const wounded=context.state.party.filter(a=>(0,context.alive)(a)&&
+        (0,context.distance)(p,a)<=range&&a.hp<(0,context.getStats)(a).hp);
+      if(!wounded.length)break;
+      const lowest=Math.min(...wounded.map(a=>a.hp));
+      const tied=wounded.filter(a=>a.hp===lowest).sort((a,b)=>a.id.localeCompare(b.id));
+      const t=tied.length===1?tied[0]:tied[Math.floor(random()*tied.length)];
+      const h=(0,context.restore)(t,1);
+      total+=h;
+      if(h)(0,context.log)(p.name+' · Maestría de Radiancia: restaura '+h+' PS a '+t.name+'.');
+    }
+    return total
   }
   function talRank(p,k){
     if(p.cls!=='aruspice')return 0;
@@ -32,7 +40,7 @@ export function createRadianceMastery(context) {
     if((p.talTurn.painful||0)>=n)return 0;
     p.talTurn.painful=(p.talTurn.painful||0)+1;
     (0,context.addPain)(p,t,1);
-    return n===2?1:0
+    return n>=2?1:0
   }
   function addPain(p,t,n){
     if(!(0,context.alive)(t))return;
@@ -42,10 +50,15 @@ export function createRadianceMastery(context) {
   }
   function holyJudgment(p,t){
     const r=(0,context.talRank)(p,'holyjudgment');
-    if(!r||p.judgmentUsed||!(0,context.rank)(p,'spiral')||!(0,context.rank)(p,'expiation')||!(0,context.alive)(t)||t.expiated||p.used?.expiation)return false;
+    const uses=p.radJudgments??Number(!!p.judgmentUsed);
+    if(!r||uses>=(r>=3?2:1)||(r>=3&&p.talTurn?.radJudgment)||!(0,context.rank)(p,'spiral')||!(0,context.rank)(p,'expiation')||!(0,context.alive)(t)||t.expiated||p.used?.expiation)return false;
     p.used??={};
     p.used.expiation=true;
     p.judgmentUsed=true;
+    if(r>=3){
+      p.radJudgments=uses+1;
+      (p.talTurn??={}).radJudgment=true;
+    }
     t.expiated=true;
     const b=p.castBonus,k=p.casting;
     p.castBonus=0;
@@ -63,9 +76,10 @@ export function createRadianceMastery(context) {
     }
     return true
   }
-  function nearestEnemy(p,exclude){
-    return context.state.enemies.filter(e=>e!==exclude&&(0,context.alive)(e)&&(0,context.distance)(p,e)<=(0,context.masteryRange)(p)).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b)||a.id.localeCompare(b.id))[0]
+  function nearbyEnemies(p,exclude){
+    return context.state.enemies.filter(e=>e!==exclude&&(0,context.alive)(e)&&(0,context.distance)(p,e)<=(0,context.masteryRange)(p)).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b)||a.id.localeCompare(b.id))
   }
+  function nearestEnemy(p,exclude){return nearbyEnemies(p,exclude)[0]}
   function criticalPain(p,t){
     let n=(0,context.talRank)(p,'critical');
     if(!n)return;
@@ -73,6 +87,8 @@ export function createRadianceMastery(context) {
     if(n===2){
       let e=(0,context.nearestEnemy)(p,t);
       if(e)(0,context.addPain)(p,e,3)
+    }else if(n>=3){
+      for(const e of nearbyEnemies(p,t).slice(0,2))(0,context.addPain)(p,e,3)
     }
   }
   function contrition(p,t,healing,n){
@@ -102,7 +118,8 @@ export function createRadianceMastery(context) {
     }
   }
   function rawFlesh(p){
-    return p&&(0,context.alive)(p)&&(0,context.talRank)(p,'rawFlesh')&&2*p.hp<=(0,context.getStats)(p).hp?p.level:0
+    const r=p&&(0,context.alive)(p)?(0,context.talRank)(p,'rawFlesh'):0;
+    return r&&100*p.hp<=(45+5*r)*(0,context.getStats)(p).hp?p.level:0
   }
   function sacrificeBonus(p){
     return p&&!p.tiger&&!p.bear&&!p.wolf?p.bloodPower||0:0

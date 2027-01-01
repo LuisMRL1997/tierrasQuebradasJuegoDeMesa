@@ -10,6 +10,8 @@ class GameFiles(SimpleHTTPRequestHandler):
         ".mjs": "text/javascript",
         ".glb": "model/gltf-binary",
         ".gltf": "model/gltf+json",
+        ".mp3": "audio/mpeg",
+        ".ogg": "audio/ogg",
     }
 
     def send_head(self):

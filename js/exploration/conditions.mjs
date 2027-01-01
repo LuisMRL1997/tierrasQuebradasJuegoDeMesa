@@ -1,8 +1,10 @@
 // Condiciones y efectos declarativos de diálogos, puertas e interacciones. Puros sobre el estado.
+import { questReady } from './quest-progress.mjs';
+
 const ID = '[a-z0-9]+(?:[_-][a-z0-9]+)*';
 export const QUEST_STATUS = Object.freeze(['accepted', 'done']);
 const STATUS = QUEST_STATUS.join('|');
-export const CONDITION = new RegExp(`^!?(?:(?:flag|item|encounter):${ID}|quest:${ID}:(?:${STATUS}))$`);
+export const CONDITION = new RegExp(`^!?(?:(?:flag|item|encounter|ready):${ID}|quest:${ID}:(?:${STATUS}))$`);
 // «unlock» admite el identificador de la transición o «mapa/transicion».
 export const EFFECT = new RegExp(`^(?:(?:set|give):${ID}|unlock:${ID}(?:/${ID})?|quest:${ID}:(?:${STATUS}))$`);
 
@@ -13,7 +15,8 @@ function holds(state, condition) {
     flag: () => state.flags.includes(id),
     item: () => state.items.includes(id),
     encounter: () => state.encounters.includes(id),
-    quest: () => state.quests[id] === status
+    quest: () => state.quests[id] === status,
+    ready: () => questReady(state, id)
   }[kind]();
   return found !== negated;
 }

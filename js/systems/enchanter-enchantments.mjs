@@ -12,20 +12,20 @@ export function createEnchanterEnchantments(context) {
     return Math.ceil(n/2)
   }
   function left39(p){
-    return (0,context.rounds39)((0,context.rank)(p,'enMissile'))+(p.reserve39||0)-(p.shots39||0)
+    return (0,context.rounds39)((0,context.rank)(p,'enMissile'))+Number(!!(0,context.rank)(p,'enMissile')&&(0,context.echoRank)(p,'enReserve')>=3)+(p.reserve39||0)-(p.shots39||0)
   }
   function radius39(p){
     return (0,context.echoRank)(p,'enCluster')?2:1
   }
   function info39(p,n){
-    return context.S.enMissile[4]+' Base '+(2+2*n)+' + Astucia · Radio '+(0,context.radius39)(p)+' · Munición inicial '+(0,context.rounds39)(n)+'.'
+    return context.S.enMissile[4]+' Base '+(2+2*n)+' + Astucia · Radio '+(0,context.radius39)(p)+' · Munición inicial '+((0,context.rounds39)(n)+Number((0,context.echoRank)(p,'enReserve')>=3))+( (0,context.echoRank)(p,'enCluster')>=3?' · +2 de daño por enemigo.':'.')
   }
   const describeMissile = function(p,k,n){
     return k==='enMissile'?(0,context.info39)(p,n||(0,context.rank)(p,k)||1):(0,context.desc39)(p,k,n)
   };
   const defineMissile = function(p,k){
     if(k!=='enMissile')return (0,context.def39)(p,k);
-    return [context.S[k][0]+' · '+(0,context.left39)(p)+' disponibles','enemy',(0,context.getStats)(p).move+3+((0,context.echoRank)(p,'enCluster')===2?2:0)+(0,context.tier40)((0,context.weapon32)(p,'enFocus')),(0,context.geniusFree)(p,k)?0:2+(0,context.normMax)(p,'normInterf'),(0,context.info39)(p,(0,context.rank)(p,k)||1)]
+    return [context.S[k][0]+' · '+(0,context.left39)(p)+' disponibles','enemy',(0,context.getStats)(p).move+3+((0,context.echoRank)(p,'enCluster')>=2?2:0)+(0,context.tier40)((0,context.weapon32)(p,'enFocus')),(0,context.geniusFree)(p,k)?0:2+(0,context.normMax)(p,'normInterf'),(0,context.info39)(p,(0,context.rank)(p,k)||1)]
   };
   const allowMissile = function(p,k){
     return (k!=='enMissile'||(0,context.left39)(p)>0)&&(0,context.use39)(p,k)
@@ -37,7 +37,7 @@ export function createEnchanterEnchantments(context) {
     const due=(0,context.hasTalent)(p,'enBombard')?(context.state.grenades34||[]).filter(g=>g.owner===p.id&&(0,context.distance)((0,context.center34)(g),origin)<=r):[];
     const hits=context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,origin)<=r).map(e=>{
       const max=Math.max(e.hp,e.max||e.hp);
-      return [e,base+Math.floor(base*(max-e.hp)/max)]
+      return [e,base+Math.floor(base*(max-e.hp)/max)+((0,context.echoRank)(p,'enCluster')>=3?2:0)]
     });
     for(const [e,n] of hits)if((0,context.alive)(e))(0,context.log)('Misil rápido · '+(0,context.strike38)(p,e,n)+' de daño a '+e.name);
     if(due.length){

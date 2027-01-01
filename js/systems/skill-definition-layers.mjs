@@ -1,4 +1,5 @@
 // Definiciones y textos comunes. Las capas consultan la sesión al ejecutarse.
+import { ammoCount, ammoCountLabel } from './ammunition.mjs';
 export function createSkillDefinitionLayers(context) {
   function base(p,k) {
     const {S,WEAP,getStats}=context;
@@ -39,7 +40,7 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k) {
       if(k==='rest'){
         const {restValue,restRank,devotionRest}=context;
-        return ['Descansar','self',0,0,`Recupera ${restValue(p)+(restRank(p)===2?1:0)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+(restRank(p)===2?1:0))+' PS':''}. Cuesta una acción.`];
+        return ['Descansar','self',0,0,`Recupera ${restValue(p)+Math.max(0,restRank(p)-1)+devotionRest(p)} FV${restRank(p)?' y '+(restValue(p)+Math.max(0,restRank(p)-1))+' PS':''}. Cuesta una acción.`];
       }
       if(k==='throwKnife'||k==='throwConj')return [
         k==='throwKnife'?'Lanzar cuchillo':'Lanzar cuchillo conjurado','enemy',
@@ -53,7 +54,7 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k,n=(0,context.rank)(p,k)||1) {
       let text=delegate(p,k,n);
       if(context.FIXED_WEAPON_SKILLS.has(k)||['vortex','windcut','airzone','airblast','tidal','geyser','quake','incinerate','lash','wounds','corona','bloodcorrupt','drain'].includes(k)){
-        text+=' · Arma y Fuerza: +'+(0,context.skillPower)(p,k)+' (no aumenta sanación).';
+        text+=' · Daño con armas: +'+(0,context.skillPower)(p,k)+' (no aumenta sanación).';
       }
       return text;
     };
@@ -72,19 +73,13 @@ export function createSkillDefinitionLayers(context) {
 
   function ammunitionDefinition(delegate) {
     return function(p,k) {
-      const {S,THROW_SKILLS,physicalFor,scavenger,gatheredAmmo,ammoRange,ammoDamage}=context;
-      if(k==='collectStones'){
-        const d=[...S[k]];
-        if(scavenger(p))d[4]='Recoge '+gatheredAmmo(p).label+' por 1 acción.'+(!p.baScavenged?' Rebuscar concede una acción física adicional este turno.':'');
-        d[4]+=(physicalFor(p,k)?' Usa 1 acción física.':' Puede usar una acción física.');
-        return d;
-      }
+      const {S,THROW_SKILLS,physicalFor,ammoRange,ammoDamage}=context;
       if(k==='throwConj'||Object.hasOwn(THROW_SKILLS,k)){
         const item=THROW_SKILLS[k];
-        const count=k==='throwConj'?(p.conjured?.conjknives?.length||0):(p.inventory?.[item]||0);
+        const count=ammoCount(p,k);
         const actual=k==='throwKnife'&&!count&&p.conjured?.conjknives?.length?'throwConj':k;
         return [k==='throwConj'?'Lanzar cuchillo conjurado':S[k][0],'enemy',ammoRange(p,actual),0,
-          `${ammoDamage(p,actual)} daño · ${count||(actual==='throwConj'?p.conjured?.conjknives?.length||0:0)} disponibles · ${physicalFor(p,k)?'1 acción física':'1 acción'}.`];
+          `${ammoDamage(p,actual)} daño · ${ammoCountLabel(count||ammoCount(p,actual))} disponibles · ${p.auxAmmoActions?'1 acción de arrojadizas':physicalFor(p,k)?'1 acción física':'1 acción'}.`];
       }
       return delegate(p,k);
     };
@@ -100,7 +95,7 @@ export function createSkillDefinitionLayers(context) {
   function movementBonus(delegate) {
     return function(p,k) {
       let s=delegate(p,k);
-      const extra=(0,context.evRank)(p,'evLead')?1:!p.copyAlly&&!p.copyEnemy&&!p.ecoSelfActive?(0,context.echoRank)(p,'ecoSolo'):0;
+      const extra=(0,context.evRank)(p,'evLead')?1+Number((0,context.evRank)(p,'evLead')>=3):!p.copyAlly&&!p.copyEnemy&&!p.ecoSelfActive?(0,context.echoRank)(p,'ecoSolo'):0;
       if(k==='move'&&extra){
         s=s.slice();
         s[2]+=extra;
@@ -114,10 +109,10 @@ export function createSkillDefinitionLayers(context) {
     return function(p,k) {
       let d=delegate(p,k);
       if(k!=='hit'||!d)return d;
-      const {contactBasic,armContribution,dexBonus,general58,physicalFor,getStats}=context;
+      const {contactBasic,armContribution,general58,physicalFor,getStats}=context;
       d=d.slice();
-      d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Fuerza) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Fuerza) +'+armContribution(p,false))+
-        ' · Destreza +'+dexBonus(p)+' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];
+      d[4]=(contactBasic(p)?'Cuerpo a cuerpo · arma (incluye Pericia) +'+armContribution(p,true):'A distancia · 50 % del arma (incluye Pericia) +'+armContribution(p,false))+
+        ' · Versatilidad +'+general58(p)+(physicalFor(p,k)?' · 1 acción física':'')+' · Daño básico '+getStats(p).dmg+'. '+d[4];
       return d;
     };
   }

@@ -1,3 +1,4 @@
+import { BARYON_SPECIALIZATION_LEVELS, TEMPEST_LEVEL } from '../data/player-progression.mjs';
 // Reglas de Barión: Tempestad y Confluencia.
 export function createBaryonTempest(context) {
   function stormRank(p,k){
@@ -52,7 +53,7 @@ export function createBaryonTempest(context) {
     }
     if(els.includes('frost')){
       if(a){
-        base+=(0,context.ammoDamage)(p,a,false)+r('frost')-1-(0,context.weaponPower)(p);
+        base+=(0,context.ammoDamage)(p,a,false,air)+r('frost')-1-(0,context.weaponPower)(p,'stormCombined');
         (0,context.frostAmmoConsume)(p,a);
       }else{
         base+=r('frost');
@@ -68,7 +69,7 @@ export function createBaryonTempest(context) {
     }
     if(area.includes(t))base+=airBase;
     (0,context.log)(p.name+' · '+(breath?'Aliento de tempestad':'Confluencia elemental')+': '+els.map(e=>context.CJ_SPEC[e].name).join(' + ')+'.');
-    if(!breath&&(0,context.contactSkill)(stormBaseKey(k)))base+=(0,context.spectralStrike)(p,t,k)+(0,context.skillPower)(p,stormBaseKey(k))-(0,context.weaponPower)(p);
+    if(!breath&&(0,context.contactSkill)(stormBaseKey(k)))base+=(0,context.spectralStrike)(p,t,k)+(!air?(0,context.skillPower)(p,stormBaseKey(k))-(0,context.weaponPower)(p,'stormCombined'):0);
     base+=resonance;
     let v=0,rawPrimary=0;
     if(base>0){
@@ -102,7 +103,7 @@ export function createBaryonTempest(context) {
       }
     }
     for(const e of area){
-      if(e!==t&&(0,context.alive)(e))(0,context.airDamage)(p,e,airBase+(0,context.weaponPower)(p)+(0,context.area58)(p)+(p.castBonus||0),'Ciclón');
+      if(e!==t&&(0,context.alive)(e))(0,context.airDamage)(p,e,airBase+(0,context.weaponPower)(p,'vortex')+(0,context.area58)(p)+(p.castBonus||0),'Ciclón');
       if((0,context.alive)(e)&&(0,context.airRank)(p,'whirlwind')&&(0,context.airZone)(p)&&(0,context.distance)(e,(0,context.airZone)(p))<=1){
         let w=(p.talTurn??={}).whirlwind??={};
         if(!w[e.id]){
@@ -130,9 +131,9 @@ export function createBaryonTempest(context) {
     if((0,context.needsTempest)(p)){
       return (0,context.specs)(p).length<3?Object.keys(context.CJ_SPEC).filter(k=>!(0,context.hasTalent)(p,k)&&!(0,context.distOpposed)(p,k)):['tempestSpec'];
     }
-    if(p.level>=4)a.push('multiBond');
-    if(p.level>=7)a.push('multiBond2');
-    if(p.level>=10&&(0,context.hasTalent)(p,'tempestSpec'))for(const [k,v] of Object.entries(context.TEMPEST_TAL))if(k!=='multiBond'){
+    if(p.level>=BARYON_SPECIALIZATION_LEVELS[1])a.push('multiBond');
+    if(p.level>=BARYON_SPECIALIZATION_LEVELS[2])a.push('multiBond2');
+    if(p.level>=TEMPEST_LEVEL&&(0,context.hasTalent)(p,'tempestSpec'))for(const [k,v] of Object.entries(context.TEMPEST_TAL))if(k!=='multiBond'){
       a.push(k);
       if(v[2])a.push(k+'2');
     }
@@ -140,7 +141,7 @@ export function createBaryonTempest(context) {
   };
   const stormCanTalentLayer = delegate => function(p,k){
     if(p.cls!=='conjurador')return delegate(p,k);
-    if(k==='tempestSpec')return p.level>=10&&(0,context.specs)(p).length===3&&!(0,context.hasTalent)(p,k);
+    if(k==='tempestSpec')return p.level>=TEMPEST_LEVEL&&(0,context.specs)(p).length===3&&!(0,context.hasTalent)(p,k);
     if((0,context.needsTempest)(p))return !!context.CJ_SPEC[k]&&(0,context.specs)(p).length<3&&!(0,context.hasTalent)(p,k)&&!(0,context.distOpposed)(p,k);
     let b=k.replace(/2$/,'');
     if(Object.hasOwn(context.TEMPEST_TAL,b)){
@@ -148,8 +149,8 @@ export function createBaryonTempest(context) {
     }
     return delegate(p,k)
   };
-  const stormSpecsLayer = delegate => function(p){
-    return delegate(p)&&(!(0,context.hasTalent)(p,'tempestSpec')||(0,context.specs)(p).length===3)
+  const stormSpecsLayer = delegate => function(p,legacy=false){
+    return delegate(p,legacy)&&(!(0,context.hasTalent)(p,'tempestSpec')||(0,context.specs)(p).length===3)
   };
   const stormDefLayer = delegate => function(p,k){
     if(k==='invokedragon'){

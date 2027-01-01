@@ -3,6 +3,7 @@
 import { createCampPresentation } from './camp-view-composition.mjs';
 import { createCharacterPresentation } from './character-view-composition.mjs';
 import { createViewContext } from './view-context.mjs';
+import { heroPortrait } from './hero-portraits.mjs';
 import { composeBattleRenderer } from './battle-render-pipeline.mjs';
 import { renderBattleScene } from './battle-scene.mjs';
 import { renderLegacyCreatorView, addLegacyImportView } from './legacy-creator-view.mjs';
@@ -10,6 +11,8 @@ import { renderEnemyStatusPanel, renderEchoStatus, renderEarthStatus, renderDist
 import { renderEnemyDetail, renderEnemyRoster, renderInitiative } from './combat-info.mjs';
 import { renderUnitCard } from './unit-card.mjs';
 import { renderManual } from './manual.mjs';
+import { gameOverExits, gameOverSummary, showGameOver } from './game-over.mjs';
+import { campRedirect } from './campaign-entry.mjs';
 import { combatMarkers } from './combat-markers.mjs';
 import { renderCombatTiles, bindCombatTiles } from './combat-tiles.mjs';
 import { combatOverlays } from './combat-overlays.mjs';
@@ -47,12 +50,12 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     name61, current, evBonus, hasTalent, freeEchoRest, normalizeEquipment, trimWisdom,
     acStarReady, adaptationFree, airLimit, allocate, allUnits, canWeapon, challenged, chaosRisk,
     chosenHead, clawCount, defaultWeapon, distCount, distExtra, earthBearReduction, earthGuard,
-    echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
-    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse,
+    buildProgression, echoStarReady, ecoRanks, endTurn, face29, greatClawCount, hasLearned, hasOffShield,
+    headLimit, headRange, headsOf, herbalBreaksAt, initialTalent, initState, isUlt, itemUse, itemEffect, preferenceHero, combatPreference,
     load, normFV, painCount, pendingReserved, petActions, petElements, petRemaining, reload35,
     remaining, selectBattleAction, start, stormAmmo, stormAmmoNeeded, stormDragon, useConjItem,
     validImport, vineBound, wildBladePreview, wildNeuroTotal, wildPoisonTotal,
-    zeroAttrs, zone31, canUseBeggarCore, skillDef, at, valid, openCampaign, importCampaign,
+    zeroAttrs, zone31, canUseBeggarCore, skillDef, basicAttack, at, valid, openCampaign, importCampaign,
     wisdomFree, equipmentBonus, traitAttribute, conjMastery, devotionRest, cjAdaptBonus, synergy,
     BA25, EN37, skillPool, wisdom, skillCost, canRank, rankedFVCost, skillDescription,
     rangePreview, freeElement, specs, RT, EV_TAL, talentOptions, canTalent, specLimit, stormRank,
@@ -67,13 +70,36 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   const render=(...args)=>domain.render(...args);
   const save=(...args)=>domain.save(...args);
 
-  function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';let pic=PORTRAITS[p.cls]?.[(p.portrait||1)-1];return pic?`<img alt="" src="${pic}">`:C[p.cls]?.mark||'✦'}
+  function portrait(p){if(p.wolf)return '🐺';if(p.tiger)return '🐅';if(p.bear)return '🐻';return C[p.cls]?heroPortrait(p,esc):'✦'}
   function renderLegacyCreator(){return renderLegacyCreatorView(viewContext)}
   function showUnit(p,active){
    return renderUnitCard(p,active,{state:sessionState.state,C,ATTR,S,enchants32,partyAuraKeys,getStats,alive,portrait,esc,
     herbalMaintenanceBadge,conjMaintenanceBadge,masteryHeal,effectBadges,burnText,chaosCount,chaosChance,rank,talRank,
     evMastery,evNumb,evDebt,acVisionRange,acRawMove,acStarCount,acFade,rawFlesh,sacrificeBonus,sacrificeAbilityPower,symbiosis,swap29,echoRank,adapted,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
+  }
+  let progress;
+  // Creador, refugio, menú y progreso de la campaña local, según lo que se acaba de pintar.
+  function announce(){
+   const view=platform.document.defaultView;
+   const audio=view?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
+   const creating=platform.document.querySelector('.creator-step-body');
+   const phase=sessionState.state?.phase;
+   const inRefuge=sessionState.mode==='camp'&&(phase==='camp'||phase==='victory');
+   const screen=inRefuge?'safe':'menu';
+   const heroIndex=sessionState.desktop?.creator?.hero??0;
+   audio.music.showScreen(creating?{name:'creator',cls:sessionState.draft?.[heroIndex]?.cls}:{name:screen});
+   if(creating)progress?.reset();
+   else observeProgress();
+  }
+  // También lo piden los cambios de ficha que repintan el panel sin pasar por «render».
+  function observeProgress(){
+   const audio=platform.document.defaultView?.tqAudio;
+   if(!audio||platform.document.documentElement.dataset.audioRemote)return;
+   progress??=audio.observer();
+   if(sessionState.state)progress.observe(sessionState.state,{id:sessionState.slot});
+   else progress.reset();
   }
   function renderBase(){
    if(!sessionState.state){setup();return}
@@ -87,7 +113,9 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    renderManual({$,document:platform.document,S,ATTR,ADESC,close:()=>{if(sessionState.lastMode==='setup')setup();else render()}});
    relabelSkillPointText($('#app'));
   }
-  function camp(){return renderCamp()}
+  // Un panel ajeno al refugio puede recibir los refrescos de las vistas que reutiliza.
+  let panel=null;
+  function camp(){return panel?panel():renderCamp()}
   const result=camp;
   function exportSave(){platform.download(serializeCampaign(sessionState.state),'tierras-quebradas-partida.json')}
   function addLegacyImportControl(){return addLegacyImportView(viewContext)};
@@ -115,6 +143,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   function strip51(){return renderInitiative({state:sessionState.state,current,alive,esc})}
   function evLabel(p){
    let text=' · Físicas '+(p.physical59||0);
+   if(p.auxAmmoActions)text+=' · Arrojadizas '+p.auxAmmoActions;
    if(evBonus(p,'move'))text+=' · Mover +1';
    if(hasTalent(p,'baPower3'))text+=' · Potencia física '+(p.talTurn?.powerCount||0)+'/3';
    if(freeEchoRest(p))text+=' · Descanso gratis';
@@ -166,7 +195,6 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get chosenHead(){return chosenHead},
    get clawCount(){return clawCount},
    get clearTimeout(){return platform.cancelSchedule},
-   get collectStones(){return sessionState.collectStones},
    get combatMarkers(){return combatMarkers},
    get combatOverlays(){return combatOverlays},
    get defaultWeapon(){return defaultWeapon},
@@ -200,6 +228,9 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get isUlt(){return isUlt},
    get ITEMS(){return ITEMS},
    get itemUse(){return itemUse},
+   get itemEffect(){return itemEffect},
+   get preferenceHero(){return preferenceHero},
+   get combatPreference(){return combatPreference},
    get load(){return load},
    get MAPS(){return MAPS},
    get mode(){return sessionState.mode}, set mode(value){sessionState.mode=value},
@@ -216,6 +247,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get remaining(){return remaining},
    get renderArcaneStatus(){return renderArcaneStatus},
    get renderCombatTiles(){return renderCombatTiles},
+   get basicAttack(){return basicAttack},
    get renderDistortionStatus(){return renderDistortionStatus},
    get renderEarthStatus(){return renderEarthStatus},
    get renderEchoStatus(){return renderEchoStatus},
@@ -245,10 +277,13 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    get zone31(){return zone31},
   });
   const battleRenderer=composeBattleRenderer(renderBase,viewContext);
-  const renderView=createViewRenderer(battleRenderer,()=>({
+  const paintView=createViewRenderer(battleRenderer,()=>({
    $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
    selected:sessionState.selected,current,canUseBeggarCore,
-   getStats,skillDef,render:domain.render,at,valid,exportSave
+   getStats,skillDef,render:domain.render,at,valid,exportSave,
+   ITEMS,CJ_ITEMS:viewContext.CJ_ITEMS,itemAllowed:viewContext.itemAllowed,
+   itemEffect,itemUse,useConjItem,selectBattleAction,preferenceHero,combatPreference,
+   skillCategories:key=>buildProgression.categories('skill',key)
   }));
   const makeApprentice=()=>({name:'Aprendiz',cls:'barbaro',portrait:1,level:1,weapon:0,attrs:zeroAttrs(),learned:{},talents:[]});
   const sessionPresentation=createSessionPresentation({
@@ -256,12 +291,13 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    makeId:()=>platform.makeId(),maps:MAPS,portraits:PORTRAITS,escape:esc,
    openCampaign,importCampaign,resetBattle:()=>sessionState.desktop.battle.reset(),resetCreator:()=>sessionState.desktop.creator.reset(),
    clearReport:()=>sessionState.desktop.shell.report(''),report:message=>sessionState.desktop.shell.report(message),
-   render,setup,camp,makeApprentice,
+   render,setup,camp,makeApprentice,onSetupShown:announce,
    normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
    getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
-    refresh:setup,rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
+    refresh:()=>setup(),rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
     allocate,resetAttrs:player=>{player.attrs=zeroAttrs()},changeClass:(player,cls)=>{player.cls=cls;player.portrait=1;player.learned={};player.talents=[];player.weapon=defaultWeapon(player)},
-    missing:player=>[...(remaining(player)?[[1,'Repartir '+remaining(player)+' puntos']]:[]),...(!hasLearned(player)?[[2,'Aprender habilidad']]:[]),...(!initialTalent(player)?[[3,'Elegir talento']]:[]),...(!canWeapon(player,player.weapon)?[[4,'Revisar equipo']]:[])],
+    missing:player=>buildProgression.creationIssues(player).map(issue=>[issue.step,issue.message]),
+    warnings:player=>buildProgression.creationWarnings(player),
     bind:()=>{bindWisdom(true);bindTalents(true);bindEquipmentExtra(true)},add:()=>sessionState.draft.push(makeApprentice()),
     start:()=>{sessionState.expedition=sessionState.expedition.trim()||'Expedición de Cazal';sessionState.desktop.battle.reset();start();if(sessionState.state)sessionState.creating=false}}),
    save:()=>save(),rules
@@ -280,7 +316,8 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    strengthUsed, strengthTotal, strengthFree, gearValue, pieceCost55, weaponPower, scaleArm, esc,
    weaponClassOK, gearLegal, offhandItem, canOffhand, equippedRelicDefs, equipCap, equipLv,
    canUpgrade, gearPrice, relicCap, C, playerProgression, portrait, hasLearned, characterOperations,
-   setup, camp,
+   buildProgression,
+   setup, camp, observe:()=>observeProgress(),
    getPickerState:()=>sessionState.gearPickerState,
    getState:()=>sessionState.state,
    getDraft:()=>sessionState.draft,
@@ -288,7 +325,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    getWindow:()=>platform.window,
    save:(...a)=>save(...a)
   });
-  const {renderCamp}=createCampPresentation({
+  const {renderCamp,renderShop,renderProgression}=createCampPresentation({
    $, camp, campOperations, esc, C, ATTR, getStats, portrait, masteryHeal, conjMastery, masteryDesc,
    attrLabel, wisdomUI, talentUI, equipmentPicker, gearControls, upgradeGear, allocateUpgradePoint,
    bindTalents, bindWisdom, bindEquipmentExtra, renderCharacterNavigation, ITEMS, THROW_ITEMS,
@@ -296,6 +333,18 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    PLAYER_PROGRESSION_RULES, traitSystem, relicCap, relicDefinition, relicRecord, equipRelic,
    unequipRelic, bookResult, addBook, progressionClamp, traitCounts, MAPS, setup, exportSave,
    campContext,
+   leaveCamp:state=>{
+    const adventure=sessionState.desktop?.adventure;
+    const redirect=campRedirect(adventure,state);
+    if(redirect==='over'){
+     $('#app').innerHTML='';
+     showGameOver(platform.document,gameOverSummary(state,sessionState.expedition),gameOverExits(platform.document.defaultView));
+     return true;
+    }
+    if(!redirect||save()===false)return false;
+    adventure.enter(sessionState.slot);
+    return true;
+   },
    getState:()=>sessionState.state,
    getDocument:()=>platform.document,
    setTab:value=>{sessionState.campTab=value},
@@ -312,5 +361,11 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   });
 
 
-  return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel};
+  const panels={
+   use:renderer=>{panel=renderer},
+   portrait,esc,previewStats,attrLabel,wisdomUI,talentUI,equipmentPicker,gearControls,
+   bindWisdom,bindTalents,bindEquipmentExtra,renderShop,renderProgression
+  };
+  const renderView=(...args)=>{paintView(...args);announce()};
+  return {mount:sessionPresentation.mount, render:renderView, viewContext, attrLabel, panels};
 }

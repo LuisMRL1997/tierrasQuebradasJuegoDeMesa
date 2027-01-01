@@ -12,7 +12,7 @@ export function createCampPresentation({
   STORE_RELIC_KEYS, equipmentText, startingAmmo, log, BOOKS, TRAITS, PLAYER_PROGRESSION_RULES,
   traitSystem, relicCap, relicDefinition, equippedRelicKeys, relicRecord, equipRelic, unequipRelic,
   bookResult, addBook, progressionClamp, traitCounts, getRelicMessage, confirm, MAPS, getTab,
-  setMode, newEncounter, setup, exportSave, relabel, campContext
+  setMode, newEncounter, setup, exportSave, relabel, campContext, leaveCamp
 }) {
   const campServices={
    $,getState,getDocument,refresh:camp,save:(...a)=>save(...a),
@@ -31,7 +31,7 @@ export function createCampPresentation({
   });
   const renderCamp=createCampView({
    ...campServices,MAPS,getTab,setMode,newEncounter:()=>newEncounter(),setup:()=>setup(),
-   exportSave,renderParty,renderShop,renderProgression,relabel,campContext
+   exportSave,renderParty,renderShop,renderProgression,relabel,campContext,leaveCamp
   });
   return {renderCamp,renderParty,renderShop,renderProgression};
 }

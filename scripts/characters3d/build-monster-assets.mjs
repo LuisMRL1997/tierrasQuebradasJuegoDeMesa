@@ -5,9 +5,10 @@ import { fileURLToPath } from "node:url";
 import { monsterParts, nodeRigs } from "../../js/monsters3d/catalog.mjs";
 import { GltfWriter } from "./gltf-writer.mjs";
 import { constructParts } from "./monsters/construct-parts.mjs";
+import { folkParts } from "./monsters/folk-parts.mjs";
 import { organicParts } from "./monsters/organic-parts.mjs";
 
-const factories = { ...organicParts, ...constructParts };
+const factories = { ...organicParts, ...constructParts, ...folkParts };
 
 // Los nombres de material son los campos de la paleta; el visor los tiñe al ensamblar.
 const styles = {

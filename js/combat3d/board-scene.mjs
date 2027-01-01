@@ -6,9 +6,10 @@ import { finishCue, playbackCues, startCue, updateCue } from './animation-bridge
 import { createBoardCamera } from './board-camera.mjs';
 import { createTerrain } from './board-terrain.mjs';
 import { createUnits } from './board-units.mjs';
+import { createFrameGate } from './frame-gate.mjs';
 import { bindCameraGestures, createToolbar } from './scene-toolbar.mjs';
 import { createScenery } from './scenery.mjs';
-import { boardBounds, delegateTile, pointerNdc, projectTiles } from './tile-highlights.mjs';
+import { boardBounds, delegateTile, pointerNdc, projectTiles, createPlaybackGuard } from './tile-highlights.mjs';
 import { projectUnits } from './unit-mapper.mjs';
 import { createCombatVfx } from './vfx-bridge.mjs';
 import { readQuality, writeQuality } from '../vfx3d/settings.mjs';
@@ -35,7 +36,7 @@ export function createCombatScene(viewport, onError) {
   const scenery = createScenery(scene);
   const view3d = createBoardCamera();
   const figures = new THREE.Group();
-  scene.add(terrain.group, terrain.grid, figures);
+  scene.add(terrain.group, terrain.grid, terrain.cursor, figures);
   const assets = createAssetCache();
   const actors = createUnits(figures, labels, assets);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,6 +49,7 @@ export function createCombatScene(viewport, onError) {
   const vfx = createCombatVfx({
     scene, getUnit: id => actors.units.get(id), quality: readQuality(storage), reduced: reducedMotion
   });
+  const audio = () => viewport.ownerDocument.defaultView.tqAudio;
   let presented;
   const report = () => {
     const stats = vfx.stats();
@@ -64,8 +66,9 @@ export function createCombatScene(viewport, onError) {
   let height;
   let previous = 0;
   let paused = false;
-  let playing = false;
+  const playback = createPlaybackGuard();
   let closed = false;
+  const gate = createFrameGate();
   const lost = event => {
     event.preventDefault();
     onError();
@@ -79,7 +82,10 @@ export function createCombatScene(viewport, onError) {
   const toolbar = createToolbar(viewport, storage, {
     scenarios: async () => mapsFor(await loadRegistry(), 'combat').map(([id, entry]) => [id, entry.label]),
     scenario: () => lastView && sync(...lastView),
-    grid: () => terrain.setGrid(toolbar.state.grid),
+    grid: () => {
+      terrain.setGrid(toolbar.state.grid);
+      gate.invalidate();
+    },
     camera: change => {
       change(view3d);
       aim();
@@ -97,6 +103,7 @@ export function createCombatScene(viewport, onError) {
   });
 
   function aim() {
+    gate.invalidate();
     if (!bounds || !width || !height) return;
     const aspect = width / height;
     const { position, target, halfHeight } = view3d.view(aspect);
@@ -142,7 +149,9 @@ export function createCombatScene(viewport, onError) {
   function paint(time) {
     const dt = Math.min(0.05, (time - (previous || time)) / 1000);
     previous = time;
-    if (width && height && !viewport.hidden) {
+    if (!width || !height || viewport.hidden) {
+      gate.invalidate();
+    } else if (gate.due(!paused || vfx.stats().active > 0)) {
       if (!paused) for (const unit of actors.units.values()) updateCue(unit, dt);
       vfx.update(paused ? 0 : dt, dt);
       report();
@@ -156,10 +165,11 @@ export function createCombatScene(viewport, onError) {
 
   function refreshTiles() {
     if (bounds) terrain.update(tiles);
+    gate.invalidate();
   }
 
   function pick(event) {
-    if (!bounds || playing) return null;
+    if (!bounds || playback.playing) return null;
     const mouse = pointerNdc(event.clientX, event.clientY, canvas.getBoundingClientRect());
     if (!mouse) return null;
     ray.setFromCamera(mouse, camera);
@@ -184,13 +194,46 @@ export function createCombatScene(viewport, onError) {
   }
   canvas.onpointermove = event => hover(pick(event));
   canvas.onpointerleave = () => hover(null);
-  canvas.onclick = event => {
-    if (!gestures.dragged()) delegateTile(tiles, pick(event));
+  canvas.onclick = event => playback.click({
+    dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event))
+  });
+  // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
+  function mark(key) {
+    canvas.dataset.focusTile = key ?? '';
+    terrain.setCursor(tiles.get(key));
+    gate.invalidate();
+  }
+  const focused = event => {
+    const { x, y } = event.target.dataset;
+    if (x === undefined) return;
+    hover(`${x},${y}`);
+    mark(`${x},${y}`);
+  };
+  const blurred = () => {
+    hover(null);
+    mark(null);
+  };
+  const steps = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+  const move = event => {
+    const step = steps[event.key];
+    const { x, y } = event.target.dataset;
+    if (!step || x === undefined) return;
+    const next = tiles.get(`${Number(x) + step[0]},${Number(y) + step[1]}`);
+    if (!next) return;
+    event.preventDefault();
+    event.stopPropagation();
+    next.button.focus();
+  };
+  const bindBoard = (element, method) => {
+    element?.[method]('focusin', focused);
+    element?.[method]('focusout', blurred);
+    element?.[method]('keydown', move);
   };
   const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(viewport);
 
   function endStep() {
+    gate.invalidate();
     for (const unit of actors.units.values()) {
       finishCue(unit);
       delete unit.label.dataset.animation;
@@ -204,7 +247,7 @@ export function createCombatScene(viewport, onError) {
     try {
       endStep();
       paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      playing = false;
+      playback.release();
       const projected = projectTiles(view.board);
       const arena = getArenaForStage(view.state.stage);
       const nextBounds = boardBounds(projected);
@@ -231,8 +274,11 @@ export function createCombatScene(viewport, onError) {
       bounds = nextBounds;
       if (board !== view.board) {
         observer?.disconnect();
+        bindBoard(board, 'removeEventListener');
         hovered = null;
+        mark(null);
         board = view.board;
+        bindBoard(board, 'addEventListener');
         observer = new MutationObserver(refreshTiles);
         observer.observe(board, { subtree: true, attributes: true, attributeFilter: ['class', 'style'] });
       }
@@ -244,6 +290,7 @@ export function createCombatScene(viewport, onError) {
       presented = { state: view.state, figures: figuresShown };
       scenery.setQuality(vfx.stats().quality);
       vfx.sync(view.state, figuresShown);
+      gate.invalidate();
       if (!closed && !frame) frame = requestAnimationFrame(paint);
     } catch {
       if (!closed) onError();
@@ -252,10 +299,16 @@ export function createCombatScene(viewport, onError) {
 
   return {
     sync,
-    play(event, { paused: pause, advanceScene }) {
+    // «soundOnly»: se anuncia lo ocurrido sin animar ni redibujar el tablero.
+    play(event, { paused: pause, advanceScene, soundOnly = false, onPick }) {
       if (closed) return;
+      if (soundOnly) {
+        playback.hold(onPick);
+        audio()?.combat(event, new Map([...actors.units].map(([id, unit]) => [id, unit.data])));
+        return;
+      }
       try {
-        playing = true;
+        playback.hold(onPick);
         paused = pause;
         if (!advanceScene) return;
         endStep();
@@ -267,8 +320,11 @@ export function createCombatScene(viewport, onError) {
           aim();
         }
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
+        audio()?.combat(event, units);
         for (const cue of playbackCues(event, units)) {
           const unit = actors.units.get(cue.id);
+          // Una figura recién invocada aún no está en el tablero compartido.
+          if (!unit) continue;
           startCue(unit, cue);
           unit.label.dataset.animation = cue.clip ?? cue.intent;
         }
@@ -276,11 +332,16 @@ export function createCombatScene(viewport, onError) {
         onError();
       }
     },
-    cast(action) {
-      if (!closed) vfx.cast(action, { still: reducedMotion });
+    cast(action, { soundOnly = false } = {}) {
+      if (closed) return;
+      if (!soundOnly) vfx.cast(action, { still: reducedMotion });
+      audio()?.cast(action.skillId);
     },
     skip() {
-      if (!closed) vfx.cancel();
+      if (closed) return;
+      vfx.cancel();
+      audio()?.cancelCombat();
+      gate.invalidate();
     },
     get quality() {
       return vfx.stats().quality;
@@ -289,6 +350,7 @@ export function createCombatScene(viewport, onError) {
       writeQuality(storage, value);
       scenery.setQuality(value);
       if (vfx.configure({ quality: value }) && presented) vfx.sync(presented.state, presented.figures);
+      gate.invalidate();
       report();
     },
     dispose() {
@@ -297,6 +359,7 @@ export function createCombatScene(viewport, onError) {
       cancelAnimationFrame(frame);
       sizeObserver.disconnect();
       observer?.disconnect();
+      bindBoard(board, 'removeEventListener');
       canvas.removeEventListener('webglcontextlost', lost);
       vfx.dispose();
       actors.dispose();

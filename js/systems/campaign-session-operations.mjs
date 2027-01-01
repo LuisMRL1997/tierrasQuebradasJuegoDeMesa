@@ -1,4 +1,7 @@
 // Operaciones de campaña y progresión sobre la sesión vigente.
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
+import { grantEncounterLoot } from './encounter-loot.mjs';
 import * as playerProgression from './player-progression.mjs';
 import * as relicSystem from './relics.mjs';
 import * as traitSystem from './traits.mjs';
@@ -34,9 +37,8 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
   }
 
   function start() {
-    const {canWeapon, hasLearned, initialTalent, load} = getDependencies();
-    if (sessionState.draft.some(p => remaining(p) !== 0 ||
-        !canWeapon(p, p.weapon) || !hasLearned(p) || !initialTalent(p))) return;
+    const {creationIssues, load} = getDependencies();
+    if (sessionState.draft.some(p => creationIssues(p).length)) return;
     if (load() && !platform.confirm('¿Iniciar otra partida? Se reemplazará la partida guardada.')) return;
     // Mantener el esquema y el orden de inicialización de la campaña histórica.
     sessionState.state = {
@@ -53,9 +55,9 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
       })),
       log: [], phase: 'camp', active: 0, enemies: [], fam: [], walls: [], gold: 24,
       stock: {
-        armor: [...new Set([...ARM.keys()].filter(i => ARM[i].req === 0)
+        armor: [...new Set([...ARM.keys()].filter(i => ARM[i].req === 0 && !UNIQUE_ARMOR.has(i))
           .concat(sessionState.draft.map(p => p.gear.armor)))],
-        relic: ['none'], weapons: [...WEAP.keys()]
+        relic: ['none'], weapons: [...WEAP.keys()].filter(i => !UNIQUE_WEAPONS.has(i))
       }
     };
     initState(sessionState.state);
@@ -140,7 +142,9 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
   }
 
   function awardCombatReward(id) {
-    return rewardSystem.awardCombatReward(sessionState.state, id, {random: sessionState.random});
+    return sessionState.state.encounterReward
+      ? grantEncounterLoot(sessionState.state, id, sessionState.random)
+      : rewardSystem.awardCombatReward(sessionState.state, id, {random: sessionState.random});
   }
 
   function updateTraitChoices() {

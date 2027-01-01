@@ -8,7 +8,9 @@ export function createEchoBorrowing(context) {
   }
 
   function ecoRanks(p,a){
-    let free=(0,context.wisdomFree)(p),limit=Math.min((0,context.rank)(p,'link'),Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
+    if(!(0,context.rank)(p,'link'))return {};
+    const free=Math.max(0,(0,context.wisdomFree)(p));
+    const limit=Math.min(5,Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
     for(let k of (0,context.skillPool)(a)){
       // La expansión mantiene reservas, límites y campos ligados al Teurgo nativo.
       if(k.startsWith('rad'))continue;
@@ -31,7 +33,7 @@ export function createEchoBorrowing(context) {
 
   function ecoBorrow(p,k,fn){
     let a=ecoSource(p);
-    if(k==='acStar'||!a||!(0,context.availableSkills)(p).includes(k)||['link','imitate'].includes(k))return fn();
+    if(!a||!(0,context.availableSkills)(p).includes(k)||['link','imitate'].includes(k))return fn();
     let learned=ecoRanks(p,a),old={cls:p.cls,learned:p.learned,talents:p.talents};
     context.ecoCtx={p,old};
     Object.defineProperty(p,'ecoBorrowing',{value:true,writable:true,configurable:true});
@@ -68,7 +70,6 @@ export function createEchoBorrowing(context) {
       d[4]+=p.ecoSelfUsed?' Alter ego agotado.':' Selecciónate para activar Alter ego.';
       return d
     }
-    if(p.cls==='mistico'&&k==='acStar')return [context.S.acStar[0],'enemy',(0,context.acStarRange)(p),0,'Proyectil de Adaptación · 1 de daño fijo sin consumir acciones.'];
     if(p.cls==='mistico'&&k==='imitate'&&p.imitationUsed){
       let d=delegate(p,k).slice();
       d[3]=3;
@@ -99,6 +100,8 @@ export function createEchoBorrowing(context) {
   };
 
   const ultimateRestrictionLayer = delegate => function(p,k){
+    // Vínculo e Imitar son técnicas propias de un rango, no definitivas prestadas.
+    if(p?.cls==='mistico'&&['link','imitate'].includes(k))return delegate(p,k);
     if((p?.cls==='mistico'||context.ecoCtx?.p===p&&p)&&(0,context.maxSkill26)(k)===1)return false;
     return delegate(p,k)
   };

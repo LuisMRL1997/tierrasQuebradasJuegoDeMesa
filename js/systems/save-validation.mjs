@@ -1,8 +1,13 @@
+import { validContainers } from '../campaign/containers.mjs';
+import { isGearKey, validAccessories, validUniqueGear } from './unique-gear.mjs';
+import {migrateRadianceFury,migrateBarbarianStrike,migrateMysticRanks} from './save-class-migrations.mjs';
 import {validRewindState} from './arcane-rules.mjs';
 import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 // Validación histórica del JSON de campaña. Las migraciones solo operan sobre la copia candidata.
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 import { parseState } from '../exploration/state.mjs';
+import { validDiscards } from './build-discards.mjs';
+import { validCombatPreferences } from './combat-preferences.mjs';
 const integer = (n, min = 0, max = 100000) => Number.isInteger(n) && n >= min && n <= max;
 
 const radFlags=['radDeerMove','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'];
@@ -10,13 +15,30 @@ function validRadianceHero(p){
   const hasState=radFlags.some(k=>p[k]!==undefined)||p.radGrass!==undefined||p.radTransfusionPower!==undefined;
   if(hasState&&p.cls!=='aruspice')return false;
   if(radFlags.some(k=>p[k]!==undefined&&typeof p[k]!=='boolean'))return false;
-  if(p.radDeerMove&&!p.talents?.some?.(k=>k==='deer'||k==='deer2'))return false;
+  if(p.radDeerMove&&!p.talents?.some?.(k=>k==='deer'||k==='deer2'||k==='deer3'))return false;
+  if(p.radJudgments!==undefined&&(p.cls!=='aruspice'||!integer(p.radJudgments,1,2)||!p.judgmentUsed||!p.talents?.includes?.('holyjudgment3')))return false;
   if(p.radTransfusionPower!==undefined&&!integer(p.radTransfusionPower,0,6))return false;
   const f=p.radGrass;
   return f===undefined||!!f&&integer(f.x,0,9)&&integer(f.y,0,9)&&integer(f.radius,1,3)&&
     integer(f.heal)&&integer(f.expiresRound,1)&&!!f.healed&&typeof f.healed==='object'&&
     !Array.isArray(f.healed)&&Object.entries(f.healed).every(([id,n])=>/^p[0-3]$/.test(id)&&integer(n,1));
 }
+
+const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isCount = value => Number.isSafeInteger(value) && value >= 0;
+const validCounts = counts => counts === undefined || (isRecord(counts) && Object.values(counts).every(isCount));
+// Campo opcional: las partidas anteriores no anotaban el botín.
+const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
+  isRecord(entry) && [entry.xp, entry.level].every(isCount) && (entry.coins === null || isCount(entry.coins)) && typeof entry.seen === 'boolean'
+  && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
+    && ['relic', 'book', 'gear'].includes(item.category) && typeof item.key === 'string'
+    && (item.category !== 'gear' || isGearKey(item.key)))));
+
+// Composiciones ya sorteadas de encuentros explorados; las partidas anteriores no las tienen.
+const validRosters = rosters => rosters === undefined || (isRecord(rosters) && Object.keys(rosters).length <= 64 &&
+  Object.values(rosters).every(list => Array.isArray(list) && list.length <= 80 && list.every(enemy =>
+    isRecord(enemy) && typeof enemy.id === 'string' && typeof enemy.name === 'string' && enemy.name.length <= 120 &&
+    !/[<>]/.test(enemy.name) && Number.isFinite(enemy.hp) && Number.isFinite(enemy.max) && enemy.max > 0)));
 
 export function validTimeline51(x){
  if(x.timeline51==null)return true;
@@ -44,16 +66,19 @@ export function createSaveValidation(context, deps) {
   }
 
   function validLearned(p) {
-    return !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
+    return validCombatPreferences(p.combatPrefs) &&
+      validDiscards(p.discarded, {skills: k => Object.hasOwn(S, k), talents: k => validTalentId(p, k)}) &&
+      !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
       Object.entries(p.learned).every(([k, n]) =>
         skillPool(p).includes(k) && Number.isInteger(n) && n >= 1 && n <= maxSkill26(k)) &&
       (!rank(p, 'scratch') || rank(p, 'tiger') > 0) &&
       ULT.every(k => rank(p, k) <= 1) &&
       ULT.filter(k => rank(p, k)).length <= 1 &&
+      // Las definitivas ya adquiridas antes de la revisión se conservan, pero solo se usan desde nivel 20.
       ULT.every(k => !rank(p, k) || p.level >= ((BA25.includes(k) || EN37.includes(k)) ? 10 : 5)) &&
       wisdomFree(p) >= 0 &&
       (hasLearned(p) || (p.cls === 'encantador' && p.refund42 === true)) &&
-      (p.cls !== 'conjurador' || validSpecs(p));
+      (p.cls !== 'conjurador' || validSpecs(p, true));
   }
 
   function validExploration(value) {
@@ -73,6 +98,8 @@ export function createSaveValidation(context, deps) {
     if (!x.party.every((p, i) => validateHero(p, i, x))) return false;
     if (x.gold !== undefined && !integer(x.gold)) return false;
     if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
+    if (!validSpoils(x.spoils) || !x.party.every(unit => validCounts(unit?.books))) return false;
+    if (!validRosters(x.encounterRosters) || !validContainers(x.containers)) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
         !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||
@@ -98,6 +125,8 @@ export function createSaveValidation(context, deps) {
           (x.balance === 1 ? 10 : 7)) + Number(!!combatRank(p, 'baReflex'))) &&
       validLearned(p) &&
       validRadianceHero(p) &&
+      ['equipmentTurnRound','equipmentAmmoRound','equipmentWeaponRound','equipmentFocusRound','equipmentShieldRound'].every(k=>p[k]===undefined||integer(p[k])) &&
+      (p.auxAmmoActions===undefined||integer(p.auxAmmoActions,0,3)) &&
       (p.burnPain === undefined || integer(p.burnPain)) &&
       (p.chaosLoads === undefined || integer(p.chaosLoads)) &&
       (p.distortionMarks === undefined || integer(p.distortionMarks)) &&
@@ -107,6 +136,8 @@ export function createSaveValidation(context, deps) {
       ['hp', 'fv', 'actions', 'attacks', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
       (p.tach === undefined || integer(p.tach)) &&
       (!p.gear || validateHeroEquipment(p)) &&
+      validUniqueGear(p) &&
+      validCounts(p.extraAmmo) &&
       (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
       (!p.echo || Object.hasOwn(S, p.echo)) &&
       (p.tp === undefined || integer(p.tp)) &&
@@ -116,6 +147,7 @@ export function createSaveValidation(context, deps) {
 
   function validateHeroEquipment(p) {
     return integer(p.gear.armor, 0, ARM.length - 1) &&
+      validAccessories(p) &&
       Array.isArray(p.gear.relics) &&
       p.gear.relics.length <= relicCap(p) &&
       p.gear.relics.every(k => Object.hasOwn(REL, k)) &&
@@ -139,6 +171,8 @@ export function createSaveValidation(context, deps) {
         integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
         (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
         (!u.armorDur || integer(u.armorDur)))) return false;
+    if(x.enemies.some(e=>(e.equipmentDaze!==undefined&&!integer(e.equipmentDaze,1,5))||
+      (e.equipmentBleed!==undefined&&(!isRecord(e.equipmentBleed)||!integer(e.equipmentBleed.power,1,5)||!integer(e.equipmentBleed.turns,1,2)))))return false;
     if(x.enemies.some(e=>(e.radTemptation!==undefined&&!integer(e.radTemptation,1,5))||
       (e.radSeedOwners!==undefined&&(!Array.isArray(e.radSeedOwners)||new Set(e.radSeedOwners).size!==e.radSeedOwners.length||
         e.radSeedOwners.some(id=>!x.party.some(p=>p.id===id&&p.cls==='aruspice'))))))return false;
@@ -255,6 +289,9 @@ export function createSaveValidation(context, deps) {
    if(!x||!Array.isArray(x.party))return false;
    const candidate=JSON.parse(JSON.stringify(x));
    for (const hero of candidate.party) {
+     migrateRadianceFury(hero);
+      migrateBarbarianStrike(hero);
+      migrateMysticRanks(hero);
      if (hero && !isValidAppearance(hero.appearance3d)) {
        hero.appearance3d = sanitizeAppearance(hero.appearance3d, hero.cls);
      }

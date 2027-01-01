@@ -47,7 +47,7 @@ export function executeAdvancedBase(context, p, k, t, x, y, stats) {
       break;
     }
     case 'blood':
-      presenceHit(p,t,stats.unarmed + weaponPower(p) + 2 + skill58(p),999);
+      presenceHit(p,t,stats.unarmed + weaponPower(p) + 2 + skill58(p),{direct:Infinity});
       p.hp = Math.max(0,p.hp - 2);
       log(p.name + ' sacrifica sangre para herir a ' + t.name + '.');
       break;
@@ -85,7 +85,7 @@ export function executeAdvancedBase(context, p, k, t, x, y, stats) {
     case 'drain': {
       const amount = Math.min(4 + skill58(p) + weaponPower(p) + (p.castBonus || 0),t.hp);
       const previousHp = t.hp;
-      presenceHit(p,t,amount,999);
+      presenceHit(p,t,amount,{direct:Infinity});
       restore(p,previousHp - t.hp);
       p.fv = Math.min(stats.fv,p.fv + 1);
       log(p.name + ' absorbe energía de ' + t.name + '.');
@@ -114,7 +114,7 @@ export function executeAdvancedBase(context, p, k, t, x, y, stats) {
     case 'gel':
       if (state.items.gel > 0) {
         state.items.gel--;
-        presenceHit(p,t,3,999);
+        presenceHit(p,t,3,{direct:3});
         t.root = 2;
         log(p.name + ' arroja gel congelante.');
       }
@@ -127,7 +127,7 @@ export function resolveRelicAction(context, delegate, x, y, ...args){
     current, valid, contactBasic, contactSkill
   } = context;
   const p=current(),key=context.selected,previous=context.relicAttackContext;
-  if(p&&key&&valid(p,key,x,y)&&!['move','teleport','jet','rest','repair','collectStones','relicDrain'].includes(key)){
+  if(p&&key&&valid(p,key,x,y)&&!['move','teleport','jet','rest','repair','relicDrain'].includes(key)){
     context.relicAttackContext={p,attackKey:key,melee:key==='hit'?contactBasic(p):contactSkill(key)}
   }
   try{
@@ -209,7 +209,7 @@ function dispatchAction(context,p,k,t,x,y,st,dragging38){
     case 'teleport':
     case 'jet':
       {
-        const moveRange=k==='move'&&p.bleed61?skillDef(p,k)[2]+(p.radDeerSpent&&p.talents?.includes('deer2')?2:0):0;
+        const moveRange=k==='move'&&p.bleed61?skillDef(p,k)[2]+(p.radDeerSpent?(p.talents?.includes('deer3')?4:p.talents?.includes('deer2')?2:0):0):0;
         delete p.radDeerSpent;
         const steps=k==='move'&&p.bleed61?(reachable(p,moveRange).find(a=>a.x===x&&a.y===y)?.d||distance(p,{x,y})):0;
         if(k==='move')spectralMove(p,x,y);

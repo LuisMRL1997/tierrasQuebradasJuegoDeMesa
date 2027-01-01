@@ -38,16 +38,84 @@ Reutiliza `createCharacterAssembler`, los presets de personajes, `AnimationPlayb
 
 | Categoría | Identificadores |
 | --- | --- |
-| Arquitectura | `floor_wood`, `floor_stone`, `wall`, `corner`, `column`, `door`, `window`, `stairs`, `railing`, `ceiling`, `roof`, `building` |
+| Construcción modular | `muro`, `suelo`, `techo` |
+| Alcantarillado | `canal_aguas`, `rejilla_paso`, `tuberia`, `reja`, `escalera_mano` |
+| Cuevas | `pared_roca`, `boca_cueva`, `suelo_roca`, `techo_roca`, `estalagmita`, `estalactita`, `roca_suelta`, `cristales`, `charco` |
+| Vehículos | `automovil`, `motocicleta`, `camion`, `carroza`, `carretilla`, `carrito_supermercado` |
+| Mobiliario urbano | `contenedor_basura`, `papelera`, `buzon_publico`, `buzon_vivienda`, `letrero_senal`, `fogata`, `alcantarilla` |
+| Arquitectura | `casa_ladrillo`, `casa_arenisca`, `casa_madera`, `choza_madera`, `choza_hojalata`, `refugio_madera`, `cabana_rustica`, `floor_wood`, `floor_stone`, `wall`, `corner`, `column`, `door`, `window`, `stairs`, `railing`, `ceiling`, `roof`, `building` |
 | Interiores | `table`, `chair`, `desk`, `bookshelf`, `wardrobe`, `bed`, `chest`, `crate`, `books`, `lamp`, `candelabrum`, `rug` |
 | Industria | `chimney`, `pipe`, `boiler`, `furnace`, `grate`, `duct`, `machine`, `barrel`, `container`, `street_lantern`, `brazier`, `bridge` |
-| Naturaleza | `tree`, `bush`, `grass_tuft`, `boulder`, `flowers`, `dirt_patch`, `sand_patch`, `water_pool` |
+| Naturaleza | `tree`, `bush`, `grass_tuft`, `boulder`, `flowers`, `dirt_patch`, `sand_patch`, `water_pool`, `arbol_muerto`, `flor_marchita` |
 | Ambientaciones | `blackboard`, `school_desk`, `ship_hull`, `mast`, `planks`, `palm`, `cactus`, `ruin_wall`, `market_stall`, `cave_rock` |
 
 Cada recurso se genera a partir de `[ancho, alto, fondo]`, así que `size` cambia sus proporciones (un `building` añade plantas y ventanas), `scale` lo agranda entero y `colors` sustituye el color de un material solo en esa pieza.
 
+### Variantes
+
+Algunos recursos declaran ajustes propios. En el editor aparecen como selectores al seleccionar la pieza y en el JSON van en `options`; lo que no se indique toma el primer valor. `size`, `scale`, `colors` y `finishes` siguen funcionando.
+
+| Recurso | `options` |
+| --- | --- |
+| `automovil`, `motocicleta` | `condition`: `cuidado`, `oxidado` |
+| `camion` | `condition`; `cargo`: `cerrada`, `abierta` |
+| `carroza` | `horses`: `1`, `2`, `4`; `coat`: `castano`, `negro`, `blanco`, `gris` |
+| `carretilla` | `load`: `vacia`, `arena` |
+| Casas, chozas, refugio y cabaña | `condition`: `cuidada`, `desgastada`, `ruinosa` |
+| `contenedor_basura` | `lid`: `cerrado`, `abierto` |
+| `papelera` | `model`: `papelera`, `cubo` |
+| `letrero_senal` | `model`: `placa`, `flecha`, `cruce` |
+| `fogata` | `state`: `encendida` (da luz), `apagada` |
+| `alcantarilla` | `state`: `cerrada` (se pisa), `entreabierta`, `abierta` (cortan el paso) |
+| `tree` | `shape`: `pino`, `frondoso`, `cipres`, `joven` |
+| `arbol_muerto` | `shape`: `ramificado`, `partido`, `tocon` |
+| `flowers` | `color`: `rosa`, `rojo`, `amarillo`, `azul`, `blanco`, `violeta`, `mixto` |
+| `flor_marchita` | `state`: `marchitas`, `muertas` |
+| `muro` | `material`: `ladrillo`, `piedra`, `hormigon`, `arenisca`, `madera`, `chapa`, `rustico`; `state`: `habitada`, `deteriorada`, `abandonada`; `opening`: `ninguno`, `puerta` (se cruza), `ventana` |
+| `suelo`, `techo` | `material` y `state`, como `muro` |
+| `canal_aguas` | `water`: `aguas` (corta el paso), `seco`, `inundado` (vadeable) |
+| `tuberia` | `form`: `recta`, `codo`, `desague` |
+| `reja` | `gate`: `cerrada`, `abierta` |
+| `pared_roca`, `suelo_roca`, `techo_roca`, `estalagmita`, `estalactita` | `tone`: `gris`, `ocre`, `oscura` |
+| `boca_cueva` | `opening`: `media`, `pequena`, `grande`; `tone` |
+| `roca_suelta` | `shape`: `canto`, `guijarros` (se pisan), `penasco`; `tone` |
+| `cristales` | `form`: `racimo`, `veta`, `geoda`; `color`: `azul`, `violeta`, `verde` (dan luz de ese color) |
+| `charco` | `form`: `charco`, `corriente` |
+
+```json
+{ "id": "tiro", "type": "carroza", "x": 0, "z": 0, "options": { "horses": "4", "coat": "negro" } }
+```
+
+**Reutilizado:** `tree` y `flowers` se amplían con variantes (su aspecto por defecto no cambia), y los nuevos recursos usan las mismas primitivas, materiales, colisiones y huellas. **Limitaciones:** son decorado estático (no se conducen, montan ni animan); las casas exteriores no tienen interior (se construye con `muro`, `suelo` y `techo`); los caballos de la carroza son figuras propias de primitivas, no el modelo animado de la Forja; los letreros no llevan texto; la alcantarilla abierta dibuja la boca sobre el suelo, sin excavarlo.
+
+### Interiores, alcantarillado y cuevas
+
+Se montan con piezas sueltas o con los prefabs de `prefabs.json`:
+
+- `alcantarilla-recta`, `-curva`, `-bifurcacion`, `-cruce` (módulos de 4 × 4 que se giran) y `alcantarilla-camara` (8 × 8). Al unirlos, las pasarelas quedan a los lados del canal y se cruza por la rejilla central.
+- `cueva-tunel-estrecho`, `cueva-tunel-amplio` y `cueva-caverna` (10 × 10); las entradas se hacen con `boca_cueva`.
+- `habitacion-modular` y `pasillo-modular`. El material y el estado se cambian pieza a pieza.
+
+Muros, paredes rocosas, techos y estalactitas ocultan lo que tapan con el mismo desvanecido que el resto del escenario. Iluminan los cristales, las fogatas y las luces que ya existían; un mapa admite 14 luces.
+
+Mapas de demostración (solo exploración): `alcantarillado`, `cueva-natural`, `vivienda` y `asentamiento-improvisado`.
+
+**Animales y habitantes:** caballos, ratas, ratones, serpientes, la cobra y los pueblos de la Forja (duendes, enanos, hadas, gente rata e indigentes) se colocan como PNJ desde el selector del editor o en `npcs` del JSON.
+
+**Reutilizado:** primitivas, huellas, desvanecido, luces, prefabs, exploración y los ensambladores de la Forja; `column`, `bed`, `table` y demás mobiliario en los mapas.
+
+**Limitaciones:**
+
+- Las alturas son planas: no hay desniveles, pasos elevados ni escaleras que suban; la escalera vertical es decorado y no cambia de mapa.
+- Las cuevas y alcantarillas no excavan el suelo: canales y charcos se dibujan sobre él.
+- Los techos son piezas opcionales; los mapas de demostración no los usan, para ver el interior.
+- El editor marca los PNJ con un indicador; el modelo se ve al explorar, en reposo, sin moverse ni combatir.
+- Un PNJ ocupa lo mismo sea cual sea su tamaño: un caballo se atraviesa en parte.
+- Los muros en estado `abandonada` se rompen por arriba, pero siguen cortando el paso.
+
 ### Añadir recursos gráficos
 
+- **Variantes:** la opción `variants` de `resource` declara los ajustes; `parts`, `footprint` y `light` los reciben como segundo argumento (`light`, como único).
 - **Pieza nueva:** `resource(etiqueta, categoría, tamaño, piezas, opciones)` en un fichero de `catalog/` (si el fichero es nuevo, súmalo en `catalog/index.mjs`). Opciones: `solid`, `occludes`, `footprint` (rectángulos `[x, z, ancho, fondo]` locales) y `light`. Las piezas usan `box`, `cylinder`, `cone` y `rock` de `parts.mjs` y materiales de `materials.mjs`; el fondo debe escalar con `size`.
 - **Material base:** una entrada en `materials.mjs`. Para un solo mapa basta un material propio (`materials`).
 - **Modelo externo:** ver [modelos externos](#modelos-externos).

@@ -2,7 +2,7 @@ import {MAX_MEMBERS} from './room-protocol.mjs';
 import {validateRoomState} from './room-checkpoint-state.mjs';
 
 // Agregado por sala. La sesión de comandos es privada y nunca se devuelve a un cliente.
-export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
+export function createRoom({id,owner,game,checkpointable=false,restored=null,kind=restored?.game?.kind??'combat'}) {
   if (restored) validateRoomState(restored,game);
   const ownerMemberId = restored ? restored.ownerMemberId : owner.id;
   const members = new Map(restored ? restored.members.map(member=>[member.subject,member]) : [[owner.subject,owner]]);
@@ -11,6 +11,8 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
   let confirmed = restored ? game.snapshot() : null, gameRevision = restored?.gameRevision ?? 0;
   let actorId = restored ? game.status().actorId : null;
   let assignments = new Map(restored?.assignments ?? []);
+  // Presentación de la última acción: no se guarda, así que al recuperar la sala no se repite.
+  let presentation = null;
   let stableGame = checkpointable ? game.checkpoint() : null;
 
   function checkpoint() {
@@ -22,13 +24,14 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
 
   function snapshot() {
     return structuredClone({
-      id,seq,status,ownerMemberId,
+      id,kind,seq,status,ownerMemberId,
       members:[...members.values()].map(member=>({
         id:member.id,name:member.name,ready:member.ready,
         hero:status==='lobby'?member.hero:null
       })),
       assignments:Object.fromEntries(assignments),
-      game:confirmed,gameRevision,actorId:status==='active'?actorId:null
+      game:confirmed,gameRevision,actorId:status==='active'?actorId:null,
+      ...(presentation && {presentation})
     });
   }
 
@@ -41,6 +44,17 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
     usedMemberIds.add(member.id);
     seq++;
     return null;
+  }
+
+  // Una campaña cerrada no se reanuda: conservar la partida solo engorda el registro guardado.
+  function discardGame(blank) {
+    game = blank;
+    stableGame = checkpointable ? game.checkpoint() : null;
+    confirmed = null;
+    presentation = null;
+    gameRevision = 0;
+    actorId = null;
+    assignments = new Map();
   }
 
   function authorizeActor(member,requested) {
@@ -87,6 +101,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
     assignments = nextAssignments;
     actorId = gameStatus.actorId;
     gameRevision = result.revision;
+    presentation = result.presentation ? {revision:result.revision,...result.presentation} : null;
     return null;
   }
 
@@ -111,6 +126,11 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
       return null;
     }
     if (status==='failed') return 'ROOM_FAILED';
+    if (type==='room.invite') {
+      if (member.id!==ownerMemberId) return 'FORBIDDEN';
+      seq++;
+      return null;
+    }
 
     let error = null;
     try {
@@ -134,6 +154,12 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
         case 'room.start':
           error = start(member);
           break;
+        case 'game.campaign':
+          if (status!=='active') return 'INVALID_ROOM_PHASE';
+          if (kind!=='campaign') return 'UNKNOWN_COMMAND';
+          if (assignments.get(payload.actorId)!==member.id) return 'NOT_YOUR_HERO';
+          error = applyGame({type,...payload});
+          break;
         case 'game.startEncounter':
           if (status!=='active') return 'INVALID_ROOM_PHASE';
           if (member.id!==ownerMemberId) return 'FORBIDDEN';
@@ -141,6 +167,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
           break;
         case 'game.action':
         case 'game.endTurn':
+          if (kind==='campaign') return 'UNKNOWN_COMMAND';
           error = authorizeActor(member,payload.actorId);
           if (!error) error = applyGame({type,...payload});
           break;
@@ -171,9 +198,11 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null}) {
 
   // Los métodos internos no son la interfaz de transporte; el servicio comprueba identidad y secuencia.
   return Object.freeze({
-    snapshot,join,execute,legalTargets,
+    snapshot,join,execute,legalTargets,discardGame,
     ...(checkpointable ? {checkpoint} : {}),
+    kind,
     hasMember:subject=>members.has(subject),
+    heroOf:subject=>[...assignments].find(([,memberId])=>memberId===members.get(subject)?.id)?.[0]??null,
     hasUsedMemberId:memberId=>usedMemberIds.has(memberId),
     get seq(){return seq},
     get status(){return status},

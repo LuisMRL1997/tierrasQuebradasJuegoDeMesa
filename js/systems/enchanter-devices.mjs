@@ -1,4 +1,6 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
+import { stoneRound } from './ammunition.mjs';
+
 export function createEnchanterDevices(context) {
   function weapon32(p,k){
     return p?.weapon32?.k===k?p.weapon32.n:0
@@ -50,14 +52,14 @@ export function createEnchanterDevices(context) {
     (0,context.log)('Torreta · carga '+shot.name)
   }
   function fireTurrets32(){
-    for(const t of context.state.fam.filter(t=>(0,context.alive)(t)&&t.turret32&&t.rounds32.length)){
+    for(const t of context.state.fam.filter(t=>(0,context.alive)(t)&&t.turret32)){
       const owner=context.state.party.find(p=>p.id===t.owner);
       if(!(0,context.alive)(owner))continue;
       const e=context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,t)<=t.range).sort((a,b)=>(0,context.distance)(t,a)-(0,context.distance)(t,b)||a.hp-b.hp)[0];
       if(!e)continue;
-      const shot=t.rounds32.shift(),v=(0,context.turret58)(owner,e,shot.power+t.dmg);
+      const loaded=t.rounds32.length,shot=t.rounds32.shift()??stoneRound(),v=(0,context.turret58)(owner,e,shot.power+t.dmg);
       (0,context.log)('Torreta · '+shot.name+' inflige '+v+' a '+e.name);
-      if(!t.rounds32.length&&(0,context.echoRank)(owner,'enDestruct'))(0,context.explode38)(t)
+      if(loaded&&!t.rounds32.length&&(0,context.echoRank)(owner,'enDestruct'))(0,context.explode38)(t)
     }
   }
   function route32(t,q,steps){

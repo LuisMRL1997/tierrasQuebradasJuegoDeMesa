@@ -35,7 +35,7 @@ test('equivalencia 9.2: reglas de golpe, munición, consumibles y desplazamiento
     console.log('EQUIVALENCIA92',JSON.stringify(result));
     assert.deepEqual(result,{
       entries:13,randomCalls:0,
-      stateHash:'0543106d5fcbd3b3ea520a26c30d66a63f139d29bf1e933e33e189c85bde6b78',
+      stateHash:'cb04584ad6a0a73afa8dd6483bf960baa5def85c94521b36de5a9cf1e73b0cb9',
       randomHash:'4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945'
     });
   } finally {Math.random=old}

@@ -38,8 +38,8 @@ export function createEnchanterMastery(context) {
   }
   function stun44(p,m,e){
     const r=(0,context.echoRank)(p,'enStunMine'),key=r===1?'first':m.k;
-    if(!r||p.mine44?.[key])return;
-    (p.mine44??={})[key]=true;
+    if(!r||Number(p.mine44?.[key]||0)>=(r>=3?2:1))return;
+    (p.mine44??={})[key]=(p.mine44[key]?Number(p.mine44[key])+1:true);
     e.stun=Math.max(1,e.stun||0);
     (0,context.log)(e.name+' queda aturdido por la mina.')
   }
@@ -129,7 +129,8 @@ export function createEnchanterMastery(context) {
   }
   function steel45(p){
     const n=(0,context.echoRank)(p,'enSteel');
-    return n?Math.floor((0,context.power45)(p)/(n===1?2:1)):0
+    const power=(0,context.power45)(p),cap=(0,context.cap45)(p);
+    return n?Math.floor(power/(n===1?2:1))+Number(n>=3&&cap>0&&power>=cap)*2:0
   }
   function prime45(p){
     const n=(0,context.echoRank)(p,'enHot');
@@ -140,11 +141,13 @@ export function createEnchanterMastery(context) {
   }
   function improve45(p){
     const before=(0,context.getStats)(p);
+    const hot=p.hot45;
     p.used45=true;
     delete p.hot45;
     p.forge45=(p.forge45||0)+1;
     const after=(0,context.getStats)(p);
     for(const k of ['hp','fv','actions','saves'])p[k]=(p[k]||0)+Math.max(0,after[k]-before[k]);
+    if(hot>=3)p.fv=Math.min(after.fv,p.fv+1);
     (0,context.log)(p.name+' · Mejorar arma '+p.forge45+'/'+(0,context.cap45)(p)+(p.forge45===(0,context.cap45)(p)&&(0,context.echoRank)(p,'enPerfect')?' · Perfeccionamiento activo':''))
   }
   const allowForge = function(p,k){
@@ -157,7 +160,7 @@ export function createEnchanterMastery(context) {
   };
   const defineForge = function(p,k){
     if(k!=='enImprove')return (0,context.def45)(p,k);
-    return ['Mejorar arma · '+(0,context.power45)(p)+'/'+(0,context.cap45)(p),'self',0,p.hot45===2||(0,context.geniusFree)(p,k)?0:2+(0,context.normMax)(p,'normInterf'),(p.hot45?'Forja en caliente · sin acción. ':'')+(0,context.skillDescription)(p,k)]
+    return ['Mejorar arma · '+(0,context.power45)(p)+'/'+(0,context.cap45)(p),'self',0,p.hot45>=2||(0,context.geniusFree)(p,k)?0:2+(0,context.normMax)(p,'normInterf'),(p.hot45?'Forja en caliente · sin acción. ':'')+(0,context.skillDescription)(p,k)]
   };
   function charge46(p,n){
     if(!(0,context.alive)(p)||context.state.phase!=='battle'||n<=0)return;

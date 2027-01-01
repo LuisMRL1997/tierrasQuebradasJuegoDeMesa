@@ -1,4 +1,8 @@
+import { breakArmor, clampBrokenArmorResources } from './armor-break.mjs';
+import {criticalEquipmentStep,equipmentShield,focusImpact,weaponOnImpact} from './equipment-combat.mjs';
+import {protectFromChallenged} from './barbarian-progression-effects.mjs';
 // Resolucion del dano y acceso al estado vigente del combate.
+import { damageProfile, resolveProtectedDamage } from "./damage-balance.mjs";
 import { chargeEnemyStructures } from "./ether-innate-resonance.mjs";
 export function createCombatDamage(
   context,
@@ -60,6 +64,7 @@ export function createCombatDamage(
     damage
   }
 ) {
+  let equipmentDrain=false;
   function damageBase(t, n, ignore = 0) {
     if (t.burrow) return 0
     const wasAlive=alive(t);
@@ -80,14 +85,14 @@ export function createCombatDamage(
     }
     t.dodged = false
     if (n <= 0) return 0
-    if ((t.id.startsWith('p') || t.initiative53) && n > 0 && t.saves > 0) {
+    if (!equipmentDrain && (t.id.startsWith('p') || t.initiative53) && n > 0 && t.saves > 0) {
       t.saves--
       t.dodged = true
       log(t.name + ' esquiva el golpe · quedan ' + t.saves + ' salvamentos.')
       return 0
     }
     if (context.evImpact?.target === t && !context.evPeriodic && !context.wildPeriodic) context.evImpact.hit = true
-    if (!context.evPeriodic && !context.wildPeriodic && !context.evSuppressStructureCharge && context.state?.phase === "battle" && context.state.enemies?.includes(t)) {
+    if (!equipmentDrain && !context.evPeriodic && !context.wildPeriodic && !context.evSuppressStructureCharge && context.state?.phase === "battle" && context.state.enemies?.includes(t)) {
       chargeEnemyStructures(t, evOwner, evRank)
     }
     if (t.suit37) {
@@ -103,30 +108,27 @@ export function createCombatDamage(
       n = loss - taken
       if (!n) return 0
     }
-    let player = t.id.startsWith('p'),
-      a = Math.max(0, (t.armor || 0) + (t.armorDur > 0 ? t.evArmor?.prot || 0 : 0) + (t.protection53 || 0) - ignore),
-      v = player
-        ? Math.max(
-            0,
-            Math.max(
-              t.cls === 'evocador' || adapted(t) === 'evocador' ? 0 : 1,
-              n - getStats(t).reduction - protect26(t)
-            ) - a
-          )
-        : Math.max(
-            t.evWall || t.evSkeleton ? 0 : 1,
-            n - a - earthBearReduction(t) - (t.resist57 || 0)
-          )
+    const player = t.id.startsWith('p');
+    const profile = damageProfile(ignore);
+    const armor = Math.max(0, (t.armor || 0) + (t.armorDur > 0 ? t.evArmor?.prot || 0 : 0) +
+      (t.protection53 || 0) - (profile.armorIgnore || 0));
+    const reduction = player ? getStats(t).reduction + protect26(t)
+      : earthBearReduction(t) + (t.resist57 || 0);
+    const caster = context.source40 || context.action24?.p;
+    const skillImpact = caster?.id?.startsWith('p') && caster === context.action24?.p &&
+      context.action24.skill && t.id.startsWith('e') && !context.evPeriodic &&
+      !context.wildPeriodic && !context.turretActive58;
+    const penetration = profile.penetration ?? (skillImpact ? getStats(caster).penetration : 0);
+    let v = resolveProtectedDamage(n, armor + reduction, penetration, profile.direct);
+    const ward=player?equipmentShield(t,context.state.round,v>0?v:n,!!context.baChallengeAttacker&&!context.evPeriodic&&!context.wildPeriodic):null;
+    if(ward)v=Math.max(0,v-((v>0?v:n)-ward.damage));
     const oldRefuerzo=t.evArmor
-    if (player && t.armorDur > 0 && !context.evPeriodic && !guard44(t)) {
+    if (player && t.armorDur > 0 && !context.evPeriodic && !guard44(t) && !ward?.protectArmor) {
       if (t.evArmor?.dur > 0) t.evArmor.dur--
       else t.armorDur--
       if (t.armorDur === 0) {
-        t.armor = 0
-        t.armorBroken = true
+        breakArmor(t, ARM)
         delete t.evArmor
-        if (ARM[t.gear?.armor || 0].actions === 1 && current() === t)
-          t.actions = Math.max(0, t.actions - 1)
         log(t.name + ' · armadura rota.')
       }
     }
@@ -152,8 +154,11 @@ export function createCombatDamage(
       v -= s
     }
     const evBlock = evShieldAbsorb(t, v)
-    v = shareDamage(t, reprisal(t, evBlock.v))
+    v = evBlock.v;
+    if (!context.evPeriodic && !context.wildPeriodic) v = protectFromChallenged(t, context.baChallengeAttacker, v);
+    v = shareDamage(t, reprisal(t, v))
     t.hp = Math.max(0, t.hp - v)
+    if (player) clampBrokenArmorResources(t,getStats,ARM)
     if (player) evPreserve(t)
     earthLastStand(t)
     if (context.evImpact?.target !== t) releaseBrokenResonance(t, evBlock.broken, oldRefuerzo && !t.evArmor ? oldRefuerzo : null)
@@ -173,9 +178,9 @@ export function createCombatDamage(
     let was = alive(t)
     wildArmorInit(t)
     let had =
-      was && t.id.startsWith('e') && t.armor > 0 && t.armorDur > 0 && n > 0 && !context.wildPeriodic
+      was && t.id.startsWith('e') && t.armor > 0 && t.armorDur > 0 && n > 0 && !context.wildPeriodic && !equipmentDrain
     let v = damageBase(t, n, ignore)
-    if (had && !t.dodged) {
+    if (had && !t.dodged && !t.burrow) {
       t.armorDur = Math.max(0, t.armorDur - 1)
       if (!t.armorDur) {
         t.armor = 0
@@ -210,7 +215,7 @@ export function createCombatDamage(
         let p = evOwner(id),
           r = evRank(p, 'evReverb')
         if (!r) continue
-        let list = context.state.enemies.filter((e) => e !== t && alive(e) && distance(t, e) <= 1)
+        let list = context.state.enemies.filter((e) => e !== t && alive(e) && distance(t, e) <= (r >= 3 ? 2 : 1))
         for (const e of r === 1 ? list.slice(0, 1) : list) {
           let a = evMap(e, 'evRes')
           a[id] = { damage: q.damage, count: Math.max(1, a[id]?.count || 0) }
@@ -286,7 +291,7 @@ export function createCombatDamage(
       echoRank(
         context.state.party.find((a) => a.id === t.owner),
         'enDestruct'
-      ) === 2
+      ) >= 2
     )
       explode38(t)
     if (t.strip38 && (!t.armor || !alive(t))) delete t.strip38
@@ -304,7 +309,7 @@ export function createCombatDamage(
       echoRank(p, 'enReserve')
     ) {
       const max = getStats(p).hp
-      const earned = p.hp * 4 <= max && echoRank(p, 'enReserve') === 2 ? 2 : p.hp * 2 <= max ? 1 : 0
+      const earned = p.hp * 4 <= max && echoRank(p, 'enReserve') >= 2 ? 2 : p.hp * 2 <= max ? 1 : 0
       if (earned > (p.reserve39 || 0)) {
         log(
           'Reserva de emergencia · +' +
@@ -320,7 +325,7 @@ export function createCombatDamage(
 
   function damageWeaponChannel(t, n, ...args) {
     const owner =
-      context.turretActive58 || context.starTarget58 === t
+      equipmentDrain || context.turretActive58 || context.starTarget58 === t
         ? null
         : context.source40 || context.action24?.p
     if (owner && normEnemy(t) && n > 0) {
@@ -328,7 +333,9 @@ export function createCombatDamage(
         n += owner.weapon32.master47 || 0
         if (owner.weapon32.imbue && !owner.pierce44) {
           owner.pierce44 = true
-          args[0] = (args[0] || 0) + owner.weapon32.imbue
+          const profile = damageProfile(args[0]);
+          profile.armorIgnore = (profile.armorIgnore || 0) + owner.weapon32.imbue;
+          args[0] = profile
         }
       }
       n = Math.max(0, n - channel40(owner))
@@ -384,7 +391,26 @@ export function createCombatDamage(
   function damage61Guard(t, n, args, hero) {
     if (!context.starTarget58 && n > 0 && ['bear', 'wolf'].includes(t.rad61?.form))
       n = Math.max(0, n - (t.rad61.form === 'wolf' ? 4 : 2))
-    const v = damageWeaponChannel(t, n, ...args)
+    const actor=context.source40||context.action24?.p, action=context.action24;
+    const round=context.state?.round;
+    const eligible=!!actor&&actor===action?.p&&actor.id?.startsWith('p')&&t.id?.startsWith('e')&&
+      alive(t)&&n>0&&!t.burrow&&!equipmentDrain&&!context.evPeriodic&&!context.wildPeriodic&&
+      !context.turretActive58&&!context.starTarget58&&!context.baChallengeAttacker&&
+      (action.k==='hit'||normalThrow(action.k)||action.skill);
+    const hadArmor=eligible&&t.armorDur>0&&t.armor>0;
+    const impact=eligible?focusImpact(actor,round,n,args[0],action.skill):null;
+    let v=damageWeaponChannel(t,impact?.total??n,...(impact?[impact.profile,...args.slice(1)]:args));
+    if(eligible&&!t.dodged){
+      if(impact.extra)actor.equipmentFocusRound=round;
+      weaponOnImpact(actor,t,round,{log,restore,hadArmor,drain:(target,amount)=>{
+        equipmentDrain=true;
+        try{
+          const hp=target.hp;
+          damageWeaponChannel(target,amount,{direct:amount});
+          v+=Math.max(0,hp-target.hp);
+        }finally{equipmentDrain=false;}
+      }});
+    }
     if (v > 0 && alive(t) && t.seed61) {
       const heal = t.seed61
       delete t.seed61
@@ -460,6 +486,9 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     let st=getStats(p),sab38=claim38(p,t),step=sab38||p.casting==='sniper'?0:basicSteps(p);
     if(step)step*=cover44(p,t);
     if(p.casting==='glacialbolt')step*=2;
+    // Sumada al propio golpe, la aceleración no puede saltarse el umbral de un crítico ya listo.
+    if(step&&p.daggerHaste){step+=p.daggerHaste;delete p.daggerHaste}
+    step=criticalEquipmentStep(p,context.state?.round,step);
     p.attacks+=step;
     let n=Math.max(1,Math.floor(base+(ability?skill58(p,p.casting)+(magic&&!echoMagic&&hasTalent(p,'power')?2*echoRank(p,'power'):0):0)+(p.boost||0)+(ability?(p.castBonus||0):0)+(ability&&p.cls!=='aruspice'?Math.max(0,rank(p,p.casting)-1):0)+(magic?0:(p.physBoost||0))+(hasTalent(p,'signature')&&p.cls==='barbaro'&&p.baFrenzyState?2:0)));
     p.boost=0;
@@ -485,9 +514,10 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     if(!magic&&p.tiger&&p.casting==='hit'&&talRank(p,'wildAruspice')&&!p.talTurn.wild){p.talTurn.wild=true;
     n+=talRank(p,'wildAruspice')}
     let animal=!magic&&(p.tiger||p.bear)&&['hit','scratch'].includes(p.casting)&&distance(p,t)===1;
-    if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2){n+=p.level+2;
+    if(animal&&talRank(p,'jugular')&&t.hp<=p.level+2*talRank(p,'jugular')){n+=p.level+2;
     log(p.name+' · A la yugular: +'+(p.level+2)+' daño.');
     }
+    if(p.cls==='barbaro'&&ability&&['baFury','baShock','baClamor','shout','stampede'].includes(p.casting)&&combatRank(p,'baVoice')>=3)n++;
     let raw=Math.max(0,n+battlePresence(p)+takeCry(p)-distDamageCut(p));
  if(p.casting==='hit'&&contactBasic(p)&&p.super32){
   raw=Math.floor(raw*p.super32/100)+boost44(p);delete p.super32;const inhibit=echoRank(p,'enInhibit');if(inhibit)t.inhibit44=inhibit;
@@ -496,7 +526,10 @@ if((p.casting==='hit'?contactBasic(p):contactSkill(p.casting))||(!magic&&!abilit
     if(recordHit)recordHit(raw);
     const indirectChallengeSkills=new Set(['baFury','shout','bladeStorm','stampede','shockWave']);
     const isDirectHit=p.cls==='barbaro'&&context.action24?.p===p&&!indirectChallengeSkills.has(p.casting)&&!context.turretActive58&&!context.starTarget58;
-    let v=battleHit(p,t,raw,ignore,isDirectHit);
+    const penetration = ability ? st.penetration : 0;
+    const direct = ability && p.casting==='baExecute' && combatRank(p,'baExecutioner')>=3 ? 2 : 0;
+    const defense = penetration || direct ? {armorIgnore: ignore, penetration, direct} : ignore;
+    let v=battleHit(p,t,raw+direct,defense,isDirectHit);
     meleeEffects(p,t,crit,v);
     let sacred=magic&&['spiral','expiation','penance'].includes(p.casting);
     log(`${p.name} inflige ${v}${sacred?' de daño sagrado':''} a ${t.name}${crit?' (crítico)':''}.`);

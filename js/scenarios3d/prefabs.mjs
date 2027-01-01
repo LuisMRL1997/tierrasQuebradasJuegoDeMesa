@@ -36,7 +36,7 @@ export function resolvePrefab(library, id) {
 
 const tinted = (object, colors) => {
   if (!colors) return object;
-  const slots = new Set(catalog[object.type]?.parts(object.size ?? catalog[object.type].size).map(part => part.material));
+  const slots = new Set(catalog[object.type]?.parts(object.size ?? catalog[object.type].size, object.options).map(part => part.material));
   const own = Object.entries(colors).filter(([slot]) => slots.has(slot));
   return own.length ? { ...object, colors: { ...object.colors, ...Object.fromEntries(own) } } : object;
 };

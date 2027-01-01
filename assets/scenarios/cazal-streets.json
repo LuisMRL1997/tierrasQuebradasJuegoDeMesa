@@ -3,8 +3,8 @@
  "id": "cazal-streets",
  "name": "Calles de Cazal",
  "size": {
-  "width": 24,
-  "depth": 18
+  "width": 64,
+  "depth": 56
  },
  "ground": "cobble",
  "terrain": [
@@ -35,6 +35,41 @@
    "z": 7.5,
    "width": 24,
    "depth": 3
+  },
+  {
+   "type": "stone",
+   "x": -3,
+   "z": -18,
+   "width": 22,
+   "depth": 12
+  },
+  {
+   "type": "pavement",
+   "x": -22,
+   "z": 0,
+   "width": 20,
+   "depth": 6
+  },
+  {
+   "type": "pavement",
+   "x": 22,
+   "z": 0,
+   "width": 20,
+   "depth": 6
+  },
+  {
+   "type": "dirt",
+   "x": 26,
+   "z": 22,
+   "width": 10,
+   "depth": 10
+  },
+  {
+   "type": "water",
+   "x": -26,
+   "z": 0,
+   "width": 3,
+   "depth": 7
   }
  ],
  "objects": [
@@ -416,6 +451,538 @@
    "z": 0.6,
    "id": "street-lantern-6",
    "group": "puesto-comercial-1"
+  },
+  {
+   "type": "building",
+   "x": -27.0,
+   "z": -5.25,
+   "id": "building-b2-1",
+   "size": [
+    6,
+    4,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": -27.0,
+   "z": 5.25,
+   "id": "building-b2-2",
+   "size": [
+    6,
+    4,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": -18.5,
+   "z": -5.25,
+   "id": "building-b2-3",
+   "size": [
+    7,
+    5,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": -18.5,
+   "z": 5.25,
+   "id": "building-b2-4",
+   "size": [
+    7,
+    3.5,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": 21.0,
+   "z": -5.25,
+   "id": "building-b2-5",
+   "size": [
+    6,
+    5,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": 18.0,
+   "z": 5.25,
+   "id": "building-b2-6",
+   "size": [
+    8,
+    4,
+    3.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": 28.5,
+   "z": 5.75,
+   "id": "building-b2-7",
+   "size": [
+    5,
+    3.5,
+    4.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": 29.0,
+   "z": -5.75,
+   "id": "building-b2-8",
+   "size": [
+    4,
+    4.5,
+    4.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": -27.0,
+   "z": -24.0,
+   "id": "building-b2-9",
+   "size": [
+    8,
+    4,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": -28.5,
+   "z": -14.0,
+   "id": "building-b2-10",
+   "size": [
+    5,
+    5,
+    8
+   ]
+  },
+  {
+   "type": "building",
+   "x": -18.5,
+   "z": -26.0,
+   "id": "building-b2-11",
+   "size": [
+    5,
+    3,
+    2
+   ]
+  },
+  {
+   "type": "building",
+   "x": -8.5,
+   "z": -26.5,
+   "id": "building-b2-12",
+   "size": [
+    7,
+    4,
+    3
+   ]
+  },
+  {
+   "type": "building",
+   "x": 2.5,
+   "z": -26.5,
+   "id": "building-b2-13",
+   "size": [
+    9,
+    4.5,
+    3
+   ]
+  },
+  {
+   "type": "building",
+   "x": 12.5,
+   "z": -23.5,
+   "id": "building-b2-14",
+   "size": [
+    5,
+    5,
+    7
+   ]
+  },
+  {
+   "type": "building",
+   "x": 24.0,
+   "z": -25.0,
+   "id": "building-b2-15",
+   "size": [
+    14,
+    4,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": 12.0,
+   "z": -13.5,
+   "id": "building-b2-16",
+   "size": [
+    4,
+    3.5,
+    5
+   ]
+  },
+  {
+   "type": "building",
+   "x": 29.5,
+   "z": -15.0,
+   "id": "building-b2-17",
+   "size": [
+    3,
+    4,
+    8
+   ]
+  },
+  {
+   "type": "building",
+   "x": -26.5,
+   "z": 13.0,
+   "id": "building-b2-18",
+   "size": [
+    9,
+    4,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": -16.0,
+   "z": 13.0,
+   "id": "building-b2-19",
+   "size": [
+    6,
+    3.5,
+    6
+   ]
+  },
+  {
+   "type": "building",
+   "x": -3.0,
+   "z": 13.0,
+   "id": "building-b2-20",
+   "size": [
+    10,
+    4,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": 7.5,
+   "z": 15.5,
+   "id": "building-b2-21",
+   "size": [
+    5,
+    5,
+    9
+   ]
+  },
+  {
+   "type": "building",
+   "x": 16.5,
+   "z": 12.0,
+   "id": "building-b2-22",
+   "size": [
+    7,
+    3.5,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": 27.0,
+   "z": 13.0,
+   "id": "building-b2-23",
+   "size": [
+    8,
+    4,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": -26.0,
+   "z": 22.5,
+   "id": "building-b2-24",
+   "size": [
+    6,
+    3,
+    7
+   ]
+  },
+  {
+   "type": "building",
+   "x": 16.0,
+   "z": -5.75,
+   "id": "building-b2-25",
+   "size": [
+    4,
+    4,
+    4.5
+   ]
+  },
+  {
+   "type": "building",
+   "x": -16.0,
+   "z": 23.5,
+   "id": "building-b2-26",
+   "size": [
+    6,
+    4,
+    7
+   ]
+  },
+  {
+   "type": "building",
+   "x": 4.0,
+   "z": 25.0,
+   "id": "building-b2-27",
+   "size": [
+    4,
+    3.5,
+    4
+   ]
+  },
+  {
+   "type": "building",
+   "x": 15.0,
+   "z": 22.0,
+   "id": "building-b2-28",
+   "size": [
+    6,
+    4.5,
+    8
+   ]
+  },
+  {
+   "type": "camion",
+   "x": 16,
+   "z": -1.6,
+   "id": "camion-b2-1",
+   "rotation": 20
+  },
+  {
+   "type": "automovil",
+   "x": 16.3,
+   "z": 1.4,
+   "id": "automovil-b2-1",
+   "rotation": -65
+  },
+  {
+   "type": "crate",
+   "x": 15.6,
+   "z": 2.9,
+   "id": "crate-b2-1"
+  },
+  {
+   "type": "letrero_senal",
+   "x": 14.6,
+   "z": -2.6,
+   "id": "letrero-senal-b2-1"
+  },
+  {
+   "type": "bridge",
+   "x": -26,
+   "z": -2.6,
+   "id": "bridge-b2-1",
+   "size": [
+    3.2,
+    0.5,
+    1.6
+   ]
+  },
+  {
+   "type": "roca_suelta",
+   "x": -24.6,
+   "z": -0.8,
+   "id": "roca-suelta-b2-1"
+  },
+  {
+   "type": "roca_suelta",
+   "x": -24.3,
+   "z": 0.9,
+   "id": "roca-suelta-b2-2"
+  },
+  {
+   "type": "roca_suelta",
+   "x": -24.6,
+   "z": 2.4,
+   "id": "roca-suelta-b2-3"
+  },
+  {
+   "type": "street_lantern",
+   "x": -20,
+   "z": -2.8,
+   "id": "street-lantern-b2-1",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": -10,
+   "z": 3,
+   "id": "street-lantern-b2-2",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": 13,
+   "z": 3,
+   "id": "street-lantern-b2-3",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": 24,
+   "z": -2.8,
+   "id": "street-lantern-b2-4",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": -14,
+   "z": -12,
+   "id": "street-lantern-b2-5",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": 8,
+   "z": -12,
+   "id": "street-lantern-b2-6",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": -3,
+   "z": 9.5,
+   "id": "street-lantern-b2-7",
+   "light": false
+  },
+  {
+   "type": "street_lantern",
+   "x": 20,
+   "z": 17,
+   "id": "street-lantern-b2-8",
+   "light": false
+  },
+  {
+   "type": "market_stall",
+   "x": -10,
+   "z": -20.2,
+   "id": "market-stall-b2-1"
+  },
+  {
+   "type": "market_stall",
+   "x": -5,
+   "z": -20.2,
+   "id": "market-stall-b2-2"
+  },
+  {
+   "type": "market_stall",
+   "x": 0,
+   "z": -20.2,
+   "id": "market-stall-b2-3"
+  },
+  {
+   "type": "market_stall",
+   "x": 5,
+   "z": -20.2,
+   "id": "market-stall-b2-4"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": -24,
+   "z": -20,
+   "id": "contenedor-basura-b2-1"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 15.5,
+   "z": -22,
+   "id": "contenedor-basura-b2-2"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": -21,
+   "z": 17,
+   "id": "contenedor-basura-b2-3"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 10.8,
+   "z": 22,
+   "id": "contenedor-basura-b2-4"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 25,
+   "z": -6,
+   "id": "contenedor-basura-b2-5"
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 30,
+   "z": 26,
+   "id": "contenedor-basura-b2-6",
+   "solid": false
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 22,
+   "z": 27,
+   "id": "contenedor-basura-b2-7",
+   "solid": false
+  },
+  {
+   "type": "contenedor_basura",
+   "x": 30,
+   "z": 18.5,
+   "id": "contenedor-basura-b2-8",
+   "solid": false
+  },
+  {
+   "type": "letrero_senal",
+   "x": -22,
+   "z": 8.5,
+   "id": "letrero-senal-b2-2",
+   "rotation": 270
+  },
+  {
+   "type": "letrero_senal",
+   "x": -25.5,
+   "z": 13,
+   "id": "letrero-senal-b2-3",
+   "rotation": 180
+  },
+  {
+   "type": "letrero_senal",
+   "x": -27,
+   "z": -8.5,
+   "id": "letrero-senal-b2-4",
+   "rotation": 270
+  },
+  {
+   "type": "alcantarilla",
+   "x": -10,
+   "z": 24.5,
+   "id": "alcantarilla-b2-1"
+  },
+  {
+   "type": "casa_ladrillo",
+   "x": 27.5,
+   "z": -9.0,
+   "id": "casa-ladrillo-b2-1",
+   "size": [
+    3,
+    3.4,
+    1.6
+   ]
   }
  ],
  "spawns": [
@@ -429,12 +996,29 @@
    "id": "desde-oficina",
    "x": -1,
    "z": -2.4
+  },
+  {
+   "id": "desde-almacen",
+   "x": 5.5,
+   "z": -2
+  },
+  {
+   "id": "desde-alcantarillas",
+   "x": -8.5,
+   "z": 25.5,
+   "rotation": 90
+  },
+  {
+   "id": "desde-guarida",
+   "x": 25.5,
+   "z": -7.4,
+   "rotation": 270
   }
  ],
  "npcs": [
   {
    "id": "obrera",
-   "name": "Obrera (provisional)",
+   "name": "Obrera",
    "x": -5.5,
    "z": -1.4,
    "rotation": 60,
@@ -443,12 +1027,174 @@
   },
   {
    "id": "herrero",
-   "name": "Herrero (provisional)",
+   "name": "Herrero",
    "x": 8,
    "z": -1.6,
    "rotation": -30,
    "preset": "herrero_cazal",
    "interaction": "herrero"
+  },
+  {
+   "id": "vendedora",
+   "name": "Vendedora",
+   "x": -7.5,
+   "z": 1.6,
+   "rotation": 120,
+   "preset": "exploradora_alba",
+   "interaction": "vendedora"
+  },
+  {
+   "id": "sereno",
+   "name": "Sereno",
+   "x": 8.5,
+   "z": 2.4,
+   "rotation": 180,
+   "preset": "herrero_cazal",
+   "interaction": "sereno"
+  },
+  {
+   "id": "transeunte",
+   "name": "Transeúnte",
+   "x": -9.5,
+   "z": -1.2,
+   "rotation": 90,
+   "preset": "herrero_cazal",
+   "interaction": "transeunte"
+  },
+  {
+   "id": "mercader-arrojadizas",
+   "name": "Cuchillera",
+   "x": -10,
+   "z": -19,
+   "rotation": 0,
+   "preset": "enana",
+   "interaction": "mercader-arrojadizas"
+  },
+  {
+   "id": "mercader-alimentos",
+   "name": "Panadera",
+   "x": -5,
+   "z": -19,
+   "rotation": 0,
+   "preset": "duende_mujer",
+   "interaction": "mercader-alimentos"
+  },
+  {
+   "id": "mercader-pociones",
+   "name": "Boticario",
+   "x": 0,
+   "z": -19,
+   "rotation": 0,
+   "preset": "hada_varon",
+   "interaction": "mercader-pociones"
+  },
+  {
+   "id": "mercader-reliquias",
+   "name": "Anticuario",
+   "x": 5,
+   "z": -19,
+   "rotation": 0,
+   "preset": "enano",
+   "interaction": "mercader-reliquias"
+  },
+  {
+   "id": "vagabundo",
+   "name": "Vagabundo",
+   "x": -13,
+   "z": 8,
+   "rotation": 0,
+   "preset": "indigente",
+   "interaction": "vagabundo"
+  },
+  {
+   "id": "vecino-serpientes",
+   "name": "Vecino indignado",
+   "x": -17,
+   "z": -9.5,
+   "rotation": 0,
+   "preset": "duende",
+   "interaction": "vecino-serpientes"
+  },
+  {
+   "id": "barrendera",
+   "name": "Vecina indignada",
+   "x": 9,
+   "z": -9.8,
+   "rotation": 0,
+   "preset": "mujer_rata",
+   "interaction": "barrendera"
+  },
+  {
+   "id": "aguador",
+   "name": "Aguador",
+   "x": -20,
+   "z": 9,
+   "rotation": 0,
+   "preset": "herrero_cazal",
+   "interaction": "aguador"
+  },
+  {
+   "id": "curiosa",
+   "name": "Curiosa",
+   "x": 12.5,
+   "z": -5,
+   "rotation": 0,
+   "preset": "exploradora_alba",
+   "interaction": "curiosa"
+  },
+  {
+   "id": "pregonero",
+   "name": "Pregonero",
+   "x": -2,
+   "z": -14,
+   "rotation": 0,
+   "preset": "hada",
+   "interaction": "pregonero"
+  },
+  {
+   "id": "pescadero",
+   "name": "Pescadero",
+   "x": 25,
+   "z": -15,
+   "rotation": 0,
+   "preset": "hombre_rata",
+   "interaction": "pescadero"
+  },
+  {
+   "id": "centinela-retirado",
+   "name": "Guardia retirado",
+   "x": 3,
+   "z": 9,
+   "rotation": 0,
+   "preset": "enano",
+   "interaction": "centinela-retirado"
+  },
+  {
+   "id": "nina-mapa",
+   "name": "Niña con tiza",
+   "x": -20,
+   "z": 24,
+   "rotation": 0,
+   "preset": "duende_mujer",
+   "interaction": "nina-mapa"
+  },
+  {
+   "id": "borracho",
+   "name": "Trasnochador",
+   "x": 24,
+   "z": 8,
+   "rotation": 0,
+   "preset": "indigente_mujer",
+   "interaction": "borracho"
+  },
+  {
+   "id": "limpiabotas",
+   "name": "Limpiabotas",
+   "x": -11,
+   "z": -10.5,
+   "rotation": 0,
+   "preset": "duende",
+   "interaction": "limpiabotas"
   }
  ],
  "interactions": [
@@ -458,13 +1204,13 @@
    "z": -1.2,
    "radius": 1.2,
    "prompt": "Hablar con la obrera",
-   "title": "Obrera (provisional)",
-   "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+   "title": "Obrera",
+   "text": "«Las calderas no han parado en toda la noche, y yo tampoco he pegado ojo.»",
    "kind": "conversation",
    "nodes": [
     {
      "id": "saludo",
-     "text": "«Las calderas no han parado en toda la noche.» Diálogo de demostración.",
+     "text": "«Las calderas no han parado en toda la noche, y yo tampoco he pegado ojo.»",
      "options": [
       {
        "text": "Buscamos a un niño.",
@@ -498,8 +1244,8 @@
    "z": -1.4,
    "radius": 1.2,
    "prompt": "Hablar con el herrero",
-   "title": "Herrero (provisional)",
-   "text": "«No te alejes de los faroles.» Diálogo de demostración; todavía no hay comercio.",
+   "title": "Herrero",
+   "text": "«No os alejéis de los faroles. Si necesitáis acero o vendas, tengo de sobra.»",
    "kind": "merchant"
   },
   {
@@ -509,7 +1255,7 @@
    "radius": 1.1,
    "prompt": "Examinar",
    "title": "Cofre escondido",
-   "text": "Un cofre olvidado al fondo del callejón. Demostración técnica, sin inventario.",
+   "text": "Un cofre olvidado al fondo del callejón, vacío salvo por un zapato pequeño.",
    "hidden": true,
    "kind": "chest",
    "effects": [
@@ -523,7 +1269,7 @@
    "radius": 1,
    "prompt": "Examinar",
    "title": "Nota entre las cajas",
-   "text": "Una nota ilegible, manchada de hollín. Demostración técnica.",
+   "text": "Una nota manchada de hollín: «Llevad el paquete al almacén de la esquina antes del amanecer».",
    "hidden": true,
    "kind": "clue",
    "effects": [
@@ -538,7 +1284,7 @@
    "prompt": "Leer el bando",
    "title": "Bando municipal",
    "kind": "examine",
-   "text": "«Se ruega no salir tras el toque de calderas.» Texto provisional."
+   "text": "«Se ruega no salir tras el toque de calderas. La guardia no responde de los ausentes.»"
   },
   {
    "id": "acecho",
@@ -551,6 +1297,737 @@
    "hidden": true,
    "encounter": "acecho-cazal",
    "text": "Algo se mueve entre el humo."
+  },
+  {
+   "id": "vendedora",
+   "x": -7.5,
+   "z": 1.4,
+   "radius": 1.2,
+   "prompt": "Hablar con la vendedora",
+   "title": "Vendedora",
+   "text": "«Pan de ayer y ungüentos de hoy. ¿Qué va a ser?»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Pan de ayer y ungüentos de hoy. ¿Qué va a ser?»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sereno",
+   "x": 8.5,
+   "z": 2.2,
+   "radius": 1.2,
+   "prompt": "Hablar con el sereno",
+   "title": "Sereno",
+   "text": "«Mi ronda acaba en el cruce. Más allá no respondo de nadie.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Mi ronda acaba en el cruce. Más allá no respondo de nadie.»",
+     "options": [
+      {
+       "text": "¿Has visto a un niño?",
+       "next": "pista",
+       "requires": [
+        "quest:nino-desaparecido:accepted"
+       ],
+       "effects": [
+        "set:testimonio-sereno"
+       ]
+      },
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    },
+    {
+     "id": "pista",
+     "text": "«Dos hombres cargaban un bulto que pataleaba. Entraron en el almacén, junto a la fábrica.»",
+     "options": [
+      {
+       "text": "Gracias."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "transeunte",
+   "x": -9.5,
+   "z": -1,
+   "radius": 1.2,
+   "prompt": "Hablar con el transeúnte",
+   "title": "Transeúnte",
+   "text": "«Con este humo ya no se distingue el día de la noche. Disculpad, tengo turno.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Con este humo ya no se distingue el día de la noche. Disculpad, tengo turno.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mercader-arrojadizas",
+   "x": -10,
+   "z": -18.7,
+   "radius": 1.3,
+   "prompt": "Hablar con cuchillera",
+   "title": "Cuchillera",
+   "text": "«Todo lo que aquí se vende vuela. Algunas cosas hasta vuelven.»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Todo lo que aquí se vende vuela. Algunas cosas hasta vuelven.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mercader-alimentos",
+   "x": -5,
+   "z": -18.7,
+   "radius": 1.3,
+   "prompt": "Hablar con panadera",
+   "title": "Panadera",
+   "text": "«Pan, caldo y queso. Lo que no mata, alimenta.»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Pan, caldo y queso. Lo que no mata, alimenta.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mercader-pociones",
+   "x": 0,
+   "z": -18.7,
+   "radius": 1.3,
+   "prompt": "Hablar con boticario",
+   "title": "Boticario",
+   "text": "«Pociones con garantía: si no funcionan, no vuelve a quejarse.»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Pociones con garantía: si no funcionan, no vuelve a quejarse.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "mercader-reliquias",
+   "x": 5,
+   "z": -18.7,
+   "radius": 1.3,
+   "prompt": "Hablar con anticuario",
+   "title": "Anticuario",
+   "text": "«Reliquias auténticas. Casi todas.»",
+   "kind": "merchant",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Reliquias auténticas. Casi todas.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vagabundo",
+   "x": -13,
+   "z": 8.3,
+   "radius": 1.3,
+   "prompt": "Hablar con vagabundo",
+   "title": "Vagabundo",
+   "text": "«¿Un consejo de supervivencia? Revisa los basureros. La gente tira cosas increíbles. El otro día encontré un cuchillo perfectamente bueno y medio pan. Aunque todavía estoy intentando averiguar por qué alguien tiraría el cuchillo junto al pan».",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«¿Un consejo de supervivencia? Revisa los basureros. La gente tira cosas increíbles. El otro día encontré un cuchillo perfectamente bueno y medio pan. Aunque todavía estoy intentando averiguar por qué alguien tiraría el cuchillo junto al pan».",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "vecino-serpientes",
+   "x": -17,
+   "z": -9.2,
+   "radius": 1.3,
+   "prompt": "Hablar con vecino indignado",
+   "title": "Vecino indignado",
+   "text": "«¡Exijo justicia sanitaria!»",
+   "kind": "quest",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«¡Mi padre fue al baño, se sentó tranquilamente y una serpiente le mordió desde el inodoro! Pegó tal salto que aterrizó a horcajadas sobre la cisterna y se destrozó el escroto. ¡EL ESCROTO! ¡Bajad a las alcantarillas y no dejéis ni una!»",
+     "options": [
+      {
+       "text": "Vengaremos a su padre.",
+       "next": "aceptado",
+       "requires": [
+        "!quest:serpientes-alcantarillas:accepted",
+        "!quest:serpientes-alcantarillas:done"
+       ],
+       "effects": [
+        "quest:serpientes-alcantarillas:accepted"
+       ]
+      },
+      {
+       "text": "Ya no queda ninguna serpiente.",
+       "next": "gracias",
+       "requires": [
+        "ready:serpientes-alcantarillas"
+       ],
+       "effects": [
+        "quest:serpientes-alcantarillas:done"
+       ]
+      },
+      {
+       "text": "¿Cómo va lo suyo?",
+       "next": "espera",
+       "requires": [
+        "quest:serpientes-alcantarillas:accepted",
+        "!ready:serpientes-alcantarillas"
+       ]
+      },
+      {
+       "text": "¿Qué tal ahora?",
+       "next": "resuelto",
+       "requires": [
+        "quest:serpientes-alcantarillas:done"
+       ]
+      },
+      {
+       "text": "Ahora no."
+      }
+     ]
+    },
+    {
+     "id": "aceptado",
+     "text": "«La boca de la alcantarilla está en los callejones del sur. Mi padre sigue de pie. No quiere sentarse.»",
+     "options": [
+      {
+       "text": "En ello."
+      }
+     ]
+    },
+    {
+     "id": "espera",
+     "text": "«La boca de la alcantarilla está en los callejones del sur. Mi padre sigue de pie. No quiere sentarse.»",
+     "options": [
+      {
+       "text": "Paciencia."
+      }
+     ]
+    },
+    {
+     "id": "gracias",
+     "text": "«¡Esta mañana mi padre se ha sentado! Con un cojín y llorando, pero se ha sentado. Sois héroes.»",
+     "options": [
+      {
+       "text": "De nada."
+      }
+     ]
+    },
+    {
+     "id": "resuelto",
+     "text": "«Ahora teme a las ratas. No le deis ideas.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "barrendera",
+   "x": 9,
+   "z": -9.5,
+   "radius": 1.3,
+   "prompt": "Hablar con vecina indignada",
+   "title": "Vecina indignada",
+   "text": "«¡La gente es una porquería!»",
+   "kind": "quest",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«¡La gente es una porquería! Tiran bolsas donde quieren, nadie respeta nada y por eso los tranvías llegan tarde, el pan sale duro y mi marido ronca. ¡Todo es la basura! Recoged las diez bolsas que hay por ahí.»",
+     "options": [
+      {
+       "text": "Recogeremos las bolsas.",
+       "next": "aceptado",
+       "requires": [
+        "!quest:limpieza-ciudad:accepted",
+        "!quest:limpieza-ciudad:done"
+       ],
+       "effects": [
+        "quest:limpieza-ciudad:accepted"
+       ]
+      },
+      {
+       "text": "Las diez bolsas están recogidas.",
+       "next": "gracias",
+       "requires": [
+        "ready:limpieza-ciudad"
+       ],
+       "effects": [
+        "quest:limpieza-ciudad:done"
+       ]
+      },
+      {
+       "text": "¿Cómo va lo suyo?",
+       "next": "espera",
+       "requires": [
+        "quest:limpieza-ciudad:accepted",
+        "!ready:limpieza-ciudad"
+       ]
+      },
+      {
+       "text": "¿Qué tal ahora?",
+       "next": "resuelto",
+       "requires": [
+        "quest:limpieza-ciudad:done"
+       ]
+      },
+      {
+       "text": "Ahora no."
+      }
+     ]
+    },
+    {
+     "id": "aceptado",
+     "text": "«Diez bolsas. Las he contado. Dos veces. Alguna la han escondido en los callejones, los muy cerdos.»",
+     "options": [
+      {
+       "text": "En ello."
+      }
+     ]
+    },
+    {
+     "id": "espera",
+     "text": "«Diez bolsas. Las he contado. Dos veces. Alguna la han escondido en los callejones, los muy cerdos.»",
+     "options": [
+      {
+       "text": "Paciencia."
+      }
+     ]
+    },
+    {
+     "id": "gracias",
+     "text": "«Limpio. Precioso. Dadme una hora y ya estará otra vez hecho un asco. Tomaos esto en serio y aguantad.»",
+     "options": [
+      {
+       "text": "De nada."
+      }
+     ]
+    },
+    {
+     "id": "resuelto",
+     "text": "«¿Veis esa colilla? Yo sí la veo.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "aguador",
+   "x": -20,
+   "z": 9.3,
+   "radius": 1.3,
+   "prompt": "Hablar con aguador",
+   "title": "Aguador",
+   "text": "«El puente del oeste se vino abajo el martes. El miércoles aún discutían de quién era.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«El puente del oeste se vino abajo el martes. El miércoles aún discutían de quién era.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "curiosa",
+   "x": 12.5,
+   "z": -4.7,
+   "radius": 1.3,
+   "prompt": "Hablar con curiosa",
+   "title": "Curiosa",
+   "text": "«Un camión contra un carro. La calle del este no se abre; rodead por detrás.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Un camión contra un carro. La calle del este no se abre; rodead por detrás.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pregonero",
+   "x": -2,
+   "z": -13.7,
+   "radius": 1.3,
+   "prompt": "Hablar con pregonero",
+   "title": "Pregonero",
+   "text": "«¡Mercadillo abierto! ¡Precios casi razonables!»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«¡Mercadillo abierto! ¡Precios casi razonables!»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pescadero",
+   "x": 25,
+   "z": -14.7,
+   "radius": 1.3,
+   "prompt": "Hablar con pescadero",
+   "title": "Pescadero",
+   "text": "«Del basurero del sureste salen ruidos. Ratas, y de las grandes. O muchas pequeñas, que es peor.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Del basurero del sureste salen ruidos. Ratas, y de las grandes. O muchas pequeñas, que es peor.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "centinela-retirado",
+   "x": 3,
+   "z": 9.3,
+   "radius": 1.3,
+   "prompt": "Hablar con guardia retirado",
+   "title": "Guardia retirado",
+   "text": "«Los del edificio del callejón cobran protección. Protección contra ellos mismos.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Los del edificio del callejón cobran protección. Protección contra ellos mismos.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "nina-mapa",
+   "x": -20,
+   "z": 24.3,
+   "radius": 1.3,
+   "prompt": "Hablar con niña con tiza",
+   "title": "Niña con tiza",
+   "text": "«Las flechas de tiza del noroeste salen de Cazal. No las pinté yo. Bueno, algunas.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Las flechas de tiza del noroeste salen de Cazal. No las pinté yo. Bueno, algunas.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "borracho",
+   "x": 24,
+   "z": 8.3,
+   "radius": 1.3,
+   "prompt": "Hablar con trasnochador",
+   "title": "Trasnochador",
+   "text": "«Oí chapoteo bajo mis pies. Algo enorme. O era mi estómago.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Oí chapoteo bajo mis pies. Algo enorme. O era mi estómago.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "limpiabotas",
+   "x": -11,
+   "z": -10.2,
+   "radius": 1.3,
+   "prompt": "Hablar con limpiabotas",
+   "title": "Limpiabotas",
+   "text": "«Si buscáis a alguien, preguntad en el mercadillo. Allí lo venden todo, chismes incluidos.»",
+   "kind": "conversation",
+   "nodes": [
+    {
+     "id": "saludo",
+     "text": "«Si buscáis a alguien, preguntad en el mercadillo. Allí lo venden todo, chismes incluidos.»",
+     "options": [
+      {
+       "text": "Hasta luego."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "basura-1",
+   "x": -9,
+   "z": 0.5,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-2",
+   "x": 11,
+   "z": 2,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-3",
+   "x": -19,
+   "z": -1,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-4",
+   "x": 26,
+   "z": -1,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-5",
+   "x": -4,
+   "z": -13,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-6",
+   "x": -27,
+   "z": -20,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-7",
+   "x": 15,
+   "z": -17.5,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-8",
+   "x": -27,
+   "z": 27,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-9",
+   "x": 8.5,
+   "z": 25,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basura-10",
+   "x": 29,
+   "z": 9.5,
+   "radius": 1.3,
+   "prompt": "Recoger la bolsa",
+   "title": "Bolsa de basura",
+   "text": "Recoges una bolsa de basura.",
+   "kind": "pickup"
+  },
+  {
+   "id": "basurero-1",
+   "x": -24,
+   "z": -19.1,
+   "radius": 1.3,
+   "prompt": "Mirar el basurero",
+   "title": "Basurero",
+   "text": "Un basurero abollado y maloliente.",
+   "kind": "examine"
+  },
+  {
+   "id": "basurero-2",
+   "x": 15.5,
+   "z": -21.1,
+   "radius": 1.3,
+   "prompt": "Mirar el basurero",
+   "title": "Basurero",
+   "text": "Un basurero abollado y maloliente.",
+   "kind": "examine"
+  },
+  {
+   "id": "basurero-3",
+   "x": -21,
+   "z": 17.9,
+   "radius": 1.3,
+   "prompt": "Mirar el basurero",
+   "title": "Basurero",
+   "text": "Un basurero abollado y maloliente.",
+   "kind": "examine"
+  },
+  {
+   "id": "basurero-4",
+   "x": 10.8,
+   "z": 22.9,
+   "radius": 1.3,
+   "prompt": "Mirar el basurero",
+   "title": "Basurero",
+   "text": "Un basurero abollado y maloliente.",
+   "kind": "examine"
+  },
+  {
+   "id": "basurero-5",
+   "x": 25,
+   "z": -5.1,
+   "radius": 1.3,
+   "prompt": "Mirar el basurero",
+   "title": "Basurero",
+   "text": "Un basurero abollado y maloliente.",
+   "kind": "examine"
+  },
+  {
+   "id": "ratas-basurero",
+   "x": 26,
+   "z": 22,
+   "radius": 1.3,
+   "prompt": "Inspeccionar la zona",
+   "title": "Nido de ratas",
+   "text": "Montones de desperdicios que no paran de moverse.",
+   "kind": "encounter"
+  },
+  {
+   "id": "malandros-sur",
+   "x": -5,
+   "z": 22,
+   "radius": 1.3,
+   "prompt": "Inspeccionar la zona",
+   "title": "Callejón de los malandros",
+   "text": "Alguien silba al fondo. No es una melodía amistosa.",
+   "kind": "encounter"
+  },
+  {
+   "id": "ladrones-oeste",
+   "x": -20,
+   "z": -18,
+   "radius": 1.3,
+   "prompt": "Inspeccionar la zona",
+   "title": "Atajo de los ladrones",
+   "text": "Huellas recientes y una bolsa rajada.",
+   "kind": "encounter"
+  },
+  {
+   "id": "matones-este",
+   "x": 21,
+   "z": -15,
+   "radius": 1.3,
+   "prompt": "Inspeccionar la zona",
+   "title": "Patio de los matones",
+   "text": "Barras de hierro apoyadas en la pared, aún calientes.",
+   "kind": "encounter"
   }
  ],
  "transitions": [
@@ -559,8 +2036,8 @@
    "x": -1,
    "z": -3,
    "radius": 0.9,
-   "prompt": "Entrar en la oficina de Albrecht",
-   "target": "albrecht-office",
+   "prompt": "Entrar en la oficina de Alveric",
+   "target": "alveric-office",
    "spawn": "desde-calle"
   },
   {
@@ -568,8 +2045,39 @@
    "x": 5.5,
    "z": -3,
    "radius": 0.9,
-   "prompt": "Entrar en la fábrica",
-   "lockedText": "La fábrica está cerrada. Su interior queda para otra fase."
+   "prompt": "Entrar en el almacén",
+   "target": "cazal-warehouse",
+   "spawn": "desde-calle",
+   "requires": [
+    "encounter:acecho-cazal"
+   ],
+   "lockedText": "La puerta está atrancada y alguien vigila la calle. Despejadla primero."
+  },
+  {
+   "id": "boca-alcantarilla",
+   "x": -11,
+   "z": 25.5,
+   "radius": 1.1,
+   "prompt": "Bajar a las alcantarillas",
+   "target": "cazal-sewers",
+   "spawn": "entrada"
+  },
+  {
+   "id": "puerta-guarida",
+   "x": 27.5,
+   "z": -7.6,
+   "radius": 1,
+   "prompt": "Entrar en el edificio",
+   "target": "cazal-mafia-house",
+   "spawn": "entrada"
+  },
+  {
+   "id": "salida-region",
+   "x": -30.8,
+   "z": -8.5,
+   "radius": 1,
+   "prompt": "Seguir las flechas de tiza",
+   "lockedText": "El pasaje sale de Cazal hacia la siguiente región. Todavía no se puede continuar."
   }
  ],
  "combatZones": [
@@ -760,7 +2268,74 @@
   {
    "id": "acecho-cazal",
    "title": "Acecho en el cruce",
-   "stage": 0
+   "stage": 0,
+   "foe": "Matón"
+  }
+ ],
+ "colliders": [
+  {
+   "id": "accidente",
+   "x": 16,
+   "z": 0,
+   "width": 1.6,
+   "depth": 7.2
+  },
+  {
+   "id": "puente-caido",
+   "x": -26,
+   "z": 0,
+   "width": 3,
+   "depth": 7
+  }
+ ],
+ "combatRegions": [
+  {
+   "id": "basurero-ratas",
+   "name": "Basurero",
+   "region": {
+    "x": 21,
+    "z": 17,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
+  },
+  {
+   "id": "callejon-sur",
+   "name": "Callejón sur",
+   "region": {
+    "x": -10,
+    "z": 17,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
+  },
+  {
+   "id": "atajo-oeste",
+   "name": "Atajo oeste",
+   "region": {
+    "x": -23,
+    "z": -22,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
+  },
+  {
+   "id": "patio-este",
+   "name": "Patio este",
+   "region": {
+    "x": 16,
+    "z": -20,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
   }
  ]
 }

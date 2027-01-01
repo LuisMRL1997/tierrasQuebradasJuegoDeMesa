@@ -23,7 +23,7 @@ test("descripcionesAuxiliares22", () => {
   return {p,e,e2};
  }
  const descs={
-  enTime:'3 acciones. Requiere Disparo de pulsos y pistola. Seis disparos normales gratis durante este turno, incluso si agotas el Aura.',
+  enTime:'3 acciones. Requiere Disparo de pulsos. Seis disparos normales sin acción ni FV durante este turno; consumen munición, incluso si agotas el Aura.',
   enSuit:'3 acciones. 15 + nivel en PS propios, 3 de protección, +5 Fuerza, +3 al golpe cuerpo a cuerpo y −2 de movimiento (mínimo 1). Permite Eyección.',
   enMaster:'3 acciones. +5 Agilidad, Versatilidad y Aguante para ti o un compañero hasta el final del combate. Conserva los demás encantamientos.',
   enEject:'1 acción. Salta hasta 4 casillas y destruye el exotraje. Daño igual a tu nivel a enemigos adyacentes al punto de partida.'
@@ -41,39 +41,36 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(session.skillDef(arc,'acUbiSwap')[4],'Intercambia gratuitamente la posición con una copia.');
  }
  {
-  const levels={aruspice:5,conjurador:5,evocador:5,arcanista:5,barbaro:10,encantador:10,mistico:5};
+  const levels={aruspice:20,conjurador:20,evocador:20,arcanista:20,barbaro:20,encantador:20};
   for(const [cls,level] of Object.entries(levels)){
    const {p}=world(cls);
    const html=session.wisdomUI(p,'p0',false);
    assert.ok(html.includes('Definitivas: nivel '+level),cls+' debe indicar nivel '+level+' para sus definitivas');
    const ults=session.C[cls].skills.filter(k=>session.ULT.includes(k));
    for(const k of ults){
-    const base={...p,level:5,learned:cls==='encantador'&&k==='enTime'?{pulse:1}:{}};
-    if(level===10)assert.equal(session.canRank(base,k),false,cls+' no debe permitir aprender '+k+' en nivel 5');
-    const top={...base,level:10};
-    assert.equal(session.canRank(top,k),true,cls+' debe permitir aprender '+k+' en nivel 10');
+    const base={...p,level:19,learned:cls==='encantador'&&k==='enTime'?{pulse:1}:{}};
+    assert.equal(session.canRank(base,k),false,cls+' no debe permitir aprender '+k+' en nivel 19');
+    const top={...base,level:20};
+    assert.equal(session.canRank(top,k),true,cls+' debe permitir aprender '+k+' en nivel 20');
    }
   }
-  const {p}=world('encantador',{learned:{enSuit:1},level:5});
-  assert.equal(session.canUseSkill(p,'enSuit'),false,'las definitivas del encantador no están disponibles en nivel 5');
-  p.level=10;p.actions=3;
-  assert.equal(session.canUseSkill(p,'enSuit'),true,'las definitivas del encantador están disponibles en nivel 10');
+  assert.match(session.wisdomUI(world('mistico').p,'p0',false),/Vínculo e Imitar cuestan 1 PA/);
+  assert.doesNotMatch(session.wisdomUI(world('mistico').p,'p0',false),/Definitivas: nivel/);
+  const {p}=world('encantador',{learned:{enSuit:1},level:19});
+  assert.equal(session.canUseSkill(p,'enSuit'),false,'las definitivas del encantador no están disponibles en nivel 19');
+  p.level=20;p.actions=3;
+  assert.equal(session.canUseSkill(p,'enSuit'),true,'las definitivas del encantador están disponibles en nivel 20');
  }
  {
   const {p,e}=world('arcanista',{level:5,learned:{},attrs:session.zeroAttrs().map((v,i)=>i===8?3:v),actions:2,fv:5});
-  p.acStars=session.acStarCount(p);
-  assert.equal(p.acStars,1);
-  session.selected='acStar';
-  assert.ok(session.valid(p,'acStar',e.x,e.y));
-  const hp=e.hp,actions=p.actions,fv=p.fv;
-  session.act(e.x,e.y);
-  assert.equal(hp-e.hp,1,'Lluvia de estrellas debe infligir 1 daño fijo');
-  assert.equal(p.acStars,0,'cada estrella se consume al impactar');
-  assert.equal(p.actions,actions,'la estrella no consume acción');
-  assert.equal(p.fv,fv,'la estrella no consume FV');
+  p.acStars=1; // Una reserva histórica no autoriza la habilidad.
+  assert.equal(session.acStarCount(p),1);
+  assert.ok(!session.canUseSkill(p,'acStar'));
+  assert.ok(session.canUseSkill(p,'hit'));
+
  }
  {
-  const {p,e,e2}=world('arcanista',{level:5,learned:{acOmni:1},actions:3,fv:10});
+  const {p,e,e2}=world('arcanista',{level:20,learned:{acOmni:1},actions:3,fv:10});
   session.selected='acOmni';
   assert.ok(session.valid(p,'acOmni',e.x,e.y));
   const hp=e.hp;
@@ -90,7 +87,7 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(p.fv,fv,'Continuar Omnicorte no consume FV');
  }
  {
-  const {p,e}=world('arcanista',{level:5,learned:{acUbi:1},actions:3,fv:10});
+  const {p,e}=world('arcanista',{level:20,learned:{acUbi:1},actions:3,fv:10});
   session.selected='acUbi';
   assert.ok(session.valid(p,'acUbi',2,2));
   session.act(2,2);
@@ -109,11 +106,11 @@ test("descripcionesAuxiliares22", () => {
   assert.ok(Object.hasOwn(session.S,'acStar')&&Object.hasOwn(session.S,'acOmniNext')&&Object.hasOwn(session.S,'acUbiSwap'));
  }
  {
-  const {p,e}=world('encantador',{level:10,learned:{enSuit:1,enEject:1},actions:4,fv:20});
+  const {p,e}=world('encantador',{level:20,learned:{enSuit:1,enEject:1},actions:4,fv:20});
   session.selected='enSuit';
   assert.ok(session.valid(p,'enSuit',p.x,p.y));
   session.act(p.x,p.y);
-  assert.deepEqual(p.suit37,{hp:25,max:25});
+  assert.deepEqual(p.suit37,{hp:35,max:35});
   assert.equal(p.ultUsed,true,'Exotraje debe marcar la definitiva como usada');
   assert.equal(p.actions,1,'Exotraje consume 3 acciones');
   const hp=e.hp;
@@ -122,7 +119,7 @@ test("descripcionesAuxiliares22", () => {
   session.act(1,4);
   assert.equal(p.suit37,undefined,'Eyección destruye el exotraje');
   assert.deepEqual([p.x,p.y],[1,4]);
-  assert.equal(hp-e.hp,10,'Eyección inflige el nivel a los enemigos adyacentes al origen');
+  assert.equal(hp-e.hp,20,'Eyección inflige el nivel a los enemigos adyacentes al origen');
   assert.equal(p.actions,0);
  }
  {
@@ -169,7 +166,7 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(p.baFrenzyState,undefined,'el Frenesí termina al completar el siguiente turno propio');
  }
  {
-  const {p,e,e2}=world('barbaro',{level:10,learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1,baFury:1,baShock:1,shout:1,stampede:1},actions:8,fv:12,baIraPoints:6});
+  const {p,e,e2}=world('barbaro',{level:20,learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1,baFury:1,baShock:1,shout:1,stampede:1},actions:8,fv:12,baIraPoints:6});
   e.dmg=0;e2.dmg=0;e2.x=p.x+1;e2.y=p.y+1;
   for(const k of ['baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge']){
    assert.ok(session.skillPool(p).includes(k),k+' debe ser aprendible en el repertorio del Bárbaro');
@@ -196,20 +193,20 @@ test("descripcionesAuxiliares22", () => {
   let before=e.hp;
   session.selected='baClamor';
   session.act(e.x,e.y);
-  assert.equal(before-e.hp,3,'Clamor recibe +1 de Frenesí de guerra');
+  assert.equal(before-e.hp,3+session.skillPower(p,'baClamor'),'Clamor recibe +1 de Frenesí de guerra');
   before=e.hp;
   session.selected='baShock';
   session.act(e.x,e.y);
-  assert.equal(before-e.hp,3,'Conmocionar recibe +1 de Frenesí de guerra');
+  assert.equal(before-e.hp,3+session.skillPower(p,'baShock'),'Conmocionar recibe +1 de Frenesí de guerra');
   before=e.hp;
   session.selected='stampede';
   session.act(p.x,p.y);
-  assert.equal(before-e.hp,4,'Estampida recibe +1 de Frenesí de guerra');
+  assert.equal(before-e.hp,4+session.skillPower(p,'stampede'),'Estampida recibe +1 de Frenesí de guerra');
   p.ultUsed=false;
   before=e.hp;
   session.selected='baFury';
   session.act(p.x,p.y);
-  assert.equal(before-e.hp,7,'Furia recibe +3 de baFuryBoost sin duplicar el +1 de Frenesí de guerra');
+  assert.equal(before-e.hp,7+session.skillPower(p,'baFury'),'Furia recibe +3 de baFuryBoost sin duplicar el +1 de Frenesí de guerra');
   // Frenesí de desafío no se activa por áreas indirectas ni al cambiar de Frenesí.
   p.actions=8;p.fv=12;p.baIraPoints=6;p.used={};delete p.baFrenzyProvoked;delete e.baChallenge;delete e2.baChallenge;
   session.selected='baFrenzyChallenge';
@@ -251,12 +248,12 @@ for(const cls in session.C){
  for(let i=0;i<10;i++)for(let n=0;n<=31;n++){
  zero();p.attrs[i]=n;
  let a=session.getStats(p),u=(j,k)=>i===j?F(n/k):0;
- assert.equal(a.hp-b.hp,2*u(4,1)+u(6,3)+(cls==='conjurador'?u(8,3):0),cls+' '+i+' '+n);
- assert.equal(a.fv-b.fv,u(5,1)+u(3,5));assert.equal(a.regen,u(5,3));assert.equal(a.hpRegen,u(4,5));
- assert.equal(a.dur-b.dur,u(1,5)+(cls==='evocador'?u(8,3):0));assert.equal(a.armor-b.armor,cls==='evocador'?u(8,3):0);assert.equal(p.armorDur,1);
- assert.equal(a.move-b.move,u(1,3)+u(6,4));assert.equal(a.actions-b.actions,u(1,7));assert.equal(a.saves,u(9,10));
+ assert.equal(a.hp-b.hp,2*u(4,1)+2*u(6,3)+(cls==='conjurador'?u(8,3):0),cls+' '+i+' '+n);
+ assert.equal(a.fv-b.fv,u(5,1)+u(2,5)+u(6,4));assert.equal(a.regen,u(5,3));assert.equal(a.hpRegen,u(4,5));
+ assert.equal(a.dur-b.dur,u(1,3)+(cls==='evocador'?u(8,3):0));assert.equal(a.armor-b.armor,cls==='evocador'?u(8,3):0);assert.equal(p.armorDur,1);
+ assert.equal(a.move-b.move,u(1,5));assert.equal(a.actions-b.actions,u(1,7));assert.equal(a.saves,u(9,10));assert.equal(a.penetration,u(3,4));
  assert.equal(a.crit-b.crit,u(7,1));assert.equal(a.critEvery,Math.max(4,7-u(7,10)));
- if(i!==8){const forceDamage=i===0?session.scaleArm(session.basicWeaponPower(p)+F(n/3),session.contactBasic(p))-session.scaleArm(session.basicWeaponPower(p),session.contactBasic(p)):0,forceAmmo=i===0?session.scaleArm(session.WEAP[p.weapon][1]+F(n/3),false)-session.scaleArm(session.WEAP[p.weapon][1],false):0;assert.equal(a.dmg-b.dmg,u(6,3)+u(9,2)+forceDamage,`${cls} ${w} ${i} ${n} daño básico`);assert.equal(session.ammoDamage(p,'throwStone')-stone,u(6,3)+u(9,2)+forceAmmo,`${cls} ${w} ${i} ${n} arrojadiza`)}
+ if(i!==8){const periciaDamage=i===9?session.scaleArm(session.basicWeaponPower(p)+F(n/2),session.contactBasic(p))-session.scaleArm(session.basicWeaponPower(p),session.contactBasic(p)):0,periciaAmmo=i===9?session.scaleArm(session.WEAP[p.weapon][1]+F(n/2),false)-session.scaleArm(session.WEAP[p.weapon][1],false):0;assert.equal(a.dmg-b.dmg,u(6,3)+periciaDamage,`${cls} ${w} ${i} ${n} daño básico`);assert.equal(session.ammoDamage(p,'throwStone')-stone,u(6,3)+periciaAmmo,`${cls} ${w} ${i} ${n} arrojadiza`)}
  const sacrifice=cls==='aruspice'?Math.floor(Math.max(0,a.hp-p.hp)/5):0;
  assert.equal(session.skill58(p,'pulse'),u(3,2)+u(6,3)+sacrifice);assert.equal(session.skill58(p,'shout'),u(3,3)+u(6,3)+sacrifice)
  }
@@ -265,8 +262,8 @@ for(const cls in session.C){
 console.log('4480 threshold cases');
 p.cls='encantador';p.weapon=0;zero();
 function hit(k,fn){p.casting=k;p.attacks=0;const hp=t.hp;fn();return hp-t.hp}
-function series(){return [hit('hit',()=>session.hurt(p,t,session.getStats(p).directBase,0,false)),session.ammoDamage(p,'throwStone'),hit('pulse',()=>session.shoot33(p,t,'pulse')),hit('shout',()=>session.hurt(p,t,2)),hit('maneuver',()=>session.hurt(p,t,session.ammoDamage(p,'throwStone',false),0,false,true)),hit('acSing',()=>session.acHit(p,t,3)),hit('charge',()=>session.hurt(p,t,session.physicalBase(p,true),0,false,true)),hit('acStar',()=>session.star58(p,t)),hit('turret',()=>session.turret58(p,t,session.round58(p,'throwStone')+1))]}
-const base=series();p.attrs=[0,10,0,12,12,12,12,0,0,12];assert.deepEqual(series().map((v,i)=>v-base[i]),[10,10,10,8,8,8,10,0,0]);
+function series(){return [hit('hit',()=>session.hurt(p,t,session.getStats(p).directBase,0,false)),session.ammoDamage(p,'throwStone'),hit('pulse',()=>session.shoot33(p,t,'pulse')),hit('shout',()=>session.hurt(p,t,2)),hit('maneuver',()=>session.hurt(p,t,session.ammoDamage(p,'throwStone',false,true),0,false,true)),hit('acSing',()=>session.acHit(p,t,3)),hit('charge',()=>session.hurt(p,t,session.getStats(p).unarmed+2,0,false,true)),hit('acStar',()=>session.star58(p,t)),hit('turret',()=>session.turret58(p,t,session.round58(p,'throwStone')+1))]}
+const base=series();p.attrs=[0,10,0,12,12,12,12,0,0,12];assert.deepEqual(series().map((v,i)=>v-base[i]),[10,7,13,10,9,10,16,0,0]);
 p.hp=2;session.beginTurn(p);assert.equal(p.hp,4);assert.equal(p.fv,4);p.hp=session.getStats(p).hp-1;session.beginTurn(p);assert.equal(p.hp,session.getStats(p).hp);
 p.saves=1;assert.equal(session.damage(p,10),0);assert.equal(p.saves,0);session.beginTurn(p);assert.equal(p.saves,0);
 p.baOrch=3;assert.equal(session.getStats(p).fv,16);assert.equal(session.skill58(p,'pulse'),11);delete p.baOrch;
@@ -293,7 +290,7 @@ assert(session.validImport(x));let g=session.initState(x);assert.equal(g.party[0
 assert(session.validImport(g));assert.equal(session.initState(copy(g)).party[0].saves,2);
 q.attrs[1]=4;q.attrs[9]=9;q.saves=0;
 const cap=session.getStats(q).dur;
-session.apply41(q,()=>q.master37=5);assert.equal(session.getStats(q).dur,cap+1);assert.equal(q.armorDur,1);assert.equal(q.saves,0);
+session.apply41(q,()=>q.master37=5);assert.equal(session.getStats(q).dur,cap+2);assert.equal(q.armorDur,1);assert.equal(q.saves,0);
 session.apply41(q,()=>q.armor32={k:'enSkill',n:1});assert.equal(q.saves,1);
 session.damage(q,2);assert.equal(q.saves,0);session.apply41(q,()=>q.armor32={k:'enSkill',n:1});assert.equal(q.saves,0);
 q.talents=['baReflex'];assert.equal(session.getStats(q).saves,2);
@@ -331,18 +328,17 @@ test("accionesFisicas", () => {
  assert.equal(a.weapon32.master47,1);assert.equal(a.armor32.master47,1);
  assert(!session.valid(p,'pulse',1,2));assert(!session.valid(p,'move',0,1));assert(!session.canUseSkill(p,'rest'));assert(!session.canUseSkill(p,'repair'));
  p.weapon=session.WEAP.findIndex(w=>w[2]>1);assert(!session.valid(p,'hit',1,2));p.weapon=0;
- e.y=9;assert(session.pendingReserved(p));const attacks=p.attacks;
- session.collectStones();assert.equal(p.attacks,attacks);assert.equal(p.inventory.stone,5);
+ e.y=9;assert(!session.pendingReserved(p),'sin objetivo al alcance no queda acción reservada');
  e.y=2;const before=e.hp,expected=session.ammoDamage(p,'throwStone');go('throwStone',e);
- assert.equal(before-e.hp,expected);assert.equal(p.inventory.stone,4);
- p.actions=1;go('hit',e);assert.equal(p.actions,1);assert.equal(p.physical59,0);go('collectStones',p);assert.equal(p.actions,0);
+ assert.equal(before-e.hp,expected);assert.equal(p.inventory.stone,0,'la piedra no se recoge ni se gasta');go('throwStone',e);
+ p.actions=1;go('hit',e);assert.equal(p.actions,1);assert.equal(p.physical59,0);go('throwStone',e);assert.equal(p.actions,0);
  Object.assign(p,{cls:'evocador',talents:['evStrike','evStrike2','evStrike3','evLead','evLead2'],learned:{evchill:1},actions:0});
- session.beginTurn(p);p.actions=0;assert.equal(p.physical59,3);go('move',{x:0,y:1});assert.equal(p.physical59,3);assert(!session.evBonus(p,'move'));assert(!session.valid(p,'evchill',e.x,e.y));session.collectStones();assert.equal(p.physical59,2);
- Object.assign(p,{cls:'mistico',talents:['ecoRest'],learned:{link:1},actions:2,fv:1});session.beginTurn(p);session.restAction();session.restAction();assert.equal(p.physical59,1);session.collectStones();assert.equal(p.physical59,0);
+ session.beginTurn(p);p.actions=0;assert.equal(p.physical59,3);go('move',{x:0,y:1});assert.equal(p.physical59,3);assert(!session.evBonus(p,'move'));assert(!session.valid(p,'evchill',e.x,e.y));go('throwStone',e);assert.equal(p.physical59,2);
+ Object.assign(p,{cls:'mistico',talents:['ecoRest'],learned:{link:1},actions:2,fv:1});session.beginTurn(p);session.restAction();session.restAction();assert.equal(p.physical59,1);go('throwStone',e);assert.equal(p.physical59,0);
  Object.assign(p,{cls:'barbaro',talents:['baScavenge','baPower','baPower2','baPower3','baFocus','baFrenzyTal','baFrenzyTal2','baIra'],learned:{berserk:1},actions:2,fv:7,weapon:0});
- session.beginTurn(p);session.collectStones();session.collectStones();assert.equal(p.actions,1);assert.equal(p.physical59,0);assert(!p.talTurn.powerCount&&!p.baFocusCount);
- go('berserk',p);const ira=p.baIraPoints;session.collectStones();go('throwStone',e);assert.equal(p.baIraPoints,ira);assert.equal(p.physical59,0);
- p.actions=2;go('hit',e);go('hit',e);assert.equal(p.physical59,1);assert.equal(p.actions,0);session.collectStones();assert.equal(p.physical59,0);assert.equal(p.talTurn.powerCount,3);
+ session.state.round++;session.beginTurn(p);assert.deepEqual([p.actions,p.physical59,p.inventory.knife],[2,1,1],'Rebuscar prepara un cuchillo y una acción física');assert(!p.talTurn.powerCount&&!p.baFocusCount);go('throwStone',e);p.actions=1;p.physical59=0;
+ go('berserk',p);const ira=p.baIraPoints;go('throwStone',e);assert.equal(p.baIraPoints,ira);assert.equal(p.physical59,1);
+ p.actions=2;p.physical59=0;go('hit',e);go('hit',e);assert.equal(p.physical59,0);assert.equal(p.actions,1,'el primer golpe gasta la acción física pendiente');assert.equal(p.talTurn.powerCount,3);
  p.cls='mistico';a.cls='encantador';p.talents=['ecoAdapt'];p.talTurn={};p.copyAlly=a.id;p.attrs[8]=15;p.drive46=0;
  session.establish(p,a);session.establish(p,a);assert.deepEqual([p.physical59,p.drive46],[0,0]);session.beginTurn(p);assert.deepEqual([p.physical59,p.drive46],[1,2]);
  delete p.copyAlly;p.cls='barbaro';p.talents=['baCorner','baCorner2','baCorner3','baIra','baFrenzyTal','baFrenzyTal2'];p.hp=2;
@@ -481,13 +477,13 @@ test("regresionesReliquias2026", () => {
   assert.equal(attack('hit'),ranged,'el golpe básico a distancia incorpora el vial');
   p.weapon=0;p.inventory.stone=1;
   const thrown=session.ammoDamage(p,'throwStone');
-  assert.equal(attack('throwStone'),thrown,'la arrojadiza normal inflige el bono y consume munición');
-  assert.equal(p.inventory.stone,0);
+  assert.equal(attack('throwStone'),thrown,'la piedra inflige el bono sin gastarse');
+  assert.equal(p.inventory.stone,1);
   p.fv=12;p.learned={baShock:1,shout:1};p.actions=4;target.x=2;target.y=1;
-  const single=2+session.skill58(p,'baShock');
+  const single=2+session.skill58(p,'baShock')+session.skillPower(p,'baShock');
   assert.equal(attack('baShock'),single,'la habilidad individual aplica el daño general efectivo');
   p.learned.shout=1;p.actions=4;target.x=3;target.y=1;
-  const area=2+session.skill58(p,'shout');
+  const area=2+session.skill58(p,'shout')+session.skillPower(p,'shout');
   assert.equal(attack('shout',2,1),area,'la habilidad de área aplica el daño general efectivo');
 
   p.hp=3;assert.equal(session.getStats(p).general,0,'el 25 % exacto no recibe el bono');
@@ -499,7 +495,7 @@ test("regresionesReliquias2026", () => {
   p.hp=3;turretBefore=target.hp;session.turret58(p,target,fixedShot);const turretHigh=turretBefore-target.hp;
   assert.equal(turretLow,turretHigh,'el daño real de torreta no recibe el bono del vial');
   const desc=session.skillDef(p,'hit')[4];
-  assert(desc.includes('arma (incluye Fuerza)')&&!desc.includes('Fuerza +0'),desc);
+  assert(desc.includes('arma (incluye Pericia)')&&!desc.includes('Fuerza +0'),desc);
  }
  {
   const {p,target}=game(['destinyFeather']);
@@ -512,8 +508,8 @@ test("regresionesReliquias2026", () => {
   session.act(target.x,target.y);assert.equal(p.attacks,0);assert(!p.relicBattle.firstAttack,'sin acciones y munición no se consume la pluma');
   p.actions=2;p.inventory.stone=1;session.selected='throwStone';
   const before=target.hp;assert(session.valid(p,'throwStone',target.x,target.y));session.act(target.x,target.y);
-  assert.equal(p.inventory.stone,0);assert(target.hp<before);
-  assert.equal(p.attacks,1);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido sí activa la pluma');
+  assert.equal(p.inventory.stone,1);assert(target.hp<before);
+  assert.equal(p.attacks,2);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido avanza el crítico y activa la pluma');
  }
  {
   let {p}=game(['crackedHourglass']);
@@ -542,7 +538,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
  session.render=()=>{};session.save=()=>true;
  const newSkills=['acSleep','acPhotonGeyser','acTransfusion','acStrangle','acDrainForce','acDrainWill','acAbyssDevour','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
  function setup(extra={},enemyExtra={}){
-  const p={id:'p0',name:'Ena',cls:'arcanista',attrs:[0,0,0,4,2,16,0,0,0,0],level:5,weapon:0,hp:10,fv:20,actions:10,attacks:0,
+  const p={id:'p0',name:'Ena',cls:'arcanista',attrs:[0,0,0,4,2,16,0,0,0,0],level:20,weapon:0,hp:10,fv:20,actions:10,attacks:0,
    armor:0,armorDur:0,gear:{armor:1,relics:[]},offhand:'none',talents:[],learned:{},inventory:{stone:0,knife:0},
    conjured:{},used:{},talTurn:{},pain:{},saves:0,x:1,y:1,acTachions:0,acOverload:0,...extra};
   const e={id:'e0',name:'Enemigo',hp:100,max:100,dmg:2,maxActions:3,fv:2,maxFV:2,x:2,y:1,range:1,armor:0,armorDur:0,stun:0,root:0,corrupt:0,...enemyExtra};
@@ -681,7 +677,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
  {
   const {p:arc,e}=setup({learned:{acDis:1,acDrain:1,acPhotonGeyser:1,acSheep:1},acTachions:2,acOverload:1});
   const mis={...arc,id:'p1',name:'Misti',cls:'mistico',attrs:[0,0,6,0,0,0,0,0,0,0],hp:20,fv:20,actions:10,
-   attacks:0,x:1,y:2,learned:{link:3},talents:[],copyAlly:'p0',acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
+   attacks:0,x:1,y:2,learned:{link:1},talents:[],copyAlly:'p0',acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
   session.state.party.push(mis);session.state.order.push('p1');session.state.active=1;
   assert.ok(session.availableSkills(mis).includes('acDis'));
   assert.equal(session.canUseSkill(mis,'acPhotonGeyser'),false);

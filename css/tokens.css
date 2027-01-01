@@ -38,3 +38,6 @@
   --card-frame: inset 0 0 0 3px rgb(9 13 18 / 72%), inset 0 0 0 4px rgb(217 174 102 / 18%), 0 12px 26px rgb(2 6 10 / 42%);
   --card-paper-bg: linear-gradient(180deg, #f6ebd4 0%, #e3cea6 100%);
 }
+
+.hero-portrait { image-rendering: auto; object-fit: contain; }
+img.hero-portrait:not([src]) { visibility: hidden; }

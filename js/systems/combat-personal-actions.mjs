@@ -1,4 +1,6 @@
 // Operaciones personales que consumen acciones o alteran recursos en combate.
+import { ARM } from '../data/armor.mjs';
+import { ammoCount, ammoEquipmentBonus, ammoRangeBonus } from './ammunition.mjs';
 export function createCombatPersonalActions(context) {
   function repairAllowed(p) {
     return context.state?.phase === 'battle' && context.alive(p) && p.actions > 0 &&
@@ -11,10 +13,12 @@ export function createCombatPersonalActions(context) {
     if (!repairAllowed(p)) return;
     const stats = context.getStats(p);
     const oldDurability = p.armorDur;
+    const wasBroken = p.armorBroken;
     p.actions--;
     p.armorDur = Math.min(stats.dur, oldDurability + 3);
     p.armorBroken = false;
     p.armor = stats.armor;
+    if (wasBroken && p.armorDur > 0 && ARM[p.gear?.armor]?.actions === 1) p.actions++;
     context.log(p.name + ' repara ' + (p.armorDur - oldDurability) + ' puntos de durabilidad.');
     context.selected = 'move';
     context.save();
@@ -29,7 +33,7 @@ export function createCombatPersonalActions(context) {
     const rank = context.restRank(p);
     const recovery = context.restValue(p);
     const oldWill = p.fv;
-    p.fv = Math.min(stats.fv, p.fv + recovery + (rank === 2 ? 1 : 0) + context.devotionRest(p));
+    p.fv = Math.min(stats.fv, p.fv + recovery + Math.max(0, rank - 1) + context.devotionRest(p));
     if (context.freeEchoRest(p)) p.ecoRestFreeUsed = true;
     else p.actions--;
     if (p.cls === 'mistico' && context.echoRank(p, 'ecoRest') && !p.talTurn?.echoRestUsed) {
@@ -39,38 +43,9 @@ export function createCombatPersonalActions(context) {
       context.log(p.name + ' · Introspección: +1 acción física.');
     }
     if (context.acFade(p)) context.acFadeRest(p);
-    const healed = rank ? context.restore(p, recovery + (rank === 2 ? 1 : 0)) : 0;
+    const healed = rank ? context.restore(p, recovery + Math.max(0, rank - 1)) : 0;
     context.log(p.name + ' descansa: +' + (p.fv - oldWill) + ' FV' +
       (rank ? ' · Luz interior: +' + healed + ' PS' : '') + '.');
-    context.selected = 'move';
-    context.save();
-    context.render();
-  }
-
-  function gatheredAmmo(p) {
-    const rank = !context.scavenger(p) ? 0 : context.hasTalent(p, 'baScavenge4') ? 4 :
-      context.hasTalent(p, 'baScavenge3') ? 3 : context.hasTalent(p, 'baScavenge2') ? 2 : 1;
-    const loot = [{stone:5},{stone:7},{stone:10,knife:2},{stone:5,knife:5,shuriken:2},
-      {stone:5,knife:5,shuriken:3,tomahawk:1}][rank];
-    const names = {stone:'piedras',knife:'cuchillos',shuriken:'shurikens',tomahawk:'tomahawk'};
-    const parts = Object.entries(loot).map(([key, amount]) => amount + ' ' + names[key]);
-    return {loot,label:parts.join(', ').replace(/, ([^,]+)$/,' y $1')};
-  }
-
-  function collectStones() {
-    const p = context.current();
-    if (!context.canUseSkill(p, 'collectStones')) return;
-    const {loot,label} = gatheredAmmo(p);
-    for (const [key, amount] of Object.entries(loot)) {
-      p.inventory[key] = (p.inventory[key] || 0) + amount;
-    }
-    context.evPay(p, 'collectStones');
-    context.log(p.name + ' recoge ' + label + '.');
-    if (context.scavenger(p) && !p.baScavenged) {
-      p.baScavenged = true;
-      context.grantPhysical(p);
-      context.log(p.name + ' · Rebuscar permite una acción física adicional este turno.');
-    }
     context.selected = 'move';
     context.save();
     context.render();
@@ -100,22 +75,26 @@ export function createCombatPersonalActions(context) {
 
   function refillAmmo(p){
       const {THROW_ITEMS}=context;
-      p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
+      p.inventory??={};for(const k of Object.keys(THROW_ITEMS)){
+        // Primero se gasta la bolsa: de los encontrados queda como mucho lo que sobró.
+        const extra=Math.min(p.extraAmmo?.[k]??0,p.inventory[k]??0);
+        if(p.extraAmmo?.[k]!==undefined)p.extraAmmo[k]=extra;
+        p.inventory[k]=startingAmmo(p,k)+extra}}
 
   function throwGearBonus(p){
-      return (context.weaponFamily?.(p.weapon)===3||p?.frostBow)?1:0}
+      return ammoEquipmentBonus(p,context.weaponFamily)}
 
-  function ammoDamage(p,k,direct=true){
-      const {weapon32, combatRank, general58, dexBonus, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
-      return throwGearBonus(p)+weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+dexBonus(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
+  function ammoDamage(p,k,direct=true,area=false){
+      const {weapon32, combatRank, general58, battlePresence, scaleArm, WEAP, weaponDamageBonus, THROW_ITEMS, THROW_SKILLS}=context;
+      return throwGearBonus(p)+weapon32(p,'enDrive')+(k==='throwStone'?combatRank(p,'baStone'):0)+(direct?general58(p)+battlePresence(p):0)+scaleArm((WEAP[p.weapon]?.[1]||0)+weaponDamageBonus(p),false,area)+(k==='throwConj'?(p.conjured?.conjknives?.[0]||2):THROW_ITEMS[THROW_SKILLS[k]].bonus)}
 
   function ammoRange(p,k){
       const {aim44, tier40, weapon32, getStats, THROW_ITEMS, THROW_SKILLS}=context;
-      return throwGearBonus(p)+(aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
+      return ammoRangeBonus(p,context.weaponFamily)+(aim44?.ammo?aim44.extra:0)+tier40(weapon32(p,'enDrive'))+getStats(p).move+(k==='throwConj'?1:THROW_ITEMS[THROW_SKILLS[k]].range)}
 
   function canThrow(p,k){
       const {personalUsable, evBonus, THROW_SKILLS}=context;
-      return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&(k==='throwConj'?!!p.conjured?.conjknives?.length:(p.inventory?.[THROW_SKILLS[k]]||0)>0)}
+      return personalUsable(p)&&(p.actions>0||evBonus(p,k))&&ammoCount(p,k)>0}
 
   function itemUse(k){
     const {current,THROW_ITEMS,canThrow,getStats,restValue,restore,ITEMS,log,save,render}=context;
@@ -135,5 +114,5 @@ export function createCombatPersonalActions(context) {
     log(p.name+' utiliza '+ITEMS[k].name+'.');save();render()
   }
 
-  return {repairAllowed,repairAction,restAction,gatheredAmmo,collectStones,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
+  return {repairAllowed,repairAction,restAction,itemAllowed,selectKnife,startingAmmo,refillAmmo,ammoDamage,ammoRange,canThrow,itemUse};
 }

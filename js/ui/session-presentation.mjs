@@ -10,7 +10,7 @@ export function createSessionPresentation(dependencies) {
     $, document, platform, session, makeId, maps, portraits, escape,
     openCampaign, importCampaign, resetBattle, resetCreator, clearReport,
     report, render, setup, camp, getCreatorOptions, makeApprentice,
-    save, rules
+    save, rules, onSetupShown
   } = dependencies;
 
   function campContext() {
@@ -31,18 +31,30 @@ export function createSessionPresentation(dependencies) {
     session.slot = null;
     desktop.overview = true;
     desktop.battle.reset();
+    const create = () => {
+      clearReport();
+      session.creating = true;
+      session.slot = makeId();
+      session.expedition = 'Expedición de Cazal';
+      session.draft = [makeApprentice()];
+      resetCreator();
+      showCreator();
+    };
+    if (desktop.adventure?.create) {
+      desktop.adventure.create = false;
+      create();
+      return;
+    }
+    // Un combate empezado explorando se retoma en su escenario.
+    const resume = slot => {
+      if (desktop.adventure && session.state.phase === 'battle' && session.state.exploration?.combat) {
+        desktop.adventure.enter(slot);
+      } else render();
+    };
     renderLibrary({
       $, view, back: desktop.homeMenu ? () => setup() : null, archive: showLibrary,
       desktop, maps, portraits, escape,
-      create: () => {
-        clearReport();
-        session.creating = true;
-        session.slot = makeId();
-        session.expedition = 'Expedición de Cazal';
-        session.draft = [makeApprentice()];
-        resetCreator();
-        showCreator();
-      },
+      create,
       open: campaign => {
         try {
           session.state = openCampaign(campaign.id);
@@ -52,7 +64,7 @@ export function createSessionPresentation(dependencies) {
           session.campTab = 'party';
           resetBattle();
           clearReport();
-          render();
+          resume(campaign.id);
         } catch {
           showLibrary();
           report('No se pudo abrir esta campaña.');
@@ -67,15 +79,17 @@ export function createSessionPresentation(dependencies) {
         session.campTab = 'party';
         resetBattle();
         clearReport();
-        render();
+        resume(id);
       }
     });
+    onSetupShown?.();
   }
 
   function showCreator() {
     session.mode = 'setup';
     for (const player of session.draft) dependencies.normalizePlayer(player);
     renderCreator({ $, desktop: session.desktop, ...getCreatorOptions() });
+    onSetupShown?.();
   }
 
   function mount(services) {

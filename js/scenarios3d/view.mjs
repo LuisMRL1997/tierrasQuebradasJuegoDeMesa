@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { createParticles, PARTICLES } from './ambience.mjs';
 import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
+import { createResolutionGovernor } from './resolution.mjs';
 
 // Disco difuso: sin él las partículas se ven como cuadrados.
 export const ISOMETRIC_DISTANCE = 40;
@@ -23,7 +24,8 @@ export function softDot() {
 
 export function createView(viewport) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  const resolution = createResolutionGovernor(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(resolution.ratio);
   renderer.shadowMap.enabled = true;
   renderer.domElement.setAttribute('aria-label', 'Vista 3D del escenario');
   viewport.append(renderer.domElement);
@@ -48,13 +50,16 @@ export function createView(viewport) {
   let map = null;
   let particles = [];
   let revision = 0;
+  let visualRevision = 0;
 
   const camera = () => (mode === 'perspective' ? perspective : orthographic);
 
   function frame() {
+    visualRevision++;
     const width = viewport.clientWidth || 1;
     const height = viewport.clientHeight || 1;
     renderer.setSize(width, height, false);
+    resolution.wake();
     const aspect = width / height;
     const half = zoom / 2;
     // En pantallas estrechas se conserva el ancho visible para no recortar el entorno.
@@ -123,13 +128,14 @@ export function createView(viewport) {
     scene, renderer, focus,
     get camera() { return camera(); },
     get built() { return built; },
+    get visualRevision() { return visualRevision; },
     get mode() { return mode; },
     setMode(next) { mode = next; frame(); },
     setZoom(next) { zoom = Math.max(4, Math.min(40, next)); frame(); },
     get zoom() { return zoom; },
-    setYaw(next) { yaw = next % (Math.PI * 2); },
+    setYaw(next) { yaw = next % (Math.PI * 2); visualRevision++; },
     get yaw() { return yaw; },
-    setEffects(next) { level = next; if (map) environment(); },
+    setEffects(next) { level = next; if (map) environment(); visualRevision++; },
     // Solo existe un mapa en memoria; la petición más reciente gana.
     async show(nextMap) {
       const request = ++revision;
@@ -149,14 +155,18 @@ export function createView(viewport) {
     clear() {
       built?.dispose();
       built = null;
+      visualRevision++;
     },
     render(dt) {
+      if (resolution.sample(performance.now())) {
+        renderer.setPixelRatio(resolution.ratio);
+        frame();
+      }
       for (const { system, points } of particles) {
         system.update(dt);
         points.geometry.attributes.position.needsUpdate = true;
       }
-      aim();
-      renderer.render(scene, camera());
+      resolution.paint(aim, () => renderer.render(scene, camera()));
     },
     dispose() {
       revision++;

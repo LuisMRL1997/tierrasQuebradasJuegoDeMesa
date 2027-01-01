@@ -23,7 +23,7 @@ export function createDurableGuestRegistry({repository,now,ttlMs,maxGuests,onUna
       registry=createGuestRegistry({now,ttlMs,maxGuests,records:row.checkpoint??[]});
     } catch {throw fail();}
   }
-  function issue() {
+  function issue(scope) {
     if (!ready()) return Promise.reject(unavailable());
     if (pending>=32) return Promise.reject(new HttpError(503,'SERVICE_BUSY'));
     pending++;
@@ -31,7 +31,7 @@ export function createDurableGuestRegistry({repository,now,ttlMs,maxGuests,onUna
       if (!ready()) throw unavailable();
       try {
         const candidate=createGuestRegistry({now,ttlMs,maxGuests,records:registry.checkpoint()});
-        const guest=candidate.issue();
+        const guest=candidate.issue(scope);
         if (!guest) return null;
         if (revision>=Number.MAX_SAFE_INTEGER ||
             await repository.commitGuests(revision,candidate.checkpoint())!==true) throw unavailable();

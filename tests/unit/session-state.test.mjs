@@ -49,7 +49,7 @@ test('cada contexto expone solo los campos de su responsabilidad', () => {
   ]);
   assert.ok(Object.hasOwn(contexts.combat, 'echoRealTarget'));
   assert.deepEqual(Object.keys(contexts.damage), [
-    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'evSuppressStructureCharge',
+    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'baChallengeAttacker', 'evSuppressStructureCharge',
     'echoAttacker', 'echoMagic', 'turretActive58', 'source40', 'action24'
   ]);
   assert.deepEqual(Object.keys(contexts.enemyAI), ['state']);

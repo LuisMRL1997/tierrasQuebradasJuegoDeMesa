@@ -1,7 +1,8 @@
+import { healthColor } from './health-color.mjs';
 import { C } from '../data/class-catalog.mjs';
 import { classThemeAttributes, resolveClassTheme } from '../data/class-themes.mjs';
 
-const SUPPORT_SKILLS = new Set(['rest', 'repair', 'collectStones']);
+const SUPPORT_SKILLS = new Set(['rest', 'repair']);
 
 export function escapeHtml(value) {
   return String(value ?? '')
@@ -29,6 +30,7 @@ export function classifyCombatButtons(buttons, currentSkill) {
       idx,
       skillKey,
       title: rowLabel || rawTitle,
+      item: isItem,
       meta: [...(btn.querySelectorAll?.('small') || [])].map(el => el.textContent.trim()).filter(Boolean).join(' · '),
       active: Boolean(skillKey && skillKey === currentSkill) || btn.classList?.contains('selected') || false,
       disabled: Boolean(btn.disabled)
@@ -53,7 +55,10 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
   const className = C[resolveClassTheme(actor).key]?.name;
   const actions = actor?.actions ?? '—';
   const physical = actor?.physical59 || 0;
-  const hp = actor?.hp == null ? '—' : `${actor.hp}/${stats?.hp ?? actor.max ?? actor.hp}`;
+  const max = stats?.hp ?? actor?.max ?? actor?.hp;
+  const hp = actor?.hp == null ? '—' : `${actor.hp}/${max}`;
+  const bar = actor?.hp == null ? '' : `<meter class="bp-health" max="${max}" value="${actor.hp}" aria-hidden="true"
+        style="--health-color:${healthColor(actor.hp, max)}"></meter>`;
   return `<div class="battle-turn ${isEnemy ? 'battle-turn--enemy' : ''}" ${classThemeAttributes(actor)}>
     <div class="battle-turn__actor">
       <span class="battle-turn__side">${isEnemy ? 'TURNO ENEMIGO' : 'TU TURNO'}</span>
@@ -61,10 +66,10 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
       ${className ? `<small>${escapeHtml(className)}</small>` : ''}
     </div>
     <div class="bp-stats-strip" aria-label="Recursos del turno">
-      <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}</strong></span>
+      <span class="bp-stat-chip"><span aria-hidden="true">⚡</span> Acciones <strong>${escapeHtml(actions)}${physical ? ` +${physical} fís.` : ''}${actor?.auxAmmoActions ? ` +${actor.auxAmmoActions} arroj.` : ''}</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">👣</span> Alcance <strong>${escapeHtml(stats?.move ?? actor?.move ?? '—')} cas.</strong></span>
       <span class="bp-stat-chip"><span aria-hidden="true">◆</span> FV <strong>${escapeHtml(actor?.fv ?? '—')}</strong></span>
-      <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong></span>
+      <span class="bp-stat-chip">PS <strong>${escapeHtml(hp)}</strong>${bar}</span>
     </div>
     <div class="battle-order-card" aria-label="Orden de turno">
       ${turnOrderUnit({ unit: actor, isEnemy, current: true })}
@@ -72,15 +77,6 @@ export function renderTurnHeader({ actor, stats, nextActor, isEnemy = false, nex
       ${turnOrderUnit({ unit: nextActor, isEnemy: nextIsEnemy, current: false })}
     </div>
   </div>`;
-}
-
-function renderActionCards(entries, emptyText) {
-  if (!entries.length) return `<p class="bp-empty">${escapeHtml(emptyText)}</p>`;
-  return `<div class="bp-cards">${entries.map(item => `
-    <button type="button" class="bp-card ${item.active ? 'is-selected' : ''}" data-proxy-btn="${item.idx}" ${item.skillKey ? `data-action-card="${escapeHtml(item.skillKey)}" aria-pressed="${item.active}"` : ''} ${item.disabled ? 'disabled' : ''}>
-      <strong>${escapeHtml(item.title)}</strong>
-      ${item.meta ? `<small>${escapeHtml(item.meta)}</small>` : ''}
-    </button>`).join('')}</div>`;
 }
 
 export function findNearestTarget(actor, enemies = [], targetCoords = []) {
@@ -112,39 +108,20 @@ function renderNearestAlert(target, canAim) {
     : `<div class="bp-target-alert is-out-range">${content}</div>`;
 }
 
-export function renderUnifiedActionPanel({
-  actor, moveBtn, moveCount, combatButtons, supportButtons, supportOpen = false,
-  nearestTarget, canAim = true, turnEvents, canEndTurn
-}) {
-  const availableSupport = supportButtons.filter(item => !item.disabled).length;
-  const moves = moveCount === 1 ? '1 casilla disponible' : `${moveCount} casillas disponibles`;
+export function renderUnifiedActionPanel({ actor, nearestTarget, canAim = true, turnEvents, canEndTurn }) {
   const total = turnEvents.length;
   const summary = total
     ? `<details class="bp-summary"><summary>${total} ${total === 1 ? 'acción registrada' : 'acciones registradas'}</summary>
         <ul>${turnEvents.map(event => `<li>${escapeHtml(event)}</li>`).join('')}</ul>
       </details>` : '<p class="bp-empty">Aún no hay acciones registradas.</p>';
   return `<div class="bp-panel" ${classThemeAttributes(actor)}>
-    <section class="bp-movement" aria-label="Movimiento rápido">
-      <button type="button" class="${moveBtn?.active ? 'btn-primary' : 'btn-secondary'}" data-proxy-btn="${moveBtn?.idx ?? ''}" aria-pressed="${Boolean(moveBtn?.active)}" ${!moveBtn || moveBtn.disabled ? 'disabled' : ''}>
-        <span aria-hidden="true">👣</span> Mover
-      </button>
-      <small>${moves}</small>
-      <p>Puedes moverte y atacar en cualquier orden mientras te queden acciones.</p>
-    </section>
     <div class="bp-panel__body" role="region" aria-label="Lista de acciones" tabindex="0">
-      <section aria-labelledby="battleActionsTitle">
-        <h2 id="battleActionsTitle">Combate y habilidades</h2>
-        ${renderNearestAlert(nearestTarget, canAim)}
-        ${renderActionCards(combatButtons, 'No hay técnicas de combate disponibles.')}
-      </section>
-      <details class="bp-support" ${supportOpen ? 'open' : ''}>
-        <summary>Soporte y objetos <span>${availableSupport}</span></summary>
-        ${renderActionCards(supportButtons, 'No hay descansos, reparaciones u objetos disponibles.')}
-      </details>
+      <section aria-labelledby="battleActionsTitle" data-action-menu></section>
+      ${renderNearestAlert(nearestTarget, canAim)}
       <section class="bp-turn-summary" aria-label="Resumen de turno">${summary}</section>
     </div>
     <div class="bp-panel__foot">
-      <button type="button" class="btn-primary" data-confirm-end ${canEndTurn ? '' : 'disabled'}>Fin de turno</button>
+      <button type="button" class="btn-primary" data-confirm-end ${canEndTurn ? '' : 'disabled'}>Finalizar turno</button>
       <button type="button" class="btn-secondary" data-open-history>Historial</button>
     </div>
   </div>`;

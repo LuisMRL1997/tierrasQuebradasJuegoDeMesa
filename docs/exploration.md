@@ -12,9 +12,20 @@
 | `js/exploration/{combat-overlay,combat-host}.mjs`, `explore-combat.html` | Motor y vista de combate existentes, superpuestos al explorador. |
 | `js/exploration/{campaign,adventure-store}.mjs` | Reglas de avance, desenlace y bajas leídas de la campaña; guardado de la exploración. |
 | `js/exploration/{path,pointer}.mjs` | Rutas, sitios libres y gestos sobre el escenario. |
+| `js/exploration/results-panel.mjs` | Resultados del combate, leídos de la partida guardada. |
+| `js/exploration/{campaign-session,manage-host}.mjs`, `manage.html` | Motor y vistas de la campaña para gestionar al grupo y comerciar. |
+| `js/campaign/` | Botín, reparto entre jugadores, decisiones pendientes, descanso y acciones de entrada. |
+| `js/ui/{manage-panel,manage-inventory}.mjs` | Panel de personajes e inventario. |
 | `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, seguimiento, marcadores, cuadrícula y diálogo. |
 | `js/exploration/events.mjs` | Contrato de sonido y ambientación. |
 | `js/scenarios3d/{exploration,explore-app}.mjs` | Bucle, controles, cámara y página. |
+| `js/scenarios3d/exploration-render-clock.mjs` | Cadencia de dibujo separada de las posiciones y la lógica; pausa del fondo bajo paneles y movimiento reducido. |
+
+## Cadencia del escenario
+
+La exploración sigue actualizando sus posiciones, entrada y estado compartido aunque el dibujo esté suspendido. La gestión de personajes y el comercio ocupan toda la pantalla y no dibujan el mapa que queda debajo. Con el resultado modal abierto se conserva un fotograma del fondo, que solo se redibuja si cambia la vista (por ejemplo, al redimensionar). Al cerrar los paneles se vuelve a dibujar sin recuperar el tiempo oculto.
+
+Con la preferencia del dispositivo de movimiento reducido, el ambiente comienza en calidad reducida tanto en individual como en multijugador. Las figuras quietas se dibujan como máximo una vez cada 250 ms, salvo cambios de cámara o de vista; mientras caminan o corren se conserva la cadencia normal. Las animaciones, partículas y marcadores se actualizan con el reloj de dibujo; la lógica, la red y la velocidad de movimiento no dependen de esta limitación.
 
 ## Crear un escenario explorable
 
@@ -59,7 +70,7 @@ Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders
 
 - El diálogo empieza en el primer `nodes`. Una opción sin `next` lo cierra; `encounter` inicia un combate.
 - Sin `nodes`, se muestra `text`.
-- `kind`: `conversation`, `merchant`, `quest`, `chest`, `door`, `pickup`, `examine`, `clue`, `hidden`, `encounter`. Comercio, cofres y misiones no tienen reglas económicas ni recompensas: son contratos.
+- `kind`: `conversation`, `merchant`, `quest`, `chest`, `door`, `pickup`, `examine`, `clue`, `hidden`, `encounter`, `rest`. `merchant` ofrece la tienda de la campaña y `rest` el descanso, solo en ese lugar. Cofres y misiones no tienen recompensas: son contratos.
 - `pickup` añade su `id` a los objetos y desaparece.
 - `scope`: `shared` (por defecto) o `individual` (cada participante la resuelve por separado).
 
@@ -70,6 +81,8 @@ Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders
 | `encounter:x` | — |
 | `quest:x:accepted`, `quest:x:done` | `quest:x:accepted`, `quest:x:done` |
 | — | `unlock:mapa/transicion` |
+
+`ready:<misión>` se cumple cuando la misión está aceptada y su objetivo (en `js/data/quests.mjs`) completo.
 
 ## Conectar dos escenarios
 
@@ -123,7 +136,7 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 5. Condicionar respuestas y puertas con `requires`.
 6. Definir un encuentro y que el NPC cierre la misión con `requires: ["encounter:<id>"]`.
 
-`albrecht-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
+`alveric-office.json` y `cazal-streets.json` son el ejemplo completo y provisional. Para empezar en otro mapa, usar `?map=<id>`.
 
 ## Movimiento
 
@@ -131,15 +144,32 @@ El motor decide turnos e iniciativa: un enemigo con más agilidad puede actuar a
 - Los acompañantes siguen en fila, rodean obstáculos y se separan si se pisan.
 - En táctil, la palanca regula la velocidad (a fondo, correr), un toque fija destino y dos dedos acercan o alejan.
 
+## Entrada desde el menú
+
+«En solitario → Campaña» abre el archivo; crear (con el creador completo), continuar o importar lleva a `explore.html?group=<ranura>`, que empieza en la oficina de Alveric o recupera escenario y posición. El refugio clásico se conserva para el futuro modo infinito en `index.html?modo=expedicion` (ahí una derrota aún admite reintento). Un combate empezado en ese refugio y sin terminar se retoma en él, y una expedición clásica sin exploración que ya haya superado el capítulo II sigue en el refugio: los escenarios no tienen los capítulos III en adelante. En línea, «Campaña» abre la sala cooperativa.
+
 ## Campaña y combate
 
 El combate iniciado al explorar **es** un combate de la campaña local: usa el motor y sus reglas de vida, recursos, consumibles, experiencia y recompensas, y guarda en el mismo registro `tq:campaign:<id>`.
 
 - `encounters[].stage` debe ser el capítulo pendiente de la campaña. Si ya se superó (también desde el refugio), el encuentro se anota como hecho sin repetir recompensas; si aún no toca, no empieza.
-- Con talentos sin asignar hay que repartirlos en el refugio (`index.html`), como para avanzar desde él.
-- Los caídos no se mueven ni se controlan hasta el siguiente encuentro, que restablece al grupo según las reglas del motor.
+- Las decisiones de progresión pendientes no bloquean el siguiente encuentro.
+- Al vencer, los caídos reviven y todo el grupo recupera el 100 % de sus PS; se limpian los estados propios del combate. Voluntad, durabilidad y rotura de armadura, munición y consumibles se arrastran (descansar en un lugar `rest` repone voluntad y armadura).
+- Si cae el grupo entero, la campaña termina: se guarda como `lost`, muestra «Game Over» y ni el archivo, ni recargar, ni el servidor cooperativo permiten continuarla. El registro no se borra. Una campaña explorada que ya estuviera en `lost` cuenta como terminada.
 - Recargar o salir durante un combate no lo deshace: se retoma al volver a `explore.html` o se termina desde el refugio.
 - El grupo de demostración crea la campaña «Expedición de demostración» en su primer combate.
+
+## Resultados, progresión y economía
+
+- Al vencer no se pasa por el refugio: `#results` muestra experiencia, monedas y objetos sobre el escenario. Cada encuentro se anota una sola vez en `game.spoils`, así que recargar o volver a leer no concede nada.
+- Cada victoria da 100 puntos de experiencia a cada personaje, sin dividir, y un nivel a todo el grupo. Cada tres niveles se ofrece un rasgo grupal.
+- En un jugador las monedas van a un fondo común (`game.gold`) y el usuario decide quién recibe cada objeto. Lo no repartido queda en la pestaña Inventario.
+- Botón «Personajes» (o **I**): selector y pestañas de equipamiento, estadísticas, habilidades, aprendizaje, talentos, rasgos, reliquias e inventario. Brilla si hay decisiones pendientes.
+- No hay tienda global: se compra hablando con un comerciante del escenario.
+
+### Contratos para el multijugador (sin red)
+
+`js/campaign/distribution.mjs` es puro y recibe el azar: `splitCoins`/`creditWallets` (partes iguales, el resto se descarta), `tallyVotes`/`awardLoot` (un voto por jugador, sorteo uniforme solo entre empatados, sin readjudicar) y `createTraitBallot`/`voteTrait`/`resolveTraitBallot`. La interfaz actual es de un jugador y no los usa. `input-actions.mjs` traduce teclas a acciones con nombre e índice de jugador, para añadir mandos sin tocar el bucle.
 
 ## Estado, guardado y multijugador
 
@@ -151,19 +181,74 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 
 `createEventBus` emite `tq:exploration:<tipo>`: `step` (superficie, correr), `door`, `interaction`, `enter`, `leave`, `combatStart`, `combatEnd` y `ambience` (luz y efectos). No hay motor de audio en el repositorio; en la página se puede escuchar con `window.scenarioEvents.on('door', detalle => …)`. Música por escenario, situación o clase puede asociarse a partir de `enter`, `combatStart` y los participantes.
 
+## Región semiabierta: bases
+
+Todavía sin mapa, NPC ni interfaz; son los datos y reglas que usarán.
+
+- **Encuentros** (`js/data/encounter-scaling.mjs`): `buildEncounter(id, party)` devuelve plantel y recompensa; se pasan como `encounter` a `beginEncounterCombat`. Los enjambres suman enemigos por personaje (3 serpientes o 5 ratas); los urbanos, un refuerzo por aliado; los jefes, sobre todo salud y resistencia.
+- **Nivel**: con `extra` = nivel medio redondeado − 1, enjambres +1 PS cada 2 y +1 daño cada 4; urbanos +2 PS por nivel y +1 daño cada 3; jefes +4 PS por nivel y +1 daño cada 3. Cada jefe suma además 70 % de PS por aliado, +1 daño y +1 protección cada 2 aliados y una acción extra desde 3 personajes.
+- **Piezas únicas**: se añaden al final de los catálogos, quedan fuera de tienda, creador y enemigos, y solo las usa quien las tiene en `uniqueGear`. Guantes y botas ocupan `gear.gloves` y `gear.boots`; «Destreza» es Pericia.
+- **Contenedores** (`js/campaign/containers.mjs`): `searchContainer` resuelve una sola vez y guarda el resultado en `game.containers`. Con `searcher` (online) cobra ese héroe; sin él, el dinero es común y `claimContainerItem` entrega el objeto.
+
+## Región de Cazal: mapas y definiciones
+
+`js/data/regions/cazal.mjs` declara subzonas, salida, comerciantes, bolsas, basureros y zonas de encuentro
+de la región; las misiones están en `js/data/quests.mjs`. La geometría y los diálogos siguen en
+`assets/scenarios/` (`cazal-streets`, `cazal-sewers`, `cazal-mafia-house`). Sobre cada PNJ,
+`quest-indicators.mjs` decide la señal (bocadillo, `!` dorada, `?` gris o `?` dorada) e
+`indicator-sprites.mjs` la dibuja, igual que las bolsas pendientes.
+
+### Cómo se juega la región
+
+- **Encuentros:** las zonas saltan al acercarse; los jefes (`boss`) se retan con E. No avanzan capítulos, se anotan en `exploration.encounters` y su composición queda guardada.
+- **Contenedores:** se registran una vez (`game.containers`, orden `search` online). Online todo es de quien registra; en solitario el dinero va al fondo común y el objeto se asigna.
+- **Puestos:** cada comerciante vende solo su especialidad y compra consumibles a mitad de precio.
+- **Recompensas:** `js/campaign/rewards.mjs` entrega las de misión una vez y vende el botín rechazado.
+- **Online:** cada jugador cruza puertas por su cuenta (`participant.scenario`) y puede «Señalar» (orden `ping`). Iniciar un combate reúne a todos junto a quien lo activa.
+- **Salida:** exige al grupo reunido; es provisional y no pide misiones opcionales.
+
+## Minimapa, mapa regional y diario
+
+Son herramientas de consulta: no mueven a nadie, no cambian la partida y no tienen estado propio de misiones. El plano es SVG, generado desde el JSON del escenario; no hay un segundo motor 3D ni mapas dibujados a mano.
+
+| Parte | Módulo |
+| --- | --- |
+| Suelos, obstáculos y ventana del minimapa | `js/exploration/map-geometry.mjs` |
+| Qué lugares y objetivos puede enseñar el plano | `js/exploration/map-knowledge.mjs` |
+| Grupos, objetivo y progreso del diario | `js/exploration/quest-journal.mjs` |
+| Misión seguida y minimapa oculto, por jugador (`tq:navigation:v1:*`) | `js/storage/navigation-preferences.mjs` |
+| Dibujo, minimapa y ventana | `js/ui/map-drawing.mjs`, `minimap.mjs`, `navigation-dialog.mjs`, `css/exploration-map.css` |
+| Unión con la partida individual y la cooperativa | `js/scenarios3d/navigation-hud.mjs` |
+
+Atajos: **M** mapa regional, **J** diario, **N** ocultar el minimapa. Con la ventana abierta no se camina; un combate o los resultados la cierran. El minimapa se revisa cada 150 ms y solo se redibujan las marcas cuando algo cambia; el fondo, solo al cambiar de escenario.
+
+Reglas de lo que se enseña:
+
+- Solo escenarios ya visitados de la región.
+- Un encargo está **disponible** cuando alguien ha hablado con quien lo hace sin aceptarlo.
+- Comerciantes, descansos y accesos se marcan siempre; un acceso cerrado sale como cerrado. De las demás personas, solo quienes encargan misiones.
+- Encuentros, jefes, contenedores y objetos ocultos sin descubrir no se marcan. Un objetivo aparece únicamente si su misión está aceptada y su escenario visitado.
+- En cooperativo, cada compañero sale con la posición que confirma el servidor y solo en el plano del escenario donde está.
+
+Para una región nueva: añadirla en `js/data/regions/index.mjs` y declarar sus misiones en `js/data/quests.mjs`. Una misión sin objetivo contable usa `goal` (texto) y `destination` (`{ map, transition }`).
+
 ## Provisional y pendiente
 
 - El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.
 - El rótulo y la plantilla de enemigos provienen del capítulo `stage`; el rótulo se oculta.
 - Las rutas son una aproximación sobre una rejilla de 0,4; no hay saltos ni cambios de planta con ruta.
-- No hay uso de consumibles ni inventario al explorar: se gestionan en combate y en el refugio.
+- Los consumibles se gastan en combate; al explorar se compran y se entregan.
+- El modo infinito no existe todavía; el refugio de `index.html?modo=expedicion` se conserva como su base.
+- La experiencia es una cifra derivada del nivel; no hay umbrales variables.
 - Dos pestañas abiertas sobre la misma campaña pueden sobrescribirse.
-- Narrativa, comercio, misiones completas, sonido y red quedan para fases posteriores.
+- Narrativa, misiones completas, sonido y red quedan para fases posteriores.
 - Falta probar en un móvil físico.
 
 ## Pruebas
 
 ```
-node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs
+node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs tests/integration/campaign-rewards.test.mjs
 python tests/e2e/exploration.py
+python tests/e2e/campaign.py
+python tests/e2e/exploration_map.py
 ```

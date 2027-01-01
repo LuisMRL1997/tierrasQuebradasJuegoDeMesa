@@ -1,3 +1,5 @@
+import { weapons } from "../characters3d/equipment-catalog.mjs";
+
 const humanoid = {
   hand_r: "socket_hand_r", hand_l: "socket_hand_l", back: "socket_back", chest: "socket_torso",
   head: "socket_head", foot_l: "socket_foot_l", foot_r: "socket_foot_r",
@@ -8,6 +10,9 @@ const creature = {
   arthropod: { chest: "thorax", foot_l: "leg_l_1c", foot_r: "leg_r_1c", jaw: "head" },
   hydra: { chest: "chest", head: "socket_head_1", jaw: "socket_head_1" },
   dragon: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
+  rodent: { chest: "chest", foot_l: "paw_fl", foot_r: "paw_fr", jaw: "socket_jaw" },
+  serpent: { chest: "mid", jaw: "socket_jaw" },
+  cobra: { chest: "front_3", jaw: "socket_jaw" },
   turret: { chest: "yaw", jaw: "socket_muzzle" },
   drone: { chest: "hull", jaw: "head" },
   crawler: { chest: "segment_1", jaw: "head" },
@@ -25,13 +30,25 @@ const weaponAnchors = {
   blowgun: ["socket_hand_r", [0, 0.04, 0.6]],
 };
 
-export function getAnchor(name, { anatomy = "humanoid", grip, weaponAnchors: overrides } = {}) {
+// Coordinates in the rigid GLB's local frame (the assembler mounts it directly to the socket).
+// Bow origin is the arrow guide; emitter/ muzzle positions follow their authored geometry.
+const modelOrigins = {
+  machete_industrial: [-0.04, 0, 0.538], baston_conductor: [0, 0, 0.81],
+  hacha_demolicion: [0.265, 0, 0.548], pistola: [0, 0.079, 0.235],
+  foco_canalizacion: [0, 0, 0.292], cuchillo_tactico: [-0.014, 0, 0.29],
+  porra_acero: [0, 0, 0.467], pica_industrial: [0, 0, 1.039],
+  arco_compuesto: [0.032, 0.09, 0.06], cuchilla_vibratoria: [-0.043, 0, 0.467],
+  carabina_resortes: [0, 0.077, 0.56], amplificador_campo: [0, 0, 0.52],
+};
+
+export function getAnchor(name, { anatomy = "humanoid", grip, weapon, weaponAnchors: overrides } = {}) {
   if (name === "target" || name === "tile") return { name, type: name, socket: null, offset: zero };
   if (typeof name !== "string" || !name) return null;
   if (name === "weapon_tip" || name === "weapon_muzzle") {
     if (anatomy !== "humanoid") return null;
     const fallback = name === "weapon_tip" ? weaponAnchors.one_hand : weaponAnchors.pistol;
-    const [socket, offset] = overrides?.[name] ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
+    const model = Object.hasOwn(modelOrigins, weapon) ? [weapons[weapon].socket, modelOrigins[weapon]] : null;
+    const [socket, offset] = overrides?.[name] ?? model ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
     return { name, type: "socket", socket, offset: [...offset] };
   }
   const sockets = anatomy === "humanoid" ? humanoid : {

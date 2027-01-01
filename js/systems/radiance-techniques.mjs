@@ -1,3 +1,4 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
 import {createRadianceExpansion, consumeTemptation} from './radiance-expansion.mjs';
 export function createRadianceTechniques(context) {
@@ -13,7 +14,7 @@ export function createRadianceTechniques(context) {
       case'bear':
         return `Reduce ${n+1} el daño recibido (mín. 1), atrae enemigos hasta iniciar tu próximo turno. Solo movimiento y ataque básico; no gasta acción.`;
       case'spiral':
-        return `${n+1} daño sagrado base (+ Astucia) y ${n+((0,context.talRank)(p,'blazing')>=2?1:0)} PS al aliado más herido.${(0,context.talRank)(p,'blazing')?' Primera Espiral del turno: +'+p.level+' daño.':''} Purificación puede activar Expiación y Calma; Luz abrasadora, Redención y Convicción modifican esta habilidad.`;
+        return `${n+1} daño sagrado base (+ Astucia) y ${n+((0,context.talRank)(p,'blazing')>=2?1:0)} PS al aliado más herido.${(0,context.talRank)(p,'blazing')?' Primera Espiral del turno: +'+(p.level+2*Number((0,context.talRank)(p,'blazing')>=3))+' daño.':''} Purificación puede activar Expiación y Calma; Luz abrasadora, Redención y Convicción modifican esta habilidad.`;
       case'heal':
         return `Restaura ${n+2+((0,context.hasTalent)(p,'signature')?1:0)} PS.`;
       case'boost':
@@ -128,21 +129,22 @@ export function createRadianceTechniques(context) {
         break;
       case'spiral':
         {
-          const light=(0,context.talRank)(p,'blazing'),extra=light&&!p.talTurn?.blazing?p.level:0;
+          const light=(0,context.talRank)(p,'blazing'),extra=light&&!p.talTurn?.blazing?p.level+2*Number(light>=3):0;
           p.talTurn??={};
           p.talTurn.blazing=true;
           if(extra)(0,context.log)(p.name+' · Luz abrasadora: +'+extra+' daño.');
           const v=(0,context.hurt)(p,t,n+1+extra,0,true,true);
           if(v>0)(0,context.holyJudgment)(p,t);
           const red=v>0&&!(0,context.alive)(t)?(0,context.talRank)(p,'redemption'):0;
-          (0,context.healMost)(p,n+(light>=2?1:0)+(0,context.skill58)(p,k),a=>{
+          (0,context.healMost)(p,n+(light>=2?1:0)+(red>=3?2:0)+(0,context.skill58)(p,k),a=>{
             if(red){
               (0,context.addRenew)(p,a);
               if(red>=2)(0,context.addRejuv)(p,a)
             }
           });
-          if((0,context.talRank)(p,'conviction')){
-            const h=(0,context.restore)(p,1);
+          const conviction=(0,context.talRank)(p,'conviction');
+          if(conviction){
+            const h=(0,context.restore)(p,conviction);
             (0,context.log)(p.name+' · Convicción: +'+h+' PS.')
           }
           break
@@ -171,7 +173,7 @@ export function createRadianceTechniques(context) {
         break;
       case'boost':
         t.empower=n+1;
-        if((0,context.talRank)(p,'renew')===2)(0,context.addRenew)(p,t);
+        if((0,context.talRank)(p,'renew')>=2)(0,context.addRenew)(p,t);
         (0,context.log)(p.name+' potencia a '+t.name+'.');
         break;
       case'calm':
@@ -189,14 +191,14 @@ export function createRadianceTechniques(context) {
         {
           let bonus=(0,context.painfulBonus)(p,t),prev=p.pain[t.id]||0;
           p.pain[t.id]=prev+1;
-          let real=(0,context.presenceHit)(p,t,1+(0,context.skill58)(p,"lash")+bonus+(0,context.spectralStrike)(p,t,'lash')+(0,context.skillPower)(p,'lash')+(0,context.sacrificeBonus)(p)+(0,context.rawFlesh)(p),999),pain=(0,context.alive)(t)?(0,context.nonlethal)(t,prev+n-1+b):0;
+          let real=(0,context.presenceHit)(p,t,1+(0,context.skill58)(p,"lash")+bonus+(0,context.spectralStrike)(p,t,'lash')+(0,context.skillPower)(p,'lash')+(0,context.sacrificeBonus)(p)+(0,context.rawFlesh)(p),{direct:Infinity}),pain=(0,context.alive)(t)?(0,context.nonlethal)(t,prev+n-1+b):0;
           (0,context.log)(p.name+' inflige '+real+' daño real y '+pain+' de sufrimiento a '+t.name+'.');
           (0,context.igniteVines)(p,t);
           break
         }
       case'wounds':
         {
-          let bonus=(0,context.painfulBonus)(p,t),v=(0,context.nonlethal)(t,Math.max(1,Math.floor((t.max-t.hp)/2))+(p.pain[t.id]||0)+n-1+b+bonus+(0,context.skill58)(p)+(0,context.weaponPower)(p)+(0,context.rawFlesh)(p));
+          let bonus=(0,context.painfulBonus)(p,t),v=(0,context.nonlethal)(t,Math.max(1,Math.floor((t.max-t.hp)/2))+(p.pain[t.id]||0)+n-1+b+bonus+(0,context.skill58)(p)+(0,context.weaponPower)(p,'wounds')+(0,context.rawFlesh)(p));
           (0,context.log)(p.name+' provoca '+v+' de sufrimiento a '+t.name+'.');
           break
         }
@@ -237,7 +239,7 @@ export function createRadianceTechniques(context) {
   }
   function adaptationFree(p,k){
     const n=(0,context.talRank)(p,'adaptation'),used=p.adapted||[];
-    return !!n&&['tiger','bear','bird'].includes(k)&&(n===1?used.length===0:!used.includes(k))
+    return !!n&&['tiger','bear','bird'].includes(k)&&(n===1?used.length===0:used.filter(key=>key===k).length<(n>=3?2:1))
   }
   function nonlethal(t,n){
     if((0,context.immune31)(t))return 0;
@@ -259,9 +261,9 @@ export function createRadianceTechniques(context) {
   const describeRadiance = function(p,k,n=(0,context.rank)(p,k)||1){
     const extra=expansion.describe(p,k,n);
     if(extra)return extra;
-    if(k==='corona')return `Definitiva · nivel 5 · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${(0,context.getStats)(p).move+3} casillas (movimiento +3).`;
-    if(k==='bloodcorrupt')return `Definitiva · nivel 5 · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;
-    if(k==='wolf')return 'Definitiva · nivel 5 · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.';
+    if(k==='corona')return `Definitiva · nivel ${ULTIMATE_LEVEL} · 3 S · una vez por combate. Sana ${p.level+4} PS a todos los aliados (incluido tú) e inflige ${p.level+4} daño sagrado base a todos los enemigos a ${(0,context.getStats)(p).move+3} casillas (movimiento +3).`;
+    if(k==='bloodcorrupt')return `Definitiva · nivel ${ULTIMATE_LEVEL} · 3 S · una vez por combate. Inflige ${p.level} daño base a todos los enemigos del tablero y aplica 3 cargas de sufrimiento a los supervivientes.`;
+    if(k==='wolf')return `Definitiva · nivel ${ULTIMATE_LEVEL} · 3 S · una vez por combate. +4 movimiento, +4 daño básico cuerpo a cuerpo, reduce 4 daño recibido y atrae enemigos. Dura este turno y el siguiente, incluyendo sus rondas enemigas. No gasta acción. Solo movimiento, ataque básico y Arañazo doliente si está aprendido.`;
     if(k==='thorns')return `Devuelve ${n} daño a cada atacante enemigo cuerpo a cuerpo que hiera al aliado hasta tu próximo turno. No se acumula por lanzador.`;
     if(k==='seed')return `La próxima vez que el aliado reciba daño y sobreviva, recupera ${n+2} PS. Una semilla por aliado.`;
     if(k==='flower')return `Sacrifica tu Herbal para sanar ${n+4} PS a todos los aliados a 2 casillas de ella. Elige la planta.`;

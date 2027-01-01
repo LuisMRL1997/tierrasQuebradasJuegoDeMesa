@@ -4,6 +4,7 @@ import { mapUnit, projectUnits } from '../../js/combat3d/unit-mapper.mjs';
 import { modelAsset } from '../../js/characters3d/model-variants.mjs';
 import { components } from '../../js/characters3d/catalog.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles, tileHighlight } from '../../js/combat3d/tile-highlights.mjs';
+import { BattleView } from '../../js/ui/battle.mjs';
 import { BattleRepresentation } from '../../js/ui/battle-representation.mjs';
 
 test('proyecta el equipo real y conserva ambas variantes de un héroe', () => {
@@ -21,6 +22,24 @@ test('proyecta el equipo real y conserva ambas variantes de un héroe', () => {
   assert.notEqual(modelAsset(asset, original.variant), modelAsset(asset, refined.variant));
   assert.equal(mapUnit({ ...unit, weapon: 2 }, 'ally').config.offhand, 'none');
   assert.throws(() => mapUnit(unit, 'ally', 'inexistente'), /Variante/);
+});
+
+test('proyecta PS máximos efectivos de aliados heridos y familias de auxiliares Mk', () => {
+  const hero = { id: 'p0', name: 'Ada', cls: 'arcanista', weapon: 3, offhand: 'shield20', hp: 3, x: 1, y: 1 };
+  const other = { ...hero, id: 'p1', offhand: 'focus1', hp: 5, x: 2, y: 1 };
+  const enemy = { id: 'e0', hp: 3, max: 8, x: 3, y: 1 };
+  const units = [hero, other, enemy];
+  const projected = projectUnits({
+    state: { party: [hero, other], enemies: [enemy], fam: [] }, actor: hero,
+    board: { children: units.map(({x, y}) => ({dataset: {x, y}})) },
+    at: (x, y) => units.find(unit => unit.x === x && unit.y === y),
+    getStats: unit => ({hp: unit === hero ? 12 : 15})
+  }, 'refined');
+  assert.deepEqual(projected.map(({hp, max}) => [hp, max]), [[3, 12], [5, 15], [3, 8]]);
+  assert.equal(projected[0].config.offhand, 'escudo_antidisturbios');
+  assert.equal(projected[1].config.offhand, 'foco_portatil');
+  assert.equal(mapUnit({...hero, offhand: 'shield999'}, 'ally').config.offhand, 'none');
+  assert.equal(mapUnit({...hero, weapon: 2}, 'ally').config.offhand, 'none');
 });
 
 test('proyecta familiares y formas compatibles, y distingue fichas provisionales', () => {
@@ -78,21 +97,88 @@ test('proyecta bordes, marcas y clicks desde las casillas clásicas sin recalcul
   assert.equal(clicks, 1);
 });
 
-test('el modo clásico no importa 3D y un error de inicialización restaura el selector', async () => {
-  let attempts = 0;
-  const mode = {};
-  const variant = {};
-  const status = {};
-  const controls = { querySelectorAll: () => [mode, variant], querySelector: () => status };
-  const board = { classList: { remove() {}, toggle() {} } };
+test('el último golpe conserva el resultado y rechaza acciones del tablero anterior', () => {
+  const board = {classList: {remove() {}}};
+  const victory = {};
+  const root = {
+    childNodes: [board],
+    querySelector: selector => selector === '.board' && root.childNodes.includes(board) ? board : null,
+    replaceChildren(...children) { this.childNodes = children; }
+  };
+  const recorder = {clear() {}, begin() {}, finish: () => [{side: 'Enemigo'}]};
+  const battle = new BattleView({root}, recorder);
+  battle.representation.scene = {};
+  battle.layout = () => assert.fail('El tablero anterior no debe redibujarse');
+  const state = {phase: 'battle'};
+  let complete;
+  let completions = 0;
+  battle.play = (_batch, _state, done, options) => {
+    assert.equal(options.terminal, true);
+    complete = done;
+  };
+  battle.run(state, {}, 'Golpe', () => {
+    state.phase = 'victory';
+    root.replaceChildren(victory);
+  }, () => completions++);
+  assert.deepEqual(root.childNodes, [board]);
+  assert.equal(battle.layout, null);
+  battle.run(state, {}, 'Fin de turno', () => assert.fail('Acción obsoleta'), () => assert.fail());
+  complete();
+  assert.deepEqual(root.childNodes, [victory]);
+  assert.equal(battle.terminalPlayback, false);
+  assert.equal(completions, 1);
+});
+
+function fakeBattleView(createElement) {
+  const status = {}, effects = {}, retry = {};
+  const controls = { querySelector: selector => selector === 'select' ? effects
+    : selector === '.combat3d-retry' ? retry : status };
+  const added = [];
+  const board = { classList: { add: name => added.push(name) } };
   const center = { isConnected: true, dataset: {}, querySelector: () => controls,
-    ownerDocument: { createElement: () => { throw Error('Sin contexto gráfico'); } } };
-  const view = new BattleRepresentation({}, () => attempts++);
-  view.show({ center, board, visible: true });
-  assert.equal(mode.value, 'classic');
-  assert.equal(attempts, 0);
-  await view.select('3d');
-  assert.equal(mode.value, 'classic');
-  assert.equal(variant.hidden, true);
-  assert.match(status.textContent, /Se conserva el tablero clásico/);
+    ownerDocument: { createElement } };
+  return { view: { center, board, visible: true }, status, retry, added };
+}
+
+test('el combate arranca siempre en 3D y un fallo ofrece reintentar sin mostrar el tablero', async () => {
+  let attempts = 0;
+  const { view, status, retry, added } = fakeBattleView(() => { throw Error('Sin contexto gráfico'); });
+  const representation = new BattleRepresentation({}, () => attempts++);
+  representation.show(view);
+  await new Promise(setImmediate);
+  assert.deepEqual(added, ['board--3d-proxy']);
+  assert.equal(view.center.dataset.representation, 'error');
+  assert.equal(retry.hidden, false);
+  assert.match(status.textContent, /No se pudo mostrar el combate en 3D/);
+  assert.doesNotMatch(status.textContent, /clásico/);
+  assert.equal(representation.select, undefined);
+  representation.show(view);
+  assert.equal(attempts, 0, 'redibujar no reintenta solo');
+  representation.reset();
+  assert.equal(representation.error, '');
+});
+
+test('si el 3D no se descarga, reintentar recarga la página en vez de repetir el import', async () => {
+  const { view, status, retry } = fakeBattleView(() => ({}));
+  view.center.append = () => {};
+  view.center.ownerDocument.createElement = () => ({ remove() {} });
+  let loads = 0;
+  let reloads = 0;
+  const load = async () => {
+    loads++;
+    throw TypeError('Failed to fetch dynamically imported module');
+  };
+  const representation = new BattleRepresentation({}, load, () => reloads++);
+  const observer = globalThis.MutationObserver;
+  globalThis.MutationObserver = class { observe() {} disconnect() {} };
+  try {
+    representation.show(view);
+    await new Promise(setImmediate);
+    assert.match(status.textContent, /«Reintentar» recarga la página/);
+    retry.onclick();
+    assert.equal(reloads, 1);
+    assert.equal(loads, 1);
+  } finally {
+    globalThis.MutationObserver = observer;
+  }
 });

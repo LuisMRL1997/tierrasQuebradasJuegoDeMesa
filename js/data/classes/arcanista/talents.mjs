@@ -1,3 +1,5 @@
+import { AC_TACHION_GENERATOR_IDS } from './abilities.mjs';
+
 export const talents = {
   "acConvergence": [
     "Convergencia taquiónica",
@@ -21,11 +23,23 @@ export const talents = {
   ],
   "acSky2": [
     "Firmamento II",
-    "+2 FV máxima y +2 alcance en total."
+    "+2 FV máxima y +1 alcance de habilidades a distancia en total."
+  ],
+  "acSky3": [
+    "Firmamento III",
+    "+2 FV máxima y +2 alcance de habilidades a distancia en total."
   ],
   "acReap": [
-    "Segar",
+    "Segar I",
     "Cada impacto cuerpo a cuerpo inflige 1 de daño adicional y recupera 1 PS si causa daño."
+  ],
+  "acReap2": [
+    "Segar II",
+    "Cada impacto cuerpo a cuerpo inflige 2 de daño adicional y recupera 1 PS si causa daño."
+  ],
+  "acReap3": [
+    "Segar III",
+    "Cada impacto cuerpo a cuerpo inflige 2 de daño adicional y recupera 2 PS si causa daño."
   ],
   "acLock": [
     "Bloqueo temporal I",
@@ -61,11 +75,15 @@ export const talents = {
   ],
   "acCrit": [
     "Desintegración crítica I",
-    "Crítico de Desintegrar: +nivel daño."
+    "Crítico de Desintegrar: daño adicional igual a la mitad del nivel del personaje (redondeado hacia abajo)."
   ],
   "acCrit2": [
     "Desintegración crítica II",
-    "Ignora armadura física."
+    "Crítico de Desintegrar: daño adicional igual al nivel del personaje."
+  ],
+  "acCrit3": [
+    "Desintegración crítica III",
+    "Conserva el daño adicional e ignora la armadura física."
   ],
   "acDeep": [
     "Vacío profundo I",
@@ -73,7 +91,11 @@ export const talents = {
   ],
   "acDeep2": [
     "Vacío profundo II",
-    "Bonificación nivel +2."
+    "Corte de vacío: +2 daño más la mitad del nivel del personaje (redondeado hacia abajo)."
+  ],
+  "acDeep3": [
+    "Vacío profundo III",
+    "Corte de vacío: +2 daño más el nivel del personaje."
   ],
   "acChance": [
     "Probabilidad favorable I",
@@ -88,8 +110,16 @@ export const talents = {
     "Primer crítico natural del combate concede una acción."
   ],
   "acCarve": [
-    "Tallado psíquico",
-    "Recolectar crea cinco cuchillos normales."
+    "Tallado psíquico I",
+    "Cada piedra de Ráfaga inflige 1 de daño adicional."
+  ],
+  "acCarve2": [
+    "Tallado psíquico II",
+    "Cada piedra de Ráfaga inflige 2 de daño adicional."
+  ],
+  "acCarve3": [
+    "Tallado psíquico III",
+    "Cada piedra de Ráfaga inflige 3 de daño adicional y adquiere Filo: se incrusta y sirve para Extracción e Incrustar."
   ],
   "acMass": [
     "Extracción masiva I",
@@ -97,7 +127,11 @@ export const talents = {
   ],
   "acMass2": [
     "Extracción masiva II",
-    "Radio 2."
+    "Extrae proyectiles en radio 2."
+  ],
+  "acMass3": [
+    "Extracción masiva III",
+    "Extrae proyectiles en radio 3."
   ],
   "acPierce": [
     "Perforación profunda I",
@@ -105,7 +139,11 @@ export const talents = {
   ],
   "acPierce2": [
     "Perforación profunda II",
-    "Ignora armadura física."
+    "Incrustar: +1 daño por proyectil e ignora la mitad de la protección física (redondeada hacia abajo)."
+  ],
+  "acPierce3": [
+    "Perforación profunda III",
+    "Incrustar: +1 daño por proyectil e ignora toda la protección física."
   ],
   "acPost": [
     "Recuperación póstuma",
@@ -117,7 +155,11 @@ export const talents = {
   ],
   "acForce2": [
     "Fuerza de impacto II",
-    "Choques aturden, máximo una vez por turno."
+    "Empuje y Colisión desplazan +2 casillas."
+  ],
+  "acForce3": [
+    "Fuerza de impacto III",
+    "Conserva +2 casillas; los choques aturden, máximo una vez por turno."
   ],
   "acViolent": [
     "Atracción violenta I",
@@ -133,7 +175,11 @@ export const talents = {
   ],
   "acJump2": [
     "Salto espacial II",
-    "También el segundo."
+    "Primeros dos Teletransportes del combate sin FV."
+  ],
+  "acJump3": [
+    "Salto espacial III",
+    "Primeros tres Teletransportes del combate sin FV."
   ],
   "acDouble": [
     "Doble desplazamiento",
@@ -145,7 +191,11 @@ export const talents = {
   ],
   "acInertia2": [
     "Inercia temporal II",
-    "Dos objetivos activos."
+    "Conserva la reducción y permite dos objetivos activos."
+  ],
+  "acInertia3": [
+    "Inercia temporal III",
+    "Conserva la reducción y permite tres objetivos activos."
   ],
   "acDilation": [
     "Dilatación temporal I",
@@ -153,7 +203,11 @@ export const talents = {
   ],
   "acDilation2": [
     "Dilatación temporal II",
-    "Añade 2 movimiento."
+    "Aceleración añade 2 movimiento."
+  ],
+  "acDilation3": [
+    "Dilatación temporal III",
+    "Aceleración añade 3 movimiento."
   ],
   "acHorizon": [
     "Horizonte de sucesos I",
@@ -181,11 +235,15 @@ export const talents = {
   ],
   "acDevastate": [
     "Impacto devastador I",
-    "Colapso +nivel daño."
+    "Colapso: daño adicional igual a la mitad del nivel del personaje (redondeado hacia abajo)."
   ],
   "acDevastate2": [
     "Impacto devastador II",
-    "Crítico recupera 1 FV."
+    "Colapso: daño adicional igual al nivel del personaje."
+  ],
+  "acDevastate3": [
+    "Impacto devastador III",
+    "Conserva el daño adicional y sus críticos recuperan 1 FV."
   ],
   "acPressure": [
     "Presión gravitatoria I",
@@ -197,19 +255,27 @@ export const talents = {
   ],
   "acAmbush": [
     "Emboscada I",
-    "Primer ataque cuerpo a cuerpo tras Teletransporte +2 daño."
+    "Primer ataque cuerpo a cuerpo tras Teletransporte: +2 daño."
   ],
   "acAmbush2": [
     "Emboscada II",
-    "+nivel +2."
+    "Primer ataque cuerpo a cuerpo tras Teletransporte: +2 daño más la mitad del nivel del personaje (redondeado hacia abajo)."
+  ],
+  "acAmbush3": [
+    "Emboscada III",
+    "Primer ataque cuerpo a cuerpo tras Teletransporte: +2 daño más el nivel del personaje."
   ],
   "acVoracious": [
     "Drenaje voraz I",
-    "Drenar vida cura +2."
+    "Drenar vida aumenta su límite de curación en 1."
   ],
   "acVoracious2": [
     "Drenaje voraz II",
-    "Críticos duplican sanación."
+    "Drenar vida aumenta su límite de curación en 2."
+  ],
+  "acVoracious3": [
+    "Drenaje voraz III",
+    "Conserva +2 al límite de curación; los críticos duplican el límite."
   ],
   "acConsume": [
     "Consunción I",
@@ -217,7 +283,11 @@ export const talents = {
   ],
   "acConsume2": [
     "Consunción II",
-    "Recupera 2 FV."
+    "Matar con Drenar vida recupera 2 FV."
+  ],
+  "acConsume3": [
+    "Consunción III",
+    "Matar con Drenar vida recupera 3 FV."
   ],
   "acHunger": [
     "Hambre del abismo I",
@@ -279,4 +349,100 @@ export const groups = {
     "acThirst",
     "acFortune"
   ]
+};
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+const affinity = (...keys) => [{when:{any:keys.map(skill=>({skill}))},
+  reason: 'Combina con ' + keys.map(key=>({acPull:'Atracción',acSing:'Singularidad',acZone:'Distorsión',
+    acClone:'Reflejo exacto',acGravity:'Gravedad',acHug:'Abrazo del vacío',acVamp:'Vampirismo',
+    acVoid:'Corte de vacío',acDis:'Desintegrar',acVolley:'Ráfaga',acExtract:'Extracción',
+    acEmbed:'Incrustar',acTeleport:'Teletransporte'}[key])).join(', ') + '.'}];
+const drainAffinity = [{when:{any:['acDrain','acDrainForce','acDrainWill'].map(skill=>({skill}))},
+  reason:'Potencia los drenajes básicos que generan taquiones.'}];
+const meleeAffinity = [{when:{any:['acVoid','acHug','acTouch','acCollapse','acSingularCut'].map(skill=>({skill}))},
+  reason:'Favorece al Arcanista que golpea cuerpo a cuerpo.'}];
+const lockAffinity = [{when:{all:[{skill:'acSlow'},meleeAffinity[0].when]},
+  reason:'Necesita Ralentizar y se aprovecha con golpes cuerpo a cuerpo.'}];
+const luckAffinity = [{when:{any:[{attribute:7,min:4},{talent:'acLuck'}]},
+  reason:'Se aprovecha al invertir en Suerte.'}];
+
+export const talentMetadata = {
+  acReap: { level: 1, affinity: [{ when: {"any": [{"skill": "acVoid"}, {"skill": "acCollapse"}, {"skill": "acHug"}, {"skill": "acSingularCut"}]} }] },
+  acReap2: { level: 4, affinity: [{ when: {"any": [{"skill": "acVoid"}, {"skill": "acCollapse"}, {"skill": "acHug"}, {"skill": "acSingularCut"}]} }] },
+  acReap3: { level: 7, affinity: [{ when: {"any": [{"skill": "acVoid"}, {"skill": "acCollapse"}, {"skill": "acHug"}, {"skill": "acSingularCut"}]} }] },
+  acCrit: { level: 3, affinity: [{ when: {"skill": "acDis"} }] },
+  acCrit2: { level: 6, affinity: [{ when: {"skill": "acDis"} }] },
+  acCrit3: { level: 9, affinity: [{ when: {"skill": "acDis"} }] },
+  acDeep: { level: 1, affinity: [{ when: {"skill": "acVoid"} }] },
+  acDeep2: { level: 4, affinity: [{ when: {"skill": "acVoid"} }] },
+  acDeep3: { level: 7, affinity: [{ when: {"skill": "acVoid"} }] },
+  acDevastate: { level: 7, affinity: [{ when: {"skill": "acCollapse"} }] },
+  acDevastate2: { level: 10, affinity: [{ when: {"skill": "acCollapse"} }] },
+  acDevastate3: { level: 13, affinity: [{ when: {"skill": "acCollapse"} }] },
+  acAmbush: { level: 3, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acAmbush2: { level: 6, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acAmbush3: { level: 9, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acCarve: { level: 3, affinity: [{ when: {"skill": "acVolley"} }] },
+  acCarve2: { level: 6, affinity: [{ when: {"skill": "acVolley"} }] },
+  acCarve3: { level: 9, affinity: [{ when: {"skill": "acVolley"} }] },
+  acMass: { level: 5, affinity: [{ when: {"skill": "acExtract"} }] },
+  acMass2: { level: 8, affinity: [{ when: {"skill": "acExtract"} }] },
+  acMass3: { level: 11, affinity: [{ when: {"skill": "acExtract"} }] },
+  acPierce: { level: 5, affinity: [{ when: {"skill": "acEmbed"} }] },
+  acPierce2: { level: 8, affinity: [{ when: {"skill": "acEmbed"} }] },
+  acPierce3: { level: 11, affinity: [{ when: {"skill": "acEmbed"} }] },
+  acForce: { level: 1, affinity: [{ when: {"any": [{"skill": "acPush"}, {"skill": "acCollision"}]} }] },
+  acForce2: { level: 4, affinity: [{ when: {"any": [{"skill": "acPush"}, {"skill": "acCollision"}]} }] },
+  acForce3: { level: 7, affinity: [{ when: {"any": [{"skill": "acPush"}, {"skill": "acCollision"}]} }] },
+  acSky: { level: 1 },
+  acSky2: { level: 4 },
+  acSky3: { level: 7 },
+  acJump: { level: 1, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acJump2: { level: 4, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acJump3: { level: 7, affinity: [{ when: {"skill": "acTeleport"} }] },
+  acDilation: { level: 7, affinity: [{ when: {"skill": "acHaste"} }] },
+  acDilation2: { level: 10, affinity: [{ when: {"skill": "acHaste"} }] },
+  acDilation3: { level: 13, affinity: [{ when: {"skill": "acHaste"} }] },
+  acInertia: { level: 3, affinity: [{ when: {"skill": "acSlow"} }] },
+  acInertia2: { level: 6, affinity: [{ when: {"skill": "acSlow"} }] },
+  acInertia3: { level: 9, affinity: [{ when: {"skill": "acSlow"} }] },
+  acVoracious: { level: 1, affinity: [{ when: {"skill": "acDrain"} }] },
+  acVoracious2: { level: 4, affinity: [{ when: {"skill": "acDrain"} }] },
+  acVoracious3: { level: 7, affinity: [{ when: {"skill": "acDrain"} }] },
+  acConsume: { level: 3, affinity: [{ when: {"skill": "acDrain"} }] },
+  acConsume2: { level: 6, affinity: [{ when: {"skill": "acDrain"} }] },
+  acConsume3: { level: 9, affinity: [{ when: {"skill": "acDrain"} }] },
+  acAbyssHunger: { level: 1, affinity: drainAffinity },
+  acAbyssHunger2: { level: 4, affinity: drainAffinity },
+  acLock: { level: 3, affinity: lockAffinity },
+  acLock2: { level: 6, affinity: lockAffinity },
+  acLock3: { level: 9, affinity: lockAffinity },
+  acDestiny: { level: 1, affinity: luckAffinity },
+  acDestiny2: { level: 4, affinity: luckAffinity },
+  acDestiny3: { level: 7, affinity: luckAffinity },
+  acChance: { level: 1 },
+  acChance2: { level: 4 },
+  acViolent: { level: 3, affinity: affinity('acPull') },
+  acViolent2: { level: 6, affinity: affinity('acPull') },
+  acHorizon: { level: 3, affinity: affinity('acSing') },
+  acHorizon2: { level: 6, affinity: affinity('acSing') },
+  acExtreme: { level: 5, affinity: affinity('acZone') },
+  acExtreme2: { level: 8, affinity: affinity('acZone') },
+  acMirage: { level: 3, affinity: affinity('acClone') },
+  acMirage2: { level: 6, affinity: affinity('acClone') },
+  acPressure: { level: 5, affinity: affinity('acGravity') },
+  acPressure2: { level: 8, affinity: affinity('acGravity') },
+  acHunger: { level: 3, affinity: affinity('acHug') },
+  acHunger2: { level: 6, affinity: affinity('acHug') },
+  acThirst: { level: 5, affinity: affinity('acVamp') },
+  acThirst2: { level: 8, affinity: affinity('acVamp') },
+  acConvergence: { level: 1, affinity: [{when:{any:AC_TACHION_GENERATOR_IDS.map(skill=>({skill}))},
+    reason:'Se activa con críticos de habilidades ofensivas que generan taquiones.'}] },
+  acVoidEdge: { level: 1, affinity: affinity('acVoid') },
+  acLuck: { level: 5 },
+  acNova: { level: 5, affinity: affinity('acDis') },
+  acPerfect: { level: 3 },
+  acPost: { level: 1, affinity: affinity('acVolley','acExtract','acEmbed') },
+  acDouble: { level: 3, affinity: affinity('acTeleport') },
+  acFortune: { level: 1, affinity: meleeAffinity }
 };

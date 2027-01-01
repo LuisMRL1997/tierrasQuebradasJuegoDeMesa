@@ -1,32 +1,50 @@
 // Recorrido libre de un mapa. Lo usan el explorador y la prueba integrada del editor.
 // El estado lógico vive en js/exploration/; aquí se une con las figuras, la vista y los controles.
 import { createAssetCache } from '../combat3d/asset-cache.mjs';
+import { createActions, KEY_BINDINGS } from '../campaign/input-actions.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
+import { createPeers } from '../exploration/peers.mjs';
 import { advance, freeSpot, planWalk } from '../exploration/path.mjs';
 import { createPointerInput } from '../exploration/pointer.mjs';
 import { createSceneOverlay } from '../exploration/scene-overlay.mjs';
+import { createIndicatorSprites } from '../exploration/indicator-sprites.mjs';
+import { mapSigns } from '../exploration/quest-indicators.mjs';
+import { ambushSpring, steering } from '../exploration/shared-control.mjs';
+import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
+import {
+  containerType, EXIT_FLAG, EXIT_TEXT, isRegionExit, searchedFlag, springs, triggerOf
+} from '../exploration/region-encounters.mjs';
 import { createActor } from './actors.mjs';
 import { createWalker, segmentHitsBox, surfacePoint, terrainAt } from './collision.mjs';
+import { surfaceAt } from './floor-surface.mjs';
+import { createFootsteps, heardFrom } from '../exploration/footsteps.mjs';
 import { createControls } from './controls.mjs';
+import { createExplorationRenderClock } from './exploration-render-clock.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
 const STRIDE = 0.55;
+const SERVICES = { merchant: 'Ver la mercancía', rest: 'Descansar y reponer fuerzas' };
 const SOLO = [{ id: 'exploradora', name: 'Exploradora', config: 'exploradora_alba' }];
 
 // members: figuras del grupo. initial: estado recuperado. encounter(...): inicia el combate del mapa.
 // fallen(): quién ha caído en la campaña y no puede moverse hasta el siguiente encuentro.
 export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
-  fallen = () => new Set()
+  fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
+  // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
+  remote = null, modalOpen = () => false,
+  // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
+  region = null
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
   const party = createPartyActors(loader);
   const overlay = createSceneOverlay(view.scene);
+  const signs = createIndicatorSprites(view.scene);
   const dialogue = createDialogueBox(ui.dialog);
   let story = initial ?? createState(null, members);
   let map = null;
@@ -36,25 +54,38 @@ export function createExploration({
   let route = [];
   let approach = null;
   let down = new Set();
+  let able = true;
   let ignored = null;
   let active = false;
   let busy = false;
+  let covered = false;
   let fighting = false;
   let travelled = 0;
+  const footsteps = createFootsteps();
   let last = 0;
   let frame = 0;
   let generation = 0;
+  let renderedFrames = 0;
+  const renderClock = createExplorationRenderClock();
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const connected = () => story.participants.filter(item => item.connected).map(item => item.id);
   const present = () => connected().filter(id => !down.has(id));
   const leader = () => party.get(story.controlled);
+  const peers = createPeers(party);
 
   const state = () => ({
     map: map?.id, x: leader()?.root.position.x, z: leader()?.root.position.z, animation: leader()?.animation,
     trigger: trigger?.item.id ?? null, resources: { ...view.renderer.info.memory },
     faded: view.built?.occluders.filter(item => item.faded).length ?? 0, busy, fighting,
-    grid: overlay.cells, yaw: view.yaw
+    grid: overlay.cells, yaw: view.yaw, renderMode: renderClock.mode, renderedFrames,
+    party: present().filter(id => party.get(id)).map(id => ({ id, ...party.pose(id) }))
   });
+
+  // Dónde está cada figura a la vista, para el minimapa.
+  const locate = () => (map && leader()?.root.parent ? {
+    map, figures: connected().filter(id => party.get(id)?.root.parent).map(id => ({ id, ...party.pose(id) }))
+  } : null);
 
   function commit(next) {
     if (next === story) return;
@@ -64,16 +95,19 @@ export function createExploration({
 
   const remember = () => commit(present().reduce((next, id) => move(next, id, party.pose(id)), story));
 
-  const close = () => dialogue.hide();
+  const talks = createTalkDismissal(dialogue, remote);
+  const close = () => talks.hide();
+  const dismiss = () => talks.dismiss();
 
   function show(title, text) {
-    dialogue.show(title, text);
+    talks.notice(title, text);
   }
 
   function clearActors() {
     for (const npc of npcs) npc.dispose();
     npcs = [];
     overlay.clear();
+    signs.clear();
   }
 
   const halt = () => {
@@ -81,11 +115,12 @@ export function createExploration({
     approach = null;
   };
 
-  // Aparta de la marcha a los caídos y pasa el mando a quien siga en pie.
+  // Aparta de la marcha a los caídos.
   function muster() {
     down = fallen();
-    const ids = present();
-    if (ids.length && !ids.includes(story.controlled)) commit(control(story, ids[0]));
+    const lead = steering(story.controlled, present(), Boolean(remote));
+    able = lead.able;
+    if (lead.controlled !== story.controlled) commit(control(story, lead.controlled));
     party.highlight(story.controlled);
     for (const id of connected()) if (down.has(id)) party.down(id);
   }
@@ -93,7 +128,7 @@ export function createExploration({
   // Un acecho junto al que se aparece no salta hasta que el grupo se aleje y vuelva.
   function disarm() {
     const near = nearest(story, map, leader().root.position);
-    ignored = near?.item.kind === 'encounter' ? near.item.id : null;
+    ignored = near && springs(map, near.item) ? near.item.id : null;
   }
 
   // Coloca al grupo alrededor de un punto sin atravesar paredes ni subir a plataformas.
@@ -148,6 +183,9 @@ export function createExploration({
     const positions = places ?? gather(spawn, (spawn.rotation ?? 0) * Math.PI / 180);
     for (const { id, ...pose } of positions) party.place(map, id, pose);
     party.add(view.scene);
+    for (const { id } of members) {
+      if (!positions.some(item => item.id === id)) party.get(id)?.root.removeFromParent();
+    }
     commit(travel(story, map.id, positions));
     muster();
     disarm();
@@ -192,11 +230,15 @@ export function createExploration({
       overlay.hideGrid();
       fighting = false;
       busy = false;
+      settled();
     }
   }
 
+  // Comerciantes y lugares de descanso añaden su servicio a la conversación.
   function talk(item, page) {
-    dialogue.show(page.title, page.text, page.options, option => {
+    const offer = service && SERVICES[item.kind];
+    dialogue.show(page.title, page.text, offer ? [...page.options, { text: offer, service: item.kind }] : page.options, option => {
+      if (option.service) return attend(option.service, item.id);
       const result = choose(story, item, option);
       commit(result.state);
       if (result.encounter) return startEncounter(result.encounter);
@@ -205,17 +247,39 @@ export function createExploration({
   }
 
   async function interact() {
-    if (!active || busy) return;
-    if (dialogue.open) return close();
+    if (!active || busy || paused()) return;
+    if (dialogue.open) return dismiss();
     if (!trigger) return;
+    if (!able) {
+      ui.status.textContent = 'Tu héroe está caído: necesita que el grupo descanse.';
+      return;
+    }
     const { kind, item } = trigger;
+    if (remote) {
+      remember();
+      const scenario = map.id;
+      // Solo suena lo que el servidor admite.
+      return Promise.resolve(remote.use(item.id, party.pose(story.controlled))).then(result => {
+        if (result?.accepted) {
+          if (kind === 'interaction') events.emit('interaction', { scenario, id: item.id, kind: item.kind ?? 'examine' });
+          else events.emit('door', { scenario, id: item.id });
+        }
+        return result;
+      });
+    }
     if (kind === 'interaction') {
       events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
-      if (item.encounter) return startEncounter(item.encounter);
+      const zone = triggerOf(map, item);
+      if (zone) return startEncounter(zone);
+      if (region && containerType(map.id, item.id)) return rummage(item);
       const result = open(story, map, item);
       commit(result.state);
       talk(item, result.page);
       return;
+    }
+    if (isRegionExit(map.id, item.id)) {
+      commit(flagged(EXIT_FLAG));
+      return show(item.prompt, EXIT_TEXT);
     }
     if (!item.target) return show(item.prompt, item.lockedText ?? 'Este acceso todavía no está disponible.');
     const access = pass(story, map, item);
@@ -232,12 +296,46 @@ export function createExploration({
     }
   }
 
-  function switchMember() {
+  const flagged = flag => (story.flags.includes(flag) ? story : { ...story, flags: [...story.flags, flag] });
+
+  function rummage(item) {
+    const present = page => dialogue.show(page.title, page.text, page.options,
+      option => present(region.claim(map.id, item, option.hero)));
+    try {
+      const page = region.search(map.id, item);
+      commit(flagged(searchedFlag(item.id)));
+      present(page);
+    } catch (error) {
+      show('No se puede registrar', error.message);
+    }
+  }
+
+  // Pausa el recorrido mientras hay un panel abierto.
+  async function attend(kind, id) {
     if (busy || !map) return;
+    halt();
+    dismiss();
+    busy = true;
+    // La gestión y la tienda son pantallas opacas; el descanso no lo es.
+    covered = kind === 'characters' || kind === 'merchant';
+    try {
+      await service(kind, id);
+    } catch (error) {
+      show('No disponible', error.message);
+    } finally {
+      covered = false;
+      busy = false;
+      muster();
+    }
+  }
+
+  function switchMember() {
+    if (busy || !map || remote) return;
     const ids = present();
     remember();
     commit(control(story, ids[(ids.indexOf(story.controlled) + 1) % ids.length]));
     party.highlight(story.controlled);
+    renderClock.reset();
     halt();
   }
 
@@ -246,13 +344,17 @@ export function createExploration({
   const controls = createControls(window, ui.stick, interact);
   ui.action.addEventListener('click', interact);
   const closeButton = ui.dialog.querySelector(':scope > button');
-  closeButton.addEventListener('click', close);
+  closeButton.addEventListener('click', dismiss);
+  const act = createActions({
+    rotateLeft: () => rotate(-1),
+    rotateRight: () => rotate(1),
+    switchMember: () => members.length > 1 && !dialogue.open && !fighting && switchMember(),
+    openCharacters: () => !busy && openCharacters()
+  });
   const keys = event => {
-    if (event.key === 'Escape') close();
-    if (!active || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
-    if (event.code === 'KeyQ') rotate(-1);
-    if (event.code === 'KeyR') rotate(1);
-    if (event.code === 'KeyC' && !event.altKey && members.length > 1 && !dialogue.open && !fighting) switchMember();
+    if (event.key === 'Escape') dismiss();
+    if (!active || paused() || event.ctrlKey || event.metaKey || event.target.closest?.('input, select, textarea')) return;
+    if (!event.altKey) act(KEY_BINDINGS[event.code]);
   };
   window.addEventListener('keydown', keys);
 
@@ -327,9 +429,9 @@ export function createExploration({
     ...connected().filter(id => down.has(id)).map(id => party.pose(id))
   ];
 
-  function step(dt) {
+  function step(dt, elapsed) {
     const input = controls.read();
-    const heading = !dialogue.open && !busy ? steer(input) : null;
+    const heading = able && !dialogue.open && !busy && !paused() ? steer(input) : null;
     if (heading) {
       const speed = (heading.run ? SPEED.run : SPEED.walk) * heading.pace;
       // En una ruta no se pasa de largo del siguiente punto.
@@ -340,17 +442,20 @@ export function createExploration({
       if (travelled >= STRIDE) {
         travelled = 0;
         const { x, z } = leader().root.position;
-        events.emit('step', { surface: terrainAt(map, x, z).type, run: heading.run });
+        events.emit('step', { surface: surfaceAt(map, x, z), run: heading.run });
       }
-      party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
+      if (!remote) party.follow(map, walker, present(), story.controlled, speed, dt, obstacles());
     } else if (!busy) {
       // Al detenerse se guarda dónde queda cada uno.
       if (leader().animation !== 'idle') remember();
-      party.idle(story.controlled);
-      party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
+      if (able) party.idle(story.controlled);
+      if (!remote) party.follow(map, walker, present(), story.controlled, SPEED.walk, dt, obstacles());
     }
-    party.update(dt);
-    for (const npc of npcs) npc.update(dt);
+    if (remote) {
+      peers.step(walker, map, present().filter(id => id !== story.controlled), elapsed);
+      remote.moved(party.pose(story.controlled), !!heading);
+    }
+    hearOthers();
     view.focus.lerp(leader().root.position, Math.min(1, dt * 6));
     if (busy) {
       trigger = null;
@@ -359,8 +464,26 @@ export function createExploration({
     }
     ui.action.hidden = !trigger;
     ui.action.textContent = trigger ? `${trigger.item.prompt} (E)` : '';
-    overlay.spin(dt);
   }
+
+  function hearOthers() {
+    const own = leader().root.position;
+    const angle = (view.mode === 'isometric' ? Math.PI / 4 : 0) + view.yaw;
+    for (const id of present()) {
+      if (id === story.controlled) continue;
+      const actor = party.get(id);
+      const { x, z } = actor.root.position;
+      if (footsteps.track(id, { x, z })) {
+        events.emit('footstep', {
+          surface: surfaceAt(map, x, z), run: actor.animation === 'run', ...heardFrom(own, { x, z }, angle)
+        });
+      }
+    }
+  }
+
+  const spring = ambushSpring({
+    remote, encounter, start: startEncounter, pose: () => party.pose(story.controlled)
+  });
 
   function sense() {
     const position = leader().root.position;
@@ -369,12 +492,13 @@ export function createExploration({
     if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
     trigger = nearest(story, map, position);
     overlay.mark(map, marked());
+    signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
-    const ambush = trigger?.item.kind === 'encounter' && trigger.item.encounter ? trigger.item : null;
+    const ambush = trigger && springs(map, trigger.item) ? trigger.item : null;
     if (!ambush) ignored = null;
-    else if (ambush.hidden && ignored !== ambush.id && !dialogue.open && encounter) {
+    else if (ignored !== ambush.id && !dialogue.open && spring && able) {
       ignored = ambush.id;
-      startEncounter(ambush.encounter);
+      spring(ambush);
     }
   }
 
@@ -387,18 +511,72 @@ export function createExploration({
 
   function tick(time) {
     if (!active) return;
-    const dt = Math.min(0.05, (time - last) / 1000 || 0);
+    const elapsed = (time - last) / 1000 || 0;
+    const dt = Math.min(0.05, elapsed);
     last = time;
-    if (map && leader()) {
-      step(dt);
-      occlusion();
+    if (map && leader()) step(dt, elapsed);
+    // El servidor, la entrada y las posiciones se siguen actualizando bajo los paneles.
+    // Con movimiento reducido conservamos la cadencia normal mientras alguien camina.
+    const moving = motionPreference.matches && present().some(id =>
+      ['walk', 'run'].includes(party.get(id)?.animation));
+    const draw = renderClock.next(time, {
+      covered, modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
+      visualRevision: view.visualRevision
+    });
+    if (draw !== null) {
+      if (map && leader()) {
+        // Animaciones y marcadores son presentación: se actualizan con el reloj de dibujo.
+        party.update(draw);
+        for (const npc of npcs) npc.update(draw);
+        overlay.spin(draw);
+        occlusion();
+      }
+      view.render(draw);
+      renderedFrames++;
     }
-    view.render(dt);
     frame = requestAnimationFrame(tick);
   }
 
+  // Estado confirmado por el servidor: la posición propia solo se corrige al entrar en un escenario.
+  function sync(next) {
+    story = { ...next, controlled: story.controlled };
+    // Un descanso puede haber levantado a alguien.
+    const before = down;
+    down = fallen();
+    for (const id of before) if (!down.has(id)) party.idle(id);
+    able = steering(story.controlled, present(), true).able;
+    for (const item of next.participants) {
+      const actor = party.get(item.id);
+      if (item.id === story.controlled || !actor) continue;
+      // Quien está en otro escenario no se ve; al llegar aparece donde está.
+      if (!item.connected) actor.root.removeFromParent();
+      else {
+        if (!actor.root.parent && map) {
+          party.place(map, item.id, item);
+          view.scene.add(actor.root);
+        }
+        peers.aim(item.id, item);
+      }
+    }
+  }
+
+  function talkRemote(page, kind, id) {
+    if (!page) return talks.end();
+    const offer = service && SERVICES[kind];
+    talks.show(page.title, page.text, offer ? [...page.options, { text: offer, service: kind }] : page.options,
+      option => (option.service ? attend(option.service, id) : remote.choose(page.options.indexOf(option))));
+  }
+
   return {
-    state, enter, interact, rotate, switchMember, startEncounter,
+    sync, talkRemote,
+    peer: (id, pose) => id !== story.controlled && peers.aim(id, pose),
+    control(id) {
+      story = control(story, id);
+      party.highlight(story.controlled);
+      renderClock.reset();
+    },
+    state, locate, enter, interact, rotate, switchMember, startEncounter, attend,
+    get map() { return map; },
     get story() { return story; },
     get route() { return route.map(point => ({ ...point })); },
     walkTo,
@@ -415,6 +593,8 @@ export function createExploration({
       active = false;
       generation++;
       busy = false;
+      covered = false;
+      renderClock.reset();
       halt();
       cancelAnimationFrame(frame);
       clearActors();
@@ -430,6 +610,7 @@ export function createExploration({
       halt();
       for (const id of present()) party.place(map, id, { x, z, rotation: party.pose(id).rotation });
       view.focus.copy(leader().root.position);
+      renderClock.reset();
       remember();
     },
     dispose() {
@@ -439,10 +620,11 @@ export function createExploration({
       releasePointer();
       dialogue.dispose();
       overlay.dispose();
+      signs.dispose();
       party.dispose();
       loader.dispose();
       ui.action.removeEventListener('click', interact);
-      closeButton.removeEventListener('click', close);
+      closeButton.removeEventListener('click', dismiss);
     }
   };
 }

@@ -113,7 +113,7 @@ test('las definitivas conservan sus requisitos de nivel', () => {
 
   const html = views.wisdomUI(p, 0, true);
 
-  assert.match(html, /Requiere nivel 10/);
+  assert.match(html, /Requiere nivel 20/);
   assert.doesNotMatch(html, /data-wisdom="0,ultimate,1"/);
 });
 

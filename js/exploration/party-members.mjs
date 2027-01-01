@@ -12,13 +12,13 @@ export const DEMO_HEROES = Object.freeze([
   hero('Ada', 'barbaro', 0, { charge: 1 }, 'baIra'),
   hero('Luz', 'aruspice', 2, { heal: 1 }, 'wildAruspice'),
   {
-    ...hero('Ena', 'evocador', 2, { evshock: 1 }, 'evOssuary'),
+    ...hero('Ena', 'evocador', 2, { evshock: 1 }, 'evPersist'),
     attrs: [0, 0, 1, 0, 4, 0, 0, 0, 0, 0]
   }
 ]);
 
 // La apariencia y el equipo salen de la misma proyección que usa el combate 3D.
-const figure = (unit, index) => ({
+export const figure = (unit, index) => ({
   id: `p${index + 1}`, name: unit.name,
   config: mergeAppearanceWithGear(sanitizeAppearance(unit.appearance3d, unit.cls), unit, unit.name)
 });
@@ -40,7 +40,7 @@ export function campaignGroups(repository) {
       try {
         const state = repository.read(cover.id);
         if (!state.party?.length || state.party.length > MAX_PARTICIPANTS) return [];
-        return [{ id: cover.id, label: cover.title, members: state.party.map(figure) }];
+        return [{ id: cover.id, label: cover.title, members: state.party.map(figure), musicHero: state.party[0] }];
       } catch {
         return [];
       }

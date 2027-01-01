@@ -1,3 +1,4 @@
+import { firmamentRange } from '../systems/arcane-rules.mjs';
 // Controles de combate extraídos del render histórico; el contexto consulta el motor vigente.
 
 export function familiar(previous, context) {
@@ -433,7 +434,7 @@ export function arcane(previous, context) {
     if(context.mode!=='battle'||context.state?.phase!=='battle')return;
     let p=(0,context.current)(),right=(0,context.$)('.right');
     if(p.cls!=='arcanista'||!right)return;
-    for(let k of ['acGather','acTeleport','acVamp']){
+    for(let k of ['acTeleport','acVamp']){
       let b=context.document.querySelector(`[data-skill="${k}"]`);
       if(b&&(0,context.canUseSkill)(p,k))b.disabled=false
     }
@@ -442,7 +443,7 @@ export function arcane(previous, context) {
     b.className='panel';
     b.innerHTML='<div class="eyebrow">Arcano · espacio y proyectiles</div><small>Recorrido este turno: '+(p.acTravel||0)+' · Suerte: '+(0,context.effectiveAttr)(p,7)+'</small>';
     if(context.selected==='acVolley')b.innerHTML+='<label>Munición<select id="acAmmo">'+context.AC_AMMO.map(k=>`<option value="${k}" ${k===context.acAmmo?'selected':''}>${(0,context.wildAmmoName)(k)} (${(0,context.wildAmmoCount)(p,k)})</option>`).join('')+'</select></label>';
-    if(context.selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+(0,context.acR)(p,'acSky')+(0,context.acN)(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===(0,context.acTarget)(p)?'selected':''}>${(0,context.esc)(a.name)}</option>`).join('')+'</select></label>';
+    if(context.selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+firmamentRange((0,context.acR)(p,'acSky'))+(0,context.acN)(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===(0,context.acTarget)(p)?'selected':''}>${(0,context.esc)(a.name)}</option>`).join('')+'</select></label>';
     if(context.selected==='acCollision')b.innerHTML+='<label>Dirección<select id="acDir">'+[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]].map((d,i)=>`<option value="${d}" ${String(d)===String(context.acDirection)?'selected':''}>${['↖','↑','↗','←','→','↙','↓','↘'][i]}</option>`).join('')+'</select></label>';
     if(context.acOmni)b.innerHTML+=`<small>Omnicorte: ${context.acOmni.left} cortes restantes.</small><button id="acContinue">Elegir siguiente objetivo</button><button id="acStop">Finalizar Omnicorte</button>`;
     if((0,context.acCopies)(p).some(f=>f.acUbi)&&!p.acUsed?.ubiSwap)b.innerHTML+='<button id="acUSwap">Intercambiar con reflejo</button>';
@@ -478,17 +479,11 @@ export function arcane(previous, context) {
 export function arcaneMastery(previous, context) {
   return function(){
     let p=context.state?.phase==='battle'?(0,context.current)():null;
-    if((0,context.acStarReady)(p))context.selected='acStar';else if(context.selected==='acStar')context.selected='move';
     previous();
     if(context.mode!=='battle'||context.state?.phase!=='battle'||p?.cls!=='arcanista')return;
     let right=(0,context.$)('.right');
     if(!right)return;
-    (0,context.renderArcaneStatus)(p,{$:context.$,document:context.document,right,acStarCount:context.acStarCount,acStarRange:context.acStarRange,acFade:context.acFade,acStarReady:context.acStarReady,acBlind:context.acBlind,discard:()=>{
-      p.acStars=0;
-      context.selected='move';
-      (0,context.save)();
-      (0,context.render)()
-    }})
+    (0,context.renderArcaneStatus)(p,{document:context.document,right,acStarCount:context.acStarCount,acFade:context.acFade,acBlind:context.acBlind})
   };
 }
 

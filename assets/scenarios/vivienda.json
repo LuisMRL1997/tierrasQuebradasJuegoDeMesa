@@ -1,0 +1,376 @@
+{
+ "version": 1,
+ "id": "vivienda",
+ "name": "Vivienda de varias habitaciones",
+ "size": {
+  "width": 16,
+  "depth": 14
+ },
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": 0,
+   "z": 6
+  }
+ ],
+ "ground": "grass",
+ "models": {},
+ "lighting": {
+  "time": "day"
+ },
+ "atmosphere": {},
+ "materials": {},
+ "terrain": [],
+ "objects": [
+  {
+   "id": "pieza-1",
+   "type": "suelo",
+   "x": -3.5,
+   "z": -2.5,
+   "size": [
+    5,
+    0.03,
+    5
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-2",
+   "type": "suelo",
+   "x": 3.5,
+   "z": -2.5,
+   "size": [
+    5,
+    0.03,
+    5
+   ],
+   "options": {
+    "material": "piedra"
+   }
+  },
+  {
+   "id": "pieza-3",
+   "type": "suelo",
+   "x": 0,
+   "z": -2.5,
+   "size": [
+    2,
+    0.03,
+    5
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "id": "pieza-4",
+   "type": "suelo",
+   "x": 0,
+   "z": 2.5,
+   "size": [
+    12,
+    0.03,
+    5
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-5",
+   "type": "muro",
+   "x": -3.5,
+   "z": -5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo",
+    "opening": "ventana"
+   }
+  },
+  {
+   "id": "pieza-6",
+   "type": "muro",
+   "x": 0,
+   "z": -5,
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo",
+    "opening": "ventana"
+   }
+  },
+  {
+   "id": "pieza-7",
+   "type": "muro",
+   "x": 3.5,
+   "z": -5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "arenisca",
+    "opening": "ventana",
+    "state": "deteriorada"
+   }
+  },
+  {
+   "id": "pieza-8",
+   "type": "muro",
+   "x": -6,
+   "z": -2.5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "id": "pieza-9",
+   "type": "muro",
+   "x": 6,
+   "z": -2.5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "arenisca",
+    "state": "deteriorada"
+   }
+  },
+  {
+   "id": "pieza-10",
+   "type": "muro",
+   "x": -6,
+   "z": 2.5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "madera",
+    "opening": "ventana"
+   }
+  },
+  {
+   "id": "pieza-11",
+   "type": "muro",
+   "x": 6,
+   "z": 2.5,
+   "size": [
+    5,
+    2.2,
+    0.25
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "madera",
+    "opening": "ventana"
+   }
+  },
+  {
+   "id": "pieza-12",
+   "type": "muro",
+   "x": -1,
+   "z": -2.5,
+   "size": [
+    5,
+    2.2,
+    0.2
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "madera",
+    "opening": "puerta"
+   }
+  },
+  {
+   "id": "pieza-13",
+   "type": "muro",
+   "x": 1,
+   "z": -2.5,
+   "size": [
+    5,
+    2.2,
+    0.2
+   ],
+   "rotation": 90,
+   "options": {
+    "material": "piedra",
+    "opening": "puerta"
+   }
+  },
+  {
+   "id": "pieza-14",
+   "type": "muro",
+   "x": -3.5,
+   "z": 0,
+   "size": [
+    5,
+    2.2,
+    0.2
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-15",
+   "type": "muro",
+   "x": 3.5,
+   "z": 0,
+   "size": [
+    5,
+    2.2,
+    0.2
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-16",
+   "type": "muro",
+   "x": -3.5,
+   "z": 5,
+   "size": [
+    5,
+    1,
+    0.25
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-17",
+   "type": "muro",
+   "x": 0,
+   "z": 5,
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "madera",
+    "opening": "puerta"
+   }
+  },
+  {
+   "id": "pieza-18",
+   "type": "muro",
+   "x": 3.5,
+   "z": 5,
+   "size": [
+    5,
+    1,
+    0.25
+   ],
+   "options": {
+    "material": "madera"
+   }
+  },
+  {
+   "id": "pieza-19",
+   "type": "bed",
+   "x": -4.5,
+   "z": -3.8
+  },
+  {
+   "id": "pieza-20",
+   "type": "wardrobe",
+   "x": -2.2,
+   "z": -4.5
+  },
+  {
+   "id": "pieza-21",
+   "type": "rug",
+   "x": -3.5,
+   "z": -2
+  },
+  {
+   "id": "pieza-22",
+   "type": "table",
+   "x": 3.8,
+   "z": -2.5
+  },
+  {
+   "id": "pieza-23",
+   "type": "chair",
+   "x": 3.8,
+   "z": -1.6,
+   "rotation": 180
+  },
+  {
+   "id": "pieza-24",
+   "type": "chest",
+   "x": 5.2,
+   "z": -4.3
+  },
+  {
+   "id": "pieza-25",
+   "type": "table",
+   "x": -3.5,
+   "z": 2.5
+  },
+  {
+   "id": "pieza-26",
+   "type": "chair",
+   "x": -3.5,
+   "z": 3.4,
+   "rotation": 180
+  },
+  {
+   "id": "pieza-27",
+   "type": "rug",
+   "x": 2.5,
+   "z": 2.5
+  },
+  {
+   "id": "pieza-28",
+   "type": "chest",
+   "x": 5.3,
+   "z": 0.6
+  }
+ ],
+ "colliders": [],
+ "npcs": [
+  {
+   "id": "anfitriona",
+   "name": "Anfitriona",
+   "preset": "enana",
+   "x": 0.6,
+   "z": 0.4,
+   "rotation": 0
+  }
+ ],
+ "interactions": [],
+ "transitions": [],
+ "combatZones": [],
+ "layers": [],
+ "levels": [],
+ "connections": [],
+ "pois": [],
+ "combatRegions": [],
+ "encounters": []
+}

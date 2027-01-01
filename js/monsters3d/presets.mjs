@@ -26,7 +26,42 @@ const archetype = (id, kit, extra = {}) => humanoid(id, "archetype", {
   ...clothed("long_sleeve", "long"), skinColor: "#B98563", belt: "belt_leather", ...kit,
 }, extra);
 
+// Pueblos y habitantes: apariencia de la biblioteca, sin reglas de juego.
+const folk = (id, name, character, extra) => humanoid(id, "folk", character, { name, ...extra });
+const colorSet = (primary, secondary, accent = "#D8CFBA", glow = "#FFB45A") => ({ primary, secondary, accent, glow });
+
+const goblin = (id, name, character) => folk(id, name, { skinColor: "#6F8F45", eyeColor: "#E8B11E", ...character }, {
+  size: 0.68, width: 0.92, proportions: { head: 1.35, hands: 1.35, arms: 1.1 },
+  parts: ["goblin_ears", "goblin_nose"], palette: colorSet("#6F8F45", "#3F5227"),
+});
+const dwarf = (id, name, character) => folk(id, name, {
+  build: "broad", skinColor: "#C08A68", hairColor: "#8A3F1D", boots: "leather", belt: "belt_leather", ...character,
+}, { size: 0.76, width: 1.38, proportions: { head: 1.22, torso: 1.08, hands: 1.25 } });
+const fairy = (id, name, character, glow) => folk(id, name, { build: "slim", skinColor: "#E8BC9C", ...character }, {
+  size: 0.55, width: 0.9, proportions: { head: 1.18 }, parts: ["pointed_ears", "fairy_wings"],
+  palette: colorSet("#E8BC9C", "#B98A72", "#F4F1FF", glow),
+});
+const ratFolk = (id, name, fur, character) => folk(id, name, { skinColor: fur, ...character }, {
+  size: 0.92, proportions: { hands: 1.15 }, parts: ["rat_head", "rat_tail", "claws"],
+  palette: colorSet(fur, "#171210", "#C98E86"),
+});
+const vagrant = (id, name, character, cloth) => folk(id, name, {
+  shirt: "long_sleeve", pants: "long", boots: "shoes", gloves: "gloves_fingerless", shirtColor: cloth,
+  pantsColor: "#4B453D", bootsColor: "#2B231D", glovesColor: "#55483A", ...character,
+}, { parts: ["patches", "rags", "wool_cap"], palette: colorSet(cloth, "#2A241F", "#8A6A45") });
+
 const entries = [
+  goblin("duende", "Duende", clothed("sleeveless", "shorts", { boots: "shoes", belt: "belt_leather", shirtColor: "#6A4A2C" })),
+  goblin("duende_mujer", "Duende exploradora", clothed("tunic", "long", { body: "humanoid_female", hair: "ponytail", hairColor: "#2D2118", shirtColor: "#7A3F2E" })),
+  dwarf("enano", "Enano", { ...clothed("long_sleeve", "long", { shirtColor: "#3F566B" }), beard: "full", beardColor: "#8A3F1D", boots: "leather" }),
+  dwarf("enana", "Enana", { ...clothed("tunic", "long", { shirtColor: "#6D3B55" }), body: "humanoid_female", hair: "ponytail", boots: "leather" }),
+  fairy("hada", "Hada", { body: "humanoid_female", hair: "long", hairColor: "#E5C36A", shirt: "tunic", shirtColor: "#6FA58A" }, "#9FE3F0"),
+  fairy("hada_varon", "Hada (varón)", { hair: "short", hairColor: "#7A5BA8", shirt: "short_sleeve", pants: "shorts", shirtColor: "#8B6FB5", pantsColor: "#4E6B4A" }, "#D7B4F5"),
+  ratFolk("hombre_rata", "Hombre rata", "#6E5A4A", clothed("sleeveless", "long", { belt: "belt_leather", shirtColor: "#4F4436" })),
+  ratFolk("mujer_rata", "Mujer rata", "#8B8078", clothed("tunic", "long", { body: "humanoid_female", shirtColor: "#4C5A48" })),
+  vagrant("indigente", "Indigente", { beard: "full", beardColor: "#6F675E", skinColor: "#B07F62" }, "#6B6255"),
+  vagrant("indigente_mujer", "Indigente (mujer)", { body: "humanoid_female", hair: "long", hairColor: "#5A4A3C", shirt: "tunic", skinColor: "#C89A7A" }, "#64594F"),
+
   // Monstruos humanoides
   humanoid("bruto_deforme", "humanoid_monster", { pants: "shorts", pantsColor: "#3B2F28", skinColor: "#7D8A5E" }, {
     name: "Bruto deforme", size: 1.35, width: 1.3, proportions: { head: 0.8, torso: 1.2, arm_r: 1.3, hands: 1.35, legs: 0.85 },

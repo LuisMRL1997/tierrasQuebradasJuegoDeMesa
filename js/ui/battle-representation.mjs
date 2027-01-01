@@ -1,13 +1,16 @@
 export class BattleRepresentation {
-  constructor(root, load = () => import('../combat3d/board-scene.mjs')) {
+  constructor(root, load = () => import('../combat3d/board-scene.mjs'),
+    reload = () => root.ownerDocument.defaultView.location.reload()) {
     this.root = root;
     this.load = load;
+    this.reload = reload;
+    // El navegador recuerda un módulo que no se descargó: solo recargar vuelve a pedirlo.
+    this.stale = false;
     this.reset();
   }
 
   reset() {
     this.close();
-    this.variant = undefined;
     this.view = null;
     this.error = '';
   }
@@ -22,14 +25,14 @@ export class BattleRepresentation {
     this.viewport = null;
     this.observer?.disconnect();
     this.observer = null;
-    this.view?.board.classList.remove('board--3d-proxy');
   }
 
   show(view) {
     this.view = view;
+    // El tablero de botones solo recibe órdenes y foco; nunca se muestra.
+    view.board.classList.add('board--3d-proxy');
     if (!view.visible) {
       if (this.viewport) this.viewport.hidden = true;
-      view.board.classList.remove('board--3d-proxy');
       view.center.querySelector('.combat3d-controls')?.remove();
       return;
     }
@@ -38,59 +41,50 @@ export class BattleRepresentation {
       this.viewport.hidden = false;
     }
     if (!view.defer) this.sync();
-    this.controls();
+    if (!this.request && !this.error) this.start();
+    else this.controls();
   }
 
   controls() {
-    const { center, board, visible } = this.view;
+    const { center, visible } = this.view;
     if (!visible || !center.isConnected) return;
     let controls = center.querySelector('.combat3d-controls');
     if (!controls) {
       controls = center.ownerDocument.createElement('div');
       controls.className = 'combat3d-controls';
-      controls.innerHTML = `<select aria-label="Representación experimental del combate">
-        <option value="classic">Clásico</option><option value="3d">3D</option>
-      </select><select aria-label="Variante de modelos" hidden>
-        <option value="">Por héroe</option><option value="refined">Refinado</option><option value="original">Original</option>
-      </select><select aria-label="Calidad de efectos visuales" hidden>
+      controls.innerHTML = `<select aria-label="Calidad de efectos visuales" hidden>
         <option value="off">Sin efectos</option><option value="low">Efectos bajos</option>
         <option value="medium">Efectos medios</option><option value="high">Efectos altos</option>
-      </select><span class="combat3d-status" role="status"></span>`;
+      </select><button type="button" class="combat3d-retry" hidden>Reintentar</button><span class="combat3d-status" role="status"></span>`;
       center.append(controls);
     }
     controls.hidden = false;
-    const [mode, variant, effects] = controls.querySelectorAll('select');
+    const effects = controls.querySelector('select');
     if (effects) this.bindEffects(effects);
-    mode.value = this.request ? '3d' : 'classic';
-    variant.value = this.variant ?? '';
-    variant.hidden = !this.scene;
-    board.classList.toggle('board--3d-proxy', Boolean(this.scene));
-    center.dataset.representation = this.scene ? '3d' : 'classic';
-    controls.querySelector('[role="status"]').textContent = this.error || (this.request && !this.scene ? 'Cargando 3D…' : '');
-    mode.onchange = () => this.select(mode.value);
-    variant.onchange = () => {
-      this.variant = variant.value || undefined;
-      this.sync();
-    };
+    const retry = controls.querySelector('.combat3d-retry');
+    if (retry) {
+      retry.hidden = !this.error;
+      retry.onclick = () => this.stale ? this.reload() : this.start();
+    }
+    center.dataset.representation = this.scene ? '3d' : this.error ? 'error' : 'loading';
+    controls.querySelector('[role="status"]').textContent = this.error || (this.scene ? '' : 'Cargando 3D…');
   }
 
-  async select(mode) {
+  async start() {
     this.close();
     this.error = '';
-    if (mode !== '3d') {
-      this.controls();
-      return;
-    }
     const request = {};
     this.request = request;
-    this.controls();
     const onError = () => {
       if (this.request !== request) return;
       this.close();
-      this.error = 'No se pudo mostrar el combate en 3D. Se conserva el tablero clásico.';
+      this.error = this.stale
+        ? 'No se pudo mostrar el combate en 3D: no se descargó. Comprueba la conexión; «Reintentar» recarga la página.'
+        : 'No se pudo mostrar el combate en 3D. Comprueba la conexión y que el navegador admita WebGL 2; la partida no ha cambiado.';
       this.controls();
     };
     try {
+      this.controls();
       const doc = this.view.center.ownerDocument;
       this.viewport = doc.createElement('div');
       this.viewport.className = 'combat3d-viewport';
@@ -100,11 +94,14 @@ export class BattleRepresentation {
         if (!this.view.center.isConnected) this.close();
       });
       this.observer.observe(this.root, { subtree: true, childList: true });
-      const { createCombatScene } = await this.load();
+      const { createCombatScene } = await this.load().catch(error => {
+        this.stale = true;
+        throw error;
+      });
       if (this.request !== request) return;
       const scene = createCombatScene(this.viewport, onError);
       this.pendingScene = scene;
-      await scene.sync({ ...this.view, visible: true }, this.variant);
+      await scene.sync({ ...this.view, visible: true });
       if (this.request !== request) {
         scene.dispose();
         return;
@@ -121,7 +118,7 @@ export class BattleRepresentation {
   sync({ resume = false } = {}) {
     if (resume && this.view) this.view.defer = false;
     if (this.scene && this.view?.visible && !this.view.defer && this.view.center.isConnected) {
-      this.scene.sync(this.view, this.variant);
+      this.scene.sync(this.view);
     }
   }
 
@@ -137,8 +134,8 @@ export class BattleRepresentation {
     this.scene?.play(event, options);
   }
 
-  cast(action) {
-    this.scene?.cast(action);
+  cast(action, options) {
+    this.scene?.cast(action, options);
   }
 
   skip() {

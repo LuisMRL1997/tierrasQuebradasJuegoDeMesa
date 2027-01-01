@@ -41,7 +41,7 @@ export function createBaryonWater(context) {
     for(const z of due){
       let t=(0,context.at)(z.x,z.y);
       if(t?.id.startsWith('e')&&(0,context.alive)(t)){
-        (0,context.airDamage)(p,t,5+2*(z.rank-1)+(z.bonus||0)+(0,context.weaponPower)(p),'Géiser');
+        (0,context.airDamage)(p,t,5+2*(z.rank-1)+(z.bonus||0)+(0,context.weaponPower)(p,'geyser'),'Géiser');
         if((0,context.alive)(t)){
           (0,context.earthControl)(t,'stun',1);
           (0,context.log)(t.name+' queda aturdido por Géiser.')

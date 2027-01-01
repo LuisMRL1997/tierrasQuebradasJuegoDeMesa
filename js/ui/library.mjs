@@ -1,8 +1,10 @@
+import { heroPortrait } from './hero-portraits.mjs';
+import { bindLibraryMusic, libraryMusic } from './library-music.mjs';
 const phases = {
   battle: 'En combate',
   camp: 'En el refugio',
   victory: 'Encuentro superado',
-  lost: 'Grupo derrotado',
+  lost: 'Campaña perdida',
   won: 'Completada'
 };
 
@@ -36,7 +38,7 @@ export function campaignProgress(campaign, mapCount) {
 export function selectCampaigns(cards, {query = '', filter = 'all', sort = 'activity'}, maps) {
   const needle = normalize(query.trim());
   return cards
-    .filter(card => filter === 'all' || (filter === 'won' ? card.phase === 'won' : card.phase !== 'won'))
+    .filter(card => filter === 'all' || (filter === 'active' ? !['won', 'lost'].includes(card.phase) : card.phase === filter))
     .filter(card => !needle || normalize([
       card.title,
       maps[card.stage]?.title,
@@ -125,7 +127,8 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     report('Hay registros ilegibles. Se conservan en el navegador y las demás campañas siguen disponibles.');
   }
 
-  const activeCount = cards.filter(card => card.phase !== 'won').length;
+  const activeCount = cards.filter(card => !['won', 'lost'].includes(card.phase)).length;
+  const latest = cards.find(card => !['won', 'lost'].includes(card.phase));
   const explorerCount = cards.reduce((total, card) => total + card.group.length, 0);
   const featured = featuredShowcase(cards, 4);
 
@@ -146,7 +149,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           <span><strong>${explorerCount}</strong> exploradores</span>
           <span><strong>Local</strong> en este navegador</span>
         </div>
-        ${cards.length ? `<div class="archive-resume-row"><button id="resume" class="resume-link">Continuar última expedición ${icon('arrow')}</button></div>` : ''}
+        ${latest ? `<div class="archive-resume-row"><button id="resume" class="resume-link">Continuar última expedición ${icon('arrow')}</button></div>` : ''}
       </div>
       <div class="archive-art" aria-label="Exploradores destacados">
         ${featured.map((member, index) => {
@@ -155,7 +158,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           return `<figure style="--card-order:${index}">
             <div class="showcase-media">
               <span class="showcase-badge" aria-hidden="true">${meta.mark}</span>
-              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}" alt="Retrato de ${e(member.name)}">
+              ${heroPortrait(member, e, `Retrato de ${member.name}`)}
               <div class="showcase-meta">
                 <span>Nivel ${lvl}</span>
                 <i aria-hidden="true"></i>
@@ -170,6 +173,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
       </div>
     </section>
 
+    ${root.ownerDocument?.defaultView?.tqAudio ? libraryMusic : ''}
     <section class="library-heading" aria-labelledby="campaignsTitle">
       <div>
         <h2 id="campaignsTitle">Tus expediciones y campañas</h2>
@@ -185,7 +189,8 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
       <div class="campaign-tabs" role="group" aria-label="Filtrar campañas">
         <button data-filter="all" aria-pressed="true">Todas (${cards.length})</button>
         <button data-filter="active" aria-pressed="false">En curso (${activeCount})</button>
-        <button data-filter="won" aria-pressed="false">Completadas (${cards.length - activeCount})</button>
+        <button data-filter="won" aria-pressed="false">Completadas (${cards.filter(card => card.phase === 'won').length})</button>
+        <button data-filter="lost" aria-pressed="false">Perdidas (${cards.filter(card => card.phase === 'lost').length})</button>
       </div>
       <div class="library-controls">
         <label class="campaign-sort">Ordenar:
@@ -203,6 +208,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     <div id="campaignResults"></div>`;
 
   const results = root.querySelector('#campaignResults');
+  bindLibraryMusic(root, root.ownerDocument?.defaultView?.tqAudio);
 
   function downloadCampaign(card) {
     try {
@@ -228,7 +234,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     return `
       <article class="save-card ${viewMode === 'list' ? 'save-card--list' : ''}">
         <div class="save-card__banner">
-          <span class="phase-badge phase-${e(card.phase)}" title="${e(phases[card.phase] || 'Desconocida')}">${card.phase === 'won' ? 'Completada' : card.phase === 'lost' ? 'Derrotada' : 'En curso'}</span>
+          <span class="phase-badge phase-${e(card.phase)}" title="${e(phases[card.phase] || 'Desconocida')}">${card.phase === 'won' ? 'Completada' : card.phase === 'lost' ? 'Perdida' : 'En curso'}</span>
           <div class="save-card__menu-wrap">
             <button type="button" class="save-card__more" data-card-menu="${e(card.id)}" aria-expanded="${menuOpen}" aria-label="Opciones de ${e(card.title)}">${icon('dots')}</button>
             ${menuOpen ? `<div class="save-card__popover" role="menu">
@@ -242,8 +248,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
           <h3>${e(card.title)}</h3>
           <div class="party-faces" aria-label="Grupo de ${e(card.title)}">
             ${card.group.map(member => `
-              <img src="${e(portraits[member.cls]?.[(member.portrait || 1) - 1] || '')}"
-                alt="Retrato de ${e(member.name)}" title="${e(member.name)}">`).join('')}
+              <span title="${e(member.name)}">${heroPortrait(member, e, `Retrato de ${member.name}`)}</span>`).join('')}
             <span>${card.group.length} ${card.group.length === 1 ? 'Explorador' : 'Exploradores'}${names ? ` (${e(names)})` : ''}</span>
           </div>
           <div class="campaign-progress">
@@ -258,7 +263,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
             <small>Región: Cazal</small>
           </div>
           <button data-open="${originalIndex}" class="campaign-open">
-            ${card.phase === 'won' ? 'Ver campaña' : 'Continuar partida'} ${icon('arrow')}
+            ${card.phase === 'won' ? 'Ver campaña' : card.phase === 'lost' ? 'Ver resumen' : 'Continuar partida'} ${icon('arrow')}
           </button>
         </div>
       </article>`;
@@ -351,7 +356,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
   });
 
   root.querySelector('#newGame').onclick = create;
-  if (cards.length) root.querySelector('#resume').onclick = () => open(cards[0]);
+  if (latest) root.querySelector('#resume').onclick = () => open(latest);
   root.querySelector('#campaignSearch').oninput = event => {
     query = event.target.value;
     renderResults();

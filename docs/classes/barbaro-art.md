@@ -7,15 +7,17 @@ Guía de flavor y referencia visual para las habilidades del Bárbaro. La paleta
 | Identificador | Daño y alcance | Acciones / FV | Ira | Duración y restricciones | Escalado |
 | --- | --- | --- | --- | --- | --- |
 | `charge` · Carga | Golpe cuerpo a cuerpo + rango + Astucia; alcance de movimiento +2 y ruta libre | 1 / 1 | +1 al ejecutar | Requiere objetivo alcanzable | Daño y avance según rango y talentos existentes |
-| `baClamor` · Clamor de combate | Daño de grito dirigido, alcance de Conmocionar | 1 / 1 | +1 al impactar la ejecución | Una vez por turno; no aturde ni provoca | Daño por rango y Astucia; Frenesí de guerra añade +1 |
-| `baRage` · Rabia | +2, +3 o +4 al daño con armas | 1 / 1 | +1 al activar | Hasta el final del turno propio; una vez por turno; reemplazada por un Frenesí | Rango I/II/III |
-| `baFrenzyCombat` · Frenesí de combate | +2 o +4 Destreza | 1 / 0 | Consume 3; consume 6 si hay 6 | Hasta el comienzo del turno posterior al siguiente turno propio (`turns: 2`); reemplaza al Frenesí activo y a Rabia | 3/6 Ira |
-| `baFrenzyWar` · Frenesí de guerra | Siguiente Furia: +3 daño y +2 radio; demás gritos ofensivos: +1 daño | 1 / 0 | Consume 5 | Bono de gritos mientras dura; potencia de Furia hasta su siguiente uso o cambio de Frenesí | Coste fijo |
-| `baFrenzyChallenge` · Frenesí de desafío | +1 o +2 protección | 1 / 0 | Consume 3; consume 6 si hay 6 | Hasta el comienzo del turno posterior al siguiente turno propio (`turns: 2`); primer enemigo golpeado directamente por turno propio queda provocado hasta el final de su siguiente turno (no se activa por daño periódico, reflejado ni áreas indirectas, y cambiar de Frenesí no reinicia el límite) | 3/6 Ira |
+| `baClamor` · Clamor de combate | Daño de grito dirigido, alcance de Conmocionar | 1 / 1 | +1 al impactar la ejecución | Una vez por turno; no aturde ni provoca | Daño por rango y Astucia; Frenesí de guerra añade +1 a +3 |
+| `baRage` · Rabia | +2 a +6 al daño con armas | 1 / 1 | +1 al activar | Hasta el final del turno propio; una vez por turno; reemplazada por un Frenesí | Rangos I–V |
+| `baFrenzyCombat` · Frenesí de combate | +2 a +10 / +4 a +12 Pericia | 1 / 0 | Consume 3; consume 6 si hay 6 | Hasta el comienzo del turno posterior al siguiente turno propio (`turns: 2`); reemplaza al Frenesí activo y a Rabia | 3/6 Ira |
+| `baFrenzyWar` · Frenesí de guerra | Siguiente Furia: +3 a +7 daño y +2 radio; demás gritos ofensivos: +1 a +3 daño | 1 / 0 | Consume 5 | Bono de gritos mientras dura; potencia de Furia hasta su siguiente uso o cambio de Frenesí | Coste fijo |
+| `baFrenzyChallenge` · Frenesí de desafío | +1 a +3 / +2 a +4 protección | 1 / 0 | Consume 3; consume 6 si hay 6 | Hasta el comienzo del turno posterior al siguiente turno propio (`turns: 2`); primer enemigo (dos distintos desde rango IV) golpeado directamente por turno propio queda provocado hasta el final de su siguiente turno (no se activa por daño periódico, reflejado ni áreas indirectas, y cambiar de Frenesí no reinicia el límite) | 3/6 Ira |
 | `rage` · Furia de Aura | Golpe cuerpo a cuerpo potente según habilidad, estadísticas y arma | 1 / 2 | Sin cambio | Conserva restricciones previas | Rango y reglas normales; ya no escala con PS perdidos |
 | `baFury` · Furia | Daño de área y radio calculados por el motor | 1 / 1 | No consume | Una vez por combate; Frenesí de guerra la recupera | Rango, movimiento, Voz atronadora y bono de guerra |
 
-Los importes de daño y duración nuevos son provisionales. La contribución temporal de Rabia entra en el bono del arma antes de aplicar la reducción por distancia y termina exactamente al finalizar el turno propio. En los Frenesíes, `turns: 2` mantiene el efecto durante el resto del turno de activación, la ronda enemiga intermedia, el siguiente turno propio y su ronda enemiga posterior (para que la protección de Desafío cubra a los enemigos provocados en ese turno), expirando al comenzar el turno siguiente. Frenesí de guerra añade +1 daño a los demás gritos ofensivos (`baClamor`, `baShock`, `shout` y `stampede`) sin duplicarlo sobre `baFury`, que ya recibe +3 de daño y +2 de radio por `baFuryBoost`.
+Los importes de daño y duración nuevos son provisionales. La contribución temporal de Rabia entra en el bono del arma antes de aplicar la reducción por distancia y termina exactamente al finalizar el turno propio. En los Frenesíes, `turns: 2` mantiene el efecto durante el resto del turno de activación, la ronda enemiga intermedia, el siguiente turno propio y su ronda enemiga posterior (para que la protección de Desafío cubra a los enemigos provocados en ese turno), expirando al comenzar el turno siguiente. Frenesí de guerra añade +1 a +3 daño a los demás gritos ofensivos (`baClamor`, `baShock`, `shout` y `stampede`) sin duplicarlo sobre `baFury`, que ya recibe +3 a +7 de daño y +2 de radio por `baFuryBoost`.
+
+Para la progresión completa y los nuevos talentos, véase [Progresión del Bárbaro](barbaro-progression.md). Desafío II reduce un punto del primer daño efectivo de un enemigo provocado en cada ciclo propio.
 
 ## Flavor y dirección artística
 
@@ -56,7 +58,7 @@ Los importes de daño y duración nuevos son provisionales. La contribución tem
 ## Talentos adaptados
 
 - `baIra`: primer daño efectivo recibido por ciclo propio genera Ira; `baIra2` conserva la generación de Zurrar y Rebanacabezas; `baIra3` genera 1 Ira al comenzar cada turno propio y conserva su progreso de crítico.
-- `baFrenzyTal` y `baFrenzyTal2` pasan a llamarse Instinto berserker I/II y conservan sus claves para partidas guardadas.
+- `baFrenzyTal` y `baFrenzyTal2` pasan a llamarse Instinto berserker I/II/III y conservan sus claves para partidas guardadas; III añade una acción física.
 - `baCorner`, `baCorner2` y `baCorner3` otorgan +1/+2/+3 daño con armas mientras hay un Frenesí activo, sin consultar PS.
 - `signature` del Bárbaro concede +2 daño durante un Frenesí. Las firmas de otras clases permanecen iguales.
 - `baWind` (Segundo aliento) conserva por ahora su recuperación de FV con salud baja; no concede daño ni acciones.

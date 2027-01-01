@@ -21,6 +21,17 @@ CASES = [
     ("cabeza_hidra", "Cabeza de hidra", "hydra_head"),
     ("dragon_neutral", "Dragón neutral", "dragon_neutral"),
     ("dragon_tempest", "Dragón de Tempestad", "dragon_tempest"),
+    ("caballo_castano", "Caballo castaño", "equine_horse"),
+    ("caballo_negro", "Caballo negro", "equine_horse"),
+    ("caballo_blanco", "Caballo tordo blanco", "equine_horse"),
+    ("caballo_palomino", "Caballo palomino", "equine_horse"),
+    ("caballo_pinto", "Caballo pinto", "equine_horse"),
+    ("rata_parda", "Rata parda", "rat"),
+    ("rata_negra", "Rata negra", "rat"),
+    ("raton_gris", "Ratón gris", "mouse"),
+    ("serpiente_verde", "Serpiente de pradera", "snake"),
+    ("serpiente_coral", "Serpiente coral", "snake"),
+    ("cobra_dorada", "Cobra", "king_cobra"),
 ]
 
 
@@ -184,6 +195,9 @@ def verify_viewer(page, screenshots):
         ("arthropod", "Escarabajo espinoso", "walk", 5),
         ("hydra", "Hidra de agua", "attack_head_3", 7),
         ("dragon", "Dragón neutral", "attack_breath", 9),
+        ("rodent", "Rata parda", "walk", 5),
+        ("serpent", "Serpiente de pradera", "walk", 5),
+        ("cobra", "Cobra", "attack", 5),
     ]:
         family.select_option(family_id)
         expect(page.locator("#creature-name")).to_have_text(name)
@@ -256,6 +270,18 @@ def verify_viewer(page, screenshots):
         expect(status).to_contain_text(message)
         expect(page.locator("#creature-name")).to_have_text("Tigre dorado")
 
+    draft = '{"id":"borrador","species":"canine_wolf","name":"Sin aplicar"}'
+    editor.fill(draft)
+    page.locator("#size").fill("1.2")
+    page.locator("#size").press("Tab")
+    expect(status).to_contain_text("borrador JSON sin aplicar")
+    expect(editor).to_have_value(draft)
+    page.evaluate("Object.defineProperty(navigator.clipboard, 'writeText', { configurable: true, value: () => Promise.reject(new Error('Denied')) })")
+    page.locator("#copy").click()
+    expect(status).to_contain_text("No se pudo copiar")
+    expect(editor).to_have_value(draft)
+    page.evaluate("delete navigator.clipboard.writeText")
+
     imported = {"id": "vigilante", "name": "Vigilante", "species": "ursid_bear",
                 "size": 1.4, "build": "heavy", "pattern": "dorsal", "eyeColor": "#aaff44",
                 "horns": "ram_horns", "accessory": "runic_harness", "elemental": "ice_crystals"}
@@ -286,7 +312,7 @@ def verify_viewer(page, screenshots):
     page.keyboard.press("Tab")
     expect(page.locator("#species")).to_be_focused()
     assert not errors, "\n".join(errors)
-    print("Visor de criaturas: cinco familias, 15 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
+    print("Visor de criaturas: ocho familias, 26 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
 
 
 if __name__ == "__main__":

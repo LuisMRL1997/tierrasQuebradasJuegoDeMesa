@@ -5,6 +5,7 @@ import {createCombatSession} from '../helpers/combat-session.mjs';
 import {C, WEAP, WREQ, WEAPON_ATTRS, OFFHAND, ARM, WEAPON_FAMILY, SPELL_ADJUSTMENT_093,
   LEGACY_WEAPON_REQUIREMENTS_55, LEGACY_ARMOR_REQUIREMENTS_55, LEGACY_OFFHAND_REQUIREMENTS_55,
   ARMOR_BUCKETS_55, ITEMS, THROW_ITEMS, THROW_SKILLS, AMMO_BAGS, MAPS} from '../../js/data/catalogs.mjs';
+import {historicArmor, historicFamilies, historicRequirements, historicWeapons} from '../helpers/historic-catalogs.mjs';
 import {COSTS_55} from '../../js/data/equipment-progression.mjs';
 import {LEGACY_SAVE_KEY as KEY} from '../../js/systems/save-session.mjs';
 
@@ -41,12 +42,12 @@ test("compatibilidadEquipamiento23", () => {
     assert.equal(roundTrip.party[0].armorDur,3);
    }finally{Math.random=rand;}
    const catalogSnapshot={
-    WEAP,WREQ,WEAPON_ATTRS,OFFHAND,ARM,WEAPON_FAMILY,SPELL_ADJUSTMENT_093,COSTS_55,
+    WEAP:historicWeapons,WREQ:historicRequirements,WEAPON_ATTRS,OFFHAND,ARM:historicArmor,WEAPON_FAMILY:historicFamilies,SPELL_ADJUSTMENT_093,COSTS_55,
     LEGACY_WEAPON_REQUIREMENTS_55,LEGACY_ARMOR_REQUIREMENTS_55,LEGACY_OFFHAND_REQUIREMENTS_55,
     ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55],ITEMS,THROW_ITEMS,THROW_SKILLS,AMMO_BAGS
    };
    const catalogHash=createHash('sha256').update(JSON.stringify(catalogSnapshot,(key,value)=>value===undefined?{$undefined:true}:value)).digest('hex');
-   assert.equal(catalogHash,'96428ffa1ee93778f0314947590cd0577f9fb662b7de303482bed52953cba826',
+   assert.equal(catalogHash,'a069973dc8d84215a4b12a3235ffea70ff1767ed58cda31d22841690be6b2737',
     'importar, iniciar partidas, combatir y cargar guardados no debe duplicar ni mutar los catálogos de equipo');
    console.log('Regresiones 2.3: costes históricos, guardados antiguos y armadura deteriorada OK');
  } finally { Math.random = previousRandom; }
@@ -108,7 +109,7 @@ test("equivalenciaPersistencia35", () => {
    const starter={
     aruspice:['heal','wildAruspice'],
     conjurador:['summon','fire'],
-    evocador:['evshield','evEcho'],
+    evocador:['evshield','evRepair'],
     arcanista:['acDis','acDeep'],
     barbaro:['charge','baIra'],
     encantador:['pulse','enRapid'],
@@ -228,13 +229,13 @@ test("equivalenciaPersistencia35", () => {
      randomHash:hash(rolls),stateHash:hash(snapshots)};
     assert.deepEqual(result,{
      snapshots:1522,
-     randomCalls:692,
-     randomHash:'af158aa6077e07714a623a22548c29580f83f092f03a31c43ad6c23fbb3557b0',
-     stateHash:'c13a5dc638a2622a2fad86b6f1cc91060de2de5944152e4d96f09aa0827a444c'
+     randomCalls:697,
+     randomHash:'bdbc3772d66bd2d3fcd68bf14eae472b70cbda31ef3718cb534991513b5ec336',
+     stateHash:'e89ff9ab0e8da074f5b35b4f0e8a118d9d84a23cdbb767684ec4f76fb1455470'
     });
-    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'97b935613ab70f230a74bbbdcdae8a7240307efb10ac25a0ec6bdf0ba467463e');
+    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'689fdc2178f3664d1bddf4a5e45f51ba7d65a661a47a1c704c85f570c9c238ee');
     console.log('EQUIVALENCIA35',JSON.stringify(result));
-    console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 692 tiradas conservadas OK');
+    console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 697 tiradas con el nuevo balance OK');
    }finally{
     Math.random=originalRandom;
     session.localStorage.getItem=originalGet;

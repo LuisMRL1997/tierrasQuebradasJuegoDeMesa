@@ -2,11 +2,13 @@
 import json
 import os
 import threading
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
+from diagnostics import capture_failure
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -21,7 +23,20 @@ class Server(ThreadingHTTPServer):
     request_queue_size=64
 
 
+def timed(label, operation, *args):
+    """Registra el tiempo real de una fase, incluso si termina con error."""
+    started = time.monotonic()
+    print(f"[E2E] Inicio: {label}", flush=True)
+    try:
+        return operation(*args)
+    finally:
+        print(f"[E2E] {label}: {time.monotonic() - started:.1f} s", flush=True)
+
+
 def fit(page):
+    # La altura visible se actualiza con el evento resize, un fotograma después de cambiar la ventana.
+    page.wait_for_function("""() => document.documentElement.style.getPropertyValue('--visible-height')
+      === `${visualViewport.height}px`""")
     assert page.evaluate("""() => document.documentElement.scrollHeight <= innerHeight+1
       && document.documentElement.scrollWidth <= innerWidth+1"""), "Document overflows"
     for selector in ["#console > header", "#controls:not([hidden])", "#console > footer:not([hidden])"]:
@@ -44,6 +59,33 @@ def fit_control(page, selector, frame="#window"):
     return control
 
 
+def check_build_discard(page):
+    # Descartar y recuperar no toca lo aprendido; el repertorio completo sigue consultable.
+    learned = page.locator(".choice-card.is-learned").count()
+    card = page.locator('.choice-card[data-build="discarded"]')
+    page.locator(".choice-card [data-discard]").first.click()
+    # Lo descartado pasa al final del repertorio; su filtro lo reúne.
+    page.locator('[data-skill-filter="discarded"]').click()
+    assert card.count() == 1 and page.locator(".choice-card").count() == 1
+    assert card.evaluate("element => getComputedStyle(element).borderTopColor") == "rgb(125, 125, 125)"
+    screenshot(page, "creador-descartada")
+    card.locator("[data-discard]").click()
+    assert card.count() == 0
+    page.locator('[data-skill-filter="all"]').click()
+    assert page.locator(".choice-card.is-learned").count() == learned
+    repertoire = page.locator(".build-repertoire")
+    repertoire.locator("summary").click()
+    repertoire.locator("[data-discard]").first.click()
+    assert repertoire.get_attribute("open") is not None
+    assert repertoire.locator('.build-entry[data-build="discarded"]').count() == 1
+    repertoire.locator('.build-entry[data-build="discarded"]').scroll_into_view_if_needed()
+    fit(page)
+    screenshot(page, "creador-repertorio")
+    repertoire.locator('.build-entry[data-build="discarded"] [data-discard]').click()
+    assert repertoire.locator('.build-entry[data-build="discarded"]').count() == 0
+    repertoire.locator("summary").click()
+
+
 def screenshot(page, name):
     folder = os.environ.get("TQ_E2E_ARTIFACTS")
     if folder:
@@ -52,7 +94,7 @@ def screenshot(page, name):
 
 def enter_archive(page):
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña (Expedición)").click()
+    page.get_by_role("button", name="Campaña").click()
     page.wait_for_selector("#newGame")
 
 
@@ -72,10 +114,9 @@ def check_home(page):
     page.keyboard.press("Tab")
     assert page.evaluate("document.activeElement.matches(':focus-visible')")
     page.get_by_role("button", name="Online").click()
-    for name in ["Campaña (Expedición)", "Juego infinito"]:
-        page.get_by_role("button", name=name).click()
-        assert page.get_by_text("Próximamente", exact=True).is_visible()
-        page.get_by_role("button", name="Volver a Online").click()
+    page.get_by_role("button", name="Juego infinito").click()
+    assert page.get_by_text("Próximamente", exact=True).is_visible()
+    page.get_by_role("button", name="Volver a Online").click()
     page.get_by_role("button", name="Volver al menú principal").click()
     page.get_by_role("button", name="En solitario").click()
     page.get_by_role("button", name="Juego infinito").click()
@@ -89,7 +130,7 @@ def check_home(page):
         fit_control(page, '[data-home="archive"]')
         fit(page)
     page.locator(".home-tutorial summary").filter(has_text="Acciones libres en tu turno").click()
-    assert page.get_by_text("Pulsa Mover", exact=False).is_visible()
+    assert page.get_by_text("Pulsa una casilla dorada", exact=False).is_visible()
     screenshot(page, "tutorial")
     page.get_by_role("button", name="Abrir Manual completo").click()
     assert page.locator(".rules").is_visible()
@@ -189,24 +230,19 @@ def check_free_combat(page, fixture):
     })
     page.wait_for_selector(".board")
     before = active_hero()
-    page.locator('[data-action-card="hit"]').click()
-    assert page.locator(".board.is-aiming").count() == 1
-    target = page.locator("button[data-aim-tile]")
-    target.click()
+    check_action_menu(page)
+    page.locator(".tile.attack").first.dispatch_event("click")
     assert page.locator(".bp-panel #battleConfirm").is_visible()
     page.get_by_role("button", name="Confirmar", exact=True).click()
     if page.locator("#battlePlayback").is_visible():
         page.get_by_role("button", name="Omitir", exact=True).click()
     after_hit = active_hero()
     assert after_hit["actions"] + after_hit.get("physical59", 0) < before["actions"] + before.get("physical59", 0)
-    move = page.get_by_role("button", name="Mover", exact=True)
-    move.click()
-    assert move.get_attribute("aria-pressed") == "true"
     assert page.locator(".board.is-aiming").count() == 0
-    assert page.locator(".tile.move").count() > 0
+    assert page.locator(".tile.move").count() > 0, f"Sin destinos de movimiento. Antes: {before}. Después: {after_hit}"
     destination = page.locator(".tile.move").first
     x, y = destination.evaluate("e => [+e.dataset.x, +e.dataset.y]")
-    destination.click()
+    destination.dispatch_event("click")
     page.get_by_role("button", name="Confirmar", exact=True).click()
     if page.locator("#battlePlayback").is_visible():
         page.get_by_role("button", name="Omitir", exact=True).click()
@@ -214,6 +250,110 @@ def check_free_combat(page, fixture):
     assert [moved["x"], moved["y"]] == [x, y]
     assert page.locator(".bp-summary").count() == 1
     screenshot(page, "combate-ataque-antes-de-mover")
+
+
+def check_action_menu(page):
+    title = page.locator("#battleActionsTitle")
+    cancel = page.locator("[data-menu-cancel]")
+    assert page.locator("[data-menu-option]").count() == 4
+    assert cancel.count() == 0
+    screenshot(page, "menu-principal")
+    page.keyboard.press("1")
+    assert title.inner_text() == "Habilidades"
+    page.keyboard.press("2")
+    assert title.inner_text() == "Ofensivas"
+    cancel.click()
+    assert title.inner_text() == "Acciones"
+    page.keyboard.press("2")
+    page.keyboard.press("3")
+    assert title.inner_text() == "Armas arrojadizas"
+    assert page.locator(".am-card__next").count() == 1
+    screenshot(page, "menu-arrojadizas")
+    page.keyboard.press("Escape")
+    assert title.inner_text() == "Acciones"
+    assert page.locator("[data-menu-confirm]").is_checked()
+    check_menu_pages_and_favorites(page)
+
+
+def check_menu_pages_and_favorites(page):
+    title = page.locator("#battleActionsTitle")
+    position = page.locator(".am-pager span")
+    star = page.locator('[data-menu-star="0"]')
+    page.keyboard.press("2")
+    page.keyboard.press("3")
+    assert position.inner_text() == "1 / 2"
+    assert page.locator('[data-menu-page="-1"]').is_disabled()
+    page.keyboard.press("d")
+    assert position.inner_text() == "2 / 2"
+    screenshot(page, "menu-paginacion")
+    page.keyboard.press("ArrowLeft")
+    assert position.inner_text() == "1 / 2"
+    page.locator('[data-menu-page="1"]').click()
+    assert position.inner_text() == "2 / 2"
+    page.keyboard.press("a")
+    page.keyboard.press("Escape")
+    page.keyboard.press("1")
+    page.keyboard.press("2")
+    name = page.locator('[data-menu-option="0"] strong').inner_text()
+    page.locator('[data-menu-option="0"]').focus()
+    page.keyboard.press("f")
+    assert star.get_attribute("aria-pressed") == "true"
+    screenshot(page, "menu-favorita")
+    page.keyboard.press("Escape")
+    page.keyboard.press("1")
+    page.keyboard.press("1")
+    assert title.inner_text() == "Favoritas"
+    assert page.locator('[data-menu-option="0"] strong').inner_text() == name
+    assert page.locator("[data-menu-option]").count() == 1
+    screenshot(page, "menu-habilidades-favoritas")
+    star.click()
+    page.keyboard.press("Escape")
+
+
+def check_touch_menu(browser, url, fixture):
+    context = browser.new_context(viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True)
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(url)
+    enter_archive(page)
+    page.locator('input[type=file]').set_input_files({
+        "name": "Menú táctil.json", "mimeType": "application/json", "buffer": json.dumps(fixture).encode()
+    })
+    page.wait_for_selector(".board")
+
+    def stored_hero():
+        return page.evaluate("""() => {
+          const game = Object.keys(localStorage).filter(key => key.startsWith('tq:campaign:'))
+            .map(key => JSON.parse(localStorage[key]).game)[0];
+          return game.party.find(hero => hero.id === game.order[game.active]);
+        }""")
+
+    def tap(selector):
+        control = page.locator(selector).first
+        control.scroll_into_view_if_needed()
+        control.tap()
+
+    title = page.locator("#battleActionsTitle")
+    tap('[data-menu-option="1"]')
+    tap('[data-menu-option="2"]')
+    assert title.inner_text() == "Armas arrojadizas"
+    tap('[data-menu-page="1"]')
+    assert page.locator(".am-pager span").inner_text() == "2 / 2"
+    screenshot(page, "movil-arrojadizas")
+    box = page.locator('[data-menu-page="-1"]').bounding_box()
+    assert box["y"] + box["height"] <= 844, box
+    tap("[data-menu-cancel]")
+    assert title.inner_text() == "Acciones"
+    tap("[data-menu-confirm]")
+    assert stored_hero()["combatPrefs"]["confirm"] is False
+    screenshot(page, "movil-sin-confirmar")
+    actions = stored_hero()["actions"]
+    page.locator(".tile.attack").first.dispatch_event("click")
+    assert page.locator("#battleConfirm").count() == 0
+    assert stored_hero()["actions"] < actions
+    assert not errors, errors
+    context.close()
 
 
 def reach(page, selector):
@@ -230,18 +370,44 @@ def reach(page, selector):
     raise AssertionError(f"Control not reachable: {selector}")
 
 
+def check_camp_repertoire(page):
+    page.locator(".nav48 nav button", has_text="Habilidades").click()
+    reach(page, ".build-repertoire summary").click()
+    reach(page, ".build-repertoire [data-discard]").click()
+    discarded = '.build-repertoire .build-entry[data-build="discarded"]'
+    assert page.locator(".build-repertoire").first.get_attribute("open") is not None
+    reach(page, discarded)
+    screenshot(page, "refugio-repertorio-390")
+    reach(page, f"{discarded} [data-discard]").click()
+    assert page.locator(discarded).count() == 0
+
+
+def finish_automatic_playback(page):
+    # run_for ejecuta los temporizadores y fotogramas intermedios.
+    # Avanzar solo hasta que acabe la reproducción ahorra renderizado 3D.
+    playback = page.locator("#battlePlayback")
+    expect(playback).to_be_visible()
+    for _ in range(90):
+        page.clock.run_for(1000)
+        if not playback.is_visible():
+            return
+    raise AssertionError("La reproducción automática no terminó en 90 segundos virtuales")
+
+
 def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
     for mode in ["automático","manual","omitir"]:
-        return_to_archive(page)
+        # Recargar reinicia la semilla de la sesión: los tres modos parten del mismo azar.
+        page.wait_for_load_state("networkidle")
+        page.reload()
+        enter_archive(page)
         name="Reproducción "+mode
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
-        page.evaluate("()=>{let seed=21;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)}")
-        page.get_by_role("button",name="Fin de turno",exact=True).click()
+        page.get_by_role("button",name="Finalizar turno",exact=True).click()
         if mode=="automático":
-            page.clock.run_for(90000)
+            finish_automatic_playback(page)
         elif mode=="manual":
             page.get_by_text("Pausar",exact=True).click()
             assert not page.locator("#duel").is_visible(), "La reproducción no debe abrir la modal narrativa"
@@ -291,14 +457,14 @@ def run(page, url):
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
     page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
-    page.add_init_script("let seed=431; Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)")
+    page.add_init_script("crypto.getRandomValues = values => { values.fill(431); return values; };")
     page.goto(url)
-    check_home(page)
+    timed("menú y navegación", check_home, page)
     assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()
     page.click("#newGame")
-    check_class_codex(page)
-    card_size = check_creator_layout(page)
-    assert page.locator(".creator-shell select").count() == 0, "El creador no debe usar elementos <select>"
+    timed("códice de clases", check_class_codex, page)
+    card_size = timed("ajuste del creador", check_creator_layout, page)
+    assert page.locator(".creator-shell select:not(.creator-preview select, .creator-appearance select)").count() == 0, "El creador no debe usar elementos <select>"
     fit(page)
     page.fill("#heroName", "Nombre de prueba muy largo")
     assert sheet_size(page) == card_size
@@ -312,6 +478,7 @@ def run(page, url):
     assert sheet_size(page) == card_size
     forward.click()
     page.locator("[data-wisdom]:enabled").first.click()
+    check_build_discard(page)
     forward.click()
     page.locator("[data-talent]").first.click()
     forward.click()
@@ -325,17 +492,19 @@ def run(page, url):
         page.select_option("select[aria-label='Sección del refugio']",section)
         fit(page)
         assert page.locator("#campbody").is_visible()
-    check_camp_purchases(page)
+    page.select_option("select[aria-label='Sección del refugio']", "party")
+    timed("repertorio del refugio", check_camp_repertoire, page)
+    timed("compras del refugio", check_camp_purchases, page)
     page.get_by_role("button",name="Misión",exact=True).click()
     reach(page, "#go").click()
     if page.locator("#battlePlayback").is_visible():
         page.get_by_text("Omitir", exact=True).click()
     if page.locator(".tile.move").count():
         before=page.evaluate("JSON.stringify(localStorage)")
-        reach(page,".tile.move").click()
+        page.locator(".tile.move").first.dispatch_event("click")
         page.get_by_text("Cancelar",exact=True).click()
         assert page.evaluate("JSON.stringify(localStorage)") == before
-        reach(page,".tile.move").click()
+        page.locator(".tile.move").first.dispatch_event("click")
         page.get_by_text("Confirmar",exact=True).click()
         if page.locator("#battlePlayback").is_visible():
             page.get_by_text("Omitir",exact=True).click()
@@ -343,14 +512,13 @@ def run(page, url):
         page.set_viewport_size({"width":width,"height":height})
         page.wait_for_timeout(80)
         fit(page)
-        for selector in [".bp-movement button", "[data-confirm-end]", "[data-open-history]"]:
+        for selector in ["[data-confirm-end]", "[data-open-history]"]:
             fit_control(page, selector)
-        fit_control(page, ".bp-cards button", ".bp-panel__body")
-        fit_control(page, ".bp-support summary", ".bp-panel__body").click()
-        assert page.locator(".bp-support").get_attribute("open") is not None
-        page.locator(".bp-support summary").click()
+        for slot in range(4):
+            fit_control(page, f'[data-menu-option="{slot}"]', ".bp-panel__body")
         screenshot(page, f"combate-{width}x{height}")
-        reach(page, ".tile.current:not([hidden])") if page.locator(".tile.current:not([hidden])").count() else reach(page,".tile:not([hidden])")
+        expect(page.locator(".board")).to_have_css("opacity", "0")
+        reach(page, ".combat3d-viewport")
     battle_fixture=page.evaluate("""()=>JSON.parse(localStorage[Object.keys(localStorage).find(k=>k.startsWith('tq:campaign:'))]).game""")
     close_tile = page.locator(".board").evaluate("""board => {
       const current = board.querySelector('.tile.current');
@@ -367,10 +535,13 @@ def run(page, url):
         enemy.update(x=x, y=y)
         current = page.locator(".tile.current").evaluate("e => [Number(e.dataset.x), Number(e.dataset.y)]")
         hero = next(hero for hero in free_fixture["party"] if [hero["x"], hero["y"]] == current)
-        hero["actions"] = max(hero["actions"], 2)
+        # Con una acción de sobra el turno no avanza solo mientras se comprueba el resumen.
+        hero["actions"] = max(hero["actions"], 3)
+        # Una prisión espectral heredada del encuentro impediría el movimiento que se comprueba.
+        hero["prison62"] = 0
     else:
         free_fixture = None
-    page.get_by_role("button", name="Fin de turno", exact=True).click()
+    page.get_by_role("button", name="Finalizar turno", exact=True).click()
     page.get_by_role("button", name="Pausar", exact=True).click()
     assert not page.locator("#duel").is_visible()
     stored = page.evaluate("JSON.stringify(localStorage)")
@@ -397,7 +568,7 @@ def run(page, url):
     enter_archive(page)
     page.click("#resume")
     assert page.locator(".board").count()==1
-    compare_playback(page,battle_fixture)
+    timed("equivalencia de reproducción", compare_playback, page, battle_fixture)
     for phase, action in [("lost","Reintentar"),("victory","Siguiente encuentro"),("won","Volver al inicio")]:
         return_to_archive(page)
         fixture={**game,"phase":phase}
@@ -416,7 +587,10 @@ def run(page, url):
     assert free_fixture is not None, "La prueba necesita una casilla libre junto al héroe"
     page.emulate_media(reduced_motion="reduce")
     try:
-        check_free_combat(page, free_fixture)
+        for hero in free_fixture["party"]:
+            hero["inventory"].update(shuriken=1, disc=1, tomahawk=1)
+        timed("combate libre", check_free_combat, page, free_fixture)
+        timed("menú táctil", check_touch_menu, page.context.browser, url, free_fixture)
     finally:
         page.emulate_media(reduced_motion="no-preference")
     return_to_archive(page)
@@ -447,9 +621,17 @@ if __name__ == "__main__":
     root=Path(__file__).resolve().parents[2]
     server=Server(("127.0.0.1",0),partial(Handler,directory=root))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))
-        run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}")
-        browser.close()
-    server.shutdown()
+    try:
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
+            try:
+                run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}/index.html?modo=expedicion")
+            except Exception:
+                capture_failure(browser.contexts, "expedition")
+                raise
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
     print("Menú, tutorial, códice, expedición, combate libre y cinco ventanas OK")

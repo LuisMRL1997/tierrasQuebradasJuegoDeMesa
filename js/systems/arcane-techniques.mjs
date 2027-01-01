@@ -1,11 +1,10 @@
-import {acDrainForcePower} from './arcane-rules.mjs';
-import { TACHION_CAPACITY, TACHION_CHARGE_THRESHOLD } from '../data/classes/arcanista/abilities.mjs';
+import {acDrainForcePower, firmamentRange, rankedLevelBonus} from './arcane-rules.mjs';
+import {withArcaneMastery} from './arcane-mastery-damage.mjs';
+import { TACHION_CAPACITY, TACHION_CHARGE_THRESHOLD, AC_TACHION_GENERATOR_IDS } from '../data/classes/arcanista/abilities.mjs';
+import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 
 export function createArcaneTechniques(context) {
-  const TACHION_GENERATORS = new Set([
-    'acDis', 'acSing', 'acDrain', 'acPush', 'acPull', 'acCollision', 'acGravity',
-    'acSwap', 'acCollapse', 'acHug', 'acTouch', 'acHyper', 'acDrainForce', 'acDrainWill'
-  ]);
+  const TACHION_GENERATORS = new Set(AC_TACHION_GENERATOR_IDS);
   const ABYSS_DRAINS = new Set(['acDrain', 'acDrainForce', 'acDrainWill']);
   function clampTachions(p) {
     p.acTachions = Math.min(TACHION_CAPACITY, Math.max(0, Math.floor(p.acTachions || 0)));
@@ -83,7 +82,7 @@ export function createArcaneTechniques(context) {
       if(r('acNova'))for(let e of context.state.enemies.filter(e=>e!==t&&(0,context.alive)(e)&&(0,context.distance)(e,t)<=1))(0,context.presenceHit)(p,e,p.level);
       break;
       case'acVoid':
-      hit(4+(r('acDeep')===2?p.level+2:r('acDeep')?2:0),{
+      hit(4+(r('acDeep')?2+rankedLevelBonus(r('acDeep')-1,p.level):0),{
         forced:true,
         melee:false,
         weaponMelee:(0,context.hasTalent)(p,'acVoidEdge')&&(0,context.distance)(p,t)===1
@@ -92,24 +91,22 @@ export function createArcaneTechniques(context) {
       case'acDrain':
       {
         let v=hit(2);
-        (0,context.restore)(p,Math.min(v,(n+1+(r('acVoracious')?2:0))*(r('acVoracious')===2&&p.acLastCrit?2:1)));
+        (0,context.restore)(p,Math.min(v,(n+1+Math.min(2,r('acVoracious')))*(r('acVoracious')===3&&p.acLastCrit?2:1)));
         if(!(0,context.alive)(t))(0,context.acFV)(p,r('acConsume'));
-        break;
-      }
-      case'acGather':
-      {
-        let key=r('acCarve')?'knife':'stone';
-        p.inventory[key]=(p.inventory[key]||0)+4+(0,context.acN)(p,'acGather');
         break;
       }
       case'acVolley':
       {
-        let count=(0,context.acCount)(p),b=(0,context.ammoDamage)(p,context.acAmmo,false)+2+Number(n>=2)+Number(n>=4),ast=(0,context.skill58)(p)+(0,context.destiny27)(p);
+        let count=(0,context.acCount)(p),ast=(0,context.skill58)(p)+(0,context.destiny27)(p);
         for(let i=0;i<count;i++){
-          (0,context.wildConsume)(p,context.acAmmo);
+          // Lo que falte de la munición elegida se completa con piedras.
+          const ammo=ammoCount(p,context.acAmmo)>0?context.acAmmo:STONE_SKILL;
+          const b=(0,context.ammoDamage)(p,ammo,false)+2+Number(n>=2)+Number(n>=4)+(ammo===STONE_SKILL?r('acCarve'):0);
+          (0,context.wildConsume)(p,ammo);
           if(!(0,context.alive)(t))continue;
-          (0,context.damage)(t,Math.max(0,b+(0,context.battlePresence)(p)+(0,context.takeCry)(p)+(i===0?ast:0)-(0,context.distDamageCut)(p)));
-          (0,context.acStore)(p,t,context.acAmmo);
+          const impact=withArcaneMastery(context,p,k,Math.max(0,b+(0,context.battlePresence)(p)+(0,context.takeCry)(p)+(i===0?ast:0)-(0,context.distDamageCut)(p)));
+          (0,context.damage)(t,impact.total,impact.defense);
+          (0,context.acStore)(p,t,ammo,ammo===STONE_SKILL&&r('acCarve')===3);
         }
         break;
       }
@@ -121,7 +118,8 @@ export function createArcaneTechniques(context) {
           let num=(0,context.acNum)(e,p);
           if(!num)continue;
           if(k==='acExtract')(0,context.acRecover)(p,e);else delete e.acEmbedded[p.id];
-          (0,context.presenceHit)(p,e,(0,context.skill58)(p,k)+(0,context.destiny27)(p)+num*(k==='acExtract'?n:n+2+Number(r('acPierce')>0)),k==='acEmbed'&&r('acPierce')===2?e.armor||0:0);
+          const impact=withArcaneMastery(context,p,k,(0,context.skill58)(p,k)+(0,context.destiny27)(p)+num*(k==='acExtract'?n:n+2+Number(r('acPierce')>0)),k==='acEmbed'&&r('acPierce')>=2?Math.floor((e.armor||0)*(r('acPierce')===3?1:0.5)):0);
+          (0,context.presenceHit)(p,e,impact.total,impact.defense);
         }
         break;
       }
@@ -131,14 +129,17 @@ export function createArcaneTechniques(context) {
         hit(k==='acPush'?2:5+n-1);
         if((0,context.alive)(t)){
           let dir=k==='acPush'?(0,context.acToward)(p,t):context.acDirection;
-          (0,context.acShift)(p,t,...dir,(k==='acPush'?2:3)+Number(r('acForce')>0),k==='acPush'?2:3+n-1)
+          (0,context.acShift)(p,t,...dir,(k==='acPush'?2:3)+Math.min(2,r('acForce')),k==='acPush'?2:3+n-1)
         }
         break;
       }
       case'acPull':
       {
         let m=(0,context.acShift)(p,t,...(0,context.acToward)(t,p),n+2);
-        if(r('acViolent')&&m)(0,context.presenceHit)(p,t,m+(0,context.destiny27)(p)+(r('acViolent')===2&&(0,context.distance)(t,p)===1?p.level:0));
+        if(r('acViolent')&&m){
+          const impact=withArcaneMastery(context,p,k,m+(0,context.destiny27)(p)+(r('acViolent')===2&&(0,context.distance)(t,p)===1?p.level:0));
+          (0,context.presenceHit)(p,t,impact.total,impact.defense);
+        }
         break;
       }
       case'acTeleport':
@@ -194,8 +195,8 @@ export function createArcaneTechniques(context) {
         break;
       }
       case'acCollapse':
-      hit(6+n-1+Math.min(5+n,p.acTravel||0)+(r('acDevastate')?p.level:0),{melee:true});
-      if(p.acLastCrit&&r('acDevastate')===2)(0,context.acFV)(p,1);
+      hit(6+n-1+Math.min(5+n,p.acTravel||0)+rankedLevelBonus(r('acDevastate'),p.level),{melee:true});
+      if(p.acLastCrit&&r('acDevastate')===3)(0,context.acFV)(p,1);
       break;
       case'acHug':
       hit(3+(r('acHunger')&&t.hp<t.max/2?p.level:0),{melee:true});
@@ -213,6 +214,9 @@ export function createArcaneTechniques(context) {
       break;
       case'acVamp':
       p.acVamp={turns:2,rate:Math.min(1,.4+.1*n)};
+      break;
+      case'acStar':
+      area(q,1,n+2);
       break;
       case'acSing':
       case'acHole':
@@ -355,7 +359,7 @@ export function createArcaneTechniques(context) {
   const actionLayer = delegate => function(x,y){
     let p=(0,context.current)(),k=context.selected,t=(0,context.at)(x,y);
     if(context.acOmni?.owner===p.id&&k==='acOmniNext'){
-      if(!(0,context.alive)(t)||!(0,context.normEnemy)(t)||(0,context.distance)(p,t)>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+(0,context.acR)(p,'acSky'))||(context.acOmni.hits[t.id]||0)>=2||!(0,context.acAdjacent)(t).length)return;
+      if(!(0,context.alive)(t)||!(0,context.normEnemy)(t)||(0,context.distance)(p,t)>(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+firmamentRange((0,context.acR)(p,'acSky')))||(context.acOmni.hits[t.id]||0)>=2||!(0,context.acAdjacent)(t).length)return;
       p.casting='acOmni';
       let old=context.normContext;
       context.normContext=p;

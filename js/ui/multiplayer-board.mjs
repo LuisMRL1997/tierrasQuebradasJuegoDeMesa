@@ -2,7 +2,7 @@ import {getArenaForStage, miniatureImagePath, resolveMiniature} from '../data/mi
 
 export const actionLabels = Object.freeze({
   move:'Mover',hit:'Golpe',charge:'Carga',rest:'Descansar',repair:'Reparar',
-  collectStones:'Recoger piedras',throwStone:'Arrojar piedra',heal:'Curar',
+  throwStone:'Arrojar piedra',heal:'Curar',
   fireball:'Bola de fuego',evshock:'Choque espectral'
 });
 

@@ -593,3 +593,6 @@ const select = keys => Object.fromEntries(keys.map(key => [key, abilities[key]])
 export const primaryAbilities = select(["bomb","beetle","normal","tempest","deform","immolate","waterlash","vortex","stonehit","purge","curse","conjbread","conjwater","conjpotion","conjwill","conjknives","summon","famMove","famHit","throwConj","familiar_fire","familiar_water","familiar_air","familiar_earth","familiar_normality","familiar_distortion","fireball","incinerate","combustion","arrival","windcut","airzone","airblast","windcopy","geyser","tidal","hydraulic","hydrahead","waterArmHit","waterArmLash","headHit","headLash","eartharmor","quake","crush","stomp","fortify"]);
 export const specializationAbilities = select(["venomslash","poisonblade","blowdart","intoxicate","arachbomb","corrosive","neurotoxin","parasite","familiar_wild","frostshot","icebow","icecone","iceprison","glacialbolt","familiar_frost","shockstrike","electricpulse","voltcharge","sparkbolt","overcharge","familiar_electric","protoray","banish","nullmagic","interference","inhibition","chaosblast","summondemon","corruption","demonsacrifice","unstablemutation","progressivecorruption","invokedragon","dragonbreath"]);
 export const travelAbilities = select(["surf","dig","emerge"]);
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+export const skillMetadata = {};

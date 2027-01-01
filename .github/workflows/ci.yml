@@ -13,10 +13,64 @@ on:
 permissions:
   contents: read
 
+# Un commit nuevo del mismo PR reemplaza la comprobación anterior.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  test:
-    name: Pruebas y límites de archivos
+  modules:
+    name: Pruebas unitarias, integración y límites
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Comprobar límites de líneas
+        run: node scripts/ci/check-line-limits.mjs
+
+      - name: Validar referencias de contenido
+        run: node scripts/dev/validate-content.mjs
+
+      # pruebas.cjs es un lanzador de la misma suite, no una suite adicional.
+      - name: Pruebas unitarias y de integración
+        run: |
+          set -o pipefail
+          node scripts/ci/measure-command.mjs modules -- node --test --test-reporter=tap tests/unit/*.test.mjs tests/integration/*.test.mjs | tee "$RUNNER_TEMP/tq-tests.tap"
+
+      - name: Mostrar las pruebas más lentas
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-tests.tap" ]; then
+            node scripts/dev/test-timings.mjs "$RUNNER_TEMP/tq-tests.tap" || echo "::warning::No se pudieron analizar las duraciones"
+          fi
+
+      - name: Resumir tiempos del trabajo
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-ci-metrics/metrics.jsonl" ]; then
+            node scripts/dev/ci-metrics.mjs "$RUNNER_TEMP/tq-ci-metrics" --summary || echo "::warning::No se pudieron resumir los tiempos"
+          fi
+
+      - name: Conservar métricas de CI
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-metrics-modules
+          path: ${{ runner.temp }}/tq-ci-metrics/metrics.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+
+  expedition:
+    name: Recorrido E2E con Playwright
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Descargar el repositorio
@@ -33,22 +87,143 @@ jobs:
           python-version: "3.12"
 
       - name: Instalar Playwright para Python
-        run: python -m pip install playwright
+        run: node scripts/ci/measure-command.mjs playwright-python -- python -m pip install -r requirements-e2e.txt
 
       - name: Instalar Chromium para Playwright
-        run: python -m playwright install --with-deps chromium
+        run: node scripts/ci/measure-command.mjs chromium-setup -- node scripts/ci/prepare-browser.mjs
 
-      - name: Comprobar límites de líneas
-        run: node scripts/ci/check-line-limits.mjs
-
-      - name: Regresiones heredadas
-        run: node pruebas.cjs
-
-      - name: Pruebas unitarias y de integración
-        run: node --test tests/unit/*.test.mjs tests/integration/*.test.mjs
+      - name: Comprobar captura de diagnósticos
+        run: python -m unittest discover -s tests/ci
 
       - name: Recorrido E2E con Playwright
-        run: python tests/e2e/expedition.py
+        env:
+          TQ_E2E_FAILURES: ${{ runner.temp }}/tq-e2e-failures
+        run: |
+          set -o pipefail
+          node scripts/ci/measure-command.mjs expedition -- python -u tests/e2e/expedition.py | tee "$RUNNER_TEMP/tq-e2e.log"
 
-      - name: Recorrido multijugador con dos navegadores
-        run: python tests/e2e/multiplayer.py
+      - name: Mostrar fases E2E más lentas
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-e2e.log" ]; then
+            node scripts/dev/test-timings.mjs "$RUNNER_TEMP/tq-e2e.log" || echo "::warning::No se pudieron analizar las fases E2E"
+          fi
+
+      - name: Resumir tiempos del trabajo
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-ci-metrics/metrics.jsonl" ]; then
+            node scripts/dev/ci-metrics.mjs "$RUNNER_TEMP/tq-ci-metrics" --summary || echo "::warning::No se pudieron resumir los tiempos"
+          fi
+
+      - name: Conservar métricas de CI
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-metrics-expedition
+          path: ${{ runner.temp }}/tq-ci-metrics/metrics.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Conservar diagnóstico E2E si falla
+        if: ${{ failure() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-expedition
+          path: ${{ runner.temp }}/tq-e2e-failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  multiplayer:
+    name: Recorrido multijugador (${{ matrix.players }} jugadores)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        players: [2, 4]
+    env:
+      PLAYERS: ${{ matrix.players }}
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar Playwright para Python
+        run: node scripts/ci/measure-command.mjs playwright-python -- python -m pip install -r requirements-e2e.txt
+
+      - name: Instalar Chromium para Playwright
+        run: node scripts/ci/measure-command.mjs chromium-setup -- node scripts/ci/prepare-browser.mjs
+
+      - name: Recorrido multijugador
+        env:
+          TQ_E2E_FAILURES: ${{ runner.temp }}/tq-e2e-failures
+        run: |
+          set -o pipefail
+          node scripts/ci/measure-command.mjs multiplayer -- python -u tests/e2e/multiplayer.py | tee "$RUNNER_TEMP/tq-e2e.log"
+
+      - name: Mostrar fases E2E más lentas
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-e2e.log" ]; then
+            node scripts/dev/test-timings.mjs "$RUNNER_TEMP/tq-e2e.log" || echo "::warning::No se pudieron analizar las fases E2E"
+          fi
+
+      - name: Resumir tiempos del trabajo
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-ci-metrics/metrics.jsonl" ]; then
+            node scripts/dev/ci-metrics.mjs "$RUNNER_TEMP/tq-ci-metrics" --summary || echo "::warning::No se pudieron resumir los tiempos"
+          fi
+
+      - name: Conservar métricas de CI
+        if: ${{ always() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-metrics-multiplayer-${{ matrix.players }}
+          path: ${{ runner.temp }}/tq-ci-metrics/metrics.jsonl
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Conservar diagnóstico E2E si falla
+        if: ${{ failure() }}
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-failure-multiplayer-${{ matrix.players }}
+          path: ${{ runner.temp }}/tq-e2e-failures/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  test:
+    # Mantener el nombre del check que pueden exigir las reglas de protección.
+    name: Pruebas y límites de archivos
+    needs: [modules, expedition, multiplayer]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validar el resultado de todas las suites
+        env:
+          MODULES_RESULT: ${{ needs.modules.result }}
+          EXPEDITION_RESULT: ${{ needs.expedition.result }}
+          MULTIPLAYER_RESULT: ${{ needs.multiplayer.result }}
+        run: |
+          echo "Módulos: $MODULES_RESULT"
+          echo "Expedición: $EXPEDITION_RESULT"
+          echo "Multijugador: $MULTIPLAYER_RESULT"
+          test "$MODULES_RESULT" = success &&
+            test "$EXPEDITION_RESULT" = success &&
+            test "$MULTIPLAYER_RESULT" = success

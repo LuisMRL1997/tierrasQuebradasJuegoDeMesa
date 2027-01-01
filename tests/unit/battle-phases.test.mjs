@@ -46,25 +46,16 @@ test('encabezado con recursos, orden y tema de aliados y enemigos, sin fases sec
   assert.doesNotMatch(hostile, /TU TURNO/);
 });
 
-test('el panel conserva movimiento, combate, soporte y fin de turno al cambiar de técnica', () => {
-  for (const active of [true, false]) {
-    const html = renderUnifiedActionPanel({
-      actor, moveBtn: { ...moveBtn, active }, moveCount: 8, combatButtons: combat, supportButtons: support,
-      nearestTarget: { name: '<Vigía>', x: 3, y: 4, hp: 8, distance: 2, inRange: true },
-      turnEvents: ['Ada → <Vigía>'], canEndTurn: true
-    });
-    assert.match(html, new RegExp(`data-proxy-btn="0" aria-pressed="${active}"`));
-    assert.match(html, /8 casillas disponibles/);
-    assert.match(html, /moverte y atacar en cualquier orden/);
-    assert.match(html, /Ataque básico/);
-    assert.match(html, /<details[^>]*>\s*<summary>Soporte y objetos <span>1<\/span>/);
-    assert.match(html, /Pan curativo/);
-    assert.match(html, /data-confirm-end[^>]*>Fin de turno/);
-    assert.match(html, /data-open-history[^>]*>Historial/);
-    assert.match(html, /Ada → &lt;Vigía&gt;/);
-    assert.match(html, /data-aim-tile="3,4"/);
-    assert.doesNotMatch(html, /Pasar a Fase/);
-  }
+test('el panel reserva el menú y conserva fin de turno, historial y objetivo cercano', () => {
+  const html = renderUnifiedActionPanel({
+    actor, nearestTarget: { name: '<Vigía>', x: 3, y: 4, hp: 8, distance: 2, inRange: true },
+    turnEvents: ['Ada → <Vigía>'], canEndTurn: true
+  });
+  assert.match(html, /data-action-menu/);
+  assert.match(html, /data-confirm-end[^>]*>Finalizar turno/);
+  assert.match(html, /data-open-history[^>]*>Historial/);
+  assert.match(html, /Ada → &lt;Vigía&gt;/);
+  assert.match(html, /data-aim-tile="3,4"/);
 });
 
 test('distingue un enemigo dentro de alcance, una casilla y un enemigo fuera de alcance', () => {

@@ -1,3 +1,4 @@
+import { tickSnakeVenom } from './snake-venom.mjs'
 // Alteraciones de estado, cargas temporales y orden de resolución por turno.
 export function immune31(unit) {
   return !!(unit?.sleep31 || unit?.divine31 || unit?.final31)
@@ -75,10 +76,10 @@ export function createCombatStatus(context, {
     if (!alive(target)) return
     target.renew ??= []
     const rank = talRank(owner, 'renew')
-    const cap = rank === 2 ? 2 : 1
+    const cap = Math.max(1, rank)
     const charges = target.renew.filter(charge => charge.owner === owner.id)
     if (charges.length >= cap) return
-    target.renew.push({ owner: owner.id, heal: owner.level + (rank === 2 ? 1 : 0) })
+    target.renew.push({ owner: owner.id, heal: owner.level + (rank >= 2 ? 1 : 0) })
     log(target.name + ' gana una carga de Renovar.')
   }
 
@@ -156,11 +157,16 @@ export function createCombatStatus(context, {
       const movement = gravity.travel ?? distance(enemy, gravity)
       if (alive(enemy)) evTick(enemy, movement ? movement * gravity.damage : gravity.still, 'Gravedad')
     }
+    if(enemy.equipmentBleed){
+      if(alive(enemy))evTick(enemy,enemy.equipmentBleed.power,'Desgarro');
+      if(--enemy.equipmentBleed.turns<=0)delete enemy.equipmentBleed;
+    }
     airEnemyTick(enemy, 'end')
     resolveBaseEnemyEffects(enemy)
     enemy.airDaze = 0
     enemy.airWeak = 0
     wildEndEffects(enemy)
+    tickSnakeVenom(enemy, { alive, damage: context.damage, log: context.log })
     distProgress(enemy)
     evEndEffects(enemy)
     if (enemy.evLance) delete enemy.evLance

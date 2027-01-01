@@ -332,3 +332,19 @@ export const groups = {
     "vigor3"
   ]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+// Solo niveles: no se recomienda ni penaliza ninguna combinación del Místico.
+const families = {
+  power:1, vigor:1, focus:1, ecoSolo:1, ecoKnow:3, ecoRest:3, ecoMirror:3,
+  ecoOverflow:5, ecoSelf:7, ecoLegacy:9,
+  echoBond:1, ecoSym:1, ecoGuard:1, ecoWave:3, ecoDiscord:3, ecoPair:3,
+  ecoDiss:5, ecoRes:5, ecoVar:5, ecoInterference:7, ecoAdapt:7,
+  ecoReturn:1, ecoParasite:3, ecoSpeed:3, ecoUsurp:5, ecoFake:7,
+  ecoFriends:10, ecoHide:13, ecoSwap:16
+};
+export const talentMetadata = Object.fromEntries(
+  Object.entries(families).flatMap(([key,level]) =>
+    [key,key+'2',key+'3'].filter(id=>Object.hasOwn(talents,id))
+      .map((id,i)=>[id,{level:level+3*i}]))
+);

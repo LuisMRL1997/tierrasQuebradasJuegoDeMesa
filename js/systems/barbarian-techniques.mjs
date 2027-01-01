@@ -1,5 +1,7 @@
+import {frenzyDexterity,frenzyProtection,furyBoostDamage,frenzyShoutDamage,voiceRange,rushRange} from './barbarian-progression-effects.mjs';
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 import {BARBARIAN_IRA_CAPACITY as IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
+import { ammoPriority } from './ammunition.mjs';
 export function createBarbarianTechniques(context) {
   function iraRank(p){
     if(p?.cls!=='barbaro')return 0;
@@ -37,27 +39,30 @@ export function createBarbarianTechniques(context) {
     const amount=key==='baFrenzyWar'?5:points>=6?6:3;
     if(key==='baFrenzyWar'&&points<5||key!=='baFrenzyWar'&&points<3)return false;
     if(!(0,context.consumeIra)(p,amount))return false;
-    const strength=amount/3;
+    const n=Math.max(1,(0,context.rank)(p,key)||1);
     p.baRageDamage=0;
     p.baFuryBoost=false;
-    p.baFrenzyState={type:key,turns:2,consumed:amount,
-      dexterity:key==='baFrenzyCombat'?2*strength:0,
-      protection:key==='baFrenzyChallenge'?strength:0};
+    delete p.baFuryBoostRank;
+    p.baFrenzyState={type:key,turns:2,consumed:amount,rank:n,
+      dexterity:key==='baFrenzyCombat'?frenzyDexterity(n,amount):0,
+      protection:key==='baFrenzyChallenge'?frenzyProtection(n,amount):0};
     if(key==='baFrenzyWar'){
       p.baFurySpent=false;
-      p.baFuryBoost=true
+      p.baFuryBoost=true;
+      p.baFuryBoostRank=n
     }
     (0,context.log)(p.name+' activa '+context.S[key][0]+' y consume '+amount+' de Ira.');
     return true
   }
   function furyRadius(p){
-    return (0,context.getStats)(p).move+1+(0,context.combatRank)(p,'baVoice')+(p.baFuryBoost?2:0)
+    return (0,context.getStats)(p).move+1+voiceRange((0,context.combatRank)(p,'baVoice'))+(p.baFuryBoost?2:0)
   }
   function castFury(p){
-    const r=(0,context.furyRadius)(p),bonus=p.baFuryBoost?3:0;
+    const r=(0,context.furyRadius)(p),bonus=furyBoostDamage(p);
     (0,context.log)(p.name+' lanza Furia'+(bonus?' potenciada':'')+' en un radio de '+r+' casillas.');
     p.baFurySpent=true;
     p.baFuryBoost=false;
+    delete p.baFuryBoostRank;
     for(const e of context.state.enemies.filter(e=>(0,context.alive)(e)&&(0,context.distance)(e,p)<=r))(0,context.hurt)(p,e,4+bonus);
     (0,context.refreshFury)(p)
   }
@@ -82,7 +87,7 @@ export function createBarbarianTechniques(context) {
     const q=(0,context.separationLanding)(p,t),a=(0,context.barbChoice)(p);
     (p.baFinishers??={}).separate=true;
     if(a){
-      const extra=(0,context.hasTalent)(p,'baAcrobat')?3:0;
+      const extra=(0,context.combatRank)(p,'baAcrobat')>=3?5:(0,context.hasTalent)(p,'baAcrobat')?3:0;
       if((0,context.hasTalent)(p,'baAcrobat2')&&(0,context.rank)(p,'headhunter'))(0,context.launchHead)(p,t,a,extra);
   else{
         const n=(0,context.ammoDamage)(p,a,false)+(0,context.battlePresence)(p)+(0,context.skill58)(p)+extra+(0,context.takeCry)(p)+(0,context.ecoRecover)(p)+(0,context.rawFlesh)(p)-(0,context.distDamageCut)(p);
@@ -101,7 +106,7 @@ export function createBarbarianTechniques(context) {
     return k==='pummel'&&(0,context.hasTalent)(p,'baCombo2')&&!!p.baTarget&&context.state?.enemies?.some(e=>(0,context.comboReady)(p,e)&&(0,context.distance)(p,e)===1)
   }
   function barbAmmo(p){
-    return [...Object.keys(context.THROW_SKILLS),'throwConj'].filter(k=>(0,context.wildAmmoCount)(p,k)>0)
+    return ammoPriority(p).filter(k=>(0,context.wildAmmoCount)(p,k)>0)
   }
   function barbChoice(p){
     let list=(0,context.barbAmmo)(p);
@@ -110,7 +115,7 @@ export function createBarbarianTechniques(context) {
   function rushCell(p,t,k){
     if((0,context.distance)(p,t)===1)return p;
     if(p.root||(0,context.evImmobile)(p))return null;
-    return (0,context.reachable)(p,(0,context.getStats)(p).move+1+(k==='charge'?2*(0,context.combatRank)(p,'baRush'):0)).find(q=>(0,context.distance)(q,t)===1)
+    return (0,context.reachable)(p,(0,context.getStats)(p).move+1+(k==='charge'?rushRange((0,context.combatRank)(p,'baRush')):0)).find(q=>(0,context.distance)(q,t)===1)
   }
   function interceptAttack(t){
     const g=t.baGuard;
@@ -118,7 +123,7 @@ export function createBarbarianTechniques(context) {
     if(g){
       const p=context.state.party.find(a=>a.id===g.id);
       if((0,context.alive)(p)&&!p.burrow){
-        if((0,context.combatRank)(p,'baBodyguard')===2)(0,context.recoverBattleFV)(p,1,'Guardaespaldas');
+        if((0,context.combatRank)(p,'baBodyguard')>=2)(0,context.recoverBattleFV)(p,1,'Guardaespaldas');
         (0,context.log)(p.name+' intercepta el ataque dirigido a '+t.name+'.');
         return [p,g.armor]
       }
@@ -158,25 +163,25 @@ export function createBarbarianTechniques(context) {
       p.y=q.y;
       (0,context.shockWave)(p,true);
       if(k==='intervene'){
-        t.baGuard={id:p.id,armor:2*(n-1)+((0,context.combatRank)(p,'baBodyguard')?2:0)};
+        t.baGuard={id:p.id,armor:2*(n-1)+((0,context.combatRank)(p,'baBodyguard')>=3?4:(0,context.combatRank)(p,'baBodyguard')?2:0)};
         (0,context.log)(p.name+' protege a '+t.name+' hasta el inicio de su próximo turno.');
         return
       }
-      if((0,context.alive)(t))(0,context.hurt)(p,t,st.unarmed+2,0,false,true);
+      if((0,context.alive)(t))(0,context.hurt)(p,t,st.unarmed+2+((0,context.combatRank)(p,'baRush')>=3?2:0),0,false,true);
       if(k==='charge')(0,context.generateIra)(p);
       if((0,context.hasTalent)(p,'baCombo'))p.baTarget=(0,context.alive)(t)?t.id:null;
     }else if(k==='pummel'){
       (0,context.earnIra)(p,2);
       const combo=(0,context.comboReady)(p,t);
       if(combo)delete p.baTarget;
-      (0,context.hurt)(p,t,(0,context.physicalBase)(p,true)+(combo?2:0)-(n-1),0,false,true);
+      (0,context.hurt)(p,t,(0,context.physicalBase)(p,true)+(combo?((0,context.combatRank)(p,'baCombo')>=3?4:2):0)-(n-1),0,false,true);
       if((0,context.alive)(t)&&!t.dodged){
         t.baWeak=Math.max(t.baWeak||0,n);
         (0,context.log)(t.name+' · Zurrar: −'+t.baWeak+' de daño durante su próximo turno.')
       }
     }else if(k==='cry'){
       const b=2+n+(0,context.effectiveAttr)(p,3);
-      for(const a of context.state.party)if((0,context.alive)(a)&&!a.burrow&&(0,context.distance)(p,a)<=st.move+2+(0,context.combatRank)(p,'baVoice'))a.baCry=Math.max(a.baCry||0,b);
+      for(const a of context.state.party)if((0,context.alive)(a)&&!a.burrow&&(0,context.distance)(p,a)<=st.move+2+voiceRange((0,context.combatRank)(p,'baVoice')))a.baCry=Math.max(a.baCry||0,b);
       (0,context.log)(p.name+' · Grito de guerra: +'+b+' al siguiente ataque de cada aliado en alcance.')
     }else{
       (0,context.launchHead)(p,t,(0,context.barbChoice)(p))
@@ -188,15 +193,15 @@ export function createBarbarianTechniques(context) {
   const describeBarbarian = function(p,k,n=(0,context.rank)(p,k)||1){
     switch(k){
       case 'baClamor':
-        return '1 acción · 1 FV · Alcance '+((0,context.getStats)(p).move+3+(0,context.combatRank)(p,'baVoice'))+' · Daño '+(n+1)+' + Astucia · Genera 1 Ira. Una vez por turno. El Frenesí de guerra añade +1 daño. '+context.S[k][4];
+        return '1 acción · 1 FV · Alcance '+((0,context.getStats)(p).move+3+voiceRange((0,context.combatRank)(p,'baVoice')))+' · Daño '+(n+1)+' + Astucia · Genera 1 Ira. Una vez por turno. Frenesí de guerra potencia el daño. '+context.S[k][4];
       case 'baRage':
         return '1 acción · 1 FV · +'+(n+1)+' al daño con armas hasta el final de tu turno · Genera 1 Ira. Una vez por turno; reemplazada por un Frenesí. '+context.S[k][4];
       case 'baFrenzyCombat':
-        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+(((p.baIraPoints||0)>=6?4:2))+' Destreza hasta el comienzo del turno posterior a tu siguiente turno propio. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
+        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+frenzyDexterity(n,(p.baIraPoints||0)>=6?6:3)+' Pericia hasta el comienzo del turno posterior a tu siguiente turno propio. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
       case 'baFrenzyWar':
-        return '1 acción · 0 FV · Consume 5 Ira · Recupera Furia y potencia su siguiente uso (+3 daño, +2 radio); los demás gritos ofensivos reciben +1 daño mientras dure. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
+        return '1 acción · 0 FV · Consume 5 Ira · Recupera Furia y potencia su siguiente uso (+'+(n+2)+' daño, +2 radio); los demás gritos ofensivos reciben +'+Math.ceil(n/2)+' daño mientras dure. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
       case 'baFrenzyChallenge':
-        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+((p.baIraPoints||0)>=6?2:1)+' protección hasta el comienzo del turno posterior a tu siguiente turno propio. El primer enemigo golpeado directamente cada turno queda provocado hasta el final de su siguiente turno. Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
+        return '1 acción · 0 FV · Consume '+((p.baIraPoints||0)>=6?6:3)+' Ira · +'+frenzyProtection(n,(p.baIraPoints||0)>=6?6:3)+' protección hasta el comienzo del turno posterior a tu siguiente turno propio. '+(n>=4?'Los dos primeros enemigos distintos golpeados directamente':'El primer enemigo golpeado directamente')+' cada turno quedan provocados hasta el final de su siguiente turno. '+(n>=2?'Reduce en 1 el primer daño efectivo de un enemigo provocado por turno propio. ':'')+'Reemplaza cualquier Frenesí y Rabia. '+context.S[k][4];
       case 'sniper':
       case 'bladeStorm':
       case 'stampede':
@@ -221,7 +226,7 @@ export function createBarbarianTechniques(context) {
       case 'baShock':
         return 'Grito · '+(n+1)+' + Astucia de daño. Atonta durante un turno (−'+n+' movimiento y alcance). Una vez por turno.';
       case 'baFury':
-        return 'Grito · '+(n+3+(p.baFuryBoost?3:0))+' + Astucia de daño a todos los enemigos en un radio de '+(0,context.furyRadius)(p)+' casillas. Una vez por combate; Frenesí de guerra recupera su uso.'+(p.baFuryBoost?' Potenciada por Frenesí de guerra.':p.baFurySpent?' Ya utilizada.':'');
+        return 'Grito · '+(n+3+(furyBoostDamage(p)))+' + Astucia de daño a todos los enemigos en un radio de '+(0,context.furyRadius)(p)+' casillas. Una vez por combate; Frenesí de guerra recupera su uso.'+(p.baFuryBoost?' Potenciada por Frenesí de guerra.':p.baFurySpent?' Ya utilizada.':'');
       case 'separate':
         return 'Elige un enemigo adyacente. Salta '+(n+1)+' casillas en sentido contrario, incluso sobre obstáculos. El destino debe estar libre. Lanzas desde el origen si tienes munición. Una vez por combate.'+(context.state?.phase==='battle'&&p.baFinishers?.separate?' Ya utilizada.':'');
       case 'lowKick':
@@ -240,7 +245,7 @@ export function createBarbarianTechniques(context) {
       case 'pummel':
         return 'Golpe cuerpo a cuerpo + Astucia. El objetivo inflige '+n+' menos de daño en su próximo turno. No se acumula.'+((0,context.comboFree)(p,k)?' Paliza lista · sin acción contra el objetivo de Carga.':'');
       case 'cry':
-        return 'Tú y los aliados a '+((0,context.getStats)(p).move+2+(0,context.combatRank)(p,'baVoice'))+' casillas o menos ganan +'+(n+2)+' + Astucia al siguiente impacto. No se acumula.';
+        return 'Tú y los aliados a '+((0,context.getStats)(p).move+2+voiceRange((0,context.combatRank)(p,'baVoice')))+' casillas o menos ganan +'+(n+2)+' + Astucia al siguiente impacto. No se acumula.';
       case 'headhunter':
         return 'Consume una arrojadiza. Daño habitual + '+(n+1)+' + Astucia. Avanza dos posiciones hacia el crítico y conserva el sobrante.';
       default:
@@ -261,8 +266,9 @@ export function createBarbarianTechniques(context) {
       d[3]=(0,context.shotCost)(p,k);
       d[4]+=' '+(0,context.shotName)(p,a)+(a&&a!=='equipped'?' · Consume una unidad.':'');
     }
-    if(k==='baShock'||k==='baClamor'||k==='baProvoke')d[2]=(0,context.getStats)(p).move+3+(0,context.combatRank)(p,'baVoice');
-    if(k==='shout'||k==='charge'||k==='intervene')d[2]=(0,context.getStats)(p).move+2+(k==='charge'?2*(0,context.combatRank)(p,'baRush'):k==='shout'?(0,context.combatRank)(p,'baVoice'):0);
+    if(d[2]===1&&d[1]==='enemy'&&(0,context.contactSkill)(k))d[2]=(0,context.abilityRange)(p,k);
+    if(k==='baShock'||k==='baClamor'||k==='baProvoke')d[2]=(0,context.getStats)(p).move+3+voiceRange((0,context.combatRank)(p,'baVoice'));
+    if(k==='shout'||k==='charge'||k==='intervene')d[2]=(0,context.getStats)(p).move+2+(k==='charge'?rushRange((0,context.combatRank)(p,'baRush')):k==='shout'?voiceRange((0,context.combatRank)(p,'baVoice')):0);
     if(k==='headhunter'||k==='maneuver'){
       let a=(0,context.barbChoice)(p);
       d[2]=a?(0,context.ammoRange)(p,a):0;
@@ -289,7 +295,7 @@ export function createBarbarianTechniques(context) {
     return (0,context.baUseOld)(p,k)
   };
   function coneEnemies(p,x,y){
-    const dx=x-p.x,dy=y-p.y,r=(0,context.getStats)(p).move+2+(0,context.combatRank)(p,'baVoice');
+    const dx=x-p.x,dy=y-p.y,r=(0,context.getStats)(p).move+2+voiceRange((0,context.combatRank)(p,'baVoice'));
     return context.state.enemies.filter(e=>{
       const a=e.x-p.x,b=e.y-p.y,dot=a*dx+b*dy;
       return (0,context.alive)(e)&&(0,context.distance)(p,e)<=r&&dot>0&&Math.abs(a*dy-b*dx)<=dot
@@ -334,13 +340,13 @@ export function createBarbarianTechniques(context) {
     const n=(0,context.rank)(p,k)||1;
     (p.used??={})[k]=true;
     if(k==='baShock'){
-      const bonus=p.baFrenzyState?.type==='baFrenzyWar'?1:0;
+      const bonus=frenzyShoutDamage(p);
       (0,context.hurt)(p,t,2+bonus);
       if((0,context.alive)(t)&&(0,context.earthControl)(t,'airDaze',n))(0,context.log)(t.name+' · Conmocionar: −'+n+' de movimiento y alcance en su siguiente turno.');
       return
     }
     if(k==='baClamor'){
-      const bonus=p.baFrenzyState?.type==='baFrenzyWar'?1:0;
+      const bonus=frenzyShoutDamage(p);
       (0,context.hurt)(p,t,2+bonus);
       (0,context.generateIra)(p);
       return
@@ -361,7 +367,7 @@ export function createBarbarianTechniques(context) {
       return
     }
     if(k==='shout'){
-      const bonus=p.baFrenzyState?.type==='baFrenzyWar'?1:0;
+      const bonus=frenzyShoutDamage(p);
       for(const e of (0,context.coneEnemies)(p,x,y)){
         (0,context.hurt)(p,e,2+bonus);
         if((0,context.alive)(e))(0,context.earthControl)(e,'airDaze',n>=3?2:1)
@@ -369,7 +375,7 @@ export function createBarbarianTechniques(context) {
       (0,context.log)(p.name+' lanza Fuerza implacable.');
       return
     }
-    const a=(0,context.barbChoice)(p),base=(0,context.ammoDamage)(p,a,false)-(n-1);
+    const a=(0,context.barbChoice)(p),base=(0,context.ammoDamage)(p,a,false,true)-(n-1);
     (0,context.wildConsume)(p,a);
     const second=context.bounceTarget;
     let original=0;

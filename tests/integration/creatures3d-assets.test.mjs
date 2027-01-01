@@ -167,6 +167,8 @@ test("las poses exportadas y sus interpolaciones mantienen las mallas sobre el s
 test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias", async () => {
   const generated = buildCreatureAssets();
   const wingJoints = ["l", "r"].flatMap(side => [1, 2, 3].map(i => `wing_${side}_${i}`));
+  const serpentJoints = ["mid", "front_1", "front_2", "front_3", "front_4", "head", "jaw", "tongue",
+    ...[1, 2, 3, 4, 5, 6, 7].map(i => `back_${i}`)];
   const expectedJoints = {
     avian: ["pelvis", "spine", "chest", "neck_1", "neck_2", "head", "beak_upper", "beak_lower", ...wingJoints,
       "leg_l_1", "leg_l_2", "foot_l", "leg_r_1", "leg_r_2", "foot_r", "tail_1", "tail_2"],
@@ -176,6 +178,10 @@ test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias",
       ...[1, 2, 3, 4, 5].flatMap(i => [`neck_${i}a`, `neck_${i}b`, `head_${i}`, `jaw_${i}`])],
     dragon: ["pelvis", "spine", "chest", "neck_1", "neck_2", "head", "jaw", ...wingJoints,
       ..."fl fr bl br".split(" ").flatMap(id => [`upper_${id}`, `lower_${id}`, `paw_${id}`]), "tail_1", "tail_2", "tail_3", "tail_4"],
+    rodent: ["pelvis", "chest", "neck", "head", "jaw",
+      ..."fl fr bl br".split(" ").flatMap(id => [`upper_${id}`, `paw_${id}`]), "tail_1", "tail_2", "tail_3", "tail_4"],
+    serpent: serpentJoints,
+    cobra: serpentJoints,
   };
   assert.equal(species.dragon_tempest.asset, species.dragon_neutral.asset);
   for (const [family, joints] of Object.entries(expectedJoints)) {
@@ -219,6 +225,48 @@ test("cada familia regenera sus GLB con articulaciones, pesos y pistas propias",
       }
       if (path === hydraHeadsAsset) assert.deepEqual(asset.meshes.map(mesh => mesh.name),
         [1, 2, 3, 4, 5].map(i => `hydra_chain_${i}`));
+    }
+  }
+});
+
+test("roedores y serpientes no atraviesan el suelo en ningún fotograma", async () => {
+  for (const family of ["rodent", "serpent", "cobra"]) {
+    const familyRig = loadGlb(await readAsset(rigCatalog[family].asset));
+    const jointNodes = familyRig.skins[0].joints;
+    const inverses = familyRig.read(familyRig.skins[0].inverseBindMatrices);
+    for (const body of Object.values(species).filter(item => item.family === family)) {
+      const asset = loadGlb(await readAsset(body.asset));
+      const vertices = asset.meshes[0].primitives.flatMap(({ attributes }) => {
+        const joints = asset.read(attributes.JOINTS_0);
+        const weights = asset.read(attributes.WEIGHTS_0);
+        return asset.read(attributes.POSITION).map((position, index) => joints[index].flatMap((joint, i) => (
+          weights[index][i] ? [{ joint, weight: weights[index][i], local: add(position, inverses[joint].slice(12, 15)) }] : [])));
+      });
+      for (const clip of familyRig.animations) {
+        const tracks = clip.channels.map(({ sampler, target }) => ({
+          ...target, values: familyRig.read(clip.samplers[sampler].output),
+        }));
+        for (let frame = 0; frame < tracks[0].values.length; frame++) {
+          const translation = new Map();
+          const rotations = new Map();
+          for (const { node, path, values } of tracks) {
+            if (path === "translation") translation.set(node, add(familyRig.nodes[node].translation ?? [0, 0, 0], values[frame]));
+            else rotations.set(node, values[frame]);
+          }
+          const pose = worldPose(familyRig.nodes, translation, rotations);
+          let lowest = Infinity;
+          for (const vertex of vertices) {
+            let height = 0;
+            for (const { joint, weight, local } of vertex) {
+              const { position, rotation } = pose[jointNodes[joint]];
+              height += weight * (position[1] + rotate(rotation, local)[1]);
+            }
+            lowest = Math.min(lowest, height);
+          }
+          assert.ok(lowest >= -0.012, `${body.id} ${clip.name}:${frame} cruza el suelo: ${lowest.toFixed(3)}`);
+          if (clip.name === "idle") assert.ok(lowest <= 0.03, `${body.id} flota: ${lowest.toFixed(3)}`);
+        }
+      }
     }
   }
 });

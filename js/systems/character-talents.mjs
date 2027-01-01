@@ -2,7 +2,14 @@ import {specializationAttributeBonus} from './baryon-affinity.mjs';
 export {createTalentFamily,createCharacterRuleDefinitions} from '../data/character-rule-definitions.mjs';
 
 // Las especializaciones y talentos de clase se instalan una vez por sesión.
-export function createCharacterTalents(context,systems) {
+// Rango que hay que tener antes: «Talento III» pide el II y «Talento II» el I.
+export function previousTalentRank(key) {
+  const rank = Number(key.match(/[2-5]$/)?.[0]);
+  if (!rank) return undefined;
+  return key.slice(0, -1) + (rank > 2 ? rank - 1 : '');
+}
+
+export function createCharacterTalents(context,systems,rules) {
   const {rulesBaryon,fireBaryon,airBaryon,waterBaryon,earthBaryon,wildBaryon,
     normalityBaryon,distortionBaryon,tempestBaryon,techniquesEther,rulesArcane,echoBorrowing}=systems;
   function baseOptions(p) {
@@ -42,12 +49,15 @@ export function createCharacterTalents(context,systems) {
     normalityBaryon.normOptionsLayer,distortionBaryon.distOptionsLayer,tempestBaryon.stormTalentOptionsLayer,
     techniquesEther.evTalOptionsLayer,rulesArcane.talentOptionsLayer,affinityOptions,echoBorrowing.talentOptionsLayer
   ]);
-  const canTalent=compose(baseCanTalent,[
+  const levelMet=(p,k)=>rules?.levelMet(p,'talent',k)??true;
+  const eligibleTalent=compose(baseCanTalent,[
     rulesBaryon.prevCanTalentCJLayer,fireBaryon.fireTalentCheckLayer,airBaryon.airTalentCheckLayer,
     waterBaryon.waterTalentCheckLayer,earthBaryon.earthTalentCheckLayer,wildBaryon.wildTalCheckLayer,
     normalityBaryon.normTalentLayer,distortionBaryon.distTalentLayer,tempestBaryon.stormCanTalentLayer
   ]);
-  const initialTalent=rulesBaryon.prevInitialCJLayer(baseInitialTalent);
+  const canTalent=(p,k)=>eligibleTalent(p,k)&&levelMet(p,k);
+  const eligibleInitial=rulesBaryon.prevInitialCJLayer(baseInitialTalent);
+  const initialTalent=p=>eligibleInitial(p)&&levelMet(p,p.talents[0]);
   const validSpecs=compose(rulesBaryon.validSpecs,[distortionBaryon.distSpecsLayer,tempestBaryon.stormSpecsLayer]);
 
   const cjAdaptBonus = specializationAttributeBonus;

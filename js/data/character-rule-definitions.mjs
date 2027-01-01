@@ -41,7 +41,7 @@ export function createCharacterRuleDefinitions(TAL,TALENT_GROUPS){
   const new26=['adrenaline','disarm','guardAura'];
   const barbarianSkills=[...new26,...BA25,'baHymn','baExecute','baProvoke','focusShot','heavyShot','berserk','baShock','baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge','baFury','separate','knockdown','lowKick','shout','maneuver','prepare','charge','intervene','headhunter','cry','pummel'];
   const EN37=['enTime','enSuit','enMaster'];
-  const areas58=new Set('tempest stars overload lily flower radConsecration corona bloodcorrupt vortex airblast windcut tidal quake icecone electricpulse demonsacrifice evwave evrain evBurst evpath acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
+  const areas58=new Set('tempest stars overload lily flower radConsecration corona bloodcorrupt vortex airzone airblast windcut geyser tidal quake icecone electricpulse demonsacrifice evwave evrain evBurst evpath acStar acSing acHole acHyper acCollision surf dig emerge bladeStorm stampede baFury shout maneuver enGrenade enProximity enMissile'.split(' '));
   const AC_MELEE=['acGravity','acSwap','acCollapse','acHug','acTouch','acSingularCut'];
   CJ_SPEC.wild={name:'Salvaje',skill:'venomslash',familiar:'Escarabajo espinoso',icon:'🪲',hp:1,dmg:1,move:2,range:1};
   CJ_SPEC.frost={name:'Frío',skill:'frostshot',familiar:'Lobo de hielo',icon:'🐺',hp:1,dmg:1,move:2,range:1};

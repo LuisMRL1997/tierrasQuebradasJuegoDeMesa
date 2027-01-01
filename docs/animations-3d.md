@@ -25,12 +25,15 @@ La familia `creature` antepone la anatomía al nombre del movimiento:
 | `arthropod` | `arthropod_idle`, `arthropod_walk`, `arthropod_attack`, `arthropod_hit`, `arthropod_death`, `arthropod_stun`, `arthropod_dodge`, `arthropod_run` |
 | `hydra` | `hydra_idle`, `hydra_walk`, `hydra_attack_head_1`, `hydra_attack_head_2`, `hydra_attack_head_3`, `hydra_hit`, `hydra_death`, `hydra_stun`, `hydra_dodge`, `hydra_run`, `hydra_attack_breath` |
 | `dragon` | `dragon_idle`, `dragon_takeoff`, `dragon_fly`, `dragon_land`, `dragon_walk`, `dragon_attack_bite`, `dragon_attack_breath`, `dragon_hit`, `dragon_death`, `dragon_stun`, `dragon_dodge`, `dragon_roar` |
+| `rodent` | `rodent_idle`, `rodent_walk`, `rodent_attack`, `rodent_hit`, `rodent_death`, `rodent_stun`, `rodent_dodge` |
+| `serpent` | `serpent_idle`, `serpent_walk`, `serpent_attack`, `serpent_hit`, `serpent_death`, `serpent_stun`, `serpent_dodge` |
+| `cobra` | `cobra_idle`, `cobra_walk`, `cobra_attack`, `cobra_hit`, `cobra_death`, `cobra_stun`, `cobra_dodge` |
 
 Los disparos definen preparación, ejecución, recuperación y origen. El vuelo humanoide acepta `visualHeight` en metros (0,55 por defecto) y distingue `arcane`, `tech` y `telekinesis`. `getAnimation(id)` devuelve metadatos; `listAnimations({ anatomy, category })` devuelve el repertorio filtrado.
 
 ## Contrato común
 
-`resolveIntent(anatomy, intent, options)` devuelve un ID o `null` si la anatomía no ofrece un equivalente. Las seis anatomías admiten `idle`, `move`, `move_fast`, `attack_melee`, `attack_heavy`, `hit`, `stun`, `dodge` y `death`. Aves, dragones y humanoides admiten `flight_takeoff`, `flight_hover` y `flight_land`. `attack_ranged` incluye disparos humanoides y aliento de hidra o dragón; `cast` es humanoide y `roar` es un grito humanoide o rugido de dragón.
+`resolveIntent(anatomy, intent, options)` devuelve un ID o `null` si la anatomía no ofrece un equivalente. Las anatomías animales y humanoide admiten `idle`, `move`, `move_fast`, `attack_melee`, `attack_heavy`, `hit`, `stun`, `dodge` y `death`. Aves, dragones y humanoides admiten `flight_takeoff`, `flight_hover` y `flight_land`. `attack_ranged` incluye disparos humanoides y aliento de hidra o dragón; `cast` es humanoide y `roar` es un grito humanoide o rugido de dragón.
 
 ```js
 resolveIntent("humanoid", "attack_melee", { grip: "one_hand" }); // melee_1h_slash_h
@@ -65,3 +68,5 @@ registerAnimation({
 ```
 
 Comprueba el catálogo y el reloj con `node --test tests/unit/animations3d-*.test.mjs`. Para recorrer el laboratorio y guardar capturas en `/tmp/phase5-*.png`, usa `python3 tests/e2e/animation_lab.py` con Playwright Chromium instalado.
+
+El laboratorio limita los ataques de cabeza de la hidra a las cabezas presentes. Los anclajes de armas aceptan el identificador de modelo para ubicar la punta, la boca o el emisor; las coordenadas siguen la geometría del equipo refinado, y las sobreescrituras explícitas conservan prioridad. El marcador se oculta al terminar la reproducción. El esqueleto se muestra en coordenadas mundiales, sin duplicar la transformación del actor.

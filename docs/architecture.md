@@ -4,7 +4,7 @@ Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con m
 
 La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
 
-Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
+Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md) y el [mapa de responsabilidades por áreas](agents/index.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
 
@@ -48,6 +48,7 @@ La dirección de dependencias es **vista → motor → datos**:
 | `js/storage/saves.mjs` | Propietario de las claves de `localStorage` y de las lecturas y escrituras de campañas. |
 | `js/combat/playback.mjs` | Registrador de instantáneas escalares de una orden para la reproducción visual. |
 | `explore.html`, `map-editor.html`, `js/scenarios3d/`, `assets/scenarios/` | [Escenarios 3D](scenarios-3d.md): catálogo, registro declarativo, mapas JSON, prefabs, validador, editor y exploración; no importan reglas del juego. El combate 3D los usa como decorado y el editor reutiliza sus figuras para la vista previa; el motor no depende de ellos. |
+| `js/campaign/`, `manage.html` | Reglas puras de botín, reparto y progresión de campaña; el panel de grupo se monta sobre el explorador con el motor y las vistas del refugio. |
 | `js/exploration/`, `explore-combat.html` | [Exploración libre](exploration.md): estado lógico, historia declarativa y paso al combate. La lógica no depende de Three.js; el combate usa el motor existente sobre la campaña local y la exploración viaja en su registro. |
 | `character-viewer.html`, `creature-viewer.html`, `js/characters3d/`, `js/creatures3d/`, `scripts/characters3d/` | Forjas independientes, fichas visuales y activos GLB de [humanoides](characters-3d.md) y [cuadrúpedos](creatures-3d.md); no importan el juego. |
 | `js/monsters3d/` | Fichas modulares de [monstruos y construcciones](monsters-3d.md) sobre los rigs humanoides, animales o propios. |
@@ -80,7 +81,7 @@ Cada sesión conserva su propio estado, contextos, sistemas y azar; no hay estad
 
 Las reglas del Bárbaro se componen en `barbarian-techniques.mjs`, `barbarian-combat-talents.mjs` y `barbarian-mastery.mjs`. Ira tiene capacidad central de 6 y vive en el estado de combate; la vista consulta Ira y Frenesí en la ficha del aliado. La documentación de los valores provisionales y del flavor está en [docs/classes/barbaro-art.md](classes/barbaro-art.md).
 
-Los taquiones del Arcanista (`acTachions`, máximo 5) y su sobrecarga (`acOverload`, 0–2) se gestionan en `arcane-techniques.mjs`; los costes y las consultas en `arcane-rules.mjs`. Lluvia de estrellas y Desvanecimiento son independientes. El botón anterior desaparece; `tach: 0` es un marcador heredado sin efecto y los valores positivos antiguos se convierten al nuevo recurso en la migración. Véase [dirección artística del Arcanista](classes/arcanista-art.md).
+Los taquiones del Arcanista (`acTachions`, máximo 5) y su sobrecarga (`acOverload`, 0–2) se gestionan en `arcane-techniques.mjs`; los costes y las consultas en `arcane-rules.mjs`. Lluvia de estrellas es una habilidad aprendida de área que consume un taquión; Desvanecimiento sigue siendo independiente. La Maestría del Arcanista añade daño directo una vez por turno mediante `arcane-mastery-damage.mjs`; el Teúrgo sana automáticamente al aliado herido de menor PS actual, reevaluando cada punto de curación. El botón anterior desaparece; `tach: 0` es un marcador heredado sin efecto y los valores positivos antiguos se convierten al nuevo recurso en la migración. Véase [dirección artística del Arcanista](classes/arcanista-art.md).
 
 ### Contrato público de la sesión
 
@@ -144,6 +145,12 @@ La composición es explícita y se realiza una vez por sesión en el orden hist�
 5. Las mutaciones se escriben en el estado de la sesión y se trasladan a persistencia y presentación mediante los efectos inyectados. El registrador de reproducción guarda las instantáneas escalares de la orden ya resuelta.
 6. La vista pinta el resultado y la reproducción muestra los pasos con pausa, avance o omisión. Ningún paso visual vuelve a ejecutar la orden, consume azar ni modifica la partida.
 
+### Ataque contextual y menú de acciones (9E.3)
+
+Con «mover» seleccionado, pulsar un enemigo pasa por `combat-basic-attack.mjs`: golpea si el arma llega y, si no, lanza la primera munición utilizable según `ammunition.mjs` (orden del jugador y después potencia). Las piedras no son objetos de inventario: siempre hay una. El servidor cooperativo aplica la misma regla y elige la munición. `turn-knife.mjs` entrega un cuchillo por turno a los talentos que antes recogían piedras y marca la ronda en el héroe para no repetirlo.
+
+El menú (`action-menu-model.mjs` decide las entradas y las órdenes de teclado; `action-menu.mjs` las dibuja) ejecuta las mismas acciones que ya validaba el motor. Sus órdenes son semánticas (opción, página, favorita, cancelar) para poder asignarlas a otros mandos.
+
 ### Presentación y reproducción
 
 `js/ui/game-presentation.mjs` monta las vistas con `session-presentation.mjs`, `navigation.mjs`, `library.mjs`, `home-menu.mjs`, `creator.mjs`, `camp*.mjs`, `battle*.mjs`, `combat-*.mjs`, `manual.mjs` y los compositores `character-view-composition.mjs` y `camp-view-composition.mjs`. `view-context.mjs` proyecta las dependencias compartidas entre combate y vistas sin conceder permisos nuevos.
@@ -159,8 +166,9 @@ Vistas y coordinación de interfaz:
 | `js/ui/library.mjs` | Archivo de campañas, portadas derivadas del repositorio, creación e importación de copias independientes. |
 | `js/ui/session-presentation.mjs` | Coordinación de archivo, creador, refugio, montaje de navegación y transición entre vistas. |
 | `js/ui/creator.mjs`, `creator-steps.mjs`, `creator-cards.mjs`, `character-events.mjs`, `attributes.mjs`, `skills.mjs`, `talents.mjs`, `equipment.mjs` | Asistente por pasos, ficha de pergamino, selección de clase, atributos, habilidades, talentos y equipo. La ficha muestra el impacto calculado por el motor sin ejecutar reglas. |
+| `js/ui/creator-keys.mjs`, `hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | Atajos del creador y retratos renderizados desde el modelo 3D. |
 | `js/ui/camp.mjs`, `camp-party.mjs`, `camp-shop.mjs`, `camp-inventory.mjs`, `character-view-composition.mjs`, `camp-view-composition.mjs` | Refugio, diario, grupo, tienda, bolsas, reliquias, libros y rasgos. |
-| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 2.5D de estatuas, controles especializados, objetivos y escena de combate. |
+| `js/ui/battle.mjs`, `battle-phases.mjs`, `battle-board.mjs`, `battle-scene.mjs`, `battle-render-pipeline.mjs`, `battle-*-controls.mjs`, `battle-targets.mjs`, `action-menu.mjs`, `action-menu-model.mjs`, `miniature-art.mjs` | Turno libre, panel de acciones, tablero 3D (la rejilla 2.5D queda oculta como capa de órdenes), controles especializados, objetivos y escena de combate. |
 | `js/ui/combat-tiles.mjs`, `combat-overlays.mjs`, `combat-markers.mjs` | Casillas tácticas, coordenadas, selección, contornos, áreas, estados y marcadores visuales. |
 | `js/ui/unit-card.mjs`, `combat-info.mjs`, `combat-panels.mjs`, `manual.mjs` | Fichas de aliados, iniciativa, información de enemigos, paneles de estado y manual de campaña. |
 | `js/ui/legacy-creator-view.mjs` | Creador e importación históricos para el modo sin servicios de escritorio. |
@@ -188,6 +196,10 @@ Los patrones visuales, medidas, colores y criterios de disposición están en [g
 - `relics.mjs`, `progression.mjs` (reexporta libros, rasgos y recompensas), `items.mjs`, `throwables.mjs`, `character-rule-definitions.mjs`.
 
 Los generadores de equipamiento reciben definiciones base congeladas, no las mutan y devuelven estructuras nuevas; importar los módulos o iniciar partidas no duplica ni altera los catálogos.
+
+### Progresión y recomendaciones
+
+Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md).
 
 ### Especializaciones del Zahorí
 
@@ -222,6 +234,7 @@ La auditoría de regresiones de esta ampliación está en
 
 - `js/systems/save-session.mjs` coordina guardado, carga local, apertura, importación y serialización con `serializeCampaign`. Antes de guardar mantiene el orden histórico de sincronización del aura, restauración de Eco, Resolución de Resonancia y comprobación de vínculos.
 - `save-initialization.mjs`, `save-class-migrations.mjs` y `save-equipment-migrations.mjs` inicializan campañas y migran habilidades, talentos, equipo y estadísticas históricas.
+- Cada héroe puede llevar `combatPrefs` (`confirm`, `favorites`, `ammo`, `uses`) y `turnKnife`; ambos son opcionales, así que las partidas anteriores cargan sin cambios. Los puntos invertidos en Recolectar (`acGather`, retirada) vuelven a quedar libres al migrar.
 - `save-validation.mjs` valida importaciones sobre una copia JSON y aplica las migraciones antes de comprobar estructura, personajes, equipo, inventario, iniciativa y progresión.
 - La [apariencia 3D del héroe](characters-3d.md#apariencia-de-campaña) se guarda aparte de su equipo y retrato. La validación de importaciones recupera apariencias dañadas en la copia; la inicialización aplica la misma recuperación a la partida que se va a utilizar.
 
@@ -250,6 +263,15 @@ Se conservan sin cambios intencionados de balance:
 - Las armaduras con protección base 0 conservan protección 0 en todos sus modelos `Mk`; las armas con atributos conservan su bonus base en todos los grados.
 - `state.stock.weapons` se inicializa con todas las claves de `WEAP` y se conserva en guardados, pero la interfaz no lo consulta: las armas y el equipo secundario se eligen por fuerza y clase; en tienda solo se compran armaduras, consumibles y bolsas de arrojadizas.
 - No hay nombres duplicados en `WEAP`, `ARM` ni `OFFHAND`, requisitos fuera de `COSTS_55`, claves de atributo inválidas ni descripciones de equipo secundario incoherentes con sus valores.
+
+El creador de personajes (también el de las salas) ofrece únicamente los costes
+existentes hasta el límite de atributos iniciales (5 F). Para una mano y
+armadura son 0, 1, 3 y 5 F; dos manos y equipo auxiliar, 1, 3 y 5 F.
+«Dejar mano libre» es una acción independiente del filtro de grados.
+Se mantienen las restricciones de clase, manos y presupuesto compartido. Los
+selectores de campaña, tienda y guardados siguen utilizando el catálogo completo.
+El límite de creación se comparte desde `isStartingEquipmentCost` en
+`js/data/equipment-progression.mjs`; se verifica también al recibir la ficha de sala.
 
 ### Cómo ampliar los catálogos de equipamiento
 
@@ -297,6 +319,18 @@ online completa.
 
 No se cambia el arranque individual ni su guardado. Véase
 [el plan de multijugador](multiplayer-design.md) para el trabajo posterior.
+
+### Campaña compartida (9E.2)
+
+`room.createCampaign` crea una sesión autoritativa
+(`js/engine/campaign-command-session.mjs`) que reutiliza el motor de combate,
+la exploración, los mapas y el reparto del modo individual:
+`campaign-exploration.mjs` valida posiciones y alcance y
+`campaign-manage.mjs`, compras, descanso, fichas y votos. El checkpoint guarda
+el estado confirmado. En el navegador, `online-{explore,combat,manage}.html`
+montan las vistas habituales sobre el estado recibido: el motor local solo
+responde consultas y cada acción es una orden al servidor. Las posiciones en
+vivo viajan aparte y no se guardan.
 
 ### Resonancia innata del Hechicero
 
@@ -369,3 +403,113 @@ El registro de invitados se confirma de forma privada antes de entregar el token
 El perfil Render Free se valida en `server/render-config.mjs` y mantiene los límites sin confiar en cabeceras de IP. `server/writer-lease.mjs` exige adquirir un permiso temporal exclusivo antes de restaurar. Las RPC protegidas bloquean la fila de lease durante la operación durable; el prefijo render- impide que una versión anterior use el mismo registro sin lease. El cliente conserva el contrato HTTPS/SSE de 10.4. Ver [despliegue](multiplayer-deployment.md); la verificación remota real sigue siendo necesaria.
 
 El perfil Railway se valida en server/railway-config.mjs y publica únicamente main en production. Reutiliza el lease de 10.6C, permanece separado de Render y no cambia los formatos de datos. El Dockerfile dedicado aloja solo el servidor y los módulos que importa. Los upgrades requieren parada previa y compatibilidad explícita del checkpoint (SHA Git); no migrar guardados por simple cambio de rama. Ver [Railway](multiplayer-railway.md).
+
+
+### Balance de atributos y daños
+
+Los diez atributos conservan el orden de los guardados; Pericia sustituye el
+nombre visible Destreza (índice 9). Fuerza conserva requisitos de equipo y
+ranuras de reliquias, sin bonificación inherente al daño.
+
+- Agilidad: +1 durabilidad cada 3, +1 movimiento cada 5 y +1 acción cada 7.
+- Intelecto: +1 FV cada 5; conserva la progresión de aprendizaje.
+- Astucia: +1 poder individual cada 2, +1 poder de área cada 3 y +1 penetración
+  de habilidades cada 4. No concede FV.
+- Versatilidad: +2 PS y +1 daño general cada 3, +1 FV cada 4; no da movimiento.
+- Pericia: +1 daño con armas cada 2, +1 salvamento cada 10.
+
+`damage-balance.mjs` centraliza el redondeo del aporte total del arma: 100 % en
+contacto, 50 % a distancia y 25 % en área (prevalece sobre contacto). Se
+conservan las excepciones explícitas de daño fijo, mascotas, invocaciones y
+artilugios; la sanación que usa poder de habilidad mantiene su escala, sin
+aporte de arma. Los efectos con reglas propias conservan sus contratos.
+
+En un impacto mixto, el daño directo es parte del total y no se reduce por
+protección. Para la parte normal, el daño final es el mayor entre el daño que
+supera la protección y la penetración, acotada al daño normal original.
+La penetración no se suma al daño que ya supera la protección. Salvamentos,
+escudos, absorciones y durabilidad siguen procesándose en el mismo impacto.
+El argumento numérico histórico de ignorar protección no cambia de sentido;
+un perfil de daño permite especificar penetración y/o daño directo.
+
+
+**Maestrías de los héroes.** Cada 3 puntos de Maestría efectiva:
+
+- Arcanista: +1 daño directo al primer ataque de habilidad individual del
+  turno, incluso si el impacto es esquivado. No se activa con áreas, básicos
+  ni Omnicorte. El motor registra el uso en `talTurn.acMasteryUsed`.
+- Teúrgo: 1 PS base al comenzar el turno, distribuido punto por punto entre
+  aliados vivos y heridos con menos PS actuales (incluye al lanzador); si
+  hay empate, se sortea mediante el azar de la sesión. Se conservan el
+  alcance sin transformaciones (movimiento +1) y los modificadores de curación.
+
+Lluvia de estrellas (`acStar`) se aprende y mejora del rango 1 al 5, no es
+innata: el área se selecciona, radio 1, daño base 3–7, FV 2–4, alcance
+movimiento +2 (aumenta con rangos). Cuesta 1 acción y 1 taquión, no genera
+taquiones ni activa la Maestría. El daño usa la fórmula estándar de área.
+Las antiguas reservas de estrellas gratuitas no se convierten en la nueva
+habilidad ni pueden utilizarse. No se cambian los repertorios enemigos.
+
+## Progresión del Arcanista
+
+Los niveles por rango y afinidades del Arcanista están en sus catálogos de habilidades y talentos. La primera ofensiva inicial se exige solo en borradores nuevos de clases que declaran esta categoría; los héroes guardados mantienen lo aprendido. El motor comparte los cálculos de Firmamento y daño por nivel entre los adaptadores arcanos. Ráfaga guarda piedras talladas de rango III en el mapa de proyectiles por lanzador: se extraen o incrustan como las armas existentes pero no agregan existencias de piedras infinitas. Véase [progresión del Arcanista](classes/arcanista-progression.md).
+
+## Audio
+
+`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. El director elige una pista por contexto y el motor la carga bajo demanda. La banda sonora se genera fuera del navegador, en `scripts/audio/`, y se sirve desde `assets/audio/music/`. Ver [audio.md](audio.md).
+
+## Rediseño del equipamiento
+
+Los selectores muestran las familias nuevas y ocultan las antiguas, que siguen
+siendo válidas en guardados y repertorios enemigos. Los índices anteriores
+se conservan: Espada, Bastón canalizador, Pistola y Arco moderno reutilizan sus
+familias históricas; las otras familias y auxiliares se añaden al final. El
+presupuesto de Fuerza compartido no cambia. Los arcos y bastones
+nuevos se permiten también al Encantador; no se amplía la selección de enemigos. La Varita mágica añade una familia de
+una mano con daño base 1 y Maestría pasiva mediante WEAPON_ATTRS, sin activar
+efectos por impacto. Sus 22 grados mantienen los índices anteriores y escalan
+la Maestría por los tramos de los demás efectos de equipo.
+
+El Encantador dispone de tres acciones base antes de modificadores, frente a dos
+para las otras clases. La pistola auxiliar reserva acciones solo para las
+arrojadizas normales (no habilidades, ataques básicos, movimiento ni descanso).
+La reserva se pierde al terminar el turno. Los efectos con recarga guardan la
+ronda de uso en el combatiente, disponibles al menos dos rondas después y
+reiniciados para cada encuentro. El incienso usa la mayor bonificación del grupo,
+no la suma; el medallón no resucita. Escudo, foco y armas con efectos se resuelven
+en el motor de combate compartido por solitario y online.
+
+Los efectos permanentes o por recarga crecen por tramos de Fuerza 0–7, 10–20,
+22–35, 37–47, 50: 1/2/3/4/5 (moderados: 1/1/2/2/3). Los alcances de pistola,
+arco y lanza son siempre +1. Los efectos de área no amplían su alcance con
+lanza; el foco aplica daño directo adicional únicamente en el primer impacto
+de daño de una habilidad. La daga suma progreso crítico sin cambiar el umbral.
+Las arrojadizas normales avanzan el contador al atacar. Los activos de aspecto
+3D actuales se reutilizan provisionalmente como aproximaciones; no se han
+generado modelos nuevos para los objetos añadidos.
+
+Las armaduras de jugador reutilizan los 217 índices históricos, con seis perfiles
+visibles (estándar, pesada, ultraligera, Astucia, Pericia y Versatilidad) y ropa
+sin protección. Las variantes redundantes conservan su identidad y son
+equipables si ya se poseen; el mercader y el creador muestran las familias
+representativas. El catálogo de enemigo permanece independiente y sin cambios.
+Los escalones Mk conservan costes: +2 durabilidad por escalón, protección +1
+en cada uno de los dos primeros escalones y después cada dos; la ultraligera
+siempre tiene protección 0. Los tres perfiles de atributo ganan +2 de base
+y +1 por escalón. La ultraligera pierde una acción disponible cuando se rompe,
+aunque todavía no haya actuado; repararla manualmente recupera esa acción.
+
+Las bonificaciones de atributos propias de las armaduras especializadas se
+suprimen cuando se rompen, también fuera de combate y al recuperar la partida.
+Al perder capacidad se ajustan los PS, FV y salvamentos actuales a sus nuevos
+máximos sin contar ese ajuste como otro golpe. Reparar recupera el atributo,
+pero no rellena los recursos; el descanso físico restaura primero la armadura
+y luego calcula los máximos (individual y cooperativo). Los encantamientos
+temporales mantienen sus reglas propias. Véase la tabla completa de grados
+en [equipamiento rediseñado](equipment-redesign.md).
+
+## Herramientas de desarrollo (fuera del runtime)
+
+`scripts/dev/` consulta archivos y cambios de Git, referencias literales entre módulos y el mapa de responsabilidades; no carga el motor. `scripts/ci/test-changed.mjs` utiliza ese análisis para seleccionar pruebas locales o ejecutar toda la suite de Node, guardando un diagnóstico TAP en la carpeta ignorada `.devtools/`. Las herramientas usan solo módulos nativos de Node y Git; no alteran las dependencias de ejecución ni la CI completa. Ver [ciclo rápido de desarrollo](testing.md#ciclo-rápido-de-desarrollo).
+
+Los escenarios de desarrollo generan fichas válidas mediante la raíz de composición del motor, invocan la progresión y el desenlace reales y comprueban la importación. Su lanzador Python usa contextos de navegador nuevos, un origen loopback temporal y, para cuatro jugadores, un servidor privado en memoria con identidades independientes. Los validadores y auditores leen los catálogos, mapas y archivos, sin editar el contenido. Ver [productividad de desarrollo](dev-productivity.md).

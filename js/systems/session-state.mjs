@@ -21,8 +21,6 @@ function initialSessionState() {
     repairAllowed: undefined,
     repairAction: undefined,
     restAction: undefined,
-    collectStones: undefined,
-    gatheredAmmo: undefined,
     wildChoice: null,
     wildSupplyChoice: null,
     wildEnemyPhase: false,
@@ -31,6 +29,7 @@ function initialSessionState() {
     normChoice: null,
     normTarget: null,
     normContext: null,
+    baChallengeAttacker: null,
     evPeriodic: false,
     evSuppressStructureCharge: false,
     evImpact: null,
@@ -60,16 +59,16 @@ function initialSessionState() {
 
 const contextFields = {
   combat: [
-    'state', 'selected', 'repairAllowed', 'repairAction', 'restAction', 'collectStones',
-    'gatheredAmmo', 'wildChoice', 'wildSupplyChoice', 'wildEnemyPhase', 'wildPeriodic',
-    'wildPoisonKiller', 'normChoice', 'normTarget', 'normContext', 'evPeriodic',
+    'state', 'selected', 'repairAllowed', 'repairAction', 'restAction',
+    'wildChoice', 'wildSupplyChoice', 'wildEnemyPhase', 'wildPeriodic',
+    'wildPoisonKiller', 'normChoice', 'normTarget', 'normContext', 'baChallengeAttacker', 'evPeriodic',
     'evAttackShieldOwner', 'evImpact', 'evWallAxis', 'acAmmo', 'acDirection', 'acAlly', 'acOmni',
     'acRawVision', 'ecoCtx', 'echoAttacker', 'echoMagic', 'echoRealTarget', 'echoMatch',
     'auraLoading', 'bouncePick', 'bounceTarget', 'action24', 'bonePick31', 'source40',
     'aim44', 'starTarget58', 'turretActive58'
   ],
   damage: [
-    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'evSuppressStructureCharge',
+    'state', 'starTarget58', 'echoRealTarget', 'evImpact', 'evPeriodic', 'wildPeriodic', 'normContext', 'baChallengeAttacker', 'evSuppressStructureCharge',
     'echoAttacker', 'echoMagic', 'turretActive58', 'source40', 'action24'
   ],
   enemyAI: ['state'],

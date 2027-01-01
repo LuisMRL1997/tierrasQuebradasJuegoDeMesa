@@ -1,3 +1,9 @@
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
+import { scaleWeaponDamage } from './damage-balance.mjs';
+import { ownsGear } from './unique-gear.mjs';
+import { isStartingEquipmentCost } from '../data/equipment-progression.mjs';
+
 // Elección, requisitos y costes de equipo. Conserva los índices de guardados antiguos.
 export function createCharacterEquipment(context) {
   const weaponFamily=i=>context.WEAPON_FAMILY[i]??i;
@@ -16,7 +22,8 @@ export function createCharacterEquipment(context) {
   function weaponClassOK(p,i) {
     const {WEAP}=context;
     return Number.isInteger(i)&&i>=0&&i<WEAP.length&&
-      (p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):true);
+      (!UNIQUE_WEAPONS.has(i)||ownsGear(p,'weapon:'+i))&&
+      (p.cls==='encantador'?([1,3,8].includes(weaponFamily(i))||WEAP[i][2]===1):true);
   }
 
   const oldCost55={weapon:context.LEGACY_WEAPON_REQUIREMENTS_55,armor:context.LEGACY_ARMOR_REQUIREMENTS_55,
@@ -35,7 +42,7 @@ export function createCharacterEquipment(context) {
   const strengthUsed=p=>pieceCost55(p,'weapon',p.weapon)+pieceCost55(p,'armor',p.gear?.armor??1)+pieceCost55(p,'offhand',gearValue(p,'offhand'));
   const strengthFree=p=>(0,context.strengthTotal)(p)-strengthUsed(p);
   const canWeapon=(p,i)=>weaponClassOK(p,i)&&strengthUsed({...p,weapon:i})<=(0,context.strengthTotal)(p);
-  const canArmor=(p,i)=>Number.isInteger(i)&&!!context.ARM[i]&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=(0,context.strengthTotal)(p);
+  const canArmor=(p,i)=>Number.isInteger(i)&&!!context.ARM[i]&&(!UNIQUE_ARMOR.has(i)||ownsGear(p,'armor:'+i))&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=(0,context.strengthTotal)(p);
   const canOffhand=(p,k)=>Object.hasOwn(context.OFFHAND,k)&&context.WEAP[p.weapon]?.[3]===1&&strengthUsed({...p,offhand:k})<=(0,context.strengthTotal)(p);
 
   function normalizeEquipment(p) {
@@ -49,8 +56,12 @@ export function createCharacterEquipment(context) {
   }
 
   function gearLegal(p,slot,v,creation) {
+    if(creation) {
+      const cost=slot==='weapon'?context.WREQ[v]:slot==='armor'?context.ARM[v]?.req:context.OFFHAND[v]?.req;
+      if(!isStartingEquipmentCost(cost))return false;
+    }
     if(slot==='weapon')return canWeapon(p,+v);
-    if(slot==='armor')return canArmor(p,+v)&&(creation||context.state.stock.armor.includes(+v));
+    if(slot==='armor')return canArmor(p,+v)&&(creation||UNIQUE_ARMOR.has(+v)||context.state.stock.armor.includes(+v));
     return canOffhand(p,v);
   }
 
@@ -62,9 +73,10 @@ export function createCharacterEquipment(context) {
       'stomp','venomslash','intoxicate','shockstrike','voltcharge','acOmni'].includes(k)||context.EV_MELEE.includes(k)||context.AC_MELEE.includes(k);
   }
   const contactBasic=p=>!!(p.tiger||p.bear||p.wolf||context.WEAP[p.weapon][2]===1);
-  const scaleArm=(n,close)=>close?n:Math.floor(n/2);
-  const physicalBase=(p,close)=>(0,context.getStats)(p).unarmed+(0,context.armContribution)(p,close);
-  const weaponPower=(p,k=null)=>(0,context.armContribution)(p,contactSkill(k),true);
+  const scaleArm=scaleWeaponDamage;
+  const physicalBase=(p,close,area=false)=>(0,context.getStats)(p).unarmed+(0,context.armContribution)(p,close,false,area);
+  const weaponPower=(p,k=p.casting)=>(0,context.armContribution)(p,contactSkill(k),true,
+    context.isArea58?.(p,k) ?? false);
   const skillPower=(p,k)=>weaponPower(p,k);
 
   function upgradeGear(p,k) {

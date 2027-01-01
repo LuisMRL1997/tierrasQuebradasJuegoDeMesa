@@ -3,16 +3,16 @@ const modes = {
     title: 'Tierras Quebradas',
     copy: 'Forma tu grupo y explora Cazal, encuentro a encuentro.',
     options: [
-      ['solo', 'En solitario', 'Abre una expedición guardada o comienza una nueva.'],
+      ['solo', 'En solitario', 'Continúa una campaña guardada o comienza una nueva.'],
       ['online', 'Online', 'Crea una sala y prueba el combate con amigos.'],
       ['tutorial', 'Tutorial', 'Aprende a moverte, combatir y preparar al grupo.']
     ]
   },
   solo: {
     title: 'En solitario',
-    copy: 'Tus expediciones se guardan localmente en este navegador.',
+    copy: 'Tus campañas se guardan localmente en este navegador.',
     options: [
-      ['archive', 'Campaña (Expedición)', 'Abrir el Archivo de campañas.'],
+      ['archive', 'Campaña', 'Crea una campaña nueva o continúa una guardada.'],
       ['solo-infinite', 'Juego infinito', 'Próximamente']
     ]
   },
@@ -21,7 +21,7 @@ const modes = {
     copy: 'Prueba el combate cooperativo conectado a un servidor de partida.',
     options: [
       ['online-playtest', 'Combate cooperativo', 'Prueba online · sala de 2 a 4 jugadores.'],
-      ['online-campaign', 'Campaña (Expedición)', 'Próximamente'],
+      ['online-campaign', 'Campaña', 'La misma campaña, en una sala de 1 a 4 jugadores.'],
       ['online-infinite', 'Juego infinito', 'Próximamente']
     ]
   }
@@ -29,15 +29,14 @@ const modes = {
 
 const previews = {
   'solo-infinite': ['Juego infinito', 'El modo infinito en solitario aún está en preparación.', 'solo', 'En solitario'],
-  'online-campaign': ['Campaña (Expedición)', 'La campaña en línea aún está en preparación.', 'online', 'Online'],
   'online-infinite': ['Juego infinito', 'El modo infinito en línea aún está en preparación.', 'online', 'Online']
 };
 
 const tutorial = [
-  ['Crea tu expedición', 'Elige una clase, un retrato y un nombre. Reparte atributos, aprende una habilidad, elige un talento y revisa el equipo. Puedes reunir hasta cuatro héroes.'],
-  ['Acciones libres en tu turno', 'Pulsa Mover y elige una casilla dorada del tablero. Elige un ataque y apunta a una casilla roja. Confirma la acción en el panel. Puedes alternar movimiento y ataques mientras te queden acciones; cuando termines, pulsa Fin de turno.'],
+  ['Crea tu expedición', 'Elige una clase y un nombre. Reparte atributos, aprende una habilidad, elige un talento y revisa el equipo. Puedes reunir hasta cuatro héroes.'],
+  ['Acciones libres en tu turno', 'Pulsa una casilla dorada para moverte o un enemigo para atacarlo: golpeas si tu arma llega y, si no, lanzas tu mejor munición. El menú (teclas 1 a 4) reúne habilidades, consumibles, descanso y reparación; Esc cancela. Cuando termines, pulsa Finalizar turno.'],
   ['Recursos: PS, FV y energía de clase', 'Los puntos de salud (PS) indican cuánto daño puedes resistir. La fuerza de voluntad (FV) alimenta las técnicas de clase. Consulta su coste y las advertencias antes de gastar o forzar tu energía.'],
-  ['Refugio y progresión', 'Entre encuentros, vuelve al refugio para ajustar el equipo, gastar puntos de mejora, comprar objetos o revisar el diario antes de seguir.']
+  ['Exploración y progresión', 'Entre encuentros, usa «Personajes» para ajustar el equipo y gastar puntos de mejora, y visita al mercader para comprar. Si el grupo entero cae, la campaña termina.']
 ];
 
 const arrow = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 12h15m-6-6 6 6-6 6"/></svg>`;
@@ -105,7 +104,7 @@ export class HomeMenu {
     root.innerHTML = `<section class="home-menu" aria-labelledby="homeTitle">${content}</section>`;
     for (const button of root.querySelectorAll('[data-home]')) {
       const target = button.dataset.home;
-      button.onclick = actions[target] || (target === 'online-playtest' ? this.openOnline : () => this.show(target, actions, true));
+      button.onclick = actions[target] || (['online-playtest', 'online-campaign'].includes(target) ? this.openOnline : () => this.show(target, actions, true));
     }
     this.shell.report('');
     this.shell.show(`home:${view}`, view === 'tutorial' ? 'Cómo jugar' : 'Menú principal');

@@ -4,7 +4,7 @@ export function actionMenu(previous, context) {
   let menu = null;
   const groupFor = k => {
     if ((0,context.normalThrow)(k) || k === "gel") return 2;
-    return ["move","hit","rest","repair","collectStones","enEject"].includes(k) ? 0 : 1;
+    return ["move","hit","rest","repair","enEject"].includes(k) ? 0 : 1;
   };
   return function(){
  previous();
@@ -62,7 +62,7 @@ export function actionMenu(previous, context) {
   };
   if(g){
    link(bar,'← Volver',()=>{
-    if(groupFor(context.selected)===g&&!p.windPending&&!(0,context.acStarReady)(p)){
+    if(groupFor(context.selected)===g&&!p.windPending){
      context.selected='move';
             ui.last='move';
             ui.group=0;

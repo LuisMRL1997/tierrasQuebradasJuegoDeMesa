@@ -192,8 +192,8 @@ export function createBaryonDistortion(context) {
     if(Object.hasOwn(context.DIST_TAL,b))return p.cls==='conjurador'&&(0,context.hasTalent)(p,'distortion')&&!(0,context.needsTempest)(p)&&(0,context.talentOptions)(p).includes(k)&&!(0,context.hasTalent)(p,k)&&(!k.endsWith('2')||(0,context.hasTalent)(p,b));
     return delegate(p,k)
   };
-  const distSpecsLayer = delegate => function(p){
-    return delegate(p)&&!((0,context.hasTalent)(p,'normality')&&(0,context.hasTalent)(p,'distortion'))
+  const distSpecsLayer = delegate => function(p,legacy){
+    return delegate(p,legacy)&&!((0,context.hasTalent)(p,'normality')&&(0,context.hasTalent)(p,'distortion'))
   };
   const distEnemyMoveLayer = delegate => function(e){
     return Math.max(1,delegate(e)-distMoveCut(e))

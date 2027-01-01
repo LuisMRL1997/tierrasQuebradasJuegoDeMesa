@@ -202,3 +202,54 @@ export const abilities = {
   "radDrainingSeeds": ["Semillas drenadoras", "enemy", 1, 1, "Si el enemigo marcado muere, crea Campo de hierba en su casilla si lo conoces y no tienes otro activo. No hace daño."],
   "radTempt": ["Tentar", "enemy", 3, 1, "Devuelve los pecados al objetivo: habilita otra Expiación o potencia la siguiente. Requiere Expiación. Una vez por turno."]
 };
+
+// Metadatos de progresión de esta clase (docs/progression-metadata.md).
+const skill = (start, categories, advice = {}, ranks = 5) => ({
+  levels: Array.from({length: ranks}, (_, index) => start + index * 2), categories, ...advice
+});
+const initial = ['initialOffense', 'offense'];
+const support = ['initialSupport', 'support'];
+const anySkill = (...keys) => ({any: keys.map(skill => ({skill}))});
+const synergy = (reason, ...keys) => [{when: anySkill(...keys), reason}];
+const affinity = (reason, ...keys) => ({affinity: synergy(reason, ...keys)});
+const forms = ['tiger','bear','scratch','wolf'];
+const suffering = ['lash','agony','wounds','bloodcorrupt','scratch'];
+const vegetation = ['herbal','flower','radGrass','radDrainingSeeds'];
+const melee = ['tiger','bear','vine','bindVines','tearFlesh','lash','scratch','wolf'];
+const sacrifice = ['bloodPrice','radTransfusion','radConsecration','radPrayer'];
+const healing = ['heal','rejuvenate','penance','herbal','radGrass','radConsecration','seed'];
+
+export const skillMetadata = {
+  spiral: skill(1,initial,{synergies:synergy('Combina daño sagrado y sanación.','heal','expiation','penance','calm')}),
+  lash: skill(1,initial,{synergies:synergy('Aprovecha el sufrimiento y las parras.', 'agony','wounds','bindVines','scratch')}),
+  vine: skill(1,[...initial,'control','mobility'],{synergies:synergy('Acerca al rival para ataques adyacentes o Hemorragia.','tearFlesh','bindVines','lash','tiger')}),
+  tiger: skill(1,[...initial,'mobility'],{synergies:synergy('Combina ataques básicos y Arañazo doliente.',...forms.slice(1))}),
+  bear: skill(1,['defense'],affinity('Conviene en una build física, protectora o de vegetación.',...melee,...vegetation,'thorns')),
+  heal: skill(1,support,{synergies:synergy('Complementa la sanación directa.','rejuvenate','seed','penance','spiral')}),
+  herbal: skill(1,support,{synergies:synergy('Complementa las técnicas de vegetación.',...vegetation.slice(1),'rejuvenate')}),
+  rejuvenate: skill(3,['support'],{synergies:synergy('Aumenta la sanación recibida.',...healing.filter(k=>k!=='rejuvenate'))}),
+  boost: skill(3,['support']),
+  agony: skill(3,['control'],affinity('Acumula sufrimiento para las técnicas que lo aprovechan.',...suffering.filter(k=>k!=='agony'))),
+  bindVines: skill(3,['offense','control'],affinity('Inmoviliza para ataques adyacentes y Zarza ardiente.',...melee.filter(k=>k!=='bindVines'))),
+  tearFlesh: skill(3,['offense','control'],{synergies:synergy('El desplazamiento forzado activa Hemorragia.','vine')}),
+  scratch: skill(3,['offense'],affinity('Requiere Forma de tigre y aprovecha el sufrimiento.','tiger','agony','lash')),
+  calm: skill(3,['control','defense'],{synergies:synergy('Protege al grupo y complementa las técnicas sagradas.','spiral','bear','heal')}),
+  bloodPrice: skill(3,['support'],affinity('Potencia ataques cuerpo a cuerpo en forma humana.','lash','vine','bindVines','tearFlesh')),
+  expiation: skill(3,['offense'],{synergies:synergy('Combina con Espiral, Purificación y Tentar.','spiral','radTempt')}),
+  penance: skill(5,['offense','support'],{synergies:synergy('Complementa el daño sagrado y la sanación.','spiral','heal','expiation')}),
+  wounds: skill(5,['offense'],affinity('Aprovecha las heridas y el sufrimiento.',...suffering.filter(k=>k!=='wounds'))),
+  thorns: skill(5,['defense','support'],{synergies:synergy('Protege a quienes reciben golpes adyacentes.','bear','wolf','vine','herbal')}),
+  seed: skill(5,['support'],{synergies:synergy('Refuerza la sanación del grupo.',...healing.filter(k=>k!=='seed'))}),
+  flower: skill(5,['support'],{incompatibleWith:[{when:{not:{skill:'herbal'}},reason:'Necesita una Herbal a la que hacer florecer.'}]}),
+  bird: skill(5,['mobility']),
+  radTransfusion: skill(5,['support'],{synergies:synergy('Potencia habilidades mediante sacrificio.',...sacrifice.filter(k=>k!=='radTransfusion'),'spiral','heal')}),
+  radConsecration: skill(5,['offense','support'],{synergies:synergy('Combina sacrificio, combate cercano y sanación.','radTransfusion','radGrass','bear','vine')}),
+  radGrass: skill(5,['support'],{synergies:synergy('Complementa las zonas de sanación.','herbal','radConsecration','radDrainingSeeds','rejuvenate')}),
+  fury: skill(7,['control'],{},1),
+  radPrayer: skill(7,['support'],affinity('Reactiva una habilidad con límite por turno.','calm','agony','penance','expiation','vine','bloodPrice','radTransfusion','radConsecration','radTempt','tiger','bear'),1),
+  radDrainingSeeds: skill(7,['support'],affinity('Necesita Campo de hierba aprendido.','radGrass'),1),
+  radTempt: skill(7,['support'],affinity('Repite o mejora Expiación.','expiation')),
+  corona: skill(20,['ultimate','offense','support'],{synergies:synergy('Definitiva de daño sagrado y sanación.','spiral','heal','penance','radConsecration')},1),
+  bloodcorrupt: skill(20,['ultimate','offense'],{synergies:synergy('Definitiva de sufrimiento.',...suffering.filter(k=>k!=='bloodcorrupt'))},1),
+  wolf: skill(20,['ultimate','offense','defense'],{synergies:synergy('Definitiva de transformación.','tiger','bear','scratch')},1)
+};

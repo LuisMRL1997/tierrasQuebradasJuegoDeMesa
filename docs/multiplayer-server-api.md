@@ -137,7 +137,7 @@ añadir un encabezado Authorization). No implementar autenticación por query.
 | Límite del prototipo | Valor |
 | --- | --- |
 | Caducidad de credencial de invitado | 12 horas |
-| Caducidad de invitación a lobby | 15 minutos |
+| Caducidad de invitación a lobby | 2 horas; renovable o anulable con `room.invite` |
 | Miembros por sala | 4 |
 | Invitados vigentes | 128 |
 | Salas creadas por proceso (incluidas las cerradas) | 32 |
@@ -148,6 +148,8 @@ añadir un encabezado Authorization). No implementar autenticación por query.
 | Altas de invitado por IP y minuto | 12 |
 | Solicitudes protegidas por invitado y minuto | 180 |
 | Solicitudes globales por minuto (excepto salud) | 1200 |
+| Posiciones en vivo por IP y minuto (cupo aparte) | 1800 |
+| Posiciones en vivo globales por minuto (cupo aparte) | 6000 |
 | Intentos globales de alta por minuto | 24 |
 | Tiempo máximo de lectura de cuerpo JSON | 5 segundos |
 | Longitud máxima de URL | 2048 caracteres |
@@ -182,3 +184,31 @@ compartido de 10.2; para PvP deberán diseñarse proyecciones específicas.
 Perfil Render Free, con admisión privada e identidades persistentes bajo un lease exclusivo en Supabase. Se conservan las rutas y el contrato HTTP/SSE; el frontend no recibe credenciales de almacenamiento. Ver [guía de despliegue y smoke](multiplayer-deployment.md).
 
 El perfil railway conserva las mismas rutas y contrato, con dominio propio y comprobación de HTTPS. Ver [Railway](multiplayer-railway.md).
+
+## Entrada con código de sala (9E.2)
+
+- El código de `room.create` son 10 símbolos (50 bits), sin I, L, O ni U.
+- `POST /api/v1/guests` admite `{"inviteCode":"…"}` en lugar de la clave privada. La identidad queda limitada a esa sala: no puede crear salas ni usar otras (`403 ROOM_SCOPE`). Se emiten como máximo 12 identidades vigentes por sala.
+- Rechazos: `ROOM_UNAVAILABLE`, `INVITE_EXPIRED`, `ROOM_CLOSED`, `ROOM_FULL` o `INVALID_ROOM_PHASE` (403), dentro de las cuotas de alta de invitados.
+- El anfitrión usa `room.invite` con `{"open":true}` para renovar el código o `{"open":false}` para anularlo.
+- Con persistencia remota hay que aplicar antes `supabase/migrations/20270101000100_multiplayer_guest_scope.sql`; sin ella, el primer alta por código fallaría y dejaría el servidor en `PERSISTENCE_UNAVAILABLE`.
+- El cliente web entra con solo el código: pide la identidad limitada antes de `room.join`.
+
+## Campaña compartida (9E.2)
+
+- `room.createCampaign {name}` crea una sala de campaña; `room.create` sigue creando la sala de combate anterior.
+- `game.campaign {actorId, intent}` solo admite el héroe asignado al jugador. Intenciones:
+  `move {x,z,rotation}`, `interact {x,z,rotation,target}`, `choose {option}` (`-1` cierra la conversación),
+  `act {action,target,choices}`, `select {action,choices}`, `item {kind,key}`, `conjItem {kind,key}`,
+  `endTurn {}` y `manage {op,args}`.
+- `manage` cambia solo lo del héroe propio; los argumentos son textos. Operaciones: `skill [clave,±1]`,
+  `talent [clave]`, `attribute [índice]`, `offhand [valor]`, `equip [ranura,valor]`, `equipRelic`/`unequipRelic [id]`,
+  `book [clave]`, `giveItem [clave,a]`, `giveRelic [id,a]`, `buy [item|armor,clave]`, `buyBag`/`buyRelic [clave]`,
+  `rest []`, `lootVote [botín,a]` y `traitVote [rasgo]`. Comprar y descansar exigen estar junto al lugar.
+- Las monedas se reparten en partes iguales al entrar (`wallets`, el resto se descarta). Cada objeto se adjudica
+  cuando todos han votado; el rasgo de grupo, igual. Los empates se sortean en el servidor.
+- `POST /api/v1/rooms/:id/presence {scenario,x,z,rotation,moving}` difunde la posición en vivo como
+  `room.presence`. No se guarda ni cambia la secuencia; tiene sus propias cuotas por identidad, por IP y globales: no consume las de las órdenes.
+- El servidor valida posiciones, alcance, accesos, turnos y casillas. El azar, los encuentros y las recompensas son suyos.
+- El checkpoint de una campaña guarda el estado confirmado y el número de tiradas consumidas, no el historial de
+  órdenes. Cada sala recuerda sus 64 últimos recibos; una orden antigua repetida responde `STALE_SEQ`.

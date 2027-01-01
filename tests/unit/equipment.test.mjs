@@ -1,6 +1,10 @@
+import { visibleArmor } from '../../js/data/armor.mjs';
+import { visibleWeapon } from '../../js/data/weapons.mjs';
+import { visibleOffhand } from '../../js/data/offhands.mjs';
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createEquipmentViews } from '../../js/ui/equipment.mjs';
+import { WEAP, WREQ, WEAPON_ATTRS, ARM, OFFHAND } from '../../js/data/catalogs.mjs';
 
 function fixture(overrides = {}) {
   const picker = {};
@@ -199,4 +203,105 @@ test('las vistas conservan los controles de reliquias sin modificar al heroe', (
   assert.match(controls, /data-open-relics/);
 
   assert.deepEqual(p, before);
+});
+
+test('la armadura única solo se ofrece a quien la posee', () => {
+  const {api, p, picker, views} = fixture();
+  api.ARM.push({name: 'Pechera única', armor: 4, dur: 3, req: 0, unique: true});
+  const id = api.ARM.length - 1;
+  const option = new RegExp(`data-gear-pick="chero,armor,${id}"`);
+  picker.chero = {slot: 'armor', cost: 0};
+
+  assert.doesNotMatch(views.equipmentPicker(p, 'hero', false), option);
+
+  p.uniqueGear = [`armor:${id}`];
+  const html = views.equipmentPicker(p, 'hero', false);
+
+  assert.match(html, option);
+  assert.doesNotMatch(html.split(`armor,${id}"`)[1].split('</button>')[0], /Disponible en el mercader/);
+});
+
+
+test('el creador muestra solo escalones existentes hasta 5 F; la campaña conserva el catálogo completo', () => {
+  const {p, picker, views} = fixture({WEAP, WREQ, WEAPON_ATTRS, ARM, OFFHAND});
+  const cases = [
+    ['weapon', 1, [0, 1, 3, 5]],
+    ['weapon', 2, [1, 3, 5]],
+    ['armor', 1, [0, 1, 3, 5]],
+    ['offhand', 1, [1, 3, 5]]
+  ];
+  const costButtons = html => [...html.matchAll(/data-gear-cost="[^,]+,(\d+)"/g)].map(m => +m[1]);
+  for (const [slot, hands, expected] of cases) {
+    picker.s0 = {slot, hands, cost: 50};
+    const html = views.equipmentPicker(p, 0, true);
+    assert.deepEqual(costButtons(html), expected, slot + ' ' + hands);
+    const picks = [...html.matchAll(/data-gear-pick="s0,[^,]+,([^"]+)"/g)].map(m => m[1]);
+    assert.ok(picks.length > 0);
+    for (const id of picks) {
+      const cost = slot === 'weapon' ? WREQ[id] : slot === 'armor' ? ARM[id].req : OFFHAND[id].req;
+      assert.ok(cost <= 5);
+    }
+    picker.chero = {slot, hands, cost: 50};
+    const camp = views.equipmentPicker(p, 'hero', false);
+    assert.ok(costButtons(camp).includes(50));
+    assert.match(camp, /data-gear-pick="chero,/);
+  }
+});
+
+test('la mano libre es una acción directa, también cuando se consulta equipo auxiliar de 5 F', () => {
+  const {p, picker, views} = fixture({WEAP, WREQ, WEAPON_ATTRS, ARM, OFFHAND});
+  p.offhand = 'wardShield';
+  for (const cost of [0, 1, 3, 5]) {
+    picker.s0 = {slot: 'offhand', cost};
+    const html = views.equipmentPicker(p, 0, true);
+    assert.match(html, /data-gear-pick="s0,offhand,none"[^>]*>Dejar mano libre/);
+    assert.doesNotMatch(html, /data-gear-cost="s0,0"/);
+    assert.match(html, /data-gear-pick="s0,offhand,wardShield/);
+  }
+  const legacy = views.equipmentExtra(p, 0, true);
+  for (const [id, item] of Object.entries(OFFHAND)) {
+    assert.equal(legacy.includes('value="' + id + '"'), visibleOffhand(id) && item.req <= 5, id);
+  }
+});
+
+
+test('cada grado inicial conserva todos los modelos de su categoría sin inventar variantes', () => {
+  const {p,picker,views}=fixture({WEAP,WREQ,WEAPON_ATTRS,ARM,OFFHAND});
+  for (const [slot,hands] of [['weapon',1],['weapon',2],['armor',1],['offhand',1]]) {
+    for (const cost of [0,1,3,5]) {
+      if(cost===0&&(slot==='offhand'||slot==='weapon'&&hands===2))continue;
+      picker.s0={slot,hands,cost};
+      const html=views.equipmentPicker(p,0,true);
+      const actual=[...html.matchAll(/data-gear-pick="s0,[^,]+,([^"]+)"/g)].map(m=>m[1]).filter(id=>id!=='none');
+      const expected=slot==='weapon'?WEAP.flatMap((w,i)=>visibleWeapon(i)&&w[3]===hands&&WREQ[i]===cost?[String(i)]:[])
+        :slot==='armor'?ARM.flatMap((a,i)=>visibleArmor(i)&&a.req===cost?[String(i)]:[])
+        :Object.keys(OFFHAND).filter(k=>visibleOffhand(k)&&OFFHAND[k].req===cost);
+      assert.deepEqual(actual,expected);
+    }
+  }
+});
+
+test('el creador conserva las restricciones de armas de la clase',()=>{
+  const {p,picker,views}=fixture({WEAP,WREQ,WEAPON_ATTRS,ARM,OFFHAND,
+    weaponClassOK:(p,i)=>WEAP[i][2]===1||WEAP[i][0].startsWith('Pistola')});
+  p.cls='encantador';
+  picker.s0={slot:'weapon',hands:2,cost:1};
+  const html=views.equipmentPicker(p,0,true);
+  assert.match(html,/Hacha de guerra/);
+  assert.match(html,/Lanza/);
+  assert.doesNotMatch(html,/Bastón canalizador|Arco moderno/);
+});
+
+test('el creador muestra la varita y su Maestría una sola vez; la gestión ofrece grados avanzados', () => {
+  const {p,picker,views}=fixture({WEAP,WREQ,WEAPON_ATTRS,ARM,OFFHAND,ATTR:['Fuerza','Agilidad','Intelecto','Astucia','Aguante','Espíritu','Versatilidad','Suerte','Maestría','Pericia']});
+  for(const cost of [0,1,3,5]){
+    picker.s0={slot:'weapon',hands:1,cost};
+    const html=views.equipmentPicker(p,0,true);
+    const i=WEAP.findIndex((w,i)=>w[0].startsWith('Varita mágica')&&WREQ[i]===cost);
+    const button=html.match(new RegExp('data-gear-pick="s0,weapon,'+i+'"[^>]*>.*?</button>'))?.[0];
+    assert.ok(button);
+    assert.equal((button.match(/\+1 Maestría/g)||[]).length,1);
+  }
+  picker.chero={slot:'weapon',hands:1,cost:50};
+  assert.match(views.equipmentPicker(p,'hero',false),/Varita mágica Mk XXI.*?\+5 Maestría/);
 });

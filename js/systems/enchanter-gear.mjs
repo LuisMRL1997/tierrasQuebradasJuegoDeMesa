@@ -1,12 +1,14 @@
+import {criticalEquipmentStep} from './equipment-combat.mjs';
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 export function createEnchanterGear(context) {
   function free37(p,k){
-    return k==='pulse'&&p?.bullets37>0&&(0,context.weaponFamily)(p.weapon)===3
+    return k==='pulse'&&p?.bullets37>0
   }
   const allowMastery = function(p,k){
     if(k==='enEject')return !!p.suit37&&p.actions>0&&!p.sleep31&&!p.root&&!(0,context.evImmobile)(p)&&!(0,context.evAnchor)(p);
-    if(context.EN37.includes(k)&&(p.cls!=='encantador'||p.level<10||p.ultUsed||p.actions<3||!(0,context.rank)(p,k)))return false;
-    if(k==='enTime'&&(!(0,context.rank)(p,'pulse')||(0,context.weaponFamily)(p.weapon)!==3))return false;
+    if(context.EN37.includes(k)&&(p.cls!=='encantador'||p.level<ULTIMATE_LEVEL||p.ultUsed||p.actions<3||!(0,context.rank)(p,k)))return false;
+    if(k==='enTime'&&!(0,context.rank)(p,'pulse'))return false;
     return (0,context.use37)(p,k)
   };
   const defineMastery = function(p,k){
@@ -111,9 +113,10 @@ export function createEnchanterGear(context) {
   }
   function strike38(p,t,n){
     let crit=(0,context.claim38)(p,t);
-    if(!crit&&context.action24?.p===p&&(0,context.normalThrow)(context.action24.k)&&(0,context.cover44)(p,t)===2){
-      p.attacks=(p.attacks||0)+2;
-      crit=p.attacks%(0,context.getStats)(p).critEvery<2
+    if(!crit&&context.action24?.p===p&&(0,context.normalThrow)(context.action24.k) ){
+      const step=criticalEquipmentStep(p,context.state?.round,(0,context.cover44)(p,t));
+      p.attacks=(p.attacks||0)+step;
+      crit=p.attacks%(0,context.getStats)(p).critEvery<step
     }
     return (0,context.battleHit)(p,t,n+(crit?(0,context.getStats)(p).crit:0))
   }
@@ -123,7 +126,7 @@ export function createEnchanterGear(context) {
     if(!owner)return;
     t.hp=0;
     t.blown38=true;
-    const power=4+(t.n||1)+(0,context.area58)(owner)+(0,context.steel45)(owner);
+    const power=4+(t.n||1)+(0,context.area58)(owner)+(0,context.steel45)(owner)+((0,context.echoRank)(owner,'enDestruct')>=3?2:0);
     (0,context.log)('Autodestrucción · la torreta de '+owner.name+' explota.');
     for(const e of context.state.enemies.filter(a=>(0,context.alive)(a)&&(0,context.distance)(t,a)<=2)){
       const v=(0,context.battleHit)(owner,e,power);
@@ -131,7 +134,7 @@ export function createEnchanterGear(context) {
     }
   }
   const applyHarpoonDamage = function(e,t,n,magic){
-    const cut=(0,context.bound38)(e).some(a=>a!==t&&(0,context.echoRank)(a,'enCable')===2)?2:0;
+    const cut=Math.max(0,...(0,context.bound38)(e).filter(a=>a!==t).map(a=>{const r=(0,context.echoRank)(a,'enCable');return r>=2?r:0}));
     return (0,context.enemy38)(e,t,Math.max(0,n-cut),magic)
   };
   const describeGear = function(p,k,n){
@@ -186,7 +189,7 @@ export function createEnchanterGear(context) {
       if(!(0,context.alive)(t))break
     }
     if(bonus&&(0,context.alive)(t)&&steps){
-      const v=(0,context.battleHit)(p,t,steps*bonus);
+      const v=(0,context.battleHit)(p,t,steps*Math.min(2,bonus)+(bonus>=3?Math.min(3,steps):0));
       (0,context.log)('Arrastre · '+steps+' casillas · '+v+' de daño')
     }
     if(!(0,context.alive)(t))delete p.line38
