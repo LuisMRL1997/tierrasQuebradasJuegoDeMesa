@@ -5,7 +5,7 @@ import { createCampaignObserver } from '../../js/audio/campaign-sounds.mjs';
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
 import { AMBIENCES, SCENARIO_AMBIENCE } from '../../js/audio/catalog/ambience.mjs';
 import { MUSIC_MAP } from '../../js/audio/catalog/music.mjs';
-import { planCombatSounds } from '../../js/audio/combat-sounds.mjs';
+import { COMBAT_TAIL, planCombatSounds } from '../../js/audio/combat-sounds.mjs';
 import { AudioEngine } from '../../js/audio/engine.mjs';
 import { connectExploration } from '../../js/audio/exploration-sounds.mjs';
 import { familyTracks } from '../../js/audio/music.mjs';
@@ -222,4 +222,30 @@ test('la reproducción omite anotaciones sin efecto y se puede interrumpir', () 
   playSteps({ events }, { scene, still: true, timers }, () => finished++)();
   assert.equal(queue.length, 0);
   assert.equal(finished, 1);
+});
+
+test('el golpe que cierra el combate termina de sonar antes de cerrar la pantalla', () => {
+  const units = new Map([['a', { id: 'a', x: 0, y: 0 }], ['b', { id: 'b', x: 1, y: 0 }]]);
+  const blow = { action: 'Golpe', sourceId: 'a', targetId: 'b', from: 4, to: 0, x: 1, y: 0 };
+  for (const cue of planCombatSounds(blow, units)) assert.ok(cue.at < COMBAT_TAIL, cue.id);
+  for (const still of [true, false]) {
+    const waits = [];
+    let finished = 0;
+    const queue = [];
+    const timers = { setTimeout: (run, ms) => { waits.push(ms); queue.push(run); }, clearTimeout: () => {} };
+    playSteps({ events: [blow] }, { scene: { play: () => {} }, still, closing: true, timers }, () => finished++);
+    queue.shift()();
+    assert.equal(finished, 0);
+    assert.equal(waits.at(-1), COMBAT_TAIL * 1000);
+    queue.shift()();
+    assert.equal(finished, 1);
+  }
+});
+
+test('la reproducción recibe la instantánea para saber si cierra el combate', () => {
+  const seen = [];
+  const replay = createCombatReplay({ present: (steps, done, view) => seen.push(view.seq), show: () => {} });
+  replay.accept(snapshot(1, 1));
+  replay.accept(snapshot(2, 2));
+  assert.deepEqual(seen, [2]);
 });

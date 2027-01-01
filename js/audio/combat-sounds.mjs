@@ -4,6 +4,8 @@ import { planEvent } from '../vfx3d/event-plan.mjs';
 import { IMPACT_AT } from '../vfx3d/timeline.mjs';
 
 const RESOLUTION_AT = IMPACT_AT + 0.2;
+// Segundos que tarda en acabar de oírse el último sonido de un acontecimiento.
+export const COMBAT_TAIL = RESOLUTION_AT + 0.7;
 const CLASSES = ['arcanista', 'barbaro', 'aruspice', 'conjurador', 'evocador', 'encantador', 'mistico'];
 
 // Efectos genéricos o de arma: [lanzamiento, impacto].

@@ -113,11 +113,12 @@ async function start(api) {
     show,
     // Sin tablero 3D no hay con qué sincronizar: el sonido se deduce del estado.
     ready: () => !!battle.representation.scene && !!ports.sessionState.state,
-    present(steps, finished) {
+    present(steps, finished, snapshot) {
       document.documentElement.classList.add('not-my-turn');
       status('Resolviendo la acción…');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      return playSteps(steps, { scene: battle.representation, still }, finished);
+      const closing = snapshot.game.phase !== 'battle';
+      return playSteps(steps, { scene: battle.representation, still, closing }, finished);
     }
   });
 

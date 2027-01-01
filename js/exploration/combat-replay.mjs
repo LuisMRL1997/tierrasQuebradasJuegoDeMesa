@@ -1,4 +1,6 @@
 // Cola de las instantáneas del combate compartido: reproduce cada acción confirmada una sola vez.
+import { COMBAT_TAIL } from '../audio/combat-sounds.mjs';
+
 // Con más pendientes que esto se salta a la situación actual sin reproducirlas.
 export const MAX_BACKLOG = 4;
 
@@ -8,14 +10,21 @@ const STILL_PACE = { step: 120, all: 600 };
 const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 
 // Los cambios y avisos audibles se suceden sin controles propios; devuelve cómo interrumpirlos.
-export function playSteps({ events, cast }, { scene, still, timers = globalThis }, finished) {
+export function playSteps({ events, cast }, { scene, still, closing = false, timers = globalThis }, finished) {
   const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? ''));
   const pace = still ? STILL_PACE : PACE;
   const gap = Math.min(pace.step, pace.all / (steps.length || 1));
   let index = 0;
   let timer;
+  // Al cerrarse el combate se callan sus sonidos: antes hay que dejar sonar el golpe final.
+  let tail = closing ? COMBAT_TAIL * 1000 : 0;
   const next = () => {
-    if (index >= steps.length) return finished();
+    if (index >= steps.length) {
+      if (!tail) return finished();
+      timer = timers.setTimeout(next, tail);
+      tail = 0;
+      return;
+    }
     scene.play(steps[index++], { paused: still, advanceScene: true, soundOnly: still });
     timer = timers.setTimeout(next, gap);
   };
@@ -56,7 +65,7 @@ export function createCombatReplay({ present, show, ready = () => true }) {
         cancel = null;
         show(snapshot, true);
         drain();
-      });
+      }, snapshot);
       if (playing && turn === epoch) cancel = halt;
     }
   }
