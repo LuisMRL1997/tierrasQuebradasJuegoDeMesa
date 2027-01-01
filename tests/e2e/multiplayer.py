@@ -153,7 +153,7 @@ def combat(page):
 
 def explore(pages):
     frames = [explorer(page) for page in pages]
-    entered(frames, "alveric-office")
+    timed("cargar oficina", entered, frames, "alveric-office")
     for frame in frames:
         frame.wait_for_function(f"() => window.scenarioExplorer.state().party.length === {len(pages)}")
     host, guest = frames[0], frames[1]
@@ -172,14 +172,15 @@ def explore(pages):
     for _ in range(6):
         host.locator("#zoom-out").click()
     shot(pages[1], f"mp-oficina-{len(pages)}")
-    cross(frames, 0, 3.0, "puerta-calle", "cazal-streets")
+    timed("cargar calles de Cazal", cross, frames, 0, 3.0, "puerta-calle", "cazal-streets")
     expect(guest.locator("#teammates")).to_contain_text("Calles de Cazal")
     host.locator("#ping").click()
     expect(guest.locator("#status")).to_contain_text("señala algo en Calles de Cazal")
     shot(pages[0], f"mp-cazal-movil-{len(pages)}")
     shot(pages[1], f"mp-cazal-{len(pages)}")
     host.evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
-    fights = [combat(page) for page in pages]
+    fights = [timed(f"abrir combate del jugador {index + 1}", combat, page)
+              for index, page in enumerate(pages)]
     for fight in fights:
         fight.wait_for_function("() => !document.body.innerText.includes('Cargando 3D')", timeout=60000)
     pages[0].wait_for_timeout(1500)
@@ -261,37 +262,60 @@ def combat_or_none(page):
     return None
 
 
+def rendered_frames(frame):
+    return frame.evaluate("() => window.scenarioExplorer.state().renderedFrames")
+
+
+def wait_results(page):
+    frame = explorer(page)
+    frame.wait_for_selector("#results[open]", timeout=30000)
+    frame.wait_for_function("() => window.scenarioExplorer.state().renderMode === 'modal'")
+    return frame
+
+
+def vote_loot(explorers):
+    loot = explorers[0].locator("#results select[data-loot]")
+    if not loot.count():
+        return False
+    key = loot.first.get_attribute("data-loot")
+    for frame in explorers:
+        frame.locator(f'#results select[data-loot="{key}"]').select_option("p0")
+    for frame in explorers:
+        expect(frame.locator("#results")).to_contain_text("Para ")
+    return True
+
+
+def manage_character(page, frame, index, players):
+    frame.locator("#manage").click()
+    frame.wait_for_function("() => window.scenarioExplorer.state().renderMode === 'covered'")
+    before = rendered_frames(frame)
+    # El localizador de iframe espera a su documento, incluso si todavía navega desde about:blank.
+    panel = frame.frame_locator(".manage-frame")
+    panel.locator("#manage-character").wait_for()
+    shot(page, f"mp-personaje-{'movil-' if index == 0 else ''}{players}")
+    timed("seleccionar ficha ajena", panel.locator("#manage-character").select_option, f"p{1 - index}")
+    for tab in ("learn", "talents"):
+        timed(f"abrir pestaña {tab}", panel.locator(f'[data-manage-tab="{tab}"]').click)
+        assert panel.locator("#campbody button:not([disabled])").count() == 0, "Se puede editar a un compañero"
+    assert rendered_frames(frame) == before, "Se dibujó el mapa bajo el panel opaco"
+    panel.locator("#manage-close").click()
+    expect(frame.locator(".manage-frame")).to_have_count(0)
+    frame.wait_for_function(
+        "(before) => window.scenarioExplorer.state().renderedFrames > before", arg=before)
+
+
 def results(pages):
-    explorers = []
-    for page in pages:
-        frame = explorer(page)
-        frame.wait_for_selector("#results[open]", timeout=30000)
-        explorers.append(frame)
+    explorers = [timed(f"resultados del jugador {index + 1}", wait_results, page)
+                 for index, page in enumerate(pages)]
     shot(pages[0], f"mp-resultados-movil-{len(pages)}")
     shot(pages[1], f"mp-resultados-{len(pages)}")
-    loot = explorers[0].locator("#results select[data-loot]")
-    if loot.count():
-        key = loot.first.get_attribute("data-loot")
-        for frame in explorers:
-            frame.locator(f'#results select[data-loot="{key}"]').select_option("p0")
-        for frame in explorers:
-            expect(frame.locator("#results")).to_contain_text("Para ")
+    if timed("voto y adjudicación del botín", vote_loot, explorers):
         shot(pages[1], f"mp-botin-adjudicado-{len(pages)}")
-    for frame in explorers:
-        frame.locator("#results button", has_text="Volver a explorar").click()
+    for index, frame in enumerate(explorers):
+        timed(f"cerrar resultados del jugador {index + 1}",
+              frame.locator("#results button", has_text="Volver a explorar").click)
     for index, page in enumerate(pages[:2]):
-        frame = explorers[index]
-        frame.locator("#manage").click()
-        frame.wait_for_selector(".manage-frame")
-        panel = next(item for item in page.frames if item.url.endswith("online-manage.html"))
-        panel.wait_for_selector("#manage-character")
-        shot(page, f"mp-personaje-{'movil-' if index == 0 else ''}{len(pages)}")
-        panel.locator("#manage-character").select_option(f"p{1 - index}")
-        for tab in ("learn", "talents"):
-            panel.locator(f'[data-manage-tab="{tab}"]').click()
-            assert panel.locator("#campbody button:not([disabled])").count() == 0, "Se puede editar a un compañero"
-        panel.locator("#manage-close").click()
-        expect(frame.locator(".manage-frame")).to_have_count(0)
+        timed(f"panel del jugador {index + 1}", manage_character, page, explorers[index], index, len(pages))
 
 
 def turns(pages, fights):
@@ -341,7 +365,7 @@ def action_menu(pages, fights, actor):
 def warehouse(pages):
     """La puerta del edificio sospechoso se abre tras la emboscada y cada jugador la cruza."""
     frames = [explorer(page) for page in pages]
-    cross(frames, 5.5, -2.4, "puerta-fabrica", "cazal-warehouse")
+    timed("cargar almacén", cross, frames, 5.5, -2.4, "puerta-fabrica", "cazal-warehouse")
     pages[1].wait_for_timeout(1500)
     shot(pages[1], f"mp-almacen-{len(pages)}")
 

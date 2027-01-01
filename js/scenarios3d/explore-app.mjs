@@ -158,7 +158,7 @@ async function begin(mapId, saved = null) {
   exploration = createExploration({
     view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
     fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
-    openCharacters: () => exploration.attend('characters'),
+    modalOpen: () => $('results').open, openCharacters: () => exploration.attend('characters'),
     settled: () => { conclude(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });

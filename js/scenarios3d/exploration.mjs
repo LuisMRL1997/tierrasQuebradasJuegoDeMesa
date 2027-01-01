@@ -22,6 +22,7 @@ import { createActor } from './actors.mjs';
 import { createWalker, segmentHitsBox, surfacePoint, terrainAt } from './collision.mjs';
 import { surfaceAt } from './floor-surface.mjs';
 import { createControls } from './controls.mjs';
+import { createExplorationRenderClock } from './exploration-render-clock.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
 const STRIDE = 0.55;
@@ -34,7 +35,7 @@ export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
   fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
   // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
-  remote = null,
+  remote = null, modalOpen = () => false,
   // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
   region = null
 }) {
@@ -62,6 +63,9 @@ export function createExploration({
   let last = 0;
   let frame = 0;
   let generation = 0;
+  let renderedFrames = 0;
+  const renderClock = createExplorationRenderClock();
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   const connected = () => story.participants.filter(item => item.connected).map(item => item.id);
   const present = () => connected().filter(id => !down.has(id));
@@ -72,7 +76,7 @@ export function createExploration({
     map: map?.id, x: leader()?.root.position.x, z: leader()?.root.position.z, animation: leader()?.animation,
     trigger: trigger?.item.id ?? null, resources: { ...view.renderer.info.memory },
     faded: view.built?.occluders.filter(item => item.faded).length ?? 0, busy, fighting,
-    grid: overlay.cells, yaw: view.yaw,
+    grid: overlay.cells, yaw: view.yaw, renderMode: renderClock.mode, renderedFrames,
     party: present().filter(id => party.get(id)).map(id => ({ id, ...party.pose(id) }))
   });
 
@@ -300,14 +304,15 @@ export function createExploration({
     halt();
     dismiss();
     busy = true;
-    covered = true;
+    // La gestión y la tienda son pantallas opacas; el descanso no lo es.
+    covered = kind === 'characters' || kind === 'merchant';
     try {
       await service(kind, id);
     } catch (error) {
       show('No disponible', error.message);
     } finally {
-      busy = false;
       covered = false;
+      busy = false;
       muster();
     }
   }
@@ -318,6 +323,7 @@ export function createExploration({
     remember();
     commit(control(story, ids[(ids.indexOf(story.controlled) + 1) % ids.length]));
     party.highlight(story.controlled);
+    renderClock.reset();
     halt();
   }
 
@@ -437,8 +443,6 @@ export function createExploration({
       peers.step(walker, map, present().filter(id => id !== story.controlled), elapsed);
       remote.moved(party.pose(story.controlled), !!heading);
     }
-    party.update(dt);
-    for (const npc of npcs) npc.update(dt);
     view.focus.lerp(leader().root.position, Math.min(1, dt * 6));
     if (busy) {
       trigger = null;
@@ -447,7 +451,6 @@ export function createExploration({
     }
     ui.action.hidden = !trigger;
     ui.action.textContent = trigger ? `${trigger.item.prompt} (E)` : '';
-    overlay.spin(dt);
   }
 
   const spring = ambushSpring({
@@ -483,12 +486,26 @@ export function createExploration({
     const elapsed = (time - last) / 1000 || 0;
     const dt = Math.min(0.05, elapsed);
     last = time;
-    if (map && leader()) {
-      step(dt, elapsed);
-      occlusion();
+    if (map && leader()) step(dt, elapsed);
+    // El servidor, la entrada y las posiciones se siguen actualizando bajo los paneles.
+    // Con movimiento reducido conservamos la cadencia normal mientras alguien camina.
+    const moving = motionPreference.matches && present().some(id =>
+      ['walk', 'run'].includes(party.get(id)?.animation));
+    const draw = renderClock.next(time, {
+      covered, modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
+      visualRevision: view.visualRevision
+    });
+    if (draw !== null) {
+      if (map && leader()) {
+        // Animaciones y marcadores son presentación: se actualizan con el reloj de dibujo.
+        party.update(draw);
+        for (const npc of npcs) npc.update(draw);
+        overlay.spin(draw);
+        occlusion();
+      }
+      view.render(draw);
+      renderedFrames++;
     }
-    // El panel tapa el escenario: dibujarlo debajo deja sin atender sus clics.
-    if (!covered) view.render(dt);
     frame = requestAnimationFrame(tick);
   }
 
@@ -528,6 +545,7 @@ export function createExploration({
     control(id) {
       story = control(story, id);
       party.highlight(story.controlled);
+      renderClock.reset();
     },
     state, enter, interact, rotate, switchMember, startEncounter, attend,
     get map() { return map; },
@@ -547,6 +565,8 @@ export function createExploration({
       active = false;
       generation++;
       busy = false;
+      covered = false;
+      renderClock.reset();
       halt();
       cancelAnimationFrame(frame);
       clearActors();
@@ -562,6 +582,7 @@ export function createExploration({
       halt();
       for (const id of present()) party.place(map, id, { x, z, rotation: party.pose(id).rotation });
       view.focus.copy(leader().root.position);
+      renderClock.reset();
       remember();
     },
     dispose() {

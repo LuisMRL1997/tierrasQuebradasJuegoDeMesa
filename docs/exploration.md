@@ -19,6 +19,13 @@
 | `js/exploration/{party-actors,scene-overlay,dialogue-box}.mjs` | Figuras, seguimiento, marcadores, cuadrícula y diálogo. |
 | `js/exploration/events.mjs` | Contrato de sonido y ambientación. |
 | `js/scenarios3d/{exploration,explore-app}.mjs` | Bucle, controles, cámara y página. |
+| `js/scenarios3d/exploration-render-clock.mjs` | Cadencia de dibujo separada de las posiciones y la lógica; pausa del fondo bajo paneles y movimiento reducido. |
+
+## Cadencia del escenario
+
+La exploración sigue actualizando sus posiciones, entrada y estado compartido aunque el dibujo esté suspendido. La gestión de personajes y el comercio ocupan toda la pantalla y no dibujan el mapa que queda debajo. Con el resultado modal abierto se conserva un fotograma del fondo, que solo se redibuja si cambia la vista (por ejemplo, al redimensionar). Al cerrar los paneles se vuelve a dibujar sin recuperar el tiempo oculto.
+
+Con la preferencia del dispositivo de movimiento reducido, el ambiente comienza en calidad reducida tanto en individual como en multijugador. Las figuras quietas se dibujan como máximo una vez cada 250 ms, salvo cambios de cámara o de vista; mientras caminan o corren se conserva la cadencia normal. Las animaciones, partículas y marcadores se actualizan con el reloj de dibujo; la lógica, la red y la velocidad de movimiento no dependen de esta limitación.
 
 ## Crear un escenario explorable
 

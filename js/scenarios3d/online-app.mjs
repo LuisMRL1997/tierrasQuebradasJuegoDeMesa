@@ -28,6 +28,9 @@ const audio = installAudio(window, { button: true });
 function start(api) {
   return new Promise(resolve => {
     const view = createView($('viewport'));
+    // La exploración individual ya respeta esta preferencia al iniciar el ambiente.
+    $('effects').value = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
+    view.setEffects($('effects').value);
     const events = createEventBus();
     connectExploration(events, audio);
     const progress = audio.observer();
@@ -161,7 +164,9 @@ function start(api) {
         const next = local(state.exploration);
         if (!exploration) {
           exploration = createExploration({
-            view, loadMap, events, remote, service, paused: () => audioDialogOpen(document), openCharacters: () => exploration.attend('characters'),
+            view, loadMap, events, remote, service,
+            paused: () => $('results').open || audioDialogOpen(document),
+            modalOpen: () => $('results').open, openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),
             initial: { ...next, controlled: own },
             fallen: () => new Set((['victory', 'won'].includes(game()?.phase) ? game().party : [])
