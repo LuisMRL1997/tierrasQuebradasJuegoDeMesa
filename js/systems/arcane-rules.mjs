@@ -5,6 +5,10 @@ import { AC_TACHION_COST, TACHION_CAPACITY } from '../data/classes/arcanista/abi
 export const firmamentRange = rank => rank >= 3 ? 2 : Number(rank > 0);
 export const rankedLevelBonus = (rank, level) => rank >= 2 ? level : rank === 1 ? Math.floor(level / 2) : 0;
 
+export function arcaneActionCost(actor, key) {
+  return key === 'acWish' ? 4 : key === 'acVamp' || key === 'acTeleport' && !actor.acUsed?.[key] ? 0 : 1;
+}
+
 export function acDrainForcePower(p,n,effectiveAttr) {
   return n+1+Math.floor(effectiveAttr(p,3)/2);
 }
@@ -31,7 +35,7 @@ export function createArcaneRules(context) {
     return p.acCombat?.[k]||0
   }
   function acActions(p,k){
-    return k==='acWish'?4:k==='acVamp'||k==='acTeleport'&&!acUse(p,k)?0:1
+    return arcaneActionCost(p,k)
   }
   function acTachionCost(k){
     return AC_TACHION_COST[k]||0

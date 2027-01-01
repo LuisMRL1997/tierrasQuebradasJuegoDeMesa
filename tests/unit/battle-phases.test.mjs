@@ -33,7 +33,7 @@ test('encabezado con recursos, orden y tema de aliados y enemigos, sin fases sec
   assert.match(ally, /TU TURNO/);
   assert.match(ally, /&lt;Ada&gt;/);
   assert.match(ally, /Acciones <strong>2 \+1 fís\./);
-  assert.match(ally, /Alcance <strong>3 cas\./);
+  assert.match(ally, /Mov\. <strong>3 cas\./);
   assert.match(ally, /FV <strong>2/);
   assert.match(ally, /data-class-theme="encantador"/);
   assert.match(ally, /data-class-theme="arcanista"/);

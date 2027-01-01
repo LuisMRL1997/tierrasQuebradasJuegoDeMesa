@@ -1,3 +1,5 @@
+import { createCombatPreview } from '../systems/combat-preview.mjs';
+
 export function bindNavigation({
   $,
   desktop,
@@ -205,8 +207,23 @@ export function createViewRenderer(base, getContext) {
 
 function combatActionPorts(context, p) {
   const skillDef = key => context.skillDef(p, key);
+  const queries = context.queries;
+  const preview = createCombatPreview(p, context);
   return {
     skillDef,
+    preview,
+    details: () => context.showUnit(p, false),
+    objective: context.objective,
+    resources: {
+      inlays: actor => context.state.enemies.reduce((sum, target) => sum + queries.acNum(target, actor), 0),
+      evNumb: context.evNumb,
+      specializations: actor => context.specs(actor).map(key => queries.CJ_SPEC[key]?.name || key),
+      borrowed: actor => {
+        const source = queries.ecoSource(actor);
+        return [...(source ? Object.keys(context.ecoRanks(actor, source)) : []), ...queries.ecoEnemyKeys(actor)]
+          .map(key => skillDef(key)?.[0] ?? key);
+      }
+    },
     describeSkill: key => context.skillDescription(p, key),
     catalog: {
       skillDef,

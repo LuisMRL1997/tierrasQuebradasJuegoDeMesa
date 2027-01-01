@@ -1,5 +1,5 @@
 function units(s){return [...s.party,...s.enemies,...s.fam];}
-function snapshot(s){return new Map(units(s).map(u=>[u.id,{id:u.id,name:u.name,hp:u.hp,x:u.x,y:u.y}]));}
+function snapshot(s){return new Map(units(s).map(u=>[u.id,{id:u.id,name:u.name,hp:u.hp,x:u.x,y:u.y,occupies:u.hp>0&&!u.burrow}]));}
 
 // Solo el registrador observa el motor. La reproducción nunca toca los objetos de la partida.
 export class CombatPlayback {
@@ -36,12 +36,25 @@ export class CombatPlayback {
     const after=snapshot(s);let changed=false;
     const src=this.before?.get(this.sourceId)||after.get(this.sourceId);
     for(const [id,u] of after){
-      const old=this.before.get(id);if(!old)continue;
-      if(u.hp!==old.hp||u.x!==old.x||u.y!==old.y){
+      const old=this.before.get(id);
+      if(!old){
+        if(u.occupies){
+          this.events.push({...this.metadata(id),action:this.action,detail:u.name+' aparece',occupancy:true,x:u.x,y:u.y,round:s.round});
+          changed=true;
+        }
+        continue;
+      }
+      const occupancy=u.occupies!==old.occupies;
+      if(u.hp!==old.hp||u.x!==old.x||u.y!==old.y||occupancy){
         const moved=u.x!==old.x||u.y!==old.y;
-        this.events.push({...this.metadata(id),action:this.action,target:u.name,from:old.hp,to:u.hp,x:u.x,y:u.y,fromX:moved?old.x:src?.x,fromY:moved?old.y:src?.y,moved,detail,round:s.round});
+        this.events.push({...this.metadata(id),action:this.action,target:u.name,from:old.hp,to:u.hp,x:u.x,y:u.y,fromX:moved?old.x:src?.x,fromY:moved?old.y:src?.y,moved,...(occupancy&&{occupancy}),detail,round:s.round});
         changed=true;
       }
+    }
+    for(const [id,u] of this.before){
+      if(!u.occupies||after.has(id))continue;
+      this.events.push({...this.metadata(id),action:this.action,detail:u.name+' se retira',occupancy:true,x:u.x,y:u.y,round:s.round});
+      changed=true;
     }
     if(!changed&&detail){
       const previous=this.events.at(-1);

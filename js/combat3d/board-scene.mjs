@@ -78,6 +78,7 @@ export function createCombatScene(viewport, onError) {
 
   let lastView;
   let syncs = 0;
+  let settling = false;
   let cut = '';
   const towards = new THREE.Vector3();
   const toolbar = createToolbar(viewport, storage, {
@@ -184,12 +185,14 @@ export function createCombatScene(viewport, onError) {
   }
 
   let hovered;
+  let preview;
   function hover(key) {
     if (hovered === key) return;
     tiles.get(hovered)?.button.onmouseleave?.();
     hovered = key;
     const button = tiles.get(key)?.button;
     button?.onmouseenter?.();
+    preview?.(button);
     canvas.title = button?.title ?? '';
     canvas.dataset.hoverTile = key ?? '';
     canvas.style.cursor = button ? 'pointer' : '';
@@ -197,9 +200,10 @@ export function createCombatScene(viewport, onError) {
   }
   canvas.onpointermove = event => hover(pick(event));
   canvas.onpointerleave = () => hover(null);
-  canvas.onclick = event => playback.click({
-    dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event))
-  });
+  canvas.onclick = event => {
+    if (settling) return;
+    playback.click({ dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event), event) });
+  };
   // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
   function mark(key) {
     canvas.dataset.focusTile = key ?? '';
@@ -231,7 +235,14 @@ export function createCombatScene(viewport, onError) {
     element?.[method]('focusin', focused);
     element?.[method]('focusout', blurred);
     element?.[method]('keydown', move);
+    element?.[method]('click', guardBoardClick, true);
   };
+  function guardBoardClick(event) {
+    if (!settling && !playback.playing) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (!settling) playback.click({});
+  }
   const sizeObserver = new ResizeObserver(resize);
   sizeObserver.observe(viewport);
 
@@ -262,6 +273,7 @@ export function createCombatScene(viewport, onError) {
     if (closed || !view.visible) return;
     const request = ++syncs;
     lastView = view;
+    settling = true;
     try {
       endStep();
       paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -289,6 +301,7 @@ export function createCombatScene(viewport, onError) {
       }
       if (JSON.stringify(bounds) !== JSON.stringify(nextBounds)) view3d.frame(nextBounds);
       bounds = nextBounds;
+      preview = view.preview;
       bindInput(view.board, projected);
       resize();
       const figuresShown = projectUnits(view);
@@ -301,6 +314,8 @@ export function createCombatScene(viewport, onError) {
       if (!closed && !frame) frame = requestAnimationFrame(paint);
     } catch {
       if (!closed) onError();
+    } finally {
+      if (request === syncs) settling = false;
     }
   }
 

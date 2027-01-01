@@ -23,7 +23,8 @@ export function writePlaybackSpeed(storage, speed) {
 }
 
 export function blocksPlaybackInput(events) {
-  return events.some(event => event.moved || (event.from > 0 && event.to <= 0));
+  return events.some(event => event.moved || event.occupancy ||
+    (Number.isFinite(event.from) && Number.isFinite(event.to) && (event.from > 0) !== (event.to > 0)));
 }
 
 export function playbackBeats(events) {

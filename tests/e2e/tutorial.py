@@ -83,18 +83,23 @@ def run(page, origin):
     page.evaluate("() => { window.scenarioExplorer.startEncounter('acecho-cazal'); }")
     combat = page.frame_locator(".combat-frame.is-ready")
     guide = combat.locator(".tq-guide")
-    expect(guide.locator("strong")).to_have_text("Orden e iniciativa", timeout=60000)
+    expect(guide.locator("strong")).to_have_text("Movimiento", timeout=60000)
     if CAPTURES:
         expect(combat.locator(".combat3d-viewport canvas")).to_be_visible(timeout=60000)
         expect(combat.get_by_text("Cargando 3D…")).to_have_count(0, timeout=60000)
         guide.get_by_role("button", name="Omitir tutorial").click(trial=True)
         capture(page, "combate")
-    guide.get_by_role("button", name="Siguiente").click()
-    expect(guide.locator("strong")).to_have_text(re.compile("Aura interna|Radiancia|Éter"))
-    guide.get_by_role("button", name="Siguiente").click()
-    expect(guide.locator("strong")).to_have_text("Movimiento y acciones")
+    for title in ("Ataque normal", "Usar una habilidad", "Acciones, PS y FV", "Alcance y objetivos",
+                  "Finalizar turno", "Descanso y consumibles", re.compile("Aura interna|Radiancia|Éter")):
+        guide.get_by_role("button", name="Siguiente").click()
+        expect(guide.locator("strong")).to_have_text(title)
+    guide.get_by_role("button", name="Entendido").click()
+    guide.get_by_role("button", name="Ayuda").click()
+    expect(guide.locator("strong")).to_have_text("Movimiento")
+    guide.get_by_role("button", name="Omitir tutorial").click()
+    expect(guide.get_by_role("button", name="Ayuda")).to_be_visible()
     expect(combat.locator("[data-confirm-end]")).to_be_enabled()
-    assert page.evaluate("JSON.parse(localStorage.getItem('tq:tutorial')).seen.some(id => id.startsWith('class:'))")
+    assert page.evaluate("JSON.parse(localStorage.getItem('tq:tutorial')).mode === 'skipped'")
     assert not errors, errors
 
 

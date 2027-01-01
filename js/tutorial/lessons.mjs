@@ -45,13 +45,13 @@ export function explorationHints(scenario, nearby) {
 
 const turn = hint('combat:order', 'Orden e iniciativa', 'La cabecera indica quién actúa y quién va después según el orden del encuentro. Solo puedes dar órdenes en tu turno.', '.battle-order-card');
 const basics = [
-  hint('combat:move', 'Movimiento y acciones', 'Pulsa una casilla alcanzable para moverte. Consulta el alcance y las acciones que te quedan en la cabecera.', '.bp-stats-strip'),
-  hint('combat:attack', 'Ataque normal', 'Pulsa un enemigo para intentar un ataque básico. El arma y la distancia determinan si puedes golpear o usar una arrojadiza.', '.battle-turn__actor'),
-  hint('combat:skills', 'Habilidades y recursos', 'Abre Acciones y lee el coste antes de elegir una técnica. FV significa Fuerza de Voluntad; no todas las técnicas gastan los mismos recursos.', '[data-action-menu]'),
-  hint('combat:target', 'Alcance y objetivos', 'Elige la técnica y después una casilla o unidad válida en el tablero. El alcance depende de la técnica; puedes cancelar la selección.', '[data-action-menu]'),
-  hint('combat:defense', 'Estados, armadura y daño', 'Consulta Grupo para revisar estados y armadura. La protección amortigua golpes; la durabilidad se desgasta. El Historial muestra qué ocurrió.', '[data-open-history]'),
-  hint('combat:items', 'Consumibles', 'Busca los consumibles en Acciones. Lee su efecto, elige un objetivo válido y guarda los que puedas necesitar después.', '[data-action-menu]'),
-  hint('combat:end', 'Finalizar turno', 'Al terminar, pulsa Finalizar turno para ceder el control. No es necesario agotar todas tus acciones.', '[data-confirm-end]')
+  hint('combat:move', 'Movimiento', 'Prueba una casilla verde para moverte. Con ratón o teclado puedes revisar el recorrido antes de elegirla.', '.combat3d-viewport'),
+  hint('combat:attack', 'Ataque normal', 'Elige un enemigo resaltado para golpear con tu arma o lanzar una arrojadiza. Con pantalla táctil, confirma si tienes activada esa opción.', '.combat3d-viewport'),
+  hint('combat:skills', 'Usar una habilidad', 'Elige una técnica de Acceso rápido o Habilidades. Consulta el coste y marca tus favoritas con la estrella.', '[data-action-menu]'),
+  hint('combat:budget', 'Acciones, PS y FV', 'La cabecera indica quién actúa y cuántas acciones, puntos de salud (PS) y de Fuerza de Voluntad (FV) le quedan.', '.bp-stats-strip'),
+  hint('combat:target', 'Alcance y objetivos', 'Elige una casilla dorada. Mira el alcance y los efectos en la arena. Usa ✕, Escape o una casilla inválida para cancelar.', '.combat3d-viewport'),
+  hint('combat:end', 'Finalizar turno', 'Pulsa Finalizar turno para ceder el control. No necesitas agotar tus acciones.', '[data-confirm-end]'),
+  hint('combat:items', 'Descanso y consumibles', 'Revisa Descansar y Consumibles en Acciones. Lee qué recupera cada opción antes de usarla.', '[data-action-menu]')
 ];
 
 const examples = {
@@ -68,8 +68,8 @@ export function combatHints(actor, owned, describeSkill) {
     ? `${ability[0]} puede generar taquiones; algunas técnicas los consumen.` : null;
   const description = entry === 'heal' ? describeSkill?.(entry) : ability?.[4];
   const lesson = def && hint(`class:${actor.cls}`, def.energyTitle,
-    [def.loreIntro, def.innate, arcane || (description && `${ability[0]}: ${description}`)].filter(Boolean).join(' '), '.bp-stats-strip');
-  return [turn, ...(lesson ? [lesson] : []), ...basics];
+    [def.innate, arcane || (description && `${ability[0]}: ${description}`)].filter(Boolean).join(' '), '[data-class-resource]');
+  return [...basics, ...(lesson ? [lesson] : [])];
 }
 
 export const rewardHints = [

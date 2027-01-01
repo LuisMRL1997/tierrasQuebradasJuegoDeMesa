@@ -7,7 +7,7 @@ const moods = {
   monolith: [0x374664, 0x6579aa]
 };
 const highlights = {
-  move: 0x46c292, target: 0xeea23f, pending: 0xffe6a3, area: 0xe8ac57, grass: 0x789a57
+  move: 0x46c292, target: 0xeea23f, pending: 0xffe6a3, area: 0xe8ac57, grass: 0x789a57, path: 0x67d8ff
 };
 
 export function createTerrain() {

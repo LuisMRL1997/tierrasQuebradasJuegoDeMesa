@@ -14,7 +14,7 @@ const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 export function playSteps({ events, cast }, {
   scene, still, closing = false, blocking = true, onSkip, timers = globalThis
 }, finished) {
-  const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? '') ||
+  const steps = events.filter(event => event.occupancy || event.from !== undefined || AUDIBLE.test(event.detail ?? '') ||
     INNATE_CUE.test(event.detail ?? ''));
   const pace = still ? STILL_PACE : PACE;
   const beats = still ? steps.map(event => [event]) : playbackBeats(steps);

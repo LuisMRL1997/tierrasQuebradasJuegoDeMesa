@@ -231,7 +231,7 @@ def check_free_combat(page, fixture):
     page.wait_for_selector(".board")
     check_action_menu(page)
     before = active_hero()
-    quick = page.locator("[data-quick-skill]")
+    quick = page.locator('[data-quick-skill="0"]')
     expect(quick).to_be_visible()
     for cancel in [
         lambda: page.keyboard.press("Escape"),
@@ -427,7 +427,7 @@ def compare_playback(page, fixture):
         name="Reproducción "+mode
         page.locator('input[type=file]').set_input_files({"name":name+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
         page.wait_for_selector(".board")
-        if mode == "manual":
+        if mode in ("manual", "omitir"):
             start_paused_playback(page)
         else:
             page.get_by_role("button",name="Finalizar turno",exact=True).click()
