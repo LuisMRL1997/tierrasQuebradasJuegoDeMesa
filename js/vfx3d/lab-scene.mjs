@@ -7,7 +7,7 @@ import { createUnits } from '../combat3d/board-units.mjs';
 import { mapUnit } from '../combat3d/unit-mapper.mjs';
 import { resolveIntent } from '../animations3d/catalog.mjs';
 import { createVfxStage } from './stage.mjs';
-import { riftRoute } from './displacement.mjs';
+import { previewRifts, riftRoute } from './displacement.mjs';
 
 const ANCHOR_NAMES = ['hand_r', 'hand_l', 'weapon_tip', 'weapon_muzzle', 'head', 'chest'];
 
@@ -114,14 +114,14 @@ export function createLabStage(viewport) {
         finishCue(unit);
         unit.root.position.set(unit.data.x, 0, unit.data.y);
       }
-      const event = { moved: true, skillId: effect.id, sourceId: 'caster', targetId: target,
-        fromX: subject.data.x, fromY: subject.data.y, x: 0, y: 0 };
-      const rift = riftRoute(event);
+      const rifts = previewRifts(effect.id, caster.data, subject.data);
       viewport.dataset.target = target;
-      if (rift) {
+      if (rifts.length) {
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
-        startCue(subject, playbackCues(event, units)[0]);
-        vfx.play(effect, { source: 'caster', targets: [target], rift });
+        for (const event of rifts) {
+          startCue(actors.units.get(event.targetId), playbackCues(event, units)[0]);
+          vfx.play(effect, { source: 'caster', targets: [event.targetId], rift: riftRoute(event) });
+        }
         return;
       }
       const intent = effect.body ?? 'cast';
