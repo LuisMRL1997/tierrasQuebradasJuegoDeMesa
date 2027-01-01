@@ -31,19 +31,19 @@ export function pelvisRings(female = false) {
 
 const limbProfiles = {
   upper_arm: [
-    ["forearm", -0.031, 0.042, 0.043, "upper_arm", 0.22],
+    ["forearm", -0.031, 0.042, 0.043, "upper_arm", 0.22, 0.010],
     ["forearm", 0, 0.047, 0.045, "upper_arm", 0.5],
-    ["forearm", 0.075, 0.057, 0.061, "upper_arm", 0.89],
+    ["forearm", 0.075, 0.057, 0.061, "upper_arm", 0.89, -0.029],
     ["upper_arm", -0.074, 0.066, 0.066, "shoulder", 0.14, 0.028],
-    ["upper_arm", -0.015, 0.061, 0.065, "shoulder", 0.37, 0.007],
+    ["upper_arm", -0.015, 0.061, 0.065, "shoulder", 0.37, 0.004],
     ["upper_arm", 0.042, 0.037, 0.046, "shoulder", 0.67, -0.028],
   ],
   forearm: [
     ["hand", -0.021, 0.029, 0.031, "forearm", 0.25],
-    ["hand", 0.023, 0.032, 0.033, "forearm", 0.72],
-    ["hand", 0.097, 0.041, 0.042, "forearm", 1, -0.027],
-    ["forearm", -0.064, 0.047, 0.048, "hand", 0.04, 0.022],
-    ["forearm", -0.031, 0.042, 0.043, "upper_arm", 0.22],
+    ["hand", 0.023, 0.032, 0.033, "forearm", 0.72, -0.007],
+    ["hand", 0.097, 0.041, 0.042, "forearm", 1, -0.030],
+    ["forearm", -0.064, 0.047, 0.048, "hand", 0.04, 0.020],
+    ["forearm", -0.031, 0.042, 0.043, "upper_arm", 0.22, 0.010],
     ["forearm", 0, 0.047, 0.045, "upper_arm", 0.5],
   ],
   hand: [
@@ -51,7 +51,7 @@ const limbProfiles = {
     ["hand", -0.111, 0.026, 0.026, "hand", 0, 0.016, 0.015],
     ["hand", -0.067, 0.033, 0.031, "hand", 0, 0.013, 0.008],
     ["hand", -0.021, 0.029, 0.031, "forearm", 0.25],
-    ["hand", 0.023, 0.032, 0.033, "forearm", 0.72],
+    ["hand", 0.023, 0.032, 0.033, "forearm", 0.72, -0.007],
   ],
   thigh: [
     ["shin", -0.048, 0.060, 0.065, "thigh", 0.23],

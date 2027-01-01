@@ -115,6 +115,7 @@ export function createViewerScene(viewport, character, { context, onError } = {}
   renderer.setAnimationLoop(() => {
     try {
       mixer.update(Math.min(clock.getDelta(), 0.05));
+      if (playing) character.setExpressionTime(mixer.time);
       controls.update();
       renderer.render(scene, camera);
     } catch (error) {

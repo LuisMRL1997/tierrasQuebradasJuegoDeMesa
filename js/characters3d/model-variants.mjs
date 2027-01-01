@@ -3,7 +3,10 @@ import { armorSlots, weapons } from "./equipment-catalog.mjs";
 
 const assetRoot = "assets/characters3d/";
 const refinedAssets = new Set([
-  ...[components.body, components.hair, components.beard].flatMap(group => Object.values(group)),
+  ...Object.values(components.body),
+  // Solo estos estilos tienen un GLB histórico alternativo.
+  components.hair.short, components.hair.long, components.hair.ponytail,
+  components.beard.full, components.beard.goatee,
   ...["machete_industrial", "hacha_demolicion", "pistola"].map(id => weapons[id]),
   ...Object.values(armorSlots).flatMap(group => Object.values(group).filter(({ id }) => id.endsWith("_intermedio"))),
 ].map(({ asset }) => asset));
