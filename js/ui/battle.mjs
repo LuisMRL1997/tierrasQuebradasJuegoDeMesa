@@ -5,11 +5,14 @@ import { describe } from '../combat/playback.mjs';
 import { beatDuration, blocksPlaybackInput, playbackBeats } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
-import { menuEntries } from './action-menu-model.mjs';
+import { quickSkills } from './action-menu-model.mjs';
+import { combatResources } from './battle-resources.mjs';
 import { getArenaForStage } from '../data/miniatures.mjs';
 import { BattleRepresentation } from './battle-representation.mjs';
+import { clickTile } from '../combat3d/tile-highlights.mjs';
 import {
   classifyCombatButtons,
+  escapeHtml,
   findNearestTarget,
   renderTurnHeader,
   renderUnifiedActionPanel
@@ -59,6 +62,10 @@ export class BattleView {
 
   run(state, p, action, fn, done, skillId, aim) {
     if (this.terminalPlayback) return;
+    if (this.stopPlayback && this.blockingPlayback) {
+      this.stopPlayback();
+      return;
+    }
     this.stopPlayback?.(false);
     const actorKey = this.turnActorKey;
     const events = this.turnEvents;
@@ -120,6 +127,7 @@ export class BattleView {
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
     const beats = playbackBeats(batch);
     const blocking = terminal || blocksPlaybackInput(batch);
+    this.blockingPlayback = blocking;
     let index = 0;
     let timer;
     let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -178,6 +186,7 @@ export class BattleView {
       if (header) header.innerHTML = turnHeader;
       bar.remove();
       this.stopPlayback = null;
+      this.blockingPlayback = false;
       if (refresh && !terminal) this.representation.sync({ resume: true });
       if (refresh && terminal) this.representation.close();
       if (refresh && board.isConnected) done();
@@ -375,6 +384,39 @@ export class BattleView {
     const targetTiles = [...board.querySelectorAll('.target')];
     const targetCoords = targetTiles.map(el => ({ x: +el.dataset.x, y: +el.dataset.y }));
     const nearestTarget = findNearestTarget(p, state.enemies, targetCoords);
+    let previewTiles = [];
+    const preview = tile => {
+      for (const mark of previewTiles) mark.classList.remove('is-preview-path', 'is-preview-area');
+      previewTiles = [];
+      const status = center.querySelector('[data-aim-preview]');
+      if (!status) return;
+      status.textContent = '';
+      if (!tile || !actions.preview) return;
+      const x = +tile.dataset.x;
+      const y = +tile.dataset.y;
+      const key = tile.dataset.attack || currentSkill;
+      const result = actions.preview.tile(key, x, y);
+      const ability = actions.skillDef(key);
+      const mark = ({x, y}, style) => {
+        const cell = board.querySelector(`[data-x="${x}"][data-y="${y}"]`);
+        if (!cell) return;
+        cell.classList.add(style);
+        previewTiles.push(cell);
+      };
+      result.path?.forEach(cell => mark(cell, 'is-preview-path'));
+      result.area?.forEach(unit => mark(unit, 'is-preview-area'));
+      if (result.destination) mark(result.destination, 'is-preview-path');
+      const target = at(x, y);
+      status.textContent = [
+        tile.classList.contains('wall') ? 'Obstáculo' : target ?
+          `${state.enemies.includes(target) ? 'Enemigo' : 'Aliado'} · ${target.name}` : `Casilla ${x + 1}, ${y + 1}`,
+        ability?.[2] != null && `Alcance: ${ability[2]} cas.`, result.reason,
+        result.baseDamage != null && `Daño base: ${result.baseDamage} PS (antes de modificadores)`,
+        result.healing != null && `Curación estimada: ${result.healing} PS`,
+        result.destination && `Destino: ${result.destination.x + 1}, ${result.destination.y + 1}`,
+        result.path?.length && `${result.path.length} pasos`
+      ].filter(Boolean).join(' · ');
+    };
 
     const header = document.createElement('div');
     header.className = 'battle-turn-wrap';
@@ -387,10 +429,14 @@ export class BattleView {
     stageWrap.append(center, sideWrap);
 
     const buttons = [classified.moveBtn, ...classified.combat, ...classified.support].filter(Boolean);
+    const coordinates = Array.from(board.children, tile => ({ x: +tile.dataset.x, y: +tile.dataset.y }));
+    for (const button of classified.combat) {
+      if (button.item || button.skillKey === 'hit') continue;
+      Object.assign(button, actions.preview?.action(button.skillKey, coordinates, button.disabled));
+    }
     const menuCatalog = { actor: p, buttons, ...actions.catalog };
-    const quickSkill = menuEntries('skills/favorites', menuCatalog).find(entry => !entry.disabled) ??
-      menuEntries('skills/offensive', menuCatalog).find(entry => !entry.disabled) ??
-      menuEntries('skills/other', menuCatalog).find(entry => !entry.disabled);
+    const shortcuts = quickSkills(menuCatalog);
+    const resources = combatResources(p, state, actions.resources);
     // Cada entrada del menú pulsa el botón original o usa el objeto a través de la sesión.
     const runEntry = entry => {
       if (entry.kind === 'skill') {
@@ -413,7 +459,7 @@ export class BattleView {
       // Las favoritas de un compañero solo se consultan: cada jugador ajusta su héroe.
       editable: actions.preferenceHero()?.id === p.id,
       confirm,
-      quickSkill,
+      shortcuts,
       selected: isAiming ? skill?.[0] : '',
       pending: () => Boolean(root.querySelector('#battleConfirm')),
       run: runEntry,
@@ -427,24 +473,29 @@ export class BattleView {
         const nearestTile = board.querySelector(`.tile[data-x="${nearestTarget.x}"][data-y="${nearestTarget.y}"]`);
         nearestTile?.classList.add(nearestTarget.inRange ? 'is-nearest-target' : 'is-nearest-enemy');
       }
-      header.innerHTML = renderTurnHeader({ actor: p, stats, ...order });
+      header.innerHTML = renderTurnHeader({ actor: p, stats, resources, ...order });
       sideWrap.innerHTML = renderUnifiedActionPanel({
         actor: p,
         turnEvents: this.turnEvents,
         nearestTarget,
+        details: `<details class="bp-support"><summary>Objetivo y detalles del turno</summary>
+          <p>Derrota a los enemigos · ${escapeHtml(actions.objective)}</p>
+          <p>Protección ${escapeHtml(p.armor ?? stats.armor)} · Durabilidad ${escapeHtml(p.armorDur ?? '—')}/${escapeHtml(stats.dur ?? '—')}</p>
+          ${resources.length ? `<p>${resources.map(escapeHtml).join(' · ')}</p>` : ''}
+          ${actions.details?.() ?? ''}</details>`,
         canAim,
         canEndTurn: Boolean(end && !end.disabled)
       });
       mountMenu();
 
       sideWrap.querySelectorAll('[data-aim-tile]').forEach(btn => {
-        btn.onclick = () => {
+        btn.onclick = event => {
           const [tx, ty] = btn.dataset.aimTile.split(',').map(Number);
           const tile = board.querySelector(`.tile[data-x="${tx}"][data-y="${ty}"]`);
           if (tile?.hidden) {
             draw();
           }
-          tile?.click();
+          if (tile) clickTile(tile, event);
         };
       });
       const confirmEnd = sideWrap.querySelector('[data-confirm-end]');
@@ -477,7 +528,7 @@ export class BattleView {
         node.hidden = tab === 'Historial' ? !node.querySelector('.log') : tab === 'Grupo' ? true : !!node.querySelector('.log');
       }
       for (const node of center.children) {
-        const isBoardContent = node === board || node.classList.contains('arena-banner');
+        const isBoardContent = node === board || node.matches('.arena-banner, [data-aim-preview]');
         node.hidden = tab === 'Tablero' ? !isBoardContent : isBoardContent;
       }
       header.hidden = tab !== 'Tablero';
@@ -498,12 +549,17 @@ export class BattleView {
       if (tab !== 'Tablero') this.shell.tools.lastElementChild.disabled = !!end?.disabled;
       this.representation.show({
         board, center, state, actor: p, at, getStats, currentSkill,
-        visible: tab === 'Tablero', defer: this.deferOnlinePlayback || this.recorder.recording || Boolean(this.stopPlayback)
+        visible: tab === 'Tablero', preview,
+        defer: this.deferOnlinePlayback || this.recorder.recording || Boolean(this.stopPlayback)
       });
       const ownsTurn = actions.preferenceHero()?.id === p.id;
       showTutorial(root, tab === 'Tablero' ? combatHints(p, ownsTurn, actions.describeSkill) : []);
     };
 
+    const previewStatus = document.createElement('p');
+    previewStatus.dataset.aimPreview = '';
+    previewStatus.setAttribute('role', 'status');
+    center.append(previewStatus);
     renderActionChrome();
     draw();
     this.layout = draw;

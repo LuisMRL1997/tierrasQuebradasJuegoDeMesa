@@ -45,6 +45,9 @@
 .creator-workspace--preview > .tq-guide { grid-column: 1 / -1; }
 .tq-guide-target { outline: 2px solid #f4bd68; outline-offset: -2px; }
 #app:has(.battlegrid) > .tq-guide { bottom: max(4.5rem, env(safe-area-inset-bottom)); }
+@media (max-width: 640px) and (orientation: portrait) {
+  #app:has(.battlegrid) > .tq-guide { bottom: max(16rem, env(safe-area-inset-bottom)); }
+}
 .explore .stage > .tq-guide { position: absolute; top: .65rem; bottom: auto; }
 .explore .stage > .tq-guide--open { max-inline-size: min(23rem, calc(100% - 10rem)); }
 @media (max-width: 420px) {

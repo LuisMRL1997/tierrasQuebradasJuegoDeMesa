@@ -143,6 +143,28 @@ test('el ataque contextual ejecuta la acción original sin abrir una confirmaci�
   assert.deepEqual(calls, [['Golpe', 'hit'], 'act']);
 });
 
+test('un toque contextual sigue la confirmación configurada sin afectar al ratón', () => {
+  const { hero, api } = fixture();
+  for (const confirm of [true, false]) {
+    const enemy = tile(2, 1, true);
+    enemy.dataset.attack = 'hit';
+    let result = 0;
+    let pending;
+    enemy.onclick = () => result++;
+    bindTargetConfirmation({
+      board: { children: [enemy] }, p: hero, skill: ['Mover'], currentSkill: 'move',
+      valid: api.valid, at: api.at, skillDef: () => ['Golpe'],
+      showInlineConfirm: options => { if (confirm) pending = options; else options.onConfirm(); },
+      run: (_name, act) => act()
+    });
+    enemy.onclick({ pointerType: 'touch' });
+    assert.equal(result, confirm ? 0 : 1);
+    pending?.onConfirm();
+    enemy.onclick({ pointerType: 'mouse' });
+    assert.equal(result, 2);
+  }
+});
+
 test('una casilla inválida cancela un movimiento pendiente sin ejecutarlo', () => {
   const { hero, api } = fixture();
   const destination = tile(1, 0);

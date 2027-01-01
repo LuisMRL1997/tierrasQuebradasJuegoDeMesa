@@ -1,5 +1,6 @@
 import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 // Radiancia: reglas históricas, con dependencias de la campaña vigente.
+import { radiantHealPower } from './combat-healing.mjs';
 import {createRadianceExpansion, consumeTemptation} from './radiance-expansion.mjs';
 export function createRadianceTechniques(context) {
   const expansion=createRadianceExpansion(context);
@@ -150,7 +151,7 @@ export function createRadianceTechniques(context) {
           break
         }
       case'heal':
-        (0,context.directHeal)(p,t,n+2+((0,context.hasTalent)(p,'signature')?1:0)+(0,context.skill58)(p,k),k);
+        (0,context.directHeal)(p,t,radiantHealPower(p,n,context.hasTalent,context.skill58),k);
         break;
       case'rejuvenate':
         (0,context.directHeal)(p,t,n+1+(0,context.skill58)(p,k),k);

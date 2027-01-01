@@ -636,6 +636,8 @@ button.bp-target-alert.is-in-range:hover {
 }
 
 .battle-turn-wrap { flex: none; }
+[data-aim-preview] { position: absolute; z-index: 4; inset: auto 6px 4px; margin: 0; padding: 4px 7px; background: #111b24ee; color: #fff1d4; border-radius: 4px; font-size: .76rem; pointer-events: none; }
+[data-aim-preview]:empty { display: none; }
 
 .battle-turn {
   display: flex;
@@ -716,7 +718,7 @@ button.bp-target-alert.is-in-range:hover {
   .battle-turn .bp-stat-chip { padding: 2px 4px; font-size: .68rem; }
   .battle-stage {
     grid-template-columns: 1fr;
-    grid-template-rows: minmax(0, 1fr) minmax(0, .9fr);
+    grid-template-rows: minmax(0, 1.25fr) minmax(0, .9fr);
   }
 }
 
@@ -733,4 +735,19 @@ button.bp-target-alert.is-in-range:hover {
   .battle-turn .battle-order-unit { padding-block: 2px; }
   .bp-panel__body { padding: 5px 8px; }
   #app .bp-panel__foot button { padding: 5px 8px; }
+}
+
+@media (max-width: 950px) and (orientation: landscape) and (max-height: 519px) {
+  .battle-turn { gap: 5px 8px; }
+  .battle-turn__actor { flex: 0 1 7rem; }
+  .battle-turn__side { white-space: nowrap; }
+  .battle-turn .bp-stats-strip { flex: 1 1 12rem; }
+  .battle-turn .battle-order-unit:first-child,
+  .battle-turn .battle-order-arrow { display: none; }
+  .battle-stage { grid-template-columns: minmax(0, 1fr) minmax(220px, 34%); gap: 8px; }
+}
+
+@media (pointer: coarse), (max-width: 900px) and (max-height: 519px) {
+  #app :is(.bp-panel__foot, .bp-confirm-card__keys) button, #app .am-cancel { min-height: 44px; }
+  #app .am-cancel { min-width: 44px; }
 }

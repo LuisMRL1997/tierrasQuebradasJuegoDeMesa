@@ -70,7 +70,10 @@ async function start(api) {
   const turn = document.createElement('p');
   turn.id = 'turn-status';
   turn.setAttribute('role', 'status');
-  bar.append(turn);
+  const feedback = document.createElement('p');
+  feedback.setAttribute('role', 'alert');
+  feedback.hidden = true;
+  bar.append(turn, feedback);
   document.body.append(bar);
   let done = null;
   const heard = audio.observer({ heroId: hero });
@@ -92,11 +95,14 @@ async function start(api) {
     }
     if (snapshot.seq === seq) return;
     seq = snapshot.seq;
+    feedback.hidden = true;
+    feedback.textContent = '';
     heard.observe(snapshot.game, { ...options, seq });
     const previous = ports.sessionState.selected;
+    const priorActorId = ports.sessionState.state && context.current()?.id;
     ports.sessionState.state = structuredClone(snapshot.game);
     const actor = context.current();
-    ports.sessionState.selected = actor && context.skillDef(actor, previous) ? previous : 'move';
+    ports.sessionState.selected = actor && actor.id === priorActorId && context.skillDef(actor, previous) ? previous : 'move';
     ports.sessionState.mode = 'battle';
     document.documentElement.classList.toggle('not-my-turn', !mine());
     status(mine() ? `Tu turno: ${actor.name}.` : `Turno de ${actor?.name ?? 'otro jugador'}. Espera.`);
@@ -132,7 +138,8 @@ async function start(api) {
     interactive: () => battle.deferOnlinePlayback,
     reject(error) {
       audio.play('ui.invalid');
-      status(messages[error] ?? `El servidor respondió: ${error}`);
+      feedback.hidden = false;
+      feedback.textContent = messages[error] ?? `El servidor respondió: ${error}`;
     }
   });
 

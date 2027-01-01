@@ -22,9 +22,10 @@ test('las mecánicas de clase solo aparecen en el turno propio', () => {
   for (const cls of Object.keys(C)) {
     const actor = { cls, learned: { acDis: 1 } };
     assert.deepEqual(combatHints(actor, false).map(step => step.id), ['combat:order']);
-    assert.equal(combatHints(actor, true)[1].id, `class:${cls}`);
-    assert.equal(combatHints(actor, true).at(-1).id, 'combat:end');
+    assert.deepEqual(combatHints(actor, true).map(step => step.id), [
+      'combat:move', 'combat:attack', 'combat:skills', 'combat:budget', 'combat:target', 'combat:end', 'combat:items', `class:${cls}`
+    ]);
   }
-  assert.match(combatHints({ cls: 'arcanista', learned: { acDis: 1 } }, true)[1].text, /taquiones/);
-  assert.equal(combatHints({ cls: 'unknown' }, true)[1].id, 'combat:move');
+  assert.match(combatHints({ cls: 'arcanista', learned: { acDis: 1 } }, true).at(-1).text, /taquiones/);
+  assert.equal(combatHints({ cls: 'unknown' }, true)[0].id, 'combat:move');
 });

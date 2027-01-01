@@ -1,0 +1,50 @@
+import { AC_TACHION_COST } from '../data/classes/arcanista/abilities.mjs';
+import { findMovePath } from './combat-geometry.mjs';
+import { potentialHealing, radiantHealPower } from './combat-healing.mjs';
+import { arcaneActionCost } from './arcane-rules.mjs';
+
+export function createCombatPreview(actor, context) {
+  const { queries, at, valid, skillDef, state } = context;
+  return {
+    action(key, tiles, disabled) {
+      const ability = skillDef(actor, key);
+      if (!ability) return {};
+      const tachions = AC_TACHION_COST[key] ?? 0;
+      const aura = queries.usesAura(actor) && queries.skillPool(actor).includes(key);
+      const free = queries.quickFree(actor, key) || context.evBonus(actor, key);
+      const arcaneActions = actor.cls === 'arcanista' && key.startsWith('ac') ? arcaneActionCost(actor, key) : null;
+      const cost = [arcaneActions != null ? `${arcaneActions} acc.` : free ? 'Acc. adicional o gratuita' : '≥1 acc.', `${ability[3] || 0} FV base`,
+        tachions && `${tachions} taq.`].filter(Boolean).join(' · ');
+      if ((context.isUlt(key) && actor.ultUsed) || actor.used?.[key] || actor.acCombat?.[key])
+        return { cost, reason: disabled ? 'Habilidad ya utilizada' : '' };
+      if (disabled && tachions > (actor.acTachions ?? 0)) return { cost, reason: 'Recurso especial insuficiente' };
+      if (disabled && aura && ability[3] > actor.fv && !actor.empower) return { cost, reason: 'FV insuficiente' };
+      if (disabled && aura && actor.auraSpent && !queries.free37(actor, key)) return { cost, reason: 'Recurso especial insuficiente' };
+      if (disabled && (arcaneActions != null ? actor.actions < arcaneActions : !actor.actions && !free))
+        return { cost, reason: 'Sin acciones disponibles' };
+      if (disabled) return { cost, reason: 'No disponible ahora' };
+      if (!['enemy', 'ally'].includes(ability[1]) || tiles.some(({ x, y }) => valid(actor, key, x, y))) return { cost };
+      const units = ability[1] === 'enemy' ? state.enemies : state.party;
+      const candidates = units.filter(queries.alive);
+      return { cost, reason: candidates.length && candidates.every(unit => queries.distance(actor, unit) > ability[2])
+        ? 'Fuera de alcance' : 'Objetivo inválido' };
+    },
+    tile(key, x, y) {
+      const ability = skillDef(actor, key);
+      if (!ability) return {};
+      const target = at(x, y);
+      const cell = { x, y };
+      const allowed = Boolean(valid(actor, key, x, y));
+      const reason = allowed ? '' : queries.distance(actor, cell) > ability[2] ? 'Fuera de alcance' : 'Objetivo inválido';
+      const area = allowed && key === 'shout' ? queries.coneEnemies(actor, x, y) : [];
+      const destination = !allowed ? null : key === 'separate' ? queries.separationLanding(actor, target) :
+        ['charge', 'intervene'].includes(key) ? queries.rushCell(actor, target, key) : null;
+      const path = allowed && key === 'move' ? findMovePath({free: queries.free}, actor, ability[2], cell) : [];
+      const baseDamage = allowed && key === 'hit' ? context.getStats(actor).directBase : null;
+      const healing = allowed && key === 'heal' && target?.id.startsWith('p') ?
+        potentialHealing(target, radiantHealPower(actor, queries.rank(actor, key) || 1, queries.hasTalent, queries.skill58),
+          context.getStats, queries.normMax) : null;
+      return { reason, area, destination, path, baseDamage, healing };
+    }
+  };
+}

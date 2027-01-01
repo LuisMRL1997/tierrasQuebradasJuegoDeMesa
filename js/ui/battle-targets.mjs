@@ -1,4 +1,5 @@
 // Selección de objetivos y confirmación; la acción original sigue en el motor.
+import { isTouchSelection } from '../combat3d/tile-highlights.mjs';
 
 export function createInlineConfirmation({ root, board, center, document }) {
   return ({ title, copy, tile, onConfirm, onCancel }) => {
@@ -54,7 +55,8 @@ export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,show
       const attack = b.dataset?.attack;
       const used = attack ? skillDef(attack) : skill;
       const execute = () => run(used[0], () => original?.call(b, ev), attack || currentSkill, { x, y });
-      if (attack) return execute();
+      const coarse = b.ownerDocument?.defaultView?.matchMedia('(pointer: coarse)').matches;
+      if (attack && !isTouchSelection(ev, coarse)) return execute();
       showInlineConfirm({
         title: used[0],
         copy: `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${used[3] || 0} FV base. ${used[4] || ''}`,

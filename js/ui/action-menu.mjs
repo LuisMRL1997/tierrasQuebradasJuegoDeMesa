@@ -15,12 +15,13 @@ function renderCard(entry, slot, editable) {
     <button type="button" class="am-card ${entry.active ? 'is-selected' : ''}" data-menu-option="${slot}" ${data} ${entry.disabled ? 'aria-disabled="true"' : ''}>
       <kbd>${slot + 1}</kbd>
       <strong>${entry.icon ? `<span aria-hidden="true">${entry.icon}</span> ` : ''}${escapeHtml(entry.title)}</strong>
+      ${entry.cost ? `<small>${escapeHtml(entry.cost)}</small>` : ''}
       ${entry.meta ? `<small>${escapeHtml(entry.meta)}</small>` : ''}${entry.next ? '<small class="am-card__next">Siguiente lanzamiento</small>' : ''}${note}
     </button>${star}${order}
   </div>`;
 }
 
-export function renderActionMenu({ path, page, entries, confirm, selected, cancellable, editable = true, quickSkill }) {
+export function renderActionMenu({ path, page, entries, confirm, selected, cancellable, editable = true, shortcuts = [] }) {
   const view = paginate(entries, page);
   const pager = view.pages > 1
     ? `<nav class="am-pager" aria-label="Páginas">
@@ -31,10 +32,19 @@ export function renderActionMenu({ path, page, entries, confirm, selected, cance
   return `<div class="am" data-menu-path="${path}">
     <div class="am-head">
       <h2 id="battleActionsTitle">${MENU_TITLES[path]}</h2>
-      ${!path && quickSkill ? `<button type="button" class="btn-secondary am-quick" data-quick-skill>Rápida: ${escapeHtml(quickSkill.title)}</button>` : ''}
       ${cancellable ? '<button type="button" class="am-cancel" data-menu-cancel aria-label="Cancelar (Esc)" title="Cancelar (Esc)">✕</button>' : ''}
       <label class="am-confirm"><input type="checkbox" data-menu-confirm ${confirm ? 'checked' : ''}> Confirmar acciones</label>
     </div>
+    ${!path && shortcuts.length ? `<section class="am-shortcuts" aria-label="Acceso rápido">
+      ${shortcuts.map((entry, slot) => `<div class="am-shortcut">
+        <button type="button" class="btn-secondary am-quick" data-quick-skill="${slot}" ${entry.disabled ? 'aria-disabled="true"' : ''}>
+          <strong>${entry.favorite ? '★ ' : ''}${escapeHtml(entry.title.split(' · ')[0])}</strong>
+          ${entry.cost ? `<small>${escapeHtml(entry.cost)}</small>` : ''}
+          ${entry.reason ? `<small class="am-card__reason">${escapeHtml(entry.reason)}</small>` : ''}
+        </button>
+        <details><summary aria-label="Detalles de ${escapeHtml(entry.title)}">ⓘ</summary><p>${escapeHtml(entry.meta)}</p></details>
+      </div>`).join('')}
+    </section>` : ''}
     ${selected ? `<p class="am-selected" role="status">${escapeHtml(selected)}: elige un objetivo en el tablero.</p>` : ''}
     <div class="am-grid">${view.visible.map((entry, slot) => renderCard(entry, slot, editable)).join('') || '<p class="bp-empty">No hay nada en esta sección.</p>'}</div>
     ${pager}
@@ -66,14 +76,17 @@ export class ActionMenu {
   }
 
   draw(focus) {
-    const { confirm, selected, pending, catalog, editable, quickSkill } = this.data;
+    const { confirm, selected, pending, catalog, editable, shortcuts } = this.data;
     this.page = this.view().page;
     this.host.innerHTML = renderActionMenu({
       path: this.path, page: this.page, entries: menuEntries(this.path, catalog), confirm, selected, editable,
-      cancellable: Boolean(this.path || selected || pending()), quickSkill
+      cancellable: Boolean(this.path || selected || pending()), shortcuts
     });
     const each = (selector, bind) => this.host.querySelectorAll(selector).forEach(bind);
-    each('[data-quick-skill]', button => { button.onclick = () => this.data.run(quickSkill); });
+    each('[data-quick-skill]', button => { button.onclick = () => {
+      const entry = shortcuts[Number(button.dataset.quickSkill)];
+      if (!entry.disabled) this.data.run(entry);
+    }; });
     each('[data-menu-option]', button => { button.onclick = () => this.choose(Number(button.dataset.menuOption)); });
     each('[data-menu-star]', button => { button.onclick = () => this.favorite(Number(button.dataset.menuStar)); });
     each('[data-menu-move]', button => {
