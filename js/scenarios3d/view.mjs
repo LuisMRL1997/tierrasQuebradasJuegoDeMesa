@@ -1,6 +1,6 @@
 // Renderizador, cámaras, iluminación y ambiente. Comparte vista entre explorador y editor.
 import * as THREE from 'three';
-import { createParticles, PARTICLES } from './ambience.mjs';
+import { createParticles, fogSettings, PARTICLES } from './ambience.mjs';
 import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
 import { createResolutionGovernor } from './resolution.mjs';
@@ -105,11 +105,9 @@ export function createView(viewport, { presentationFor } = {}) {
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });
     sun.shadow.camera.updateProjectionMatrix();
     const effects = map.atmosphere.effects ?? [];
-    const { fogColor = lighting.sky, fogNear = 40, fogFar = 70, persistentFog } =
-      { ...map.atmosphere, ...presentation?.atmosphere };
     // La cámara isométrica está a 40 unidades: la niebla se mide desde ella.
-    scene.fog = persistentFog || (effects.includes('fog') && level !== 'off')
-      ? new THREE.Fog(fogColor, fogNear, fogFar) : null;
+    const fog = fogSettings(map.atmosphere, presentation?.atmosphere, lighting.sky, level);
+    scene.fog = fog ? new THREE.Fog(...fog) : null;
     clearParticles();
     for (const kind of effects.filter(name => PARTICLES[name])) {
       const system = createParticles(kind, map.size, level);

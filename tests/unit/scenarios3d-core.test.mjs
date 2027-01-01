@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createParticles } from '../../js/scenarios3d/ambience.mjs';
+import { createParticles, fogSettings } from '../../js/scenarios3d/ambience.mjs';
 import { createWalker, groundCells, surfacePoint, terrainIndexAt, nearestTrigger, segmentHitsBox, tacticalGrid } from '../../js/scenarios3d/collision.mjs';
 import { blankMap, createMapDocument } from '../../js/scenarios3d/document.mjs';
 import { validateMap } from '../../js/scenarios3d/schema.mjs';
@@ -95,6 +95,17 @@ test('eliminar una interacción desvincula a sus NPC', () => {
   doc.add('npcs', { x: 0, z: 0, name: 'N', preset: 'herrero_cazal', interaction: doc.get(talk).id });
   doc.remove(talk);
   assert.equal(doc.map.npcs[0].interaction, undefined);
+});
+
+test('Sin efectos quita la niebla aunque la presentación ajuste el esmog', () => {
+  const atmosphere = { effects: ['ash', 'smoke', 'fog'], fogNear: 38, fogFar: 68 };
+  const smog = { fogColor: '#504d46', fogNear: 32, fogFar: 56 };
+  for (const level of ['full', 'reduced']) {
+    assert.deepEqual(fogSettings(atmosphere, smog, '#000000', level), ['#504d46', 32, 56]);
+  }
+  assert.equal(fogSettings(atmosphere, smog, '#000000', 'off'), null);
+  assert.equal(fogSettings({}, smog, '#000000', 'full'), null);
+  assert.deepEqual(fogSettings({ effects: ['fog'] }, undefined, '#000000', 'full'), ['#000000', 40, 70]);
 });
 
 test('las partículas son reproducibles, reducibles y no usan Math.random', () => {

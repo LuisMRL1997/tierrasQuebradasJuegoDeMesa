@@ -1,7 +1,12 @@
-// Partículas ambientales como datos: posiciones que se reciclan dentro de un volumen.
+// Niebla y partículas ambientales como datos.
 import { createSceneRandom } from './random.mjs';
 
 export const LEVELS = Object.freeze({ off: 0, reduced: 0.35, full: 1 });
+
+export function fogSettings(atmosphere, override, sky, level) {
+  const { effects, fogColor = sky, fogNear = 40, fogFar = 70 } = { ...atmosphere, ...override };
+  return level !== 'off' && effects?.includes('fog') ? [fogColor, fogNear, fogFar] : null;
+}
 
 export const PARTICLES = Object.freeze({
   ash: { count: 420, color: '#b9aaa0', size: 3, fall: -0.45, drift: 0.25, height: 7, opacity: 0.8 },
