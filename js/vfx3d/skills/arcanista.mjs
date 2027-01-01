@@ -3,6 +3,7 @@ import { composed, specific } from '../define.mjs';
 
 const sky = 'firmamento';
 const abyss = 'abismo';
+const rift = { cast: 'recurso@chest portal@chest chispas@chest', impact: 'portal destello chispas' };
 
 export const arcanista = {
   acDis: specific(sky, { cast: 'recurso@hand_r', travel: 'rayo@hand_r', impact: 'chispas' }),
@@ -18,8 +19,8 @@ export const arcanista = {
   acPush: specific(sky, { travel: 'proyectil@hand_r', impact: 'onda polvo' }),
   acPull: specific(sky, { cast: 'recurso@hand_r', impact: 'anillos corrupcion' }),
   acCollision: specific(sky, { travel: 'proyectil@hand_r', impact: 'onda' }),
-  acTeleport: specific(abyss, { cast: 'disolucion@chest', impact: 'disolucion portal' }),
-  teleport: composed(abyss, { cast: 'disolucion@chest', impact: 'portal' }),
+  acTeleport: specific(abyss, rift),
+  teleport: composed(abyss, rift),
   acSlow: specific(sky, { impact: 'anillos eco' }),
   acHaste: specific(sky, { impact: 'eco chispas@ground' }),
   acZone: specific(abyss, { cast: 'recurso@hand_r', impact: 'distorsion circulo@ground' }),

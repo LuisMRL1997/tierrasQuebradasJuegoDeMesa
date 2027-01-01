@@ -201,8 +201,8 @@ específico: 41 · composición: 8 · genérico: 0 · pendiente: 0.
 | `acPush` | Empuje | enemy | Específico | cast | — | proyectil@hand_r | onda@chest + polvo@chest |
 | `acPull` | Atracción | enemy | Específico | cast | recurso@hand_r | — | anillos@chest + corrupcion@chest |
 | `acCollision` | Colisión | enemy | Específico | cast | — | proyectil@hand_r | onda@chest |
-| `acTeleport` | Teletransporte | empty | Específico | cast | disolucion@chest | — | disolucion@chest + portal@chest |
-| `teleport` | Teletransporte | empty | Composición | cast | disolucion@chest | — | portal@chest |
+| `acTeleport` | Teletransporte | empty | Específico | cast | recurso@chest + portal@chest + chispas@chest | — | portal@chest + destello@chest + chispas@chest |
+| `teleport` | Teletransporte | empty | Composición | cast | recurso@chest + portal@chest + chispas@chest | — | portal@chest + destello@chest + chispas@chest |
 | `acSlow` | Ralentizar | enemy | Específico | cast | — | — | anillos@chest + eco@chest |
 | `acHaste` | Aceleración | ally | Específico | cast | — | — | eco@chest + chispas@ground |
 | `acZone` | Distorsión | empty | Específico | cast | recurso@hand_r | — | distorsion@chest + circulo@ground |

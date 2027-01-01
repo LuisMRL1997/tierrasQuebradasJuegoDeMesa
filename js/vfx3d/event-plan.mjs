@@ -1,4 +1,5 @@
 // Decide qué efecto representa cada acontecimiento confirmado. No inventa impactos.
+import { riftRoute } from './displacement.mjs';
 const BLUNT = /martillo|maza|hammer|mace|porra|mayal/i;
 const SPEAR = /pica|lanza|spear|pike|estoque/i;
 const BLADE = /machete|espada|hacha|daga|cuchill|sable|hoz|sword|axe|dagger|blade/i;
@@ -31,6 +32,11 @@ export function planEvent(event, units, registry, seen = new Set()) {
     effect: registry.resolve(id), sourceId: event.sourceId, targetId
   });
   if (!target && event.from === undefined) return null;
+  const rift = riftRoute(event);
+  if (rift && known) {
+    const planned = { ...result(event.skillId), rift };
+    return event.to <= 0 && event.from > 0 ? { ...planned, death: registry.get('generic:death') } : planned;
+  }
   if (event.moved && !(event.to < event.from)) {
     if (known && event.skillId !== 'move') return result(event.skillId);
     // Un «Mover» puede superar las 4 casillas (Estampida y otras bonificaciones) y sigue siendo caminar.
