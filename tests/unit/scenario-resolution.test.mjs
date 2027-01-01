@@ -66,3 +66,18 @@ test('por encima del mínimo se dibujan todos los fotogramas', () => {
     assert.equal(governor.draws, true);
   }
 });
+
+test('en un fotograma saltado la cámara no se adelanta a la imagen', () => {
+  const governor = atFloor();
+  let target = 0;
+  let camera = null;
+  let image = null;
+  const paint = () => governor.paint(() => { camera = target; }, () => { image = camera; });
+  for (const [now, position] of [[16, 1], [400, 2], [500, 3], [1500, 4]]) {
+    governor.sample(now);
+    target = position;
+    paint();
+    assert.equal(camera, image);
+  }
+  assert.equal(image, 4);
+});

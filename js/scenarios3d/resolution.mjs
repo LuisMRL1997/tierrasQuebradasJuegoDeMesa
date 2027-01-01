@@ -40,6 +40,12 @@ export function createResolutionGovernor(maximum) {
       draws = now >= restUntil;
       return changed;
     },
+    // La cámara solo avanza al dibujar: los clics se proyectan sobre la imagen que está en pantalla.
+    paint(aim, draw) {
+      if (!draws) return;
+      aim();
+      draw();
+    },
     // El lienzo se ha borrado: el siguiente fotograma se dibuja sin esperar.
     wake() {
       restUntil = 0;

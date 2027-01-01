@@ -162,8 +162,7 @@ export function createView(viewport) {
         system.update(dt);
         points.geometry.attributes.position.needsUpdate = true;
       }
-      aim();
-      if (resolution.draws) renderer.render(scene, camera());
+      resolution.paint(aim, () => renderer.render(scene, camera()));
     },
     dispose() {
       revision++;
