@@ -84,6 +84,7 @@ def explore(page):
     page.locator("#action").click()
     entered(page, "cazal-streets")
     page.wait_for_timeout(2000)
+    street_resources = state(page)["resources"]
     shot(page, "streets")
     place(page, 3.4, -5.2, "cofre-callejon")
     page.wait_for_timeout(1500)
@@ -113,6 +114,7 @@ def explore(page):
         resources.append(state(page)["resources"])
     assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
     assert resources[-1]["textures"] <= resources[0]["textures"], resources
+    assert resources[-1]["textures"] < street_resources["textures"], (resources, street_resources)
 
 
 def textured_model():
@@ -295,6 +297,8 @@ def editor(page):
     page.select_option("#camera", "isometric")
     page.select_option("#builtin", "cazal-streets")
     page.wait_for_function(f"() => {doc}.map.id === 'cazal-streets' && window.scenarioEditor.view.built.objects.length > 10")
+    assert not page.evaluate("""() => window.scenarioEditor.view.built.root.children.some(
+        node => node.name.startsWith('cazal-ground:'))""")
     page.wait_for_timeout(2000)
     shot(page, "editor")
     page.select_option("#camera", "perspective")

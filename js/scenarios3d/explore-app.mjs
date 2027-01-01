@@ -18,6 +18,7 @@ import { createExploration } from './exploration.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
+import { cazalPresentation } from './cazal-pilot/presentation.mjs';
 import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { createCampaignObserver } from '../audio/campaign-sounds.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
@@ -25,7 +26,7 @@ import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mj
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
 const $ = id => document.getElementById(id);
-const view = createView($('viewport'));
+const view = createView($('viewport'), { presentationFor: cazalPresentation });
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
 const audio = installAudio(window, { button: true });
