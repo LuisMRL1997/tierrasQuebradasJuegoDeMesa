@@ -9,12 +9,24 @@ const param = () => ({
 
 export function fakeContext() {
   const started = [];
-  const node = extra => ({ connect() {}, ...extra });
-  const source = () => node({
-    frequency: param(), playbackRate: param(), start(when) { started.push(when); }, stop() {}
+  const sources = [];
+  const connected = new Set();
+  const node = extra => ({
+    connect() { connected.add(this); }, disconnect() { connected.delete(this); }, ...extra
   });
+  const source = () => {
+    const voice = node({
+      frequency: param(), playbackRate: param(),
+      start(when, offset) { started.push(when); this.offset = offset; },
+      stop() {}
+    });
+    sources.push(voice);
+    return voice;
+  };
   return {
     started,
+    sources,
+    connected,
     state: 'suspended',
     currentTime: 0,
     sampleRate: 100,
@@ -25,6 +37,7 @@ export function fakeContext() {
     createBufferSource: source,
     createBiquadFilter: () => node({ frequency: param() }),
     createStereoPanner: () => node({ pan: param() }),
+    createDelay: () => node({ delayTime: param() }),
     createBuffer: (channels, length) => ({ getChannelData: () => new Float32Array(length) }),
     decodeAudioData: async () => ({ duration: 1 })
   };

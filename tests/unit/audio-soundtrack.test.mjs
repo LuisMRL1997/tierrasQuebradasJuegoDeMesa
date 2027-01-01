@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { MUSIC_MAP, MUSIC_TRACKS } from '../../js/audio/catalog/music.mjs';
+import { COMBAT_INTENSITY, MUSIC_MAP, MUSIC_TRACKS } from '../../js/audio/catalog/music.mjs';
 import { AudioEngine } from '../../js/audio/engine.mjs';
 import { MusicDirector } from '../../js/audio/music.mjs';
 import { fakeContext, memoryStorage, settle } from '../helpers/fake-audio.mjs';
@@ -30,7 +30,7 @@ function mp3Seconds(data, filename) {
 
 test('las 13 pistas tienen un MP3 estéreo completo y solo los dos desenlaces no se repiten', () => {
   assert.deepEqual(Object.keys(MUSIC_TRACKS).filter(id => MUSIC_TRACKS[id].files.length).sort(),
-    soundtrack.map(name => `music.${name}`).sort());
+    [...soundtrack.map(name => `music.${name}`), COMBAT_INTENSITY].sort());
   for (const name of soundtrack) {
     const track = MUSIC_TRACKS[`music.${name}`];
     const filename = `assets/audio/music/${name.replaceAll('.', '-')}.mp3`;
@@ -40,6 +40,11 @@ test('las 13 pistas tienen un MP3 estéreo completo y solo los dos desenlaces no
     const duration = mp3Seconds(readFileSync(new URL(`../../${filename}`, import.meta.url)), filename);
     assert.ok(stinger ? duration >= 10 && duration <= 12 : duration >= 75 && duration <= 120, filename);
   }
+});
+
+test('la capa de asedio tiene la misma duración codificada que la base de combate', () => {
+  const duration = name => mp3Seconds(readFileSync(new URL(`../../assets/audio/music/${name}.mp3`, import.meta.url)), name);
+  assert.equal(duration('combat-intense'), duration('combat-default'));
 });
 
 test('cada ubicación de Cazal elige su propia grabación', () => {

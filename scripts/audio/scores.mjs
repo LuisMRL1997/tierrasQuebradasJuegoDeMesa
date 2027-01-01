@@ -91,5 +91,6 @@ const outcomes = [
 export const scores = [
   ...world.map(score => ({ ...score, loop: true })),
   ...battles.map(score => ({ ...score, loop: true })),
+  { ...battles[0], name: 'combat-intense', title: 'Acero sobre piedra · asedio', loop: true, stem: true },
   ...outcomes.map(score => ({ ...score, loop: false }))
 ];

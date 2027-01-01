@@ -11,7 +11,7 @@ const family = name => ({ exploration: `music.class.${name}.exploration`, combat
 const baseTracks = [
   'menu', 'creator', 'exploration.default', 'exploration.cazal', 'exploration.interior',
   'exploration.sewers', 'exploration.mafia', 'safe', 'combat.default', 'combat.boss', 'narrative',
-  'victory', 'defeat'
+  'victory', 'defeat', 'combat.intense'
 ];
 export const MUSIC_TRACKS = Object.fromEntries([
   ...baseTracks.map(name => [`music.${name}`, track(
@@ -20,6 +20,8 @@ export const MUSIC_TRACKS = Object.fromEntries([
   ...FAMILY_NAMES.flatMap(name => [`music.class.${name}.exploration`, `music.class.${name}.combat`]
     .map(id => [id, track()]))
 ]);
+
+export const COMBAT_INTENSITY = 'music.combat.intense';
 
 export const MUSIC_MAP = Object.freeze({
   menu: 'music.menu',

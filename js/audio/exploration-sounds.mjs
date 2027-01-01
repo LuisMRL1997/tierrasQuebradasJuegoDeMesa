@@ -28,7 +28,8 @@ export function connectExploration(events, audio) {
       audio.play('world.door.close', { delay: 0.6 });
     }),
     events.on('interaction', ({ kind }) => {
-      audio.play(kind === 'merchant' ? 'campaign.merchant' : BY_KIND[kind] ?? 'world.interact');
+      const voice = audio.play(kind === 'merchant' ? 'campaign.merchant' : BY_KIND[kind] ?? 'world.interact');
+      if (voice && ['quest', 'conversation'].includes(kind)) audio.engine?.duck?.({ amount: .35, duration: 1.7 });
       if (kind === 'quest') audio.music.set('narrative', {});
     }),
     events.on('step', () => audio.music.set('narrative', null)),

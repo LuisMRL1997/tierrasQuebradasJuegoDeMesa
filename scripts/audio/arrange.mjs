@@ -78,6 +78,22 @@ export function arrange(score) {
     return { events, seconds: isVictory ? 11.7 : 11.6 };
   }
 
+  if (score.stem) {
+    for (const [section, progression] of score.harmony.entries()) {
+      for (const [bar, symbol] of progression.split(' ').entries()) {
+        const chord = chordAt(score.key, symbol);
+        const time = section * 8 + bar;
+        const offbeats = bar % 2 ? [.125, .375, .75] : [.125, .5, .875];
+        for (const [index, at] of offbeats.entries()) {
+          put('strings', chord.root + chord.tones[1 + index], time + at, .45, .25, -.42);
+          put(index === 1 ? 'drum' : 'metal', chord.root - 12, time + at, .65, .24, .35);
+        }
+        if (bar % 2 === 0) put('horn', chord.root + 7, time + .45, 1.5, .19, .25);
+      }
+    }
+    return { events, seconds: 32 * measure };
+  }
+
   for (const [section, progression] of score.harmony.entries()) {
     const harmony = progression.split(' ').map(symbol => chordAt(score.key, symbol));
     const strength = dynamics[section];

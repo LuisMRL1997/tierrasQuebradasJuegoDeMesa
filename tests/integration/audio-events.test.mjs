@@ -7,6 +7,7 @@ import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
 import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
 import { AudioEngine } from '../../js/audio/engine.mjs';
+import { CombatPlayback } from '../../js/combat/playback.mjs';
 import { createCharacterEvents } from '../../js/ui/character-events.mjs';
 import { fakeContext, memoryStorage, settle } from '../helpers/fake-audio.mjs';
 
@@ -15,6 +16,30 @@ const units = new Map([
   ['b', { id: 'b', kind: 'character', x: 4, y: 0 }]
 ]);
 const shot = { action: 'Ataque básico', sourceId: 'a', targetId: 'b', from: 9, to: 4, x: 4, y: 0 };
+
+test('una mina de proximidad que alcanza a varios enemigos no repite la colocación', () => {
+  const hero = { ...units.get('a'), hp: 10 };
+  const enemies = [
+    { ...units.get('b'), hp: 9 }, { id: 'c', hp: 9, x: 5, y: 1 }, { id: 'd', hp: 9, x: 5, y: 0 }
+  ];
+  const state = { party: [hero], enemies, fam: [] };
+  const recorder = new CombatPlayback();
+  recorder.begin(state, hero, 'Mina de proximidad', 'enProximity');
+  for (const enemy of enemies) {
+    const before = enemy.hp;
+    if (enemy.id !== 'd') enemy.hp -= 4;
+    recorder.impact(state, enemy, before, hero);
+  }
+  const hits = recorder.finish(state);
+  assert.deepEqual(hits.map(hit => [hit.targetId, hit.to - hit.from]), [['b', -4], ['c', -4], ['d', 0]]);
+  const combatUnits = new Map([hero, ...enemies].map(unit => [unit.id, unit]));
+  for (const [index, hit] of hits.entries()) {
+    const enemy = enemies[index];
+    assert.deepEqual(planCombatSounds(hit, combatUnits), [
+      { id: 'combat.explosion', at: IMPACT_AT, volume: 1, position: { x: enemy.x, z: enemy.y } }
+    ]);
+  }
+});
 
 test('el impacto de un proyectil suena al alcanzar el objetivo, no al confirmar el ataque', () => {
   const cues = planCombatSounds(shot, units);
@@ -145,15 +170,14 @@ test('teletransportarse sin perder PS suena a magia y caminar suena a pasos', ()
   }
 });
 
-test('los sonidos de combate terminados o cortados no quedan retenidos', async t => {
+test('los sonidos de combate terminados o cortados no quedan retenidos', async () => {
   const storage = memoryStorage();
   const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage });
   await engine.unlock();
   const audio = createAudio({}, { engine, music: { set() {} }, ambience: { enter() {} } });
-  t.mock.timers.enable({ apis: ['setTimeout'] });
   audio.combat(shot, units);
   assert.ok(audio.pendingCombatVoices > 0);
-  t.mock.timers.tick(60000);
+  for (const source of engine.context.sources) source.onended?.();
   assert.equal(audio.pendingCombatVoices, 0);
   audio.combat(shot, units);
   engine.stopAll();

@@ -3,18 +3,19 @@ import { AmbiencePlayer } from './ambience.mjs';
 import { createCampaignObserver } from './campaign-sounds.mjs';
 import { SOUND_CATALOG } from './catalog/index.mjs';
 import { MUSIC_ELEMENTS } from './catalog/music.mjs';
-import { planCombatSounds } from './combat-sounds.mjs';
+import { planCastSound, planCombatSounds } from './combat-sounds.mjs';
 import { AudioEngine } from './engine.mjs';
 import { MusicDirector } from './music.mjs';
 import { createStateObserver } from './state-sounds.mjs';
 import { connectUi } from './ui-sounds.mjs';
 import { mountAudioButton } from '../ui/audio-settings.mjs';
-import { resolveMiniature } from '../data/miniatures.mjs';
+import { combatDanger, isCombatBoss } from './danger.mjs';
 import { createGameEffects } from '../vfx3d/catalog.mjs';
 
 const OUTCOME_DELAY = 0.9;
 const OUTCOME_SECONDS = 12;
 const LATE = new Set(['combat.victory', 'combat.defeat', 'ui.combatend']);
+const DUCK_CUES = new Set(['combat.critical', 'combat.death', 'combat.explosion']);
 
 export function createAudio(win, { engine = new AudioEngine({
   catalog: SOUND_CATALOG,
@@ -29,6 +30,7 @@ export function createAudio(win, { engine = new AudioEngine({
   const fight = (id, options) => {
     const voice = play(id, { ...options, onEnd: ended => combatVoices.delete(ended) });
     if (voice && !voice.ended) combatVoices.add(voice);
+    return voice;
   };
   const outcome = name => {
     clearTimeout(outcomeTimer);
@@ -48,13 +50,21 @@ export function createAudio(win, { engine = new AudioEngine({
     combat(event, units) {
       const hero = units.get(event.sourceId) ?? units.get(event.targetId);
       if (hero) engine.listener = { x: hero.x, z: hero.y };
+      const bossHit = event.side === 'Enemigo' && event.to < event.from &&
+        isCombatBoss(units.get(event.sourceId) ?? { name: event.source });
       for (const cue of planCombatSounds(event, units, registry)) {
-        fight(cue.id, { delay: cue.at, position: cue.position });
+        const voice = fight(cue.id, { delay: cue.at, position: cue.position, volume: cue.volume });
+        if (voice && (DUCK_CUES.has(cue.id) || (bossHit && cue.at > 0))) {
+          engine.duck?.({ delay: Math.max(0, cue.at - .08) });
+        }
       }
     },
     cast(skillId) {
-      const owner = registry.ownerOf(registry.resolve(skillId, 'generic:cast').id);
-      fight(engine.catalog[`magic.${owner}.cast`] ? `magic.${owner}.cast` : 'combat.shield');
+      const { id, special } = planCastSound(skillId, registry);
+      const accent = special && special !== id;
+      const voice = fight(id);
+      const detail = accent && fight(special, { volume: .65, delay: .22 });
+      if (special === 'combat.explosion' && (accent ? detail : voice)) engine.duck?.({ delay: accent ? .14 : 0 });
     },
     cancelCombat() {
       for (const voice of combatVoices) voice.stop();
@@ -62,8 +72,11 @@ export function createAudio(win, { engine = new AudioEngine({
     },
     // Un observador por fuente de estado; el primero que recibe solo fija la base.
     observer() {
+      let difficult = false;
+      const health = new Map();
       const sounds = createStateObserver(id => {
-        play(id, LATE.has(id) ? { delay: OUTCOME_DELAY } : {});
+        const voice = play(id, LATE.has(id) ? { delay: OUTCOME_DELAY } : {});
+        if (voice && DUCK_CUES.has(id)) engine.duck?.();
         if (id === 'combat.victory') outcome('victory');
         if (id === 'combat.defeat') outcome('defeat');
       });
@@ -71,6 +84,8 @@ export function createAudio(win, { engine = new AudioEngine({
       const campaign = createCampaignObserver(id => play(id));
       return {
         reset() {
+          difficult = false;
+          health.clear();
           sounds.reset();
           campaign.reset();
         },
@@ -82,15 +97,21 @@ export function createAudio(win, { engine = new AudioEngine({
         },
         observe(state, options) {
           if (state.phase === 'battle') {
+            const danger = combatDanger(state, difficult, health);
+            difficult = danger.difficult;
             music.set('combat', {
-              boss: (state.enemies ?? []).some(enemy => resolveMiniature(enemy, { isEnemy: true })?.category === 'boss'),
+              ...danger,
               cls: state.party?.[0]?.cls,
               specialization: state.party?.[0]?.talents?.find(key => MUSIC_ELEMENTS.includes(key))
             });
             outcome(null);
           }
           sounds.observe(state, options);
-          if (state.phase !== 'battle') music.set('combat', null);
+          if (state.phase !== 'battle') {
+            difficult = false;
+            health.clear();
+            music.set('combat', null);
+          }
         }
       };
     },
@@ -128,8 +149,16 @@ export function installAudio(win, { button = false } = {}) {
   if (!shared) {
     audio.music.set('screen', { name: 'menu' });
     win.addEventListener('pagehide', () => {
+      audio.ambience.stop({ keepPreset: true });
       audio.engine.stopAll();
       audio.engine.unload();
+    });
+    win.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      if (audio.engine.unlocked) {
+        audio.music.apply();
+        audio.ambience.start();
+      } else if (audio.engine.context) unlock();
     });
     // Otra pestaña del mismo navegador puede cambiar los volúmenes.
     win.addEventListener('storage', event => {

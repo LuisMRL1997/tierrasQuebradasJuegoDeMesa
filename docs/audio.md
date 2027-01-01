@@ -1,4 +1,4 @@
-# Audio (Fases 9F y 9F.2)
+# Audio (Fases 9F–9F.3)
 
 Todo el audio vive en `js/audio/` y se reproduce en el navegador de cada jugador. No participa en las reglas: observa estados y acontecimientos ya resueltos, no consume el azar de la partida y no envía nada al servidor.
 
@@ -9,7 +9,7 @@ Todo el audio vive en `js/audio/` y se reproduce en el navegador de cada jugador
 | `engine.mjs` | Canales, volúmenes, voces simultáneas, caché de ficheros, mezcla posicional y respaldo procedural. |
 | `settings.mjs` | Preferencias en `localStorage` (`tq:audio`), separadas de las partidas guardadas. |
 | `synth.mjs` | Efectos provisionales generados con Web Audio. |
-| `music.mjs`, `ambience.mjs` | Música adaptativa y ambiente del escenario. |
+| `music.mjs`, `danger.mjs`, `ambience.mjs` | Música adaptativa, peligro del grupo y ambiente del escenario. |
 | `campaign-sounds.mjs` | Botín, comercio, misiones, accesos, señales y experiencia de la campaña abierta. |
 | `combat-sounds.mjs` | Plan de sonidos de cada acontecimiento, sincronizado con el efecto visual. |
 | `state-sounds.mjs` | Turnos, recompensas, niveles, aprendizaje y desenlaces deducidos al comparar estados. |
@@ -27,10 +27,10 @@ General, música, ambiente, efectos, interfaz y «Silenciar todo». Los controle
 | Familia | Sonidos |
 | --- | --- |
 | Exploración | `step.{stone,wood,dirt,grass,water,metal}`, `world.{door.open,door.close,interact,pickup,dialogue,enter,leave,rest}` |
-| Ambiente | `amb.{room,wind,machines,clock,creak,fire,factory,whistle,people,metal,gears,drip,distantsteps,steam,water,resonance,murmur}` |
+| Ambiente | `amb.{room,wind,machines,clock,creak,fire,factory,whistle,people,metal,gears,drip,distantsteps,steam,water,resonance,murmur,axle,chain,pipe,gurgle,latch}` |
 | Combate | `combat.{swing,cut,blunt,thrust,melee,bite,shot,bow,throw,projectile,impact,critical,dodge,status,block,armor,armorbreak,repair,damage,heal,shield,explosion,summon,death,victory,defeat}` |
 | Campaña | `campaign.{search,coins,food,blade,trade,merchant,objective,quest,questdone,unlock,ping,encounter,discover,xp}` |
-| Magia | `magic.<clase>.{cast,travel,impact}` para las siete clases |
+| Magia | `magic.<clase>.{cast,travel,impact}` para las siete clases; nueve familias `magic.conjurador.<elemento>.*` y detalles de Sobremarcha, Eco y mecanismos |
 | Interfaz | `ui.{navigate,select,confirm,cancel,invalid,reward,learn,levelup,turn,combatend,join,leave}` |
 
 ## Cómo añadir recursos
@@ -47,7 +47,15 @@ Los ficheros van en `assets/audio/{music,ambience,exploration,combat,magic,ui}/`
 
 Cada pantalla declara su capa y gana la de mayor prioridad (`MUSIC_PRIORITY`): desenlace, narrativa, jefe, clase, combate, escenario y pantalla. La pista de clase solo desplaza a la general si tiene grabación. Mientras la elegida no cambie, no se reinicia, así que turnos y personajes no la alteran.
 
-Las calles, el almacén, las alcantarillas y la guarida del Mafioso tienen pistas distintas; el despacho de Alveric usa el tema de refugio. Solo se carga la pista elegida, tras activar el audio; las pistas ya decodificadas se reutilizan. Los cambios usan un fundido de 1,6 s. Victoria y derrota se reproducen una sola vez y ceden su prioridad a los 12 s.
+Las calles, el almacén, las alcantarillas y la guarida del Mafioso tienen pistas distintas; el despacho de Alveric usa el tema de refugio. Los cambios usan un fundido de 1,6 s. Victoria y derrota se reproducen una sola vez y ceden su prioridad a los 12 s.
+
+En combate normal, «Acero sobre piedra» conserva su posición. El director aumenta la intensidad según los PS del grupo, los aliados caídos y cuántos enemigos siguen en pie. Los PS se comparan con el máximo de la unidad si está disponible o, en su defecto, con el mayor valor observado en ese combate. Al crecer el peligro entra «Acero sobre piedra · asedio»: cuerdas, trompas y percusión adicionales sobre los mismos 32 compases a 102 BPM (75,29 s). Se sincroniza por posición con la pista base y su volumen cambia con una rampa, sin reiniciar al pasar turno. Los jefes conservan su pista propia.
+
+## Ambientes y mezcla
+
+Los sonidos esporádicos no repiten inmediatamente la misma muestra cuando el ambiente ofrece alternativas. Su distancia y panorama varían con azar exclusivo del audio. Las zonas abiertas son secas; despacho y guarida tienen un reflejo corto y cálido, los almacenes uno metálico y las alcantarillas uno más largo y amortiguado.
+
+El compresor maestro y el límite de 24 voces, incluidas las colas, contienen los picos. Los diálogos y las misiones narrativas, los críticos, las bajas, las explosiones y los golpes de jefe atenúan temporalmente el bus de música sin cambiar los ajustes almacenados. Los ficheros se piden tras el gesto inicial y solo cuando hacen falta; una caché de cuatro decodificaciones recientes y una petición compartida por URL limitan el uso de memoria. Silenciar impide iniciar voces y descargas nuevas; al recuperar el volumen se retoma el contexto actual sin reactivar efectos pasados. El cambio de escenario cancela sus temporizadores y los nodos de cada voz se desconectan al terminar su cola.
 
 ## Sin repeticiones
 
@@ -69,21 +77,24 @@ El servidor, al aceptar una acción, registra lo ejecutado con `CombatPlayback` 
 
 | Recursos | Autoría y procedencia | Condiciones de uso |
 | --- | --- | --- |
-| Los 13 MP3 de `assets/audio/music/` | Composiciones procedurales originales de Tierras Quebradas, realizadas para el proyecto con `scripts/audio/compose-soundtrack.mjs`. No incorporan grabaciones, muestras, arreglos ni melodías de terceros. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
+| Los 14 MP3 de `assets/audio/music/` (13 temas y la capa de asedio) | Composiciones procedurales originales de Tierras Quebradas, realizadas para el proyecto con `scripts/audio/compose-soundtrack.mjs`. No incorporan grabaciones, muestras, arreglos ni melodías de terceros. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
 | Efectos y ambientes | Recetas originales de síntesis de `js/audio/catalog/`, sin grabaciones externas. | Recursos propios de Tierras Quebradas. |
 
 «La grieta» (salto de sexta menor y retroceso cromático), «El engranaje» (anacrusa y descenso de cuarta) y «La linterna» (respuesta más luminosa) reaparecen con otras armonías, timbres y ritmos. En Cazal se oyen compases de cinco tiempos y percusión de metal y madera; el almacén reduce el pulso a golpes espaciados, las alcantarillas añaden órgano y gotas resonantes y la guarida usa maderas y cuerdas graves. Los once fondos desarrollan cuatro secciones; los desenlaces condensan los motivos en una cadencia.
 
 Para regenerar las pistas: `node scripts/audio/compose-soundtrack.mjs` (requiere Node y FFmpeg con `libmp3lame`, solo en desarrollo). Se pueden pasar nombres de pista para regenerar un subconjunto y `--wav-dir=<directorio>` para guardar los másteres WAV estéreo de 44,1 kHz. Solo se versionan los MP3 estéreo de 112 kbps. La mezcla devuelve al inicio las colas que cruzan el final del bucle, y normaliza con objetivo de −24 dBFS RMS y techo de −8 dBFS de pico antes de codificar.
 
+Medición en Chromium de los 14 MP3 decodificados: RMS de −24,45 a −24,44 dBFS y pico máximo de −8,81 dBFS. La discontinuidad de cada junta de bucle fue como máximo 0,677 veces el mayor salto entre muestras de su vecindad; las dos pistas de combate sincronizadas tienen el mismo número de muestras. La capa adicional ocupa 1,01 MiB comprimida.
+
 ## Limitaciones
 
 - Las familias opcionales de clase y especialización siguen usando la pista general hasta disponer de grabación propia.
-- Los efectos sintetizados son provisionales y no se han ajustado de oído.
+- La acústica ambiental es una aproximación con un único reflejo filtrado, no una simulación del espacio físico.
+- Las mediciones de señal y la emulación del navegador no sustituyen una escucha humana ni una medición en un móvil físico. Firefox y WebKit no estaban instalados en el Playwright del entorno de verificación.
 - Quien entra a un combate ya empezado no oye las acciones anteriores. La presentación se limita a 80 pasos por acción.
 - Los avisos de estado y de bloqueo se reconocen por el texto del registro de combate.
 - El botín y las misiones del grupo suenan para todos, estén donde estén; durante la reproducción de la última acción pueden adelantarse a su impacto.
 
 ## Pruebas
 
-`tests/unit/audio-engine.test.mjs`, `tests/unit/audio-director.test.mjs`, `tests/unit/audio-soundtrack.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/integration/audio-multiplayer.test.mjs`, `tests/e2e/audio.py` y la comprobación de reconexión de `tests/e2e/multiplayer.py`.
+`tests/unit/audio-*.test.mjs`, `tests/integration/audio-*.test.mjs`, `tests/e2e/audio.py` (decodificación, picos, RMS y juntas de bucle) y la comprobación de reconexión de `tests/e2e/multiplayer.py`.
