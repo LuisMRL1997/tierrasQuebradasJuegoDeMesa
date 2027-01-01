@@ -8,7 +8,7 @@ from functools import partial
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
-from expedition import Handler, Server
+from expedition import Handler, Server, timed
 
 ROOT = Path(__file__).resolve().parents[2]
 HEROES = json.loads((ROOT / "tests/fixtures/multiplayer-e2e-heroes.json").read_text(encoding="utf-8"))
@@ -234,7 +234,7 @@ PLAY_TURN = """async () => {
 def win(pages):
     """Una derrota deja el encuentro pendiente: se avisa y se puede reintentar."""
     for attempt in range(8):
-        battle(pages)
+        timed(f"combate, intento {attempt + 1}", battle, pages)
         frames = [explorer(page) for page in pages]
         frames[0].wait_for_selector("#results[open]", timeout=30000)
         if "Victoria" in frames[0].locator("#results-title").text_content():
@@ -419,7 +419,8 @@ def run(browser, origin, backend, players):
         expect(host.locator("#connection")).to_have_text("Sincronizado")
         expect(host.locator("#invite-code")).to_have_value(code)
         for index, page in enumerate(pages):
-            create_hero(page, ["barbaro", "conjurador"][index % 2], ["Ada", "Zoe", "Bru", "Iris"][index])
+            timed(f"creación del héroe {index + 1}", create_hero, page,
+                  ["barbaro", "conjurador"][index % 2], ["Ada", "Zoe", "Bru", "Iris"][index])
             revision += 1
             synchronized(pages, revision)
         expect(host.locator("#start-room")).to_be_disabled()
@@ -430,20 +431,20 @@ def run(browser, origin, backend, players):
             revision += 1
             synchronized(pages, revision)
         host.locator("#start-room").click()
-        frames, fights = explore(pages)
-        turns(pages, fights)
+        frames, fights = timed("exploración y entrada al combate", explore, pages)
+        timed("turnos, menú y renderizado 3D", turns, pages, fights)
         pages[1].reload()
-        fights[1] = combat(pages[1])
+        fights[1] = timed("reconexión al combate", combat, pages[1])
         # Reconectar no repite las acciones anteriores del combate.
         replayed = fights[1].evaluate(
             "() => window.tqAudio.engine.history.filter(id => /^(combat|magic)\\./.test(id))")
         assert replayed == [], replayed
         if players == 2:
-            win(pages)
-            results(pages)
-            fits(pages)
-            warehouse(pages)
-            close_room(pages)
+            timed("victoria", win, pages)
+            timed("recompensas y panel de personajes", results, pages)
+            timed("ajuste de ventanas", fits, pages)
+            timed("almacén", warehouse, pages)
+            timed("cierre de sala", close_room, pages)
         assert not errors, errors
     finally:
         for context in contexts:
@@ -462,7 +463,7 @@ if __name__ == "__main__":
             browser = pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"))
             try:
                 for players in map(int, os.environ.get("PLAYERS", "2,4").split(",")):
-                    run(browser, origin, url, players)
+                    timed(f"campaña con {players} jugadores", run, browser, origin, url, players)
             finally:
                 browser.close()
         print(f"Campaña cooperativa ({os.environ.get('PLAYERS', '2,4')} navegadores) OK")

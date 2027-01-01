@@ -2,6 +2,7 @@
 import json
 import os
 import threading
+import time
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -19,6 +20,16 @@ class Handler(SimpleHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     # Browsers open several connections at once for the class catalogs.
     request_queue_size=64
+
+
+def timed(label, operation, *args):
+    """Registra el tiempo real de una fase, incluso si termina con error."""
+    started = time.monotonic()
+    print(f"[E2E] Inicio: {label}", flush=True)
+    try:
+        return operation(*args)
+    finally:
+        print(f"[E2E] {label}: {time.monotonic() - started:.1f} s", flush=True)
 
 
 def fit(page):
@@ -370,6 +381,18 @@ def check_camp_repertoire(page):
     assert page.locator(discarded).count() == 0
 
 
+def finish_automatic_playback(page):
+    # run_for ejecuta los temporizadores y fotogramas intermedios.
+    # Avanzar solo hasta que acabe la reproducción ahorra renderizado 3D.
+    playback = page.locator("#battlePlayback")
+    expect(playback).to_be_visible()
+    for _ in range(90):
+        page.clock.run_for(1000)
+        if not playback.is_visible():
+            return
+    raise AssertionError("La reproducción automática no terminó en 90 segundos virtuales")
+
+
 def compare_playback(page, fixture):
     page.clock.install()
     outcomes=[]
@@ -383,7 +406,7 @@ def compare_playback(page, fixture):
         page.wait_for_selector(".board")
         page.get_by_role("button",name="Finalizar turno",exact=True).click()
         if mode=="automático":
-            page.clock.run_for(90000)
+            finish_automatic_playback(page)
         elif mode=="manual":
             page.get_by_text("Pausar",exact=True).click()
             assert not page.locator("#duel").is_visible(), "La reproducción no debe abrir la modal narrativa"
@@ -435,11 +458,11 @@ def run(page, url):
     page.on("requestfailed", lambda request: errors.append(f"{request.url}: {request.failure}"))
     page.add_init_script("crypto.getRandomValues = values => { values.fill(431); return values; };")
     page.goto(url)
-    check_home(page)
+    timed("menú y navegación", check_home, page)
     assert page.locator("#newGame").count(), errors or page.locator("body").inner_text()
     page.click("#newGame")
-    check_class_codex(page)
-    card_size = check_creator_layout(page)
+    timed("códice de clases", check_class_codex, page)
+    card_size = timed("ajuste del creador", check_creator_layout, page)
     assert page.locator(".creator-shell select:not(.creator-preview select, .creator-appearance select)").count() == 0, "El creador no debe usar elementos <select>"
     fit(page)
     page.fill("#heroName", "Nombre de prueba muy largo")
@@ -469,8 +492,8 @@ def run(page, url):
         fit(page)
         assert page.locator("#campbody").is_visible()
     page.select_option("select[aria-label='Sección del refugio']", "party")
-    check_camp_repertoire(page)
-    check_camp_purchases(page)
+    timed("repertorio del refugio", check_camp_repertoire, page)
+    timed("compras del refugio", check_camp_purchases, page)
     page.get_by_role("button",name="Misión",exact=True).click()
     reach(page, "#go").click()
     if page.locator("#battlePlayback").is_visible():
@@ -544,7 +567,7 @@ def run(page, url):
     enter_archive(page)
     page.click("#resume")
     assert page.locator(".board").count()==1
-    compare_playback(page,battle_fixture)
+    timed("equivalencia de reproducción", compare_playback, page, battle_fixture)
     for phase, action in [("lost","Reintentar"),("victory","Siguiente encuentro"),("won","Volver al inicio")]:
         return_to_archive(page)
         fixture={**game,"phase":phase}
@@ -565,8 +588,8 @@ def run(page, url):
     try:
         for hero in free_fixture["party"]:
             hero["inventory"].update(shuriken=1, disc=1, tomahawk=1)
-        check_free_combat(page, free_fixture)
-        check_touch_menu(page.context.browser, url, free_fixture)
+        timed("combate libre", check_free_combat, page, free_fixture)
+        timed("menú táctil", check_touch_menu, page.context.browser, url, free_fixture)
     finally:
         page.emulate_media(reduced_motion="no-preference")
     return_to_archive(page)

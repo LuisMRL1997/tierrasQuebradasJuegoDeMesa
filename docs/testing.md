@@ -117,12 +117,16 @@ Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`
 
 `.github/workflows/ci.yml` se ejecuta en `pull_request` y `push` hacia `develop` y `main`. En Ubuntu con Node.js 22 y Python 3.12:
 
-1. Instala Playwright para Python y Chromium con dependencias del sistema (`python -m playwright install --with-deps chromium`).
-2. Ejecuta `node scripts/ci/check-line-limits.mjs`.
-3. Ejecuta `node pruebas.cjs` como regresiones heredadas.
-4. Ejecuta directamente `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`.
-5. Ejecuta `python tests/e2e/expedition.py`.
-6. Ejecuta `python tests/e2e/multiplayer.py`.
+Ejecuta cuatro trabajos independientes en paralelo, cada uno en su propio runner:
+
+1. Límites de archivos y pruebas unitarias/de integración: `node scripts/ci/check-line-limits.mjs` y `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. No ejecuta también `pruebas.cjs`, porque es un lanzador compatible de la misma suite.
+2. Expedición E2E: `python -u tests/e2e/expedition.py`.
+3. Multijugador de dos jugadores: `PLAYERS=2 python -u tests/e2e/multiplayer.py`.
+4. Multijugador de cuatro jugadores: `PLAYERS=4 python -u tests/e2e/multiplayer.py`.
+
+Los tres trabajos E2E instalan Playwright y Chromium con sus dependencias del sistema (`python -m playwright install --with-deps chromium`). Las dos variantes de multijugador se ejecutan aunque una falle. El trabajo final **Pruebas y límites de archivos** conserva el nombre de la comprobación anterior y solo pasa si todos los trabajos han terminado correctamente; no se omite ninguna suite. Un nuevo commit cancela la ejecución anterior del mismo PR o rama.
+
+Las fases principales de los recorridos de navegador registran su duración en los logs de CI para localizar cuellos de botella. La duración total depende de la disponibilidad de runners y de la fase más lenta; los minutos de ejecución sumados pueden aumentar al instalar Chromium en varios runners.
 
 ## Recorrido E2E y criterios de interfaz
 
