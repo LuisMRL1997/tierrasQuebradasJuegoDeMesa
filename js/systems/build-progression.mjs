@@ -1,6 +1,7 @@
 // Une los metadatos con la sesión: requisitos de creación, recomendaciones y repertorio.
 import { BUILD_CATEGORIES } from '../data/progression-categories.mjs';
 import { createBuildRecommendations } from './build-recommendations.mjs';
+import { createBuildArchetypes } from './build-archetypes.mjs';
 import { SKILL_PREREQUISITES } from './character-learning.mjs';
 import { previousTalentRank } from './character-talents.mjs';
 import { createCreationRequirements, needsInitialSkill, initialSkillLabel } from './creation-requirements.mjs';
@@ -38,6 +39,10 @@ export function createBuildProgression({ rules, skills, talents, classSkills, cl
     talent: classTalents(player).filter(key => talents[key])
   });
 
+  const archetypes = createBuildArchetypes({
+    rank, talents, maxRank, repertoire, skillPool, evaluate: recommendations.evaluate
+  });
+
   // Una clave con varias categorías aparece en cada una de ellas.
   const byCategory = (kind, keys) => Object.keys(BUILD_CATEGORIES)
     .map(category => [category, keys.filter(key => rules.categories(kind, key).includes(category))])
@@ -52,6 +57,8 @@ export function createBuildProgression({ rules, skills, talents, classSkills, cl
     levelMet: rules.levelMet,
     byCategory,
     repertoire,
+    archetypeProfiles: archetypes.profiles,
+    archetypeAdvice: archetypes.suggestions,
     nameOf,
     maxRank
   });

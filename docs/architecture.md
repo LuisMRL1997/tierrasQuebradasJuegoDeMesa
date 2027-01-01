@@ -199,7 +199,7 @@ Los generadores de equipamiento reciben definiciones base congeladas, no las mut
 
 ### Progresión y recomendaciones
 
-Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md).
+Cada catálogo declara sus metadatos (`skillMetadata`, `talentMetadata`) y `js/data/progression-metadata.mjs` los reúne. `js/systems/build-progression.mjs` los une a la sesión: requisitos de creación (compartidos por creador, inicio de campaña y servidor), nivel por rango, clasificación y repertorio. La interfaz (`js/ui/build-advice.mjs`) solo pinta el resultado. Formato en [progression-metadata.md](progression-metadata.md). Los arquetipos y sinergias de consulta son declarativos y no alteran las reglas de aprendizaje ni las recomendaciones existentes; véase [build-archetypes.md](build-archetypes.md).
 
 ### Especializaciones del Zahorí
 
