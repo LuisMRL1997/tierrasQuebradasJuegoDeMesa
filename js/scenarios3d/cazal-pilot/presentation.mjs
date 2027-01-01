@@ -21,10 +21,7 @@ export function cazalPresentation(map) {
     lighting,
     atmosphere,
     decorate(object, group) {
-      if (object.type === 'brazier') {
-        group.visible = false;
-        if (group.userData.light) group.userData.light.visible = false;
-      } else if (object.type === 'water_pool') group.visible = false;
+      if (object.type === 'water_pool') group.visible = false;
       else facades(object, group);
     },
     ground(root, cells) {
