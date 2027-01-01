@@ -83,7 +83,25 @@ def explore(page):
     shot(page, "transition-before")
     page.locator("#action").click()
     entered(page, "cazal-streets")
+    assert page.evaluate("""async () => {
+        const [{ cazalPresentation }, map] = await Promise.all([
+            import('/js/scenarios3d/cazal-pilot/presentation.mjs'),
+            fetch('/assets/scenarios/cazal-streets.json').then(response => response.json())
+        ]);
+        const presentation = cazalPresentation(map);
+        const braziers = map.objects.filter(object => object.type === 'brazier');
+        try {
+            return braziers.length > 0 && braziers.every(object => {
+                const group = { visible: true, userData: { light: { visible: true } } };
+                presentation.decorate(object, group);
+                return group.visible && group.userData.light.visible;
+            });
+        } finally {
+            presentation.dispose();
+        }
+    }""")
     page.wait_for_timeout(2000)
+    street_resources = state(page)["resources"]
     shot(page, "streets")
     place(page, 3.4, -5.2, "cofre-callejon")
     page.wait_for_timeout(1500)
@@ -113,6 +131,7 @@ def explore(page):
         resources.append(state(page)["resources"])
     assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
     assert resources[-1]["textures"] <= resources[0]["textures"], resources
+    assert resources[-1]["textures"] < street_resources["textures"], (resources, street_resources)
 
 
 def textured_model():
@@ -295,6 +314,8 @@ def editor(page):
     page.select_option("#camera", "isometric")
     page.select_option("#builtin", "cazal-streets")
     page.wait_for_function(f"() => {doc}.map.id === 'cazal-streets' && window.scenarioEditor.view.built.objects.length > 10")
+    assert not page.evaluate("""() => window.scenarioEditor.view.built.root.children.some(
+        node => node.name.startsWith('cazal-ground:'))""")
     page.wait_for_timeout(2000)
     shot(page, "editor")
     page.select_option("#camera", "perspective")

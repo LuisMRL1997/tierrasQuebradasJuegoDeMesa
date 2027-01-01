@@ -1,9 +1,10 @@
+import { expressionAt, prepareExpression } from "./facial-motion.mjs";
+import { fitGeometry } from "./tailoring.mjs";
 import { Bone, Group, Object3D, Skeleton, SkeletonHelper } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { builds, components, skeletonFamilies } from "./catalog.mjs";
 import { armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
-import { checkModelVariant, modelAsset } from "./model-variants.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
 
 const equipment = { weapon: weapons, offhand: offhands, ...armorSlots };
@@ -71,7 +72,12 @@ function partMaterials(component, config, finish) {
   };
 }
 
-function copyPart(source, skeleton, component, config, finish) {
+function copyPart(source, skeleton, component, config, finish, fit) {
+  const geometries = new Set();
+  function dispose() {
+    for (const geometry of geometries) geometry.dispose();
+    materials.dispose();
+  }
   const group = new Group();
   group.name = component.id;
   const materials = partMaterials(component, config, finish);
@@ -88,6 +94,10 @@ function copyPart(source, skeleton, component, config, finish) {
           throw new Error("La pieza no coincide con el esqueleto humanoide.");
         }
         const copy = mesh.clone(false);
+        if (fit) {
+          copy.geometry = fitGeometry(mesh.geometry, config.body, skeleton.bones);
+          if (copy.geometry !== mesh.geometry) geometries.add(copy.geometry);
+        }
         copy.material = materials.forMesh(mesh.material);
         copy.bind(skeleton, mesh.bindMatrix);
         copy.castShadow = true;
@@ -101,10 +111,26 @@ function copyPart(source, skeleton, component, config, finish) {
       }
     }
   } catch (error) {
-    materials.dispose();
+    dispose();
     throw error;
   }
-  return { group, meshesByPart, dispose: materials.dispose };
+  let expressions;
+  function setExpressionTime(time) {
+    if (!expressions) {
+      expressions = [];
+      for (const part of meshesByPart.keys()) {
+        const eyes = part.name === "body_eyes";
+        for (const mesh of part.children) {
+          if (!eyes && !(part.name === "body_head" && mesh.material.name === "lip")) continue;
+          geometries.add(prepareExpression(mesh,eyes));
+          expressions.push(mesh);
+        }
+      }
+    }
+    const weights = expressionAt(time);
+    for (const mesh of expressions) mesh.morphTargetInfluences.splice(0,3,...weights);
+  }
+  return { group, meshesByPart, dispose, setExpressionTime };
 }
 
 function copyRigidPart(source, component, config, finish) {
@@ -123,10 +149,8 @@ function copyRigidPart(source, component, config, finish) {
 }
 
 export async function createCharacterAssembler({
-  loader = new GLTFLoader(), baseUrl = new URL("../../", import.meta.url), variant = "refined",
+  loader = new GLTFLoader(), baseUrl = new URL("../../", import.meta.url),
 } = {}) {
-  let activeVariant = checkModelVariant(variant);
-  let wantedVariant = activeVariant;
   const cache = new Map();
   function load(path) {
     if (!cache.has(path)) {
@@ -153,7 +177,29 @@ export async function createCharacterAssembler({
   let parts = new Map();
   let current;
   let draft;
+  let expressionTime;
   const hidden = new Set();
+
+  // Los anillos del cuerpo refinado se generan de abajo arriba en pose
+  // de enlace. Cada malla ajustada tiene geometría propia, fuera de caché.
+  function fitHem(part) {
+    const arm = part.name.startsWith("body_upper_arm_");
+    if (!arm && !part.name.startsWith("body_thigh_")) return;
+    const crop = arm
+      ? !hidden.has("shirt") && ["short_sleeve","tunic"].includes(current.shirt)
+      : !hidden.has("pants") && current.pants === "shorts";
+    const limit = arm ? 1.23 : .68;
+    for (const {geometry} of part.children) {
+      const index = geometry.index;
+      const position = geometry.attributes.position;
+      let count = 0;
+      if (crop && index) {
+        while (count < index.count && position.getY(index.getX(count)) <= limit &&
+          position.getY(index.getX(count+1)) <= limit && position.getY(index.getX(count+2)) <= limit) count += 3;
+      }
+      geometry.setDrawRange(0,crop && index ? count : Infinity);
+    }
+  }
 
   function updateVisibility() {
     const offhandSuppressed = !isOffhandCompatible(current.weapon, current.offhand);
@@ -168,6 +214,7 @@ export async function createCharacterAssembler({
     for (const [slot, { group, meshesByPart }] of parts) {
       group.visible = !hidden.has(slot) && (slot !== "offhand" || !offhandSuppressed);
       for (const [part, count] of meshesByPart) {
+        if (slot === "body") fitHem(part);
         if (part !== group) part.visible = slot !== "body" || !covered.has(part.name);
         if (group.visible && part.visible) meshes += count;
         totalMeshes += count;
@@ -178,37 +225,35 @@ export async function createCharacterAssembler({
 
   async function assemble(config) {
     const request = ++revision;
-    const variant = wantedVariant;
     draft = config;
     const chosen = Object.entries(componentsBySlot).flatMap(([slot, group]) =>
       config[slot] === "none" ? [] : [[slot, group[config[slot]]]]);
     if (config.dualWield && config.weapon !== "none") chosen.push(["weaponLeft", leftHanded(config.weapon)]);
-    const selected = chosen
-      .map(([slot, component]) => [slot, component, modelAsset(component.asset, variant)]);
-    const changed = selected.filter(([slot, component, asset]) =>
+    const tailored = slot => !["hair", "beard"].includes(slot);
+    const changed = chosen.filter(([slot, component]) =>
       parts.get(slot)?.component !== component ||
-      parts.get(slot).asset !== asset ||
+      (tailored(slot) && !component.socket && config.body !== current.body) ||
       [...styleFields(slot, component)].some(field => config[field] !== current[field]));
     const next = new Map(parts);
     const created = [];
 
     try {
-      const sources = await Promise.all(changed.map(([, , asset]) => load(asset)));
+      const sources = await Promise.all(changed.map(([, component]) => load(component.asset)));
       if (request !== revision) return null;
-      for (const [[slot, component, asset], source] of changed.map((entry, index) => [entry, sources[index]])) {
+      for (const [[slot, component], source] of changed.map((entry, index) => [entry, sources[index]])) {
         const finish = materialFinishes[config[finishField(slot)]];
         const parent = component.socket ? sockets.get(component.socket) : wardrobe;
         if (!parent) throw new Error(`No existe el anclaje ${component.socket}.`);
         const part = component.socket ? copyRigidPart(source.scene, component, config, finish)
-          : copyPart(source.scene, skeleton, component, config, finish);
+          : copyPart(source.scene, skeleton, component, config, finish, tailored(slot));
         created.push({ ...part, parent });
-        next.set(slot, { ...part, component, asset });
+        if (slot === "body" && expressionTime !== undefined) part.setExpressionTime(expressionTime);
+        next.set(slot, { ...part, component });
       }
     } catch (error) {
       created.forEach(part => part.dispose());
       if (request !== revision) return null;
       draft = current;
-      wantedVariant = activeVariant;
       throw error;
     }
 
@@ -220,31 +265,21 @@ export async function createCharacterAssembler({
     }
     for (const { group, parent } of created) parent.add(group);
     parts = next;
-    activeVariant = variant;
     current = Object.freeze(config);
     model.scale.fromArray(builds[config.build].scale);
     return updateVisibility();
   }
 
-  async function apply(input, { variant = wantedVariant } = {}) {
+  async function apply(input) {
     let config;
     try {
       config = normalizeCharacterConfig(input);
-      wantedVariant = checkModelVariant(variant);
     } catch (error) {
       revision++;
       draft = current;
-      wantedVariant = activeVariant;
       throw error;
     }
     return assemble(config);
-  }
-
-  async function setVariant(variant) {
-    wantedVariant = checkModelVariant(variant);
-    if (draft) return assemble(draft);
-    activeVariant = wantedVariant;
-    return null;
   }
 
   function checkEquipmentSlot(slot) {
@@ -276,7 +311,10 @@ export async function createCharacterAssembler({
   return {
     model, skeleton, sockets, getSocket: name => sockets.get(name), helper,
     animations: rig.animations, apply, equip, unequip, setEquipmentVisible,
-    setVariant, getVariant: () => activeVariant,
+    setExpressionTime(time) {
+      expressionTime = time;
+      parts.get("body")?.setExpressionTime(time);
+    },
     dispose() {
       revision++;
       for (const part of parts.values()) part.dispose();

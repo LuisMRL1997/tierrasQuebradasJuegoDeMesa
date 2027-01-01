@@ -280,7 +280,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   const paintView=createViewRenderer(battleRenderer,()=>({
    $,mode:sessionState.mode,desktop:sessionState.desktop,state:sessionState.state,
    selected:sessionState.selected,current,canUseBeggarCore,
-   getStats,skillDef,render:domain.render,at,valid,exportSave,
+   getStats,skillDef,skillDescription,render:domain.render,at,valid,exportSave,
    ITEMS,CJ_ITEMS:viewContext.CJ_ITEMS,itemAllowed:viewContext.itemAllowed,
    itemEffect,itemUse,useConjItem,selectBattleAction,preferenceHero,combatPreference,
    skillCategories:key=>buildProgression.categories('skill',key)

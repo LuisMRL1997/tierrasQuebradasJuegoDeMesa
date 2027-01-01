@@ -1,6 +1,6 @@
 // Renderizador, cámaras, iluminación y ambiente. Comparte vista entre explorador y editor.
 import * as THREE from 'three';
-import { createParticles, PARTICLES } from './ambience.mjs';
+import { createParticles, fogSettings, PARTICLES } from './ambience.mjs';
 import { buildMap } from './builder.mjs';
 import { LIGHTING } from './materials.mjs';
 import { createResolutionGovernor } from './resolution.mjs';
@@ -22,7 +22,7 @@ export function softDot() {
   return new THREE.CanvasTexture(canvas);
 }
 
-export function createView(viewport) {
+export function createView(viewport, { presentationFor } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   const resolution = createResolutionGovernor(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setPixelRatio(resolution.ratio);
@@ -33,7 +33,6 @@ export function createView(viewport) {
   const scene = new THREE.Scene();
   const ambient = new THREE.HemisphereLight('#ffffff', '#2a2020', 1);
   const sun = new THREE.DirectionalLight('#ffffff', 1);
-  sun.position.set(6, 14, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(ambient, sun, sun.target);
@@ -48,6 +47,7 @@ export function createView(viewport) {
   let level = 'full';
   let built = null;
   let map = null;
+  let presentation = null;
   let particles = [];
   let revision = 0;
   let visualRevision = 0;
@@ -92,19 +92,22 @@ export function createView(viewport) {
   }
 
   function environment() {
-    const lighting = { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting };
+    const lighting = { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting, ...presentation?.lighting };
     scene.background = new THREE.Color(lighting.sky);
     ambient.color.set(lighting.ambient);
+    ambient.groundColor.set(lighting.groundColor ?? '#2a2020');
     ambient.intensity = lighting.ambientIntensity;
     sun.color.set(lighting.sun);
     sun.intensity = lighting.sunIntensity;
+    sun.position.set(...(lighting.sunPosition ?? [6, 14, 8]));
+    sun.castShadow = lighting.sunShadows ?? true;
     const reach = Math.max(map.size.width, map.size.depth) / 2 + 2;
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });
     sun.shadow.camera.updateProjectionMatrix();
     const effects = map.atmosphere.effects ?? [];
-    const { fogColor = lighting.sky, fogNear = 40, fogFar = 70 } = map.atmosphere;
     // La cámara isométrica está a 40 unidades: la niebla se mide desde ella.
-    scene.fog = effects.includes('fog') && level !== 'off' ? new THREE.Fog(fogColor, fogNear, fogFar) : null;
+    const fog = fogSettings(map.atmosphere, presentation?.atmosphere, lighting.sky, level);
+    scene.fog = fog ? new THREE.Fog(...fog) : null;
     clearParticles();
     for (const kind of effects.filter(name => PARTICLES[name])) {
       const system = createParticles(kind, map.size, level);
@@ -139,7 +142,8 @@ export function createView(viewport) {
     // Solo existe un mapa en memoria; la petición más reciente gana.
     async show(nextMap) {
       const request = ++revision;
-      const next = await buildMap(nextMap);
+      const art = presentationFor?.(nextMap);
+      const next = await buildMap(nextMap, { presentation: art });
       if (request !== revision) {
         next.dispose();
         return false;
@@ -147,6 +151,7 @@ export function createView(viewport) {
       built?.dispose();
       built = next;
       map = nextMap;
+      presentation = art;
       scene.add(built.root);
       environment();
       frame();

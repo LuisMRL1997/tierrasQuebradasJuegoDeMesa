@@ -207,6 +207,7 @@ function combatActionPorts(context, p) {
   const skillDef = key => context.skillDef(p, key);
   return {
     skillDef,
+    describeSkill: key => context.skillDescription(p, key),
     catalog: {
       skillDef,
       skillCategories: context.skillCategories,

@@ -1,3 +1,4 @@
+import { tintSurfaces } from "./humanoid-tones.mjs";
 import { mkdir, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -7,6 +8,7 @@ import { GltfWriter } from "./gltf-writer.mjs";
 import { garmentMeshes } from "./humanoid-garments.mjs";
 import { hairMeshes } from "./humanoid-hair.mjs";
 import { bodyMeshes } from "./humanoid-sculpt.mjs";
+import { combineSurfaces } from "./mesh-builder.mjs";
 import { writeHumanoidRig } from "./skeleton-humanoid.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -19,7 +21,7 @@ const meshFactories = {
 
 const styles = {
   skin: { color: [0.57, 0.34, 0.22, 1] },
-  lip: { color: [0.16, 0.076, 0.052, 1] },
+  lip: { color: [1, 1, 1, 1] },
   sclera: { color: [0.78, 0.73, 0.61, 1] },
   iris: { color: [0.12, 0.18, 0.10, 1] },
   pupil: { color: [0.014, 0.010, 0.008, 1] },
@@ -44,7 +46,9 @@ function makePartAsset(category, id) {
     });
   }
   const skin = writeHumanoidRig(writer);
-  for (const [name, primitives] of Object.entries(meshFactories[category](id, material))) {
+  for (const [name, surfaces] of Object.entries(meshFactories[category](id, material))) {
+    const primitives = combineSurfaces(surfaces);
+    tintSurfaces(primitives, used, category);
     const mesh = writer.addMesh(name, primitives);
     writer.addNode(name, { mesh, skin });
   }

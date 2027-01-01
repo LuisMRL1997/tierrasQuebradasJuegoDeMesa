@@ -11,19 +11,19 @@ export function heroPortrait(hero, escape, alt = '') {
 
 export function portraitRequest(hero) {
   const appearance = sanitizeAppearance(hero.appearance3d, hero.cls);
-  return { config: mergeAppearanceWithGear(appearance, hero, 'Retrato'), variant: appearance.modelVariant };
+  return mergeAppearanceWithGear(appearance, hero, 'Retrato');
 }
 
 export function watchHeroPortraits(document, load = () => import('../characters3d/portrait-renderer.mjs')) {
   let renderer;
   let queue = Promise.resolve();
 
-  function photograph({ config, variant }) {
-    const key = JSON.stringify([config, variant]);
+  function photograph(config) {
+    const key = JSON.stringify(config);
     if (!images.has(key)) {
       const image = queue.then(async () => {
         renderer ??= load().then(module => module.createPortraitRenderer(document));
-        return (await renderer)(config, variant);
+        return (await renderer)(config);
       });
       images.set(key, image);
       queue = image.catch(() => {

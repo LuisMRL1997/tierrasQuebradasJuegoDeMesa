@@ -6,6 +6,8 @@ import { combatInOverlay, onlineManageInOverlay } from '../exploration/combat-ov
 import { createEventBus } from '../exploration/events.mjs';
 import { figure } from '../exploration/party-members.mjs';
 import { createOnlineResults } from '../exploration/online-results.mjs';
+import { explorationHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
 import { containerType, merchantStock } from '../exploration/region-encounters.mjs';
@@ -14,6 +16,7 @@ import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
 import { createView } from './view.mjs';
+import { cazalPresentation } from './cazal-pilot/presentation.mjs';
 import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
@@ -28,7 +31,7 @@ const audio = installAudio(window, { button: true });
 
 function start(api) {
   return new Promise(resolve => {
-    const view = createView($('viewport'));
+    const view = createView($('viewport'), { presentationFor: cazalPresentation });
     // La exploración individual ya respeta esta preferencia al iniciar el ambiente.
     $('effects').value = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
     view.setEffects($('effects').value);
@@ -174,6 +177,7 @@ function start(api) {
         if (!exploration) {
           exploration = createExploration({
             view, loadMap, events, remote, service,
+            guide: (scenario, kind) => showTutorial(document.body, explorationHints(scenario, kind), { host: $('viewport').parentNode }),
             paused: () => $('results').open || hud?.open || audioDialogOpen(document),
             modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),

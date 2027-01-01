@@ -1,4 +1,6 @@
 import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
+import { combatHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
@@ -471,6 +473,8 @@ export class BattleView {
         board, center, state, actor: p, at, getStats, currentSkill,
         visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)
       });
+      const ownsTurn = actions.preferenceHero()?.id === p.id;
+      showTutorial(root, tab === 'Tablero' ? combatHints(p, ownsTurn, actions.describeSkill) : []);
     };
 
     renderActionChrome();

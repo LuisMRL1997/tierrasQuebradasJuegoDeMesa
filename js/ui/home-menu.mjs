@@ -1,3 +1,6 @@
+import { classSummaries } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
+
 const modes = {
   root: {
     title: 'Tierras Quebradas',
@@ -80,6 +83,12 @@ function renderTutorial() {
         <p>${copy}</p>
       </details>
     </li>`).join('')}</ol>
+    <section aria-label="Las siete clases">
+      <h2>Las siete clases</h2>
+      <ul>${classSummaries.map(({ title, text }) => `<li><strong>${title}</strong><p>${text}</p></li>`).join('')}</ul>
+    </section>
+    <p>Activa las ayudas para verlas durante tu próxima partida. Puedes minimizarlas u omitirlas en cualquier momento.</p>
+    <div data-tutorial-reference></div>
   </div>
   <div class="home-menu__foot">
     <button type="button" data-home="root">Volver al menú principal</button>
@@ -108,6 +117,7 @@ export class HomeMenu {
     }
     this.shell.report('');
     this.shell.show(`home:${view}`, view === 'tutorial' ? 'Cómo jugar' : 'Menú principal');
+    if (view === 'tutorial') showTutorial(root.querySelector('[data-tutorial-reference]'), [], { reference: true });
     if (focus) root.querySelector('#homeTitle')?.focus({ preventScroll: true });
   }
 }

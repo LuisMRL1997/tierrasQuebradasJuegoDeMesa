@@ -46,11 +46,10 @@ def verify_assembly(page):
     }""")
 
 
-def verify_model_variants(page):
+def verify_modern_assembly(page):
     page.evaluate("""async () => {
       const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
       const { GLTFLoader } = await import('three/addons/loaders/GLTFLoader.js');
-      const { AnimationMixer } = await import('three');
       const loader = new GLTFLoader();
       const paths = [];
       let fail = true;
@@ -58,54 +57,63 @@ def verify_model_variants(page):
         async loadAsync(url) {
           const path = new URL(url).pathname;
           paths.push(path);
-          if (fail && path.endsWith('/original/equipment/weapons/pistola.glb')) throw Error('Sin GLB');
+          if (fail && path.endsWith('/equipment/weapons/pistola.glb')) throw Error('Sin GLB');
           return loader.loadAsync(url);
         },
       } });
-      if (view.getVariant() !== 'refined') throw Error('Variante inicial incorrecta.');
-      if (await view.setVariant('original') !== null || view.getVariant() !== 'original') {
-        throw Error('No se puede elegir una variante antes de aplicar una ficha.');
+      try {
+        const { config } = await view.apply({ id: 'modelo_moderno', body: 'humanoid_male', shirt: 'tunic' });
+        const body = view.model.getObjectByName('humanoid_male');
+        const rejected = await view.equip('weapon', 'pistola').then(() => false, error => /pistola/.test(error.message));
+        if (!rejected || view.model.getObjectByName('humanoid_male') !== body) {
+          throw Error('Una carga fallida no debe sustituir ninguna pieza.');
+        }
+        fail = false;
+        const equipped = await view.equip('weapon', 'pistola');
+        if (equipped.config.body !== config.body || view.model.getObjectByName('humanoid_male') !== body ||
+            paths.some(path => path.includes('/original/'))) throw Error('No se conservaron los modelos modernos.');
+      } finally {
+        view.dispose();
       }
-      await view.setVariant('refined');
-      const { config } = await view.apply({
-        id: 'comparacion', body: 'humanoid_male', weapon: 'pistola', shirt: 'tunic',
-        hair: 'short', armorBoots: 'boots_intermedio', offhand: 'cuchillo_auxiliar',
-      });
-      const body = view.model.getObjectByName('humanoid_male');
-      const shirt = view.model.getObjectByName('tunic');
-      const boots = view.model.getObjectByName('boots_intermedio');
-      const knife = view.model.getObjectByName('cuchillo_auxiliar');
-      const { skeleton } = view;
-      const hand = view.getSocket('socket_hand_r');
-      const mixer = new AnimationMixer(view.model);
-      mixer.clipAction(view.animations.find(clip => clip.name === 'attack_melee')).play();
-      mixer.setTime(0.52);
-      const pose = hand.parent.quaternion.clone();
-      const rejected = await view.setVariant('original').then(() => false, error => /pistola/.test(error.message));
-      if (!rejected || view.getVariant() !== 'refined' || view.model.getObjectByName('humanoid_male') !== body) {
-        throw Error('Una carga fallida no debe sustituir ninguna pieza.');
+    }""")
+
+
+def verify_paused_expression(page):
+    page.evaluate("""async () => {
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { createViewerScene } = await import('/js/characters3d/viewer-scene.mjs');
+      const character = await createCharacterAssembler();
+      const viewport = document.createElement('div');
+      viewport.append(document.createElement('canvas'));
+      const config = { id: 'expresion', body: 'humanoid_male', eyeColor: '#113355' };
+      const nextFrame = () => new Promise(requestAnimationFrame);
+      const expressionTime = character.setExpressionTime;
+      let time;
+      character.setExpressionTime = value => { time = value; expressionTime(value); };
+      await character.apply(config);
+      const scene = createViewerScene(viewport, character);
+      const iris = () => character.model.getObjectByName('body_eyes').children.find(mesh => mesh.material.name === 'iris');
+      try {
+        scene.setPlaying(true);
+        for (let i = 0; i < 4; i++) await nextFrame();
+        scene.setPlaying(false);
+        const paused = time;
+        const before = iris();
+        const weights = [...before.morphTargetInfluences];
+        await character.apply({ ...config, eyeColor: '#668844' });
+        if (iris() === before || iris().material.color.getHexString() !== '668844' ||
+            !weights.every((value, index) => value === iris().morphTargetInfluences[index])) {
+          throw Error('Editar el iris no conservó la expresión pausada.');
+        }
+        for (let i = 0; i < 6; i++) await nextFrame();
+        if (time !== paused) throw Error('La expresión avanzó durante la pausa.');
+        scene.setPlaying(true);
+        for (let i = 0; i < 4 && time === paused; i++) await nextFrame();
+        if (!(time > paused && time - paused <= .050001)) throw Error('La expresión saltó al reanudar.');
+      } finally {
+        scene.dispose();
+        character.dispose();
       }
-      const invalid = await view.setVariant('desconocida').then(() => false, error => error instanceof TypeError);
-      if (!invalid) throw Error('Se aceptó una variante desconocida.');
-      fail = false;
-      const original = await view.setVariant('original');
-      if (view.getVariant() !== 'original' || original.config !== config ||
-          view.model.getObjectByName('humanoid_male') === body ||
-          view.model.getObjectByName('boots_intermedio') === boots ||
-          view.model.getObjectByName('tunic') !== shirt || view.model.getObjectByName('cuchillo_auxiliar') !== knife ||
-          view.skeleton !== skeleton || view.getSocket('socket_hand_r') !== hand ||
-          !hand.parent.quaternion.equals(pose) || mixer.time !== 0.52) {
-        throw Error('El cambio de variante no conserva la ficha, la pose o las piezas sin variante.');
-      }
-      const loads = paths.length;
-      await view.setVariant('refined');
-      if (view.getVariant() !== 'refined' || paths.length !== loads ||
-          paths.filter(path => path.includes('/original/')).some(path => /tunic|cuchillo_auxiliar|skeleton/.test(path))) {
-        throw Error('El retorno no reutiliza los GLB o pide un respaldo fuera de alcance.');
-      }
-      const initialized = await createCharacterAssembler({ variant: 'original' });
-      await initialized.apply({ id: 'respaldo_inicial', body: 'humanoid_female' });
-      if (initialized.getVariant() !== 'original') throw Error('La opción de construcción no se aplicó.');
     }""")
 
 
@@ -287,42 +295,6 @@ def verify_equipment_controls(page, screenshots):
     expect(armor).to_have_value("pesado")
 
 
-def capture_comparisons(page, output):
-    variants = page.locator("#model-variant")
-    ready = page.locator("#status")
-    canvas = page.locator("#viewport canvas")
-    cases = [
-        ("herrero_cazal", "herrero_hacha", {"weapon": "hacha_demolicion"}, "idle"),
-        ("exploradora_alba", "exploradora_pistola", {"weapon": "pistola", "shirt": "sleeveless", "pants": "shorts"}, "walk"),
-        ("operador_asalto", "asalto_machete", {}, "attack_melee"),
-    ]
-    for preset, label, changes, animation in cases:
-        page.locator("#preset").select_option(preset)
-        expect(ready).to_have_text("Personaje listo.")
-        if changes:
-            editor = page.locator("#config-json")
-            editor.fill(json.dumps({**json.loads(editor.input_value()), **changes}))
-            page.locator("#apply").click()
-            expect(ready).to_have_text("Personaje listo.")
-        page.locator("#animation").select_option(animation)
-        if page.locator("#play").inner_text() == "Reproducir":
-            page.locator("#play").click()
-        for _ in range(10):
-            page.evaluate("() => new Promise(requestAnimationFrame)")
-        page.locator("#play").click()
-        expect(page.locator("#play")).to_have_text("Reproducir")
-        cameras = ["isometric", "closeup", "back"] if preset == "operador_asalto" else ["isometric", "closeup"]
-        for camera in cameras:
-            page.locator("#camera").select_option(camera)
-            captures = []
-            for variant in ["original", "refined"]:
-                variants.select_option(variant)
-                expect(ready).to_have_text("Personaje listo.")
-                page.evaluate("() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))")
-                path = output / f"{label}-{camera}-{variant}.png"
-                captures.append(canvas.screenshot(path=path))
-                print(f"Comparación Fase 5.1: {path}")
-            assert captures[0] != captures[1], f"La variante no se aprecia en {label} ({camera})."
 
 
 def verify_viewer(page, screenshots):
@@ -376,22 +348,15 @@ def verify_viewer(page, screenshots):
     expect(page.locator("#status")).to_have_text("Ficha JSON copiada.")
     verify_assembly(page)
     verify_equipment_assembly(page)
-    verify_model_variants(page)
-    variant = page.locator("#model-variant")
-    config = page.locator("#config-json").input_value()
-    for selection in ["original", "refined"]:
-        variant.select_option(selection)
-        expect(page.locator("#status")).to_have_text("Personaje listo.")
-        expect(variant).to_have_value(selection)
-        assert page.locator("#config-json").input_value() == config
+    verify_modern_assembly(page)
+    verify_paused_expression(page)
+    expect(page.locator("#model-variant")).to_have_count(0)
     verify_equipment_controls(page, screenshots)
-    compare = os.environ.get("TQ_PHASE51_COMPARE")
-    if compare:
-        capture_comparisons(page, Path(compare))
     assert not errors, "\n".join(errors)
     print("Visor 3D: tres presets, animación, esqueleto compartido, tinte, cobertura y JSON OK; 0 errores de consola o página.")
     print("Fase 3: tres conjuntos, anclajes animados, equipo incremental, compatibilidad, importación y exportación OK.")
-    print("Fase 5.1: cambio de variante, respaldo ante errores, ficha, mallas ajenas, pose y mezclador conservados.")
+    print("Modelos modernos: se conserva la ficha si falla una carga y se puede reintentar.")
+    print("Expresión facial: editar el iris en pausa conserva la pose y reanuda sin saltos.")
 
 
 if __name__ == "__main__":

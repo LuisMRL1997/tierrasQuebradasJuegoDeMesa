@@ -7,6 +7,8 @@ import { ATTR, S } from '../data/catalogs.mjs';
 import { gearName } from '../campaign/loot-names.mjs';
 import { ACCESSORIES } from '../data/unique-gear.mjs';
 import { createInventoryTab } from './manage-inventory.mjs';
+import { manageHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 
 export const MANAGE_TABS = Object.freeze([
   ['gear', 'Equipamiento'], ['stats', 'Estadísticas'], ['known', 'Habilidades aprendidas'],
@@ -125,6 +127,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
     if (shop) {
       return views.renderShop(stock ?? null, renderSales);
     }
+    showTutorial($('#app'), !online || unit.id === online.hero ? manageHints : []);
     $('#manage-character').onchange = event => { selected = event.target.value; render(); };
     document.querySelectorAll('[data-manage-tab]').forEach(button => button.onclick = () => {
       tab = button.dataset.manageTab;

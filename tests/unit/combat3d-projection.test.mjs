@@ -1,27 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mapUnit, projectUnits } from '../../js/combat3d/unit-mapper.mjs';
-import { modelAsset } from '../../js/characters3d/model-variants.mjs';
-import { components } from '../../js/characters3d/catalog.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles, tileHighlight } from '../../js/combat3d/tile-highlights.mjs';
 import { BattleView } from '../../js/ui/battle.mjs';
 import { BattleRepresentation } from '../../js/ui/battle-representation.mjs';
 
-test('proyecta el equipo real y conserva ambas variantes de un héroe', () => {
+test('proyecta el equipo real del héroe', () => {
   const unit = Object.freeze({ id: 'p0', name: 'Ada', cls: 'barbaro', weapon: 3, offhand: 'shield',
     gear: Object.freeze({ armor: 7 }), x: 1, y: 3, hp: 8 });
   const refined = mapUnit(unit, 'ally');
-  const original = mapUnit(unit, 'ally', 'original');
-  assert.deepEqual(refined.config, original.config);
   assert.equal(refined.config.body, 'humanoid_male');
   assert.equal(refined.config.weapon, 'pistola');
   assert.equal(refined.config.offhand, 'escudo_antidisturbios');
   assert.equal(refined.config.armorChest, 'chest_intermedio');
   assert.equal(refined.grip, 'pistol');
-  const asset = components.body[refined.config.body].asset;
-  assert.notEqual(modelAsset(asset, original.variant), modelAsset(asset, refined.variant));
   assert.equal(mapUnit({ ...unit, weapon: 2 }, 'ally').config.offhand, 'none');
-  assert.throws(() => mapUnit(unit, 'ally', 'inexistente'), /Variante/);
 });
 
 test('proyecta PS máximos efectivos de aliados heridos y familias de auxiliares Mk', () => {
@@ -34,7 +27,7 @@ test('proyecta PS máximos efectivos de aliados heridos y familias de auxiliares
     board: { children: units.map(({x, y}) => ({dataset: {x, y}})) },
     at: (x, y) => units.find(unit => unit.x === x && unit.y === y),
     getStats: unit => ({hp: unit === hero ? 12 : 15})
-  }, 'refined');
+  });
   assert.deepEqual(projected.map(({hp, max}) => [hp, max]), [[3, 12], [5, 15], [3, 8]]);
   assert.equal(projected[0].config.offhand, 'escudo_antidisturbios');
   assert.equal(projected[1].config.offhand, 'foco_portatil');
@@ -52,7 +45,7 @@ test('proyecta familiares y formas compatibles, y distingue fichas provisionales
   assert.equal(mapUnit({ name: 'Criatura sin catálogo' }, 'enemy').kind, 'provisional');
   assert.deepEqual(projectUnits({
     state: { enemies: [], fam: [] }, actor: {}, board: { children: [] }, at: () => assert.fail()
-  }, 'refined'), []);
+  }), []);
 });
 
 test('aplica la apariencia guardada sin sustituir la miniatura de una transformación', () => {
@@ -61,7 +54,7 @@ test('aplica la apariencia guardada sin sustituir la miniatura de una transforma
     shirtColor: '#abc123', weapon: 'pistola', modelVariant: 'original' });
   const unit = Object.freeze({ id: 'p0', name: 'Ada', cls: 'evocador', portrait: 8, appearance3d });
   const mapped = mapUnit(unit, 'ally');
-  assert.equal(mapped.variant, 'original');
+  assert.equal(Object.hasOwn(mapped, 'variant'), false);
   assert.equal(mapped.config.body, 'humanoid_female');
   assert.equal(mapped.config.shirtColor, '#ABC123');
   assert.equal(mapped.config.beardColor, '#445566');
@@ -70,9 +63,7 @@ test('aplica la apariencia guardada sin sustituir la miniatura de una transforma
   assert.equal(equipped.config.weapon, 'pistola');
   assert.equal(equipped.config.armorChest, 'chest_pesado');
   assert.equal(equipped.config.shirtColor, mapped.config.shirtColor);
-  assert.equal(mapUnit(unit, 'ally', 'refined').variant, 'refined');
   assert.equal(mapUnit({ ...unit, wolf: true }, 'ally').kind, 'creature');
-  assert.equal(mapUnit({ ...unit, appearance3d: { version: 99 } }, 'ally').variant, 'refined');
   assert.equal(unit.portrait, 8);
 });
 
