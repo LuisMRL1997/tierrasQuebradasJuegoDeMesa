@@ -17,7 +17,7 @@ Documentos del área: [Progresión](../progression-metadata.md), [catálogo](../
 | Ataque normal contextual, munición, preferencias de combate y cuchillo de turno | `js/systems/combat-basic-attack.mjs`, `ammunition.mjs`, `combat-preferences.mjs`, `turn-knife.mjs` | `tests/integration/ammo-attack.test.mjs`, `tests/integration/multiplayer-campaign.test.mjs` |
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
-| IA enemiga y decisiones tácticas | `js/systems/enemy-ai.mjs` | `tests/integration/enemy-combat-regression.test.mjs` |
+| IA enemiga, desvíos y provocación de Intervención | `js/systems/enemy-ai.mjs`, `js/systems/enemy-turn-targets.mjs` | `tests/unit/enemy-tactics.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
 | Invocaciones, objetivos, impactos y mantenimiento enemigo | `js/systems/enemy-units.mjs`, `js/systems/enemy-strikes.mjs`, `js/systems/enemy-turn-effects.mjs` | `tests/unit/enemy-support.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
 | Preparación de encuentros, reinicios y generación inicial de enemigos | `js/systems/combat-encounter.mjs` | `tests/unit/combat-encounter.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
@@ -68,3 +68,7 @@ Documentos del área: [Progresión](../progression-metadata.md), [catálogo](../
 | Proyección de catálogos y estado vigente para combate | `js/engine/session-combat-context.mjs` | `tests/unit/session-composition-ports.test.mjs` |
 | Conectar un módulo nuevo con el motor | `js/engine/create-game-session.mjs` (dominio), `js/ui/game-presentation.mjs` (presentación), `js/main.mjs` (arranque del navegador) | las tres suites |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
+
+## Diseño del botín
+
+- [Filosofía de recompensas y equipo único](../diseno-recompensas.md): armas derivadas del catálogo base, armaduras y reliquias sin Fuerza/Intelecto y manuales por sección.

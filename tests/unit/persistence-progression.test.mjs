@@ -112,9 +112,9 @@ test('libros, rasgos, reliquias y recompensas operan sobre el estado importado',
   assert.equal(equipRelic(state, character, crystal.id), false);
   character.learned = { charge: 4 };
   assert.equal(relicRemovalBlockFor(state, character, crystal.id, { metrics: () => ({ wisdom: 4, wisdomUsed: 4 }) }),
-    'Libera 2 punto(s) de habilidad antes de retirar esta reliquia.');
+    '');
   assert.deepEqual(unequipRelic(state, character, crystal.id, { metrics: () => ({ wisdom: 4, wisdomUsed: 4 }) }), {
-    ok: false, message: 'Libera 2 punto(s) de habilidad antes de retirar esta reliquia.'
+    ok: true, message: ''
   });
 
   assert.equal(traitAttribute(character, 2, state.party, state.traits), 1);

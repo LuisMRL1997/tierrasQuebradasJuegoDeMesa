@@ -45,7 +45,7 @@ export const BUILD_ARCHETYPES = {
     style('berserker', 'Berserker', 'Entra en combate, acumula Ira y remata objetivos.',
       ['pummel', 'charge', 'berserk', 'baExecute'], ['baIra', 'baCombo', 'baFrenzyTal', 'baMassacre'], [9, 4, 5]),
     style('guardian', 'Guardián', 'Intercepta ataques y protege a tus compañeros.',
-      ['intervene', 'baProvoke', 'guardAura', 'baFrenzyChallenge'], ['baBodyguard', 'baReflex', 'baEndurance'], [4, 0, 5]),
+      ['intervene', 'baProvoke', 'guardAura', 'baFrenzyChallenge'], ['baBodyguard', 'baProtectInstinct', 'baReflex', 'baEndurance'], [4, 0, 5]),
     style('tirador', 'Tirador', 'Encadena proyectiles y ataques concentrados.',
       ['headhunter', 'focusShot', 'heavyShot', 'sniper'], ['baScavenge', 'baFocus', 'baAim', 'baStone'], [9, 1, 7]),
     style('caudillo', 'Caudillo', 'Potencia al grupo y encadena gritos.',

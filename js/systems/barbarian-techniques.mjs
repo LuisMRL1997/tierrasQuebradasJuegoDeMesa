@@ -2,6 +2,7 @@ import {frenzyDexterity,frenzyProtection,furyBoostDamage,frenzyShoutDamage,voice
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 import {BARBARIAN_IRA_CAPACITY as IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 import { ammoPriority } from './ammunition.mjs';
+import { provokeInterceptedEnemy } from './enemy-turn-targets.mjs';
 export function createBarbarianTechniques(context) {
   function iraRank(p){
     if(p?.cls!=='barbaro')return 0;
@@ -117,7 +118,7 @@ export function createBarbarianTechniques(context) {
     if(p.root||(0,context.evImmobile)(p))return null;
     return (0,context.reachable)(p,(0,context.getStats)(p).move+1+(k==='charge'?rushRange((0,context.combatRank)(p,'baRush')):0)).find(q=>(0,context.distance)(q,t)===1)
   }
-  function interceptAttack(t){
+  function interceptAttack(t,attacker){
     const g=t.baGuard;
     delete t.baGuard;
     if(g){
@@ -125,6 +126,8 @@ export function createBarbarianTechniques(context) {
       if((0,context.alive)(p)&&!p.burrow){
         if((0,context.combatRank)(p,'baBodyguard')>=2)(0,context.recoverBattleFV)(p,1,'Guardaespaldas');
         (0,context.log)(p.name+' intercepta el ataque dirigido a '+t.name+'.');
+        if(attacker && (0,context.hasTalent)(p,'baProtectInstinct') && provokeInterceptedEnemy(attacker,p))
+          (0,context.log)(attacker.name+' queda provocado por '+p.name+' hasta terminar su turno.');
         return [p,g.armor]
       }
     }

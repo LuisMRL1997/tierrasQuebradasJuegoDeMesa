@@ -10,6 +10,7 @@ import { mergeSurfaces } from "./quadruped/mesh-builder-quadruped.mjs";
 import { arthropodBody, arthropodEffects, arthropodParts, arthropodRig } from "./rigs/arthropod.mjs";
 import { avianBody, avianEffects, avianParts, avianRig } from "./rigs/avian.mjs";
 import { arthropodMotion, avianMotion, dragonMotion, hydraMotion } from "./rigs/creature-motion.mjs";
+import { crocodileBody, crocodileEffects, crocodileMotion, crocodileRig } from "./rigs/crocodile.mjs";
 import { dragonBody, dragonEffects, dragonParts, dragonRig } from "./rigs/dragon.mjs";
 import { rodentBodies, rodentEffects, rodentMotion, rodentRig } from "./rigs/rodent.mjs";
 import { cobra, serpent } from "./rigs/serpent.mjs";
@@ -23,6 +24,7 @@ const factories = {
   rodent: { rig: rodentRig, motion: rodentMotion, effects: rodentEffects, bodies: rodentBodies, parts: {} },
   serpent: { ...serpent, bodies: { snake: serpent.body }, parts: {} },
   cobra: { ...cobra, bodies: { king_cobra: cobra.body }, parts: {} },
+  crocodile: { rig: crocodileRig, motion: crocodileMotion, effects: crocodileEffects, bodies: { crocodile: crocodileBody }, parts: {} },
 };
 
 function makeAsset(family, rig, groups, motion) {

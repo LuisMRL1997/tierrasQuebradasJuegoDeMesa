@@ -452,8 +452,10 @@ test("equivalenciaIA31", () => {
   .digest('hex');
 const assert=require('node:assert/strict');
 
-// Referencia de regresión tras el rediseño de clases y equipamiento; se excluyen los campos de Ira.
-assert.equal(unchanged.finish(),"7efaf01093d27919126ab1a3e770b416513b660da413d31eb5aef0b5b1eb6004");
+// Nueva referencia: los enemigos pueden rodear unidades cuando no hay una casilla más cercana.
+// Comparada con la base: primera divergencia en la Bestia del caos, nivel 1, sin cambios de tiradas.
+// Se excluyen los campos de Ira.
+assert.equal(unchanged.finish(),"d125fdd63a3f9f2acedfaf754ada315909b19b6242cc882d7665838c2002f215");
 assert.equal(snapshots.count,711);
 assert.equal(randomCalls,6487);
 
@@ -464,7 +466,7 @@ assert.equal(
 
 assert.equal(
  snapshots.finish(),
- '731ec6496c765772b0abdb761e6941254316f529d01ef22fe9de1c506d50d264'
+ '34eddd5cb7a2e66834e96ca7345767b4ac1d63c98e68c615fd6c3069fdea2bb7'
 );
 
 console.log('Fase 3.1: IA enemiga, 711 estados (salvo Ira) y 6487 tiradas: referencia de progresión OK');
@@ -579,13 +581,15 @@ test("equivalenciaTurnos32", () => {
    .update(JSON.stringify(value)).digest('hex');
 
   const assert=require('node:assert/strict');
-  // Referencia del nuevo balance para estados sin Hechicero ni campos de Ira.
-  assert.equal(unchanged.finish(),"377234b008ad3e3a8c633441f3e5a2c8758f7370c59dd35fa3486f39b35bcd38");
-  assert.equal(snapshots.count,1192);
-  assert.equal(randomCalls,5409);
-  assert.equal(hash(rolls),'406fb0e33f2e4b8f4a3b60af33bfdfe56c892869baf10f4fa6e580f14f18cacd');
-  assert.equal(snapshots.finish(),'554be22f160072bc545f26e9f9d69e834aa66e2ca1af052fde738274bea91941');
-  console.log('Fase 3.2: turnos, 1192 estados y 5409 tiradas: referencia de progresión OK');
+  // Referencia tras reorientar acciones cuando cae el objetivo: comparada con la base,
+  // la primera divergencia es el Teurgo que mata a Heroe 1 y lanza Enredadera a Heroe 2.
+  // Las rondas y tiradas posteriores varían por las nuevas decisiones.
+  assert.equal(unchanged.finish(),"e4009b535f63f3e2a8d2958b4fc22e74f1624d68eef68aefbbc68adcc6077b41");
+  assert.equal(snapshots.count,1104);
+  assert.equal(randomCalls,5055);
+  assert.equal(hash(rolls),'0dd2a08f4ff3e978da23194d5e90ba0b6439fdbcbc3f071b9d092a1f70e8a38b');
+  assert.equal(snapshots.finish(),'79ad90829dcf7ab770daef25a9caca807d1ce499ab0360e25f89d024032eab4d');
+  console.log('Fase 3.2: turnos, 1104 estados y 5055 tiradas: referencia de progresión OK');
  }finally{
   Math.random=originalRandom
  }

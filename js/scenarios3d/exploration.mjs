@@ -3,6 +3,8 @@
 import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createActions, KEY_BINDINGS } from '../campaign/input-actions.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
+import { createEncounterCaption } from '../exploration/encounter-caption.mjs';
+import { encounterOpening } from '../exploration/encounter-presentation.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
 import { createPeers } from '../exploration/peers.mjs';
@@ -13,6 +15,7 @@ import { createIndicatorSprites } from '../exploration/indicator-sprites.mjs';
 import { mapSigns } from '../exploration/quest-indicators.mjs';
 import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
+import { urbanAmbience } from '../exploration/urban-ambience.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
 import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
 import {
@@ -24,6 +27,7 @@ import { surfaceAt } from './floor-surface.mjs';
 import { createFootsteps, heardFrom } from '../exploration/footsteps.mjs';
 import { createControls } from './controls.mjs';
 import { createExplorationRenderClock } from './exploration-render-clock.mjs';
+import { createEncounterActors } from './encounter-actors.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
 const STRIDE = 0.55;
@@ -36,13 +40,17 @@ export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
   fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
   // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
-  remote = null, modalOpen = () => false,
+  remote = null, modalOpen = () => false, combatCovered = () => false,
   // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
   region = null, guide = () => {}
 }) {
   // Los GLB de los personajes se comparten entre escenarios en vez de recargarse.
   const loader = createAssetCache();
   const party = createPartyActors(loader);
+  const hostiles = createEncounterActors(view.scene, loader, error => {
+    ui.status.textContent = `No se pudieron mostrar los enemigos. ${error.message}`;
+  });
+  const caption = createEncounterCaption(ui.dialog.ownerDocument);
   const overlay = createSceneOverlay(view.scene);
   const signs = createIndicatorSprites(view.scene);
   const dialogue = createDialogueBox(ui.dialog);
@@ -52,6 +60,7 @@ export function createExploration({
   let npcs = [];
   let trigger = null;
   let guideKind;
+  let soundZone = null;
   let route = [];
   let approach = null;
   let down = new Set();
@@ -88,9 +97,26 @@ export function createExploration({
     map, figures: connected().filter(id => party.get(id)?.root.parent).map(id => ({ id, ...party.pose(id) }))
   } : null);
 
+  function refreshHostiles(changed = false) {
+    const point = leader()?.root.position;
+    if (!map || !point) return;
+    const { right, top } = view.camera;
+    const radius = Math.ceil(Math.hypot(right, top * Math.sqrt(3)) + 4) || Math.ceil(view.zoom * 2);
+    hostiles.sync(map, story, point, radius, walker, changed);
+  }
+
+  function announceEncounter(next) {
+    const opening = map && encounterOpening(map, story, next);
+    if (!opening) return;
+    caption.show(opening.line);
+    if (opening.sound) events.emit('combatPrelude', { sound: opening.sound });
+  }
+
   function commit(next) {
     if (next === story) return;
+    announceEncounter(next);
     story = next;
+    refreshHostiles(true);
     persist(story);
   }
 
@@ -105,6 +131,7 @@ export function createExploration({
   }
 
   function clearActors() {
+    hostiles.clear();
     for (const npc of npcs) npc.dispose();
     npcs = [];
     overlay.clear();
@@ -180,6 +207,7 @@ export function createExploration({
       root.rotation.y = (npc.rotation ?? 0) * Math.PI / 180;
       view.scene.add(root);
     });
+    hostiles.setup(map, members);
     const spawn = map.spawns.find(item => item.id === spawnId) ?? map.spawns[0];
     const positions = places ?? gather(spawn, (spawn.rotation ?? 0) * Math.PI / 180);
     for (const { id, ...pose } of positions) party.place(map, id, pose);
@@ -195,6 +223,7 @@ export function createExploration({
     ui.status.textContent = places || walker.free(spawn.x, spawn.z) ? ''
       : `La aparición «${spawn.id}» está bloqueada.`;
     events.emit('enter', { scenario: map.id });
+    soundZone = null;
     guideKind = undefined;
     guide(map.id);
     events.emit('ambience', {
@@ -459,6 +488,12 @@ export function createExploration({
       remote.moved(party.pose(story.controlled), !!heading);
     }
     hearOthers();
+    refreshHostiles();
+    const zone = urbanAmbience(map.id, leader().root.position, soundZone);
+    if (soundZone !== zone) {
+      soundZone = zone;
+      events.emit('ambienceZone', { scenario: map.id, zone });
+    }
     view.focus.lerp(leader().root.position, Math.min(1, dt * 6));
     if (busy) {
       trigger = null;
@@ -499,7 +534,7 @@ export function createExploration({
     commit(found.state);
     if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
     trigger = nearest(story, map, position);
-    overlay.mark(map, marked());
+    overlay.mark(map, marked().filter(({ item }) => !hostiles.hasFigure(item)));
     signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
     const ambush = trigger && springs(map, trigger.item) ? trigger.item : null;
@@ -528,7 +563,7 @@ export function createExploration({
     const moving = motionPreference.matches && present().some(id =>
       ['walk', 'run'].includes(party.get(id)?.animation));
     const draw = renderClock.next(time, {
-      covered, modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
+      covered: covered || combatCovered(), modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
       visualRevision: view.visualRevision
     });
     if (draw !== null) {
@@ -547,7 +582,9 @@ export function createExploration({
 
   // Estado confirmado por el servidor: la posición propia solo se corrige al entrar en un escenario.
   function sync(next) {
+    announceEncounter(next);
     story = { ...next, controlled: story.controlled };
+    refreshHostiles(true);
     // Un descanso puede haber levantado a alguien.
     const before = down;
     down = fallen();
@@ -591,6 +628,7 @@ export function createExploration({
     // Sustituye el estado lógico, por ejemplo al reiniciar la aventura.
     restore(next) {
       story = next;
+      refreshHostiles(true);
     },
     start() {
       if (active) return;
@@ -627,6 +665,7 @@ export function createExploration({
       window.removeEventListener('keydown', keys);
       releasePointer();
       dialogue.dispose();
+      caption.dispose();
       overlay.dispose();
       signs.dispose();
       party.dispose();

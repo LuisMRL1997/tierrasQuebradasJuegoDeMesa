@@ -117,6 +117,10 @@ const examples = [
     id: "cobra_dorada", name: "Cobra", species: "king_cobra", coatColor: "#8D7238",
     secondaryColor: "#3A2A16", pattern: "scaled", eyeColor: "#E5A21E",
   },
+  {
+    id: "cocodrilo_alcantarillas", name: "Cocodrilo de las alcantarillas", species: "crocodile",
+    coatColor: "#5B773F", secondaryColor: "#ACA66D", pattern: "scaled", eyeColor: "#E5AB43",
+  },
 ];
 
 export const creaturePresets = Object.freeze(Object.fromEntries(examples.map(input =>

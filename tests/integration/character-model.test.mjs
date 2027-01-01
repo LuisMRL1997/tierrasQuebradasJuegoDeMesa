@@ -61,7 +61,7 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  const levels=[1,4,5,7,10,13,16,20];
  const expected={
   aruspice:[97,35],conjurador:[[163,84],[163,84],[163,84],[164,85],[164,85],[165,85],[179,93],[179,93]],
-  evocador:[87,33],arcanista:[77,34],barbaro:[107,36],encantador:[94,33],mistico:[60,28]
+  evocador:[87,33],arcanista:[77,34],barbaro:[108,37],encantador:[94,33],mistico:[60,28]
  };
  for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
   const level=levels[i];
@@ -148,9 +148,9 @@ test('567 fichas, atributos y daños: balance de atributos de las siete clases',
   try{record(p)}finally{ecoRestore()}
  }
  assert.equal(count,567);
- // Regresión del nuevo balance, incluido el subconjunto de cuatro clases.
- assert.equal(otherClasses.digest('hex'),'ede4994fcd9d82747d1bc53aee5b832d9b2f7f9550645adc22e73c45aeac6aff');
- assert.equal(hash.digest('hex'),'3cbb99b5f67700a0625b23c5ee961753486008e22a38a6c8f09db34f1201c4f5');
+ // El Guantelete del Coloso cambia +2 Fuerza por +2 Pericia: 224 de las 567 fichas cambian; las otras 343 son idénticas.
+ assert.equal(otherClasses.digest('hex'),'5c8177ad6ff1e4c6996e4c23d355aa8b7322e99799bfa1416571a16af1f2ff87');
+ assert.equal(hash.digest('hex'),'e0a3c2e5e3ed80818166f0031dd392d3d51d73d2a78506ec50d1b6084bf46f62');
  console.log('567 fichas: nuevo balance de atributos y daños de siete clases OK');
 });
 
@@ -193,9 +193,25 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
   const preserved=entries.filter((_,i)=>!['aruspice','conjurador','evocador','barbaro','encantador','mistico'].includes(entries[Math.floor(i/5)*5][0]));
   assert.equal(createHash('sha256').update(JSON.stringify(preserved)).digest('hex'),
    '37c1c2962588ac2508398b48f39a79701481ed2d77a39f17c130375790c6f4f8');
+  // Instinto protector es la única incorporación a los 150 casos históricos.
+  // El modelo aislado comprueba elegibilidad base; barbaro-progression.test.mjs
+  // cubre el desbloqueo real por nivel a través de la sesión del juego.
+  const barbarianRows=entries.filter((entry,i)=>i%5===0&&entry[0]==='barbaro');
+  assert.equal(barbarianRows.length,3);
+  for(const row of barbarianRows){
+   assert.deepEqual(row[9].filter(([key])=>key==='baProtectInstinct'),[['baProtectInstinct',true]]);
+  }
+  const previousEntries=entries.map((entry,i)=>{
+   if(i%5!==0||entry[0]!=='barbaro')return entry;
+   const row=[...entry];
+   row[9]=row[9].filter(([key])=>key!=='baProtectInstinct');
+   return row;
+  });
+  assert.equal(createHash('sha256').update(JSON.stringify(previousEntries)).digest('hex'),
+   'ab7cc98c3645c073f0dc0d2ec7b336557021ab176478589602f2f678443a3066');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'ab7cc98c3645c073f0dc0d2ec7b336557021ab176478589602f2f678443a3066'
+   entries:150,randomCalls:0,hash:'fec26e0fd95a066edade053babeefcca42219d234d13c3c99b7701a3c3014f4a'
   });
   console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}

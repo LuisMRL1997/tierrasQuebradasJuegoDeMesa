@@ -32,6 +32,7 @@ CASES = [
     ("serpiente_verde", "Serpiente de pradera", "snake"),
     ("serpiente_coral", "Serpiente coral", "snake"),
     ("cobra_dorada", "Cobra", "king_cobra"),
+    ("cocodrilo_alcantarillas", "Cocodrilo de las alcantarillas", "crocodile"),
 ]
 
 
@@ -312,7 +313,7 @@ def verify_viewer(page, screenshots):
     page.keyboard.press("Tab")
     expect(page.locator("#species")).to_be_focused()
     assert not errors, "\n".join(errors)
-    print("Visor de criaturas: ocho familias, 26 ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
+    print(f"Visor de criaturas: {len(CASES)} ejemplos, cámara, clips, cabezas de hidra, esqueleto y JSON; 0 errores de consola o página.")
 
 
 if __name__ == "__main__":

@@ -1,3 +1,4 @@
+import { isRegionBoss } from '../data/region-foes.mjs';
 import { breakArmor, clampBrokenArmorResources } from './armor-break.mjs';
 import * as enemyGeneration from './enemy-generation.mjs';
 import * as enemyStats from './enemy-stats.mjs';
@@ -185,7 +186,7 @@ function createEnemies(state,map,foe) {
 function createRoster(roster) {
   return roster.map((unit,i)=>({
     ...structuredClone(unit),id:'e'+i,x:9-Math.floor(i/10),y:i%10,
-    durCap57:unit.armorDur,armorCap57:unit.armor,maxFV:0,fv:0,stun:0,root:0,corrupt:0,aberration:true
+    durCap57:unit.armorDur,armorCap57:unit.armor,maxFV:0,fv:0,stun:0,root:0,corrupt:0,aberration:!isRegionBoss(unit)
   }));
 }
 

@@ -4,6 +4,7 @@ import { createParticles, PARTICLES } from '../scenarios3d/ambience.mjs';
 import { composeBattle } from '../scenarios3d/battle-composition.mjs';
 import { boardTransform, ENGINE_BOARD, regionOf, withRegion } from '../scenarios3d/battle-region.mjs';
 import { buildMap } from '../scenarios3d/builder.mjs';
+import { arenaPresentation } from './arena-presentation.mjs';
 import { segmentHitsBox } from '../scenarios3d/collision.mjs';
 import { dressMap, loadRegistry, loadScenario, resolveScenario } from '../scenarios3d/registry.mjs';
 import { LIGHTING } from '../scenarios3d/materials.mjs';
@@ -93,15 +94,18 @@ export function createScenery(scene) {
             throw new Error('El escenario no tiene una región de 10 × 10 casillas.');
           }
           const composed = composeBattle(map, walls);
-          next = await buildMap(composed.map);
+          const presentation = arenaPresentation(composed.map);
+          next = await buildMap(composed.map, { presentation });
           const pickable = [...composed.tiles].map(([index, tile]) => {
             next.objects[index].userData.tile = tile;
             return next.objects[index];
           });
           nextCurrent = {
-            id: reference.scenario, revision: request, map, pickable, props: new Set([...composed.tiles.values(), ...composed.covered]),
+            id: reference.scenario, revision: request, pickable, props: new Set([...composed.tiles.values(), ...composed.covered]),
+            map: { ...map, atmosphere: { ...map.atmosphere, ...presentation?.atmosphere } },
             transform: boardTransform(region),
-            lighting: { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting }
+            lighting: { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting, ...presentation?.lighting },
+            sky: presentation?.lighting?.sky
           };
         }
       } catch (error) {

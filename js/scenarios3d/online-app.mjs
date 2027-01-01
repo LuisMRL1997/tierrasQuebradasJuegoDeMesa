@@ -230,7 +230,12 @@ function start(api) {
       roster(state);
       progress.follow(state, { id: 'online' });
       notice(state);
-      if (state.phase === 'battle') return fight.open();
+      if (state.phase === 'battle') {
+        if (api.view().connection === 'live' && exploration?.map && scenario === state.exploration.combat?.scenario) {
+          exploration.sync(local(state.exploration));
+        }
+        return fight.open();
+      }
       locate(state).catch(() => {});
       if (scenarioOf(state.exploration, own) !== scenario) return show(state);
       exploration.sync(local(state.exploration));

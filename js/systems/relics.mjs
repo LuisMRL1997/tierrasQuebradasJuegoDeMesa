@@ -28,6 +28,15 @@ export function equippedRelicKeys(p, inventory, catalog = REL) {
   return (p?.gear?.relics || []).map(value => relicKey(value, inventory, catalog)).filter(Boolean);
 }
 
+// Compatibilidad de importación: solo presupuestos que existían antes del rebalance.
+export function legacyRewardGearBudget(p, inventory) {
+  const keys = new Set(equippedRelicKeys(p, inventory));
+  return {
+    strength: 2 * Number(keys.has('colossusGauntlet')) + Number(keys.has('raiderClaw')) + Number(keys.has('veteranInsignia')),
+    wisdom: 2 * Number(keys.has('foresightCrystal'))
+  };
+}
+
 export function hasRelic(p, key, inventory, catalog = REL) {
   return equippedRelicKeys(p, inventory, catalog).includes(key);
 }

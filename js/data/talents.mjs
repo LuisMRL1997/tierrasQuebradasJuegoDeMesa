@@ -719,6 +719,7 @@ export const TAL_ORDER = [
   "baConductor3",
   "baFocus3",
   "baAim3",
+  "baProtectInstinct",
 ];
 
 export const TALENT_GROUPS = {

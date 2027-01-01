@@ -10,7 +10,7 @@ const lighting = {
   sun: '#e7ceab', sunIntensity: 0.81, sunPosition: [-4, 9, -6], sunShadows: false
 };
 
-export function sewerPresentation(map) {
+export function sewerPresentation(map, { board } = {}) {
   if (!isSewer(map)) return null;
   const { own, dispose } = artResources();
   const water = sewerWater(map);
@@ -20,7 +20,7 @@ export function sewerPresentation(map) {
   return {
     lighting,
     atmosphere: sewerAtmosphere,
-    decorate: sewerArchitecture(map, materials, own),
+    decorate: sewerArchitecture(map, materials, own, board),
     ground(root, cells) {
       const floor = sewerFloor(map, cells);
       const cutouts = [...channelCutouts(water), ...grates.map(footprintBox)];
@@ -35,7 +35,7 @@ export function sewerPresentation(map) {
     dress(root) {
       dressWater(root, water, materials, own);
       dressGrates(root, grates, materials, own);
-      update = sewerEffects(root, water, own);
+      if (!board) update = sewerEffects(root, water, own);
     },
     update(dt, level, camera) {
       update?.(dt, level, camera);

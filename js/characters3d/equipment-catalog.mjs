@@ -36,7 +36,7 @@ export const weapons = Object.freeze(Object.fromEntries([
   ["lanza", "Lanza", "two_hand", "socket_hand_r", 513],
   ["varita_magica", "Varita mágica", "one_hand", "socket_hand_r", 534],
   ["cuchilla_demolicion", "Cuchilla de demolición", "one_hand", "socket_hand_r", 30],
-  ["daga_serpiente", "Daga de la serpiente", "one_hand", "socket_hand_r", 556],
+  ["daga_serpiente", "Colmillo de serpiente pequeño", "one_hand", "socket_hand_r", 556],
 ].map(([id, label, grip, socket = "socket_hand_r", catalogIndex], index) => [id, Object.freeze({
   id, catalogIndex: catalogIndex ?? index, label, grip, socket,
   asset: `${equipmentPath}/weapons/${id}.glb`,

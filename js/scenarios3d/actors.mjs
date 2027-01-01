@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { AnimationPlaybackController } from '../animations3d/playback-controller.mjs';
 import { createCharacterAssembler } from '../characters3d/assembler.mjs';
 import { characterPresets } from '../characters3d/presets.mjs';
+import { cazalCivilians } from '../characters3d/cazal-civilians.mjs';
 import { creaturePresets } from '../creatures3d/presets.mjs';
 import { createBestiaryAssembler } from '../monsters3d/bestiary-assembler.mjs';
 import { monsterPresets } from '../monsters3d/presets.mjs';
@@ -28,18 +29,18 @@ function highlight(root) {
   return { mark, release };
 }
 
-export async function createActor(preset, loader, { hero = false } = {}) {
-  const bestiary = typeof preset === 'string' ? creaturePresets[preset] ?? monsterPresets[preset] : null;
+export async function createActor(preset, loader, { hero = false, model: bestiaryModel = null, staticPose = false } = {}) {
+  const bestiary = bestiaryModel ?? (typeof preset === 'string' ? creaturePresets[preset] ?? monsterPresets[preset] : null);
   const assembler = await (bestiary ? createBestiaryAssembler : createCharacterAssembler)({ loader });
   // Admite el nombre de un preset o la ficha completa del personaje.
-  await assembler.apply(bestiary ?? (typeof preset === 'string' ? characterPresets[preset] : preset));
+  await assembler.apply(bestiary ?? (typeof preset === 'string' ? characterPresets[preset] ?? cazalCivilians[preset] : preset));
   const { model } = assembler;
   if (bestiary) model.scale.multiplyScalar(ACTOR_HEIGHT / HUMANOID_HEIGHT);
   else {
     const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
     model.scale.multiplyScalar(ACTOR_HEIGHT / size.y);
   }
-  model.traverse(node => { if (node.isMesh) node.castShadow = true; });
+  model.traverse(node => { if (node.isMesh) node.castShadow = !staticPose; });
   const root = new THREE.Group();
   root.add(model);
   const halo = hero ? highlight(root) : null;
@@ -64,5 +65,6 @@ export async function createActor(preset, loader, { hero = false } = {}) {
     }
   };
   actor.play('idle');
+  if (staticPose) actor.update(0);
   return actor;
 }

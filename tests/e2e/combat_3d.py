@@ -294,6 +294,38 @@ def run(page):
     return moved
 
 
+def mobile_victory(browser, game):
+    page = browser.new_page(viewport={"width": 390, "height": 844}, has_touch=True,
+                            is_mobile=True, reduced_motion="reduce")
+    page.goto(CLASSIC)
+    enter_archive(page)
+    game = json.loads(json.dumps(game))
+    hero = game["party"][0]
+    blocked = {(wall["x"], wall["y"]) for wall in game["walls"]}
+    x, y = next((x, y) for x in range(max(0, hero["x"] - 1), min(10, hero["x"] + 2))
+                for y in range(max(0, hero["y"] - 1), min(10, hero["y"] + 2))
+                if (x, y) not in blocked and (x, y) != (hero["x"], hero["y"]))
+    for enemy in game["enemies"]:
+        enemy["hp"] = 0
+    game["enemies"][0].update(x=x, y=y, hp=1)
+    title = "Combate libre móvil"
+    page.locator('input[type=file]').set_input_files({
+        "name": f"{title}.json", "mimeType": "application/json", "buffer": json.dumps(game).encode()
+    })
+    start_3d(page)
+    page.locator(f'.tile[data-x="{x}"][data-y="{y}"]').dispatch_event("click")
+    confirm = page.get_by_role("button", name="Confirmar", exact=True)
+    if confirm.is_visible():
+        confirm.tap()
+    page.get_by_role("button", name="Omitir", exact=True).tap()
+    victory = page.get_by_text("Encuentro superado", exact=True)
+    expect(victory).to_be_visible(timeout=15000)
+    assert snapshot(page, title)["phase"] == "victory"
+    page.get_by_role("combobox", name="Sección del refugio").select_option("journal")
+    expect(page.get_by_role("heading", name="Diario de la investigación")).to_be_visible()
+    page.close()
+
+
 def check_cdn_failure(page, game):
     title = "Prueba sin CDN"
     pattern = "**/three@0.170.0/**"
@@ -340,6 +372,7 @@ if __name__ == "__main__":
                 browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                      args=["--enable-unsafe-swiftshader"])
                 game = run(browser.new_page(viewport={"width": 1440, "height": 900}))
+                mobile_victory(browser, game)
                 check_cdn_failure(browser.new_page(viewport={"width": 1440, "height": 900}), game)
                 browser.close()
         finally:
