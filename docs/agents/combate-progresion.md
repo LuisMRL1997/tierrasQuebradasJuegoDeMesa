@@ -34,6 +34,7 @@ Documentos del área: [Progresión](../progression-metadata.md), [catálogo](../
 | Metadatos de aprendizaje, familias y especializaciones | `js/data/character-rule-definitions.mjs` | `tests/integration/character-model.test.mjs` |
 | Categorías, niveles, sinergias y afinidades por clase | `skillMetadata` y `talentMetadata` en `js/data/classes/`, `js/data/progression-metadata.mjs` | `tests/unit/progression.test.mjs` |
 | Clasificación de la build, descartes y requisitos de creación | `js/systems/build-*.mjs`, `progression-rules.mjs`, `creation-requirements.mjs` | `tests/unit/progression.test.mjs`, `tests/integration/progression-session.test.mjs` |
+| Arquetipos orientativos y sinergias entre habilidades y talentos | `js/data/build-archetypes.mjs`, `js/systems/build-archetypes.mjs` vía `build-progression.mjs` | `tests/unit/build-archetypes.test.mjs`; [diseño](../build-archetypes.md) |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Catálogo inicial y filtros por Fuerza del creador (incluida la sala) | `js/data/equipment-progression.mjs`, `js/ui/equipment.mjs`, `js/engine/command-character.mjs` | `tests/unit/equipment.test.mjs`, `tests/unit/character-rules.test.mjs`, `tests/e2e/creator_3d.py` |
 | Armaduras de jugador y rotura de ultraligera | `js/data/armor.mjs`, `js/systems/armor-break.mjs` | `tests/integration/equipment-redesign.test.mjs` |
