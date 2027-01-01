@@ -149,7 +149,7 @@ export function markEther({document,state,p,selected,at,alive,evCorpse,evImmobil
       t.evPreserve?'Preservación':'',
       t.evPossess?'Poseído':'',
       t.evPath?'Senda espectral':'',
-      t.spFearHit?'Pavor: −1 daño':'',
+      t.spFearHit?'Pavor: −'+Number(t.spFearHit)+' daño':'',
       t.spFearMove?'Pavor: −1 movimiento':'',
       p.spMarks?.[t.id]?'Materialización +'+p.spMarks[t.id]:'',
       vineBound(t)?'Parras ×'+Math.max(...Object.values(t.bindingVines)):'',

@@ -1,3 +1,4 @@
+import {frenzyRank,useCount,grantRewardAction} from './barbarian-progression-effects.mjs';
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 export function createBarbarianCombatTalents(context) {
   function combatRank(p,k){
@@ -18,18 +19,20 @@ export function createBarbarianCombatTalents(context) {
     if(!(0,context.alive)(p)||!t.id.startsWith('e')||(0,context.alive)(t)||p.cls!=='barbaro')return;
     const n=(0,context.combatRank)(p,'baThirst');
     if(n)(0,context.recoverBattleFV)(p,1,'Sed de combate');
-    if(n===2&&!p.baThirstUsed){
-      p.baThirstUsed=true;
-      if((0,context.current)()===p)p.actions++;else p.baPendingAction=true;
+    if(n>=2&&useCount(p.baThirstUsed)<n-1){
+      p.baThirstUsed=useCount(p.baThirstUsed)+1;
+      grantRewardAction(p,(0,context.current)());
       (0,context.log)(p.name+' · Sed de combate concede una acción adicional.')
     }
-    if((0,context.combatRank)(p,'baHowl')&&(0,context.iraRank)(p))(0,context.earnIra)(p)
+    if((0,context.combatRank)(p,'baHowl')&&(0,context.iraRank)(p))(0,context.generateIra)(p,(0,context.combatRank)(p,'baHowl'))
   }
   function battleHit(p,t,n,ignore=0,direct=false){
     const was=(0,context.alive)(t),v=(0,context.ownedDamage40)(p,t,n,ignore);
-    if(direct&&v>0&&(0,context.alive)(t)&&t.id?.startsWith('e')&&p.baFrenzyState?.type==='baFrenzyChallenge'&&!p.baFrenzyProvoked){
-      if(!t.tauntImmune){
+    if(direct&&v>0&&(0,context.alive)(t)&&t.id?.startsWith('e')&&p.baFrenzyState?.type==='baFrenzyChallenge'){
+      const ids=p.baFrenzyProvokedIds||[],count=p.baFrenzyProvoked?Math.max(1,ids.length):0;
+      if(!t.tauntImmune&&count<(frenzyRank(p)>=4?2:1)&&!ids.includes(t.id)){
         p.baFrenzyProvoked=true;
+        p.baFrenzyProvokedIds=p.baFrenzyProvokedIds?.length?[...ids,t.id]:[t.id];
         t.baChallenge={id:p.id,turns:1};
         (0,context.log)(p.name+' provoca a '+t.name+' con Frenesí de desafío.')
       }
@@ -61,12 +64,13 @@ export function createBarbarianCombatTalents(context) {
     if(!(0,context.alive)(t)||t.dodged||!t.id.startsWith('e'))return;
     if(p.casting==='hit'&&(0,context.contactBasic)(p))(0,context.weaponHit40)(p,t);
     const c=(0,context.combatRank)(p,'baCleave'),r=(0,context.combatRank)(p,'baRend');
-    if(c&&(p.baCleaveHits||0)<(c===2?3:1)&&(p.casting==='hit'?(0,context.contactBasic)(p):(0,context.contactSkill)(p.casting))){
+    if(c&&(p.baCleaveHits||0)<(c>=2?3:1)&&(p.casting==='hit'?(0,context.contactBasic)(p):(0,context.contactSkill)(p.casting))){
       p.baCleaveHits=(p.baCleaveHits||0)+1;
       if(t.armor>0){
-        t.armor--;
+        const loss=Math.min(t.armor,c>=3?2:1);
+        t.armor-=loss;
         if(!t.armor)t.armorDur=0;
-        (0,context.log)('Hendidura · '+t.name+' pierde 1 de armadura.')
+        (0,context.log)('Hendidura · '+t.name+' pierde '+loss+' de armadura.')
       }
     }
     if(crit&&v>0&&r){
@@ -76,10 +80,10 @@ export function createBarbarianCombatTalents(context) {
   }
   function beginCombatTalentTurn(next, p){
     next(p);
-    if(p.cls==='barbaro')delete p.baFrenzyProvoked;
+    if(p.cls==='barbaro'){delete p.baFrenzyProvoked;delete p.baFrenzyProvokedIds;delete p.baFrenzyGuardUsed;}
     if(p.baPendingAction&&(0,context.alive)(p)){
+      p.actions+=useCount(p.baPendingAction);
       delete p.baPendingAction;
-      p.actions++;
       (0,context.log)(p.name+' · Acción de Sed de combate disponible.')
     }
   }
@@ -87,15 +91,15 @@ export function createBarbarianCombatTalents(context) {
     return k==='sniper'||k==='focusShot'||k==='heavyShot'
   }
   function focusLimit(p){
-    return (0,context.combatRank)(p,'baFocus')===2?3:4
+    return 5-Math.max(1,(0,context.combatRank)(p,'baFocus'))
   }
   function loadedShot(p,k){
     if(k==='focusShot')return !!(0,context.combatRank)(p,'baFocus')&&p.baFocusCount>=(0,context.focusLimit)(p);
     return k==='heavyShot'&&!!p.baAim&&!p.talTurn?.aimUsed
   }
   function shotCost(p,k){
-    if(k==='focusShot')return (0,context.loadedShot)(p,k)&&(0,context.combatRank)(p,'baFocus')===2?0:1;
-    return (0,context.loadedShot)(p,k)&&(0,context.combatRank)(p,'baAim')===2?1:3
+    if(k==='focusShot')return (0,context.loadedShot)(p,k)&&(0,context.combatRank)(p,'baFocus')>=2?0:1;
+    return (0,context.loadedShot)(p,k)&&(0,context.combatRank)(p,'baAim')>=2?3-(0,context.combatRank)(p,'baAim'):3
   }
   function shotOptions(p){
     return [...((0,context.contactBasic)(p)?[]:['equipped']),...(0,context.barbAmmo)(p)]
@@ -140,11 +144,12 @@ export function createBarbarianCombatTalents(context) {
   function berserk(p){
     (p.baFinishers??={}).berserk=true;
     p.baFrenzy=true;
-    (0,context.grantPhysical)(p,2);
-    p.berserk59=2;
+    const actions=(0,context.combatRank)(p,'baFrenzyTal')>=3?3:2;
+    (0,context.grantPhysical)(p,actions);
+    p.berserk59=actions;
     (0,context.earnIra)(p);
     (0,context.earnIra)(p);
-    (0,context.log)(p.name+' activa Berserker · 2 acciones físicas.')
+    (0,context.log)(p.name+' activa Berserker · '+actions+' acciones físicas.')
   }
   function provoke(p,t){
     (p.baFinishers??={}).baProvoke=true;

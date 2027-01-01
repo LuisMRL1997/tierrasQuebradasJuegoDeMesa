@@ -1,7 +1,7 @@
 // Metadatos inventados sobre claves reales del Bárbaro: solo sirven para probar el sistema.
 export const EXAMPLE_METADATA = Object.freeze({
   skills: {
-    strike: { categories: ['initialOffense', 'offense'] },
+    pummel: { categories: ['initialOffense', 'offense'] },
     charge: {
       categories: ['offense', 'mobility'],
       levels: [1, 3, 5],

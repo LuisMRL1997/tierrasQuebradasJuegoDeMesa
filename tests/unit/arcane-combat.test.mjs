@@ -105,7 +105,7 @@ test('Ralentizar limita los objetivos por lanzador y conserva el efecto de otro 
 
 test('el empuje respeta anclaje y aplica colisión una sola vez cuando se bloquea',()=>{
   const {c,calls,control}=fixture();
-  const p=hero({casting:'acCollision',talents:['acForce2']});
+  const p=hero({casting:'acCollision',talents:['acForce3']});
   const t=hero({id:'e0',x:1}), other=hero({id:'e1',x:3});
   c.free=(x,y)=>x!==3;
   c.at=()=>other;
@@ -230,10 +230,10 @@ test('las definitivas y técnicas de un uso respetan nivel, reserva y contadores
     AC_ONCE:['acWish'],AC_TURN:['acTeleport','acClone'],
     personalUsable:()=>true,normBlocked:()=>false
   });
-  const p=hero({level:4,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
+  const p=hero({level:19,actions:4,learned:{acWish:1,acTeleport:1,acClone:1}});
   const allowed=rules.canUseLayer(()=>true);
   assert.equal(allowed(p,'acWish'),false);
-  p.level=5;
+  p.level=20;
   assert.equal(allowed(p,'acWish'),true);
   p.actions=3;
   assert.equal(allowed(p,'acWish'),false);
@@ -542,12 +542,12 @@ test('la Singularidad en área genera una sola carga y Convergencia convierte el
 });
 
 test('Drenar vida cura según Voracious y Consume devuelve FV al rematar',()=>{
-  const {c,p,t,exec}=harness({learned:{acDrain:1},talents:['acVoracious2'],hp:5,fv:2,acTachions:3,acOverload:0});
+  const {c,p,t,exec}=harness({learned:{acDrain:1},talents:['acVoracious3'],hp:5,fv:2,acTachions:3,acOverload:0});
   const restored=[];
   c.restore=(owner,amount)=>restored.push(amount);
   c.acHit=(attacker)=>{attacker.acExecCrit=true;attacker.acLastCrit=true;return 10;};
   exec('acDrain',t);
-  assert.deepEqual(restored,[8],'Voracious II duplica el límite de curación en crítico');
+  assert.deepEqual(restored,[8],'Voracious III duplica el límite de curación en crítico');
   const kill=harness({learned:{acDrain:1},talents:['acConsume'],hp:5,fv:2,acTachions:0,acOverload:0});
   kill.c.acFV=(owner,amount)=>{owner.fv+=amount;};
   kill.c.acHit=(attacker)=>{kill.t.hp=0;return 10;};
@@ -692,7 +692,7 @@ test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimient
   assert.equal(pull.t.x,2,'Atracción se detiene antes de la casilla del Arcanista');
   assert.deepEqual(hits,[['e0',4]]); // 2 base + 2 de Maestría
   assert.equal(pull.p.talTurn.acMasteryUsed,true);
-  const collision=harness({learned:{acCollision:1},talents:['acForce2']});
+  const collision=harness({learned:{acCollision:1},talents:['acForce3']});
   let collisionHit=null;
   const pres=[];
   collision.c.free=(x,y)=>!(x===3&&y===1);
@@ -702,4 +702,109 @@ test('Empuje, atracción y colisión aplican desplazamiento, daño y aturdimient
   assert.equal(collisionHit,5);
   assert.deepEqual([collision.t.x,collision.t.stun,collision.p.talTurn.acForce],[2,1,true]);
   assert.deepEqual(pres,[['e0',3]]);
+});
+
+test('Tallado III solo incrusta piedras de Ráfaga y extraerlas no fabrica munición', () => {
+  const { projectiles } = fixture();
+  const p = hero({ talents: ['acCarve','acCarve2','acCarve3'] });
+  const t = hero({ id: 'e0' });
+  projectiles.acStore(p,t,'throwStone');
+  assert.equal(projectiles.acNum(t,p),0);
+  projectiles.acStore(p,t,'throwStone',true);
+  t.dodged=true;
+  projectiles.acStore(p,t,'throwStone',true);
+  t.dodged=false;
+  projectiles.acStore(p,t,'throwKnife');
+  assert.deepEqual(t.acEmbedded,{p0:{stone:1,knife:1}});
+  projectiles.acRecover(p,t);
+  assert.deepEqual(p.inventory,{knife:1});
+  assert.equal(projectiles.acNum(t,p),0);
+});
+
+test('Vacío profundo, Impacto devastador y Drenaje voraz aplican los tres rangos', () => {
+  for (const rank of [1,2,3]) {
+    const key = name => name+(rank===1?'':rank);
+    const deep=harness({level:9,learned:{acVoid:1},talents:[key('acDeep')]});
+    let amount;
+    deep.c.acHit=(_,__,base)=>{amount=base;return 1;};
+    deep.exec('acVoid');
+    assert.equal(amount,[6,10,15][rank-1]);
+    const collapse=harness({level:9,learned:{acCollapse:1},talents:[key('acDevastate')]});
+    let returned=0;
+    collapse.c.acHit=(p,t,base)=>{p.acLastCrit=true;amount=base;return 1;};
+    collapse.c.acFV=(_,fv)=>returned+=fv;
+    collapse.exec('acCollapse');
+    assert.equal(amount,[10,15,15][rank-1]);
+    assert.equal(returned,rank===3?1:0);
+    const drain=harness({learned:{acDrain:1},talents:[key('acVoracious'),key('acConsume')]});
+    let heal=0, fv=0;
+    drain.c.acHit=p=>{p.acLastCrit=true;drain.t.hp=0;return 20;};
+    drain.c.restore=(_,n)=>heal=n;
+    drain.c.acFV=(_,n)=>fv=n;
+    drain.exec('acDrain');
+    assert.equal(heal,[3,4,8][rank-1]);
+    assert.equal(fv,rank);
+  }
+});
+
+test('Perforación profunda conserva el bono de daño e ignora 0/50/100 % de armadura', () => {
+  for (const rank of [1,2,3]) {
+    const {c,p,t,exec}=harness({learned:{acEmbed:1},talents:['acPierce'+(rank===1?'':rank)]},{armor:5});
+    p.attrs=Array(10).fill(0);
+    c.effectiveAttr=()=>0;
+    let hit;
+    c.presenceHit=(_,target,amount,defense)=>hit=[amount,defense];
+    exec('acEmbed');
+    assert.deepEqual(hit,[4,[0,2,5][rank-1]]);
+    assert.equal(t.acEmbedded.p0,undefined);
+  }
+});
+
+test('Inercia temporal III mantiene tres objetivos y Fuerza de impacto II no aturde', () => {
+  const {c,control}=fixture();
+  const p=hero({talents:['acInertia3','acForce2']});
+  const enemies=Array.from({length:4},(_,i)=>hero({id:'e'+i,x:1,y:1}));
+  c.state.enemies=enemies;
+  for (const enemy of enemies) control.slow27(p,enemy);
+  assert.deepEqual(enemies.map(e=>e.acSlow?.p0),[undefined,2,2,2]);
+  c.free=()=>false;
+  c.at=()=>null;
+  c.presenceHit=()=>{};
+  control.acShift(p,enemies[0],1,0,3,1);
+  assert.equal(enemies[0].stun,undefined);
+});
+
+test('Segar, Desintegración crítica y Emboscada escalan sin multiplicar las activaciones', () => {
+  for (const rank of [1,2,3]) {
+    const key = name => name+(rank===1?'':rank);
+    const {c,offense}=fixture({effectiveAttr:()=>0});
+    const p=hero({level:9,casting:'acDis',learned:{acDis:1},talents:[key('acCrit'),key('acReap'),key('acAmbush')]});
+    const t=hero({id:'e0',hp:100,armor:5});
+    let damage, restored=0;
+    Object.assign(c,{armContribution:()=>0,skill58:()=>0,battlePresence:()=>0,takeCry:()=>0,distDamageCut:()=>0,spectralStrike:()=>0,
+      restore:(_,amount)=>restored+=amount,damage:(target,amount,ignore)=>{damage=[amount,ignore];target.hp-=amount;return amount;}});
+    offense.acHit(p,t,4,{forced:true});
+    assert.deepEqual(damage,[6+(rank===1?4:9),rank===3?5:0]);
+    p.casting='acCollapse';p.learned.acCollapse=1;p.acAmbush=true;
+    offense.acHit(p,t,4,{forced:true,melee:true});
+    assert.equal(damage[0],6+Math.min(2,rank)+[2,6,11][rank-1]);
+    assert.equal(p.acAmbush,false);
+    assert.equal(restored,rank===3?2:1);
+    offense.acHit(p,t,4,{forced:true,melee:true});
+    assert.equal(damage[0],6+Math.min(2,rank));
+  }
+});
+
+test('Extracción masiva y Dilatación temporal amplían el radio y movimiento a cada rango', () => {
+  for(const rank of [1,2,3]){
+    const key = name => name+(rank===1?'':rank);
+    const {c,p,t,exec}=harness({talents:[key('acMass'),key('acDilation')],learned:{acExtract:1,acHaste:1}});
+    c.state.enemies=[t,...[1,2,3,4].map(i=>hero({id:'e'+i,x:t.x+i,y:t.y}))];
+    const targets=[];
+    c.presenceHit=(_,target)=>targets.push(target.id);
+    exec('acExtract');
+    assert.deepEqual(targets,Array.from({length:rank+1},(_,i)=>'e'+i));
+    exec('acHaste',p);
+    assert.equal(p.acHasteMove,rank);
+  }
 });

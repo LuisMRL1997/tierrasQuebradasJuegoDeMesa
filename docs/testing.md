@@ -87,6 +87,8 @@ Las pruebas de persistencia usan almacenamiento en memoria o un perfil vacío co
 - `tests/integration/campaign-persistence-regression.test.mjs`, `character-campaign-regression.test.mjs` y `tests/unit/persistence-progression.test.mjs` verifican campañas reales, formatos anteriores y progresión.
 - Un cambio en la forma del estado guardado necesita migración en la carga, validación en la importación y una prueba con un guardado de la forma anterior. Los índices y claves persistidos no se reordenan ni se borran.
 
+- El selector inicial de equipo se comprueba con los catálogos reales (0/1/3/5 F, sin grado 0 en dos manos ni auxiliares), desequipado directo y catálogo completo durante campaña. `tests/e2e/creator_3d.py` verifica los filtros y la mano libre en el creador.
+
 ## Cliente conectado y combate cooperativo
 
 `node --test tests/unit/room-client.test.mjs tests/unit/multiplayer-board.test.mjs tests/integration/multiplayer-client.test.mjs`

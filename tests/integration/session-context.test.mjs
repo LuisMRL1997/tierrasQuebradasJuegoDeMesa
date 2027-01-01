@@ -68,9 +68,9 @@ test('equivalencia 6.5: dos sesiones, selección, navegación y reapertura', () 
     };
     assert.deepEqual(result, {
       entries: 12, randomCalls: 31,
-      stateHash: '7d84a4e7412b71e0b70cf215b7c2c76e7b5a023991d8553e7b5ef01ae686fca4',
+      stateHash: 'edb922184d1145dec5f0263b1722eb8d3ae9128167558871ea56d06458f8e107',
       randomHash: 'a16e9c82fba6c7223c92f248c353f2713a59e2ffc66266d50a154dfceb380cad',
-      saveHash: '3158e95a896c085ca37b6b3e2c2ad9f0f84cabee4e841919af88907023dac2c1'
+      saveHash: '392e7e647efd100ea56a921b9892caa4fd39058c03262acfea35d3a2e518f731'
     });
   } finally {
     Math.random = originalRandom;

@@ -1,4 +1,6 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 // Repertorio, adquisición y coste de habilidades del personaje.
+import { needsInitialSkill } from './creation-requirements.mjs';
 // Habilidades que solo pueden aprenderse después de otra.
 export const SKILL_PREREQUISITES = Object.freeze({
   enTime: 'pulse', scratch: 'tiger', radDrainingSeeds: 'radGrass', radTempt: 'expiation'
@@ -60,12 +62,13 @@ export function createCharacterLearning(context, rules) {
   // Nivel exigido por un rango: el del catálogo, sin rebajar el propio de las definitivas.
   const requiredLevel=(k,n=1)=>Math.max(
     rules?.requiredLevel('skill',k,n)??1,
-    isUlt(k)?((context.BA25.includes(k)||context.EN37.includes(k))?10:5):1
+    isUlt(k)?ULTIMATE_LEVEL:1
   );
-  const maxSkill26=k=>isUlt(k)||['invokedragon','radPrayer','radDrainingSeeds'].includes(k)?1:5;
+  const maxSkill26=k=>isUlt(k)||['invokedragon','radPrayer','radDrainingSeeds','fury','link','imitate'].includes(k)?1:5;
   function canRank(p,k) {
     const needed=SKILL_PREREQUISITES[k];
-    return (!needed||rank(p,needed)>0)&&skillPool(p).includes(k)&&rank(p,k)<maxSkill26(k)&&
+    const pool=skillPool(p);
+    return !needsInitialSkill(p,k,pool,rank,rules)&&(!needed||rank(p,needed)>0)&&pool.includes(k)&&rank(p,k)<maxSkill26(k)&&
       (p.level??1)>=requiredLevel(k,rank(p,k)+1)&&
       (!isUlt(k)||!context.ULT.some(u=>rank(p,u)));
   }

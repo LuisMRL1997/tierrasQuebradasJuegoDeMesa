@@ -55,11 +55,19 @@ export function createBuildAdvice({ progression, owns, escape: e }) {
       `${group('Habilidades', 'skill', all.skill)}${group('Talentos', 'talent', all.talent)}</details>`;
   }
 
-  // Los rangos de un talento se mantienen juntos; la familia sube con su mejor clasificado.
+  // Agrupa los rangos de una familia solo si comparten disponibilidad.
+  // Un rango futuro nunca aparece delante de un talento desbloqueado.
   function sortFamilies(player, keys) {
-    const family = key => key.replace(/[2-5]$/, '');
-    const order = [...new Set(progression.sort(player, 'talent', keys).map(family))];
-    return [...keys].sort((left, right) => order.indexOf(family(left)) - order.indexOf(family(right)));
+    const family = new Map(), groups = new Map();
+    for (const key of keys) {
+      const blocked = progression.evaluate(player, 'talent', key).requirements.length > 0;
+      const group = `${Number(blocked)}:${key.replace(/[2-5]$/, '')}`;
+      family.set(key, group);
+      if (!groups.has(group)) groups.set(group, []);
+      groups.get(group).push(key);
+    }
+    const order = [...new Set(progression.sort(player, 'talent', keys).map(key => family.get(key)))];
+    return order.flatMap(group => groups.get(group));
   }
 
   return Object.freeze({ card, repertoire, sortFamilies, sort: progression.sort });

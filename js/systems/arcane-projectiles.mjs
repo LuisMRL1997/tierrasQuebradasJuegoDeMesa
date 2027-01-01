@@ -8,9 +8,9 @@ export function createArcaneProjectiles(context) {
   function acNum(t,p){
     return Object.values(acEmbedded(t,p)).reduce((a,b)=>a+b,0)
   }
-  function acStore(p,t,k){
-    if(k==='throwStone'||!(0,context.alive)(t)||t.dodged)return;
-    let key=k==='throwConj'?'conjknives':context.THROW_SKILLS[k];
+  function acStore(p,t,k,carvedStone=false){
+    if((k==='throwStone'&&!carvedStone)||!(0,context.alive)(t)||t.dodged)return;
+    let key=k==='throwStone'?'stone':k==='throwConj'?'conjknives':context.THROW_SKILLS[k];
     if(!key)return;
     let m=(t.acEmbedded??={})[p.id]??={};
     m[key]=(m[key]||0)+1
@@ -20,7 +20,7 @@ export function createArcaneProjectiles(context) {
       if(k==='conjknives'){
         let a=(p.conjured??={}).conjknives??=[];
         for(let i=0;i<n;i++)a.push(2)
-      }else p.inventory[k]=(p.inventory[k]||0)+n;
+      }else if(k!=='stone')p.inventory[k]=(p.inventory[k]||0)+n; // Piedras infinitas: no crean existencias.
     }
     if(t.acEmbedded)delete t.acEmbedded[p.id]
   }

@@ -5,6 +5,7 @@ import { createActions, KEY_BINDINGS } from '../../js/campaign/input-actions.mjs
 import { pendingDecisions } from '../../js/campaign/progression.mjs';
 import { createCampaignRules } from '../../js/campaign/rules.mjs';
 import { assignLoot, collectSpoils, giveItem, giveRelic, groupExperience, pendingReport, unassignedLoot } from '../../js/campaign/spoils.mjs';
+import { createCampaignManage } from '../../js/engine/campaign-manage.mjs';
 import { createCommandCharacter } from '../../js/engine/command-character.mjs';
 import { createGameSession } from '../../js/engine/create-game-session.mjs';
 import { createAdventureStore } from '../../js/exploration/adventure-store.mjs';
@@ -257,4 +258,24 @@ test('keyboard bindings are translated into device-independent actions', () => {
   act('openCharacters', { player: 2 });
   act(undefined);
   assert.deepEqual(calls, [0, 2]);
+});
+
+test('el descanso físico repara la armadura con atributos antes de restaurar los recursos', () => {
+  const {domain,game}=session('specialized-armor-rest');
+  const unit=game.party[0];
+  unit.gear.armor=8;
+  unit.attrs[6]=2;
+  game.phase='victory';
+  unit.armorBroken=true;unit.armorDur=0;unit.armor=0;
+  const broken=domain.getStats(unit);
+  const rested=createCampaignRules().rest(game).party[0];
+  assert.equal(rested.armorBroken,false);
+  assert.ok(rested.armorDur>0);
+  assert.ok(rested.armor>0);
+  assert.ok(rested.hp>broken.hp);
+  assert.ok(rested.fv>broken.fv);
+  const manage=createCampaignManage({domain,random:()=>0.5,near:()=>true});
+  assert.equal(manage.apply(game,unit.id,'rest',[]),null);
+  assert.deepEqual([unit.armorBroken,unit.armorDur,unit.hp,unit.fv],
+    [false,rested.armorDur,rested.hp,rested.fv]);
 });

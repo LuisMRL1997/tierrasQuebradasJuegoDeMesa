@@ -106,15 +106,28 @@ def run(page, url):
     expect(page.get_by_role("heading", name="Paso 5: Equipamiento jugable")).to_be_visible()
     expect(page.locator(CAMERA)).to_be_enabled(timeout=30000)
     page.locator('[data-gear-open$=",armor"]').click()
+    assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["0 F", "1 F", "3 F", "5 F"]
     with page.expect_response(lambda response: response.url.endswith("/chest_pesado.glb") and response.ok):
         page.locator('[data-gear-pick="s0,armor,2"]').click()
     page.locator('[data-gear-open$=",weapon"]').click()
+    page.locator('[data-gear-hands="s0,2"]').click()
+    assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["1 F", "3 F", "5 F"]
+    page.locator('[data-gear-hands="s0,1"]').click()
+    assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["0 F", "1 F", "3 F", "5 F"]
     with page.expect_response(lambda response: response.url.endswith("/pistola.glb") and response.ok):
         page.locator('[data-gear-pick="s0,weapon,3"]').click()
     page.locator('[data-gear-open$=",offhand"]').click()
+    assert page.locator('[data-gear-cost]').evaluate_all("els => els.map(el => el.textContent.trim())") == ["1 F", "3 F", "5 F"]
+    expect(page.locator('[data-gear-pick="s0,offhand,none"]')).to_be_visible()
     page.locator('[data-gear-cost="s0,1"]').click()
     with page.expect_response(lambda response: response.url.endswith("/escudo_antidisturbios.glb") and response.ok):
-        page.locator('[data-gear-pick="s0,offhand,shield"]').click()
+        page.locator('[data-gear-pick="s0,offhand,wardShield"]').click()
+    page.locator('[data-gear-open$=",offhand"]').click()
+    page.locator('[data-gear-cost="s0,5"]').click()
+    page.locator('[data-gear-pick="s0,offhand,none"]').click()
+    expect(page.locator('[data-sheet-slot="offhand"]')).to_contain_text("Libre")
+    page.locator('[data-gear-open$=",offhand"]').click()
+    page.locator('[data-gear-pick="s0,offhand,wardShield"]').click()
     expect(page.locator(CAMERA)).to_be_enabled()
     page.set_viewport_size({"width": 1280, "height": 720})
     page.locator(".gear-top-bar").evaluate("el => el.scrollIntoView({block: 'start'})")
@@ -140,7 +153,7 @@ def run(page, url):
     assert ada["appearance3d"]["body"] == "humanoid_female" and luz["appearance3d"]["body"] == "humanoid_male"
     assert ada["appearance3d"]["beardColor"] == "#334455"
     assert ada["gear"]["armor"] == 2
-    assert ada["weapon"] == 3 and ada["offhand"] == "shield"
+    assert ada["weapon"] == 3 and ada["offhand"] == "wardShield"
 
     page.get_by_role("button", name="Misión", exact=True).click()
     reach(page, "#go").click()

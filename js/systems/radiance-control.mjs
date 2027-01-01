@@ -59,7 +59,7 @@ export function createRadianceControl(context) {
     let r=(0,context.talRank)(p,'burnBriar');
     if(!r||!(0,context.alive)(t)||!t.bindingVines?.[p.id])return;
     let burns=t.briarFire??={},first=!burns[p.id];
-    burns[p.id]={turns:2,power:p.level};
+    burns[p.id]={turns:r>=3?3:2,power:p.level};
     if(r===1)delete t.bindingVines[p.id];
     if(first)(0,context.woundTick)(t,p.level,'Zarza ardiente');else (0,context.log)(t.name+' · Zarza ardiente renovada.')
   }

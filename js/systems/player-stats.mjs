@@ -23,7 +23,7 @@ export function baseStats(attributes, { level, cls, weapon, agile, masteryHP, ru
     area: areaDamage(cunning),
     penetration: Math.floor(cunning / 4),
     regen: Math.floor(spirit / 3),
-    actions: 2 + Math.floor(speed / 7),
+    actions: 2 + Number(cls === "encantador") + Math.floor(speed / 7),
     move: rush + 1 + Math.floor(speed / 5),
     saves: Math.floor(dexterity / 10) + Number(!!reflex),
     critEvery: Math.max(4, 7 - Math.floor(luck / 10)),
@@ -69,7 +69,9 @@ export function createPlayerStats(context, rules) {
     const original = context.echo?.p === p ? {...p, ...context.echo.old} : p;
     if (original.cls !== 'aruspice' || !Number.isFinite(p.hp) || p.hp <= 0) return 0;
     const missing = Math.max(0, getStats(p).hp - p.hp);
-    return Math.floor(missing / (5 - talRank(original, 'radMartyr'))) + (original.radTransfusionPower||0);
+    const martyr = talRank(original, 'radMartyr');
+    return Math.floor(missing / (5 - Math.min(2, martyr))) +
+      Number(martyr >= 3 && p.hp * 2 < getStats(p).hp) + (original.radTransfusionPower||0);
   }
 
   const area58 = p => general58(p) + areaDamage(effectiveAttr(p, 3)) + sacrificeAbilityPower(p);
@@ -138,7 +140,7 @@ export function createPlayerStats(context, rules) {
     s.move = Math.max(1, s.move - distMoveCut(p));
     s.fv = Math.max(0, s.fv - Number(marks >= 3));
     s.actions = Math.max(1, s.actions - Number(marks >= 4));
-    s.fv += acR(p, 'acSky');
+    s.fv += Math.min(2, acR(p, 'acSky'));
     if (p.acHasteMove) s.move += p.acHasteMove;
     if (!context.rawVision && acFade(p)) s.move = Math.max(0, s.move - acFade(p));
   }

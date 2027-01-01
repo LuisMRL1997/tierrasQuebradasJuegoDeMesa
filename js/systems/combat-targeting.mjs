@@ -1,3 +1,4 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 import { radiationUsable } from './radiance-expansion.mjs';
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
@@ -10,14 +11,14 @@ export function validateBase(context, p, k, x, y){
   let s=skillDef(p,k),t=at(x,y),d=distance(p,{x,y});
   if(!s||d>s[2])return false;
   if(k==='bladeStorm'&&!context.state.enemies.some(e=>alive(e)&&distance(e,p)===1))return false;
-  if(k==='disarm')return d===1&&context.state.enemies.includes(t)&&alive(t);
-  if(k==='baExecute')return d===1&&context.state.enemies.includes(t)&&alive(t)&&2*t.hp<t.max;
+  if(k==='disarm')return d<=s[2]&&context.state.enemies.includes(t)&&alive(t);
+  if(k==='baExecute')return d<=s[2]&&context.state.enemies.includes(t)&&alive(t)&&2*t.hp<t.max;
   if(k==='separate')return context.state.enemies.includes(t)&&!!separationLanding(p,t);
   if(k==='shout')return d>0&&!wall(x,y)&&coneEnemies(p,x,y).length>0;
   if(k==='charge')return d>=2&&context.state.enemies.includes(t)&&!!rushCell(p,t,k);
   if(k==='intervene')return t!==p&&context.state.party.includes(t)&&!!rushCell(p,t,k);
-  if(k==='knockdown'||k==='lowKick')return d===1&&context.state.enemies.includes(t);
-  if(k==='pummel')return d===1&&context.state.enemies.includes(t)&&(p.actions>0||comboReady(p,t)&&comboFree(p,k));
+  if(k==='knockdown'||k==='lowKick')return d<=s[2]&&context.state.enemies.includes(t);
+  if(k==='pummel')return d<=s[2]&&context.state.enemies.includes(t)&&(p.actions>0||comboReady(p,t)&&comboFree(p,k));
   if(k==='move')return !p.root&&reachable(p,s[2]).some(a=>a.x===x&&a.y===y);
   if(s[1]==='herb')return !!t&&t.herbal&&t.owner===p.id&&alive(t);
   if(s[1]==='enemy')return t&&t.id.startsWith('e')&&(k!=='charge'||distance(p,t)===1||reachable(p,getStats(p).move).some(a=>distance(a,t)===1));
@@ -70,7 +71,7 @@ export function canUseBaseSkill(context, p,k) {
   } = context;
 if(k.startsWith('rad')&&!radiationUsable(p,k,state,rank))return false;
 if(k==='bloodPrice'&&(p.hp<=3||p.used?.bloodPrice||p.tiger||p.wolf||p.bear))return false;
-    if(isUlt(k)&&(p.level<((BA25.includes(k)||EN37.includes(k))?10:5)||p.ultUsed))return false;
+    if(isUlt(k)&&(p.level<ULTIMATE_LEVEL||p.ultUsed))return false;
     if(p.wolf)return ['move','hit','scratch'].includes(k)&&(k!=='scratch'||!!rank(p,'scratch'));
     if(p.tiger&&!['move','hit','scratch'].includes(k))return false;
     if(p.bear&&!['move','hit'].includes(k))return false;

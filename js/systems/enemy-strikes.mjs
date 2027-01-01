@@ -1,3 +1,4 @@
+import { breakArmor, clampBrokenArmorResources } from './armor-break.mjs';
 // Daño, maestrías pasivas y efectos posteriores al impacto enemigo.
 export function createEnemyStrikes(context) {
   function critical52(e,n){
@@ -106,7 +107,7 @@ export function createEnemyStrikes(context) {
   }
 
   function wear62(p){
-   if(p.armorDur>0&&!--p.armorDur){p.armor=0;p.armorBroken=true}
+   if(p.armorDur>0&&!--p.armorDur){breakArmor(p);clampBrokenArmorResources(p,context.getStats)}
   }
 
   function hit62(e,t,n,area=false,melee=false){

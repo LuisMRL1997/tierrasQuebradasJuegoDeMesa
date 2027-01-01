@@ -209,7 +209,7 @@ function dispatchAction(context,p,k,t,x,y,st,dragging38){
     case 'teleport':
     case 'jet':
       {
-        const moveRange=k==='move'&&p.bleed61?skillDef(p,k)[2]+(p.radDeerSpent&&p.talents?.includes('deer2')?2:0):0;
+        const moveRange=k==='move'&&p.bleed61?skillDef(p,k)[2]+(p.radDeerSpent?(p.talents?.includes('deer3')?4:p.talents?.includes('deer2')?2:0):0):0;
         delete p.radDeerSpent;
         const steps=k==='move'&&p.bleed61?(reachable(p,moveRange).find(a=>a.x===x&&a.y===y)?.d||distance(p,{x,y})):0;
         if(k==='move')spectralMove(p,x,y);

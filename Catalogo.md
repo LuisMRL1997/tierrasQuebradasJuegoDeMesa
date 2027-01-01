@@ -138,14 +138,14 @@ Cada talento cuenta una vez. Los niveles se suman por separado. Se incluyen las 
 
 | Clase | Talentos | Niveles de talento | Habilidades |
 |---|---:|---:|---:|
-| Zahorí | 101 | 178 | 47 |
-| Bárbaro | 36 | 80 | 28 |
-| Encantador | 34 | 76 | 34 |
-| Hechicero | 32 | 63 | 30 |
-| Arcanista | 31 | 56 | 29 |
-| Teurgo | 35 | 67 | 32 |
+| Zahorí | 103 | 182 | 49 |
+| Bárbaro | 36 | 107 | 32 |
+| Encantador | 34 | 94 | 34 |
+| Hechicero | 33 | 87 | 33 |
+| Arcanista | 34 | 77 | 41 |
+| Teurgo | 35 | 97 | 32 |
 | Místico | 29 | 60 | 2 |
-| **Total** | 298 | 580 | 202 |
+| **Total** | 304 | 704 | 223 |
 
 ## Zahorí
 
@@ -263,48 +263,48 @@ Anulación mágica · Aplastar · Aracnobomba · Arma envenenada · Armadura ter
 
 ### Habilidades
 
-Adrenalina · Aura de protección · Berserker · Carga · Conmocionar · Derribar · Desarmar · Disparo concentrado · Disparo de francotirador · Disparo potente · Ejecutar · Estampida · Filotormenta · Fuerza implacable · Furia · Furia de Aura · Golpe de Aura · Grito de guerra · Grito desafiante · Himno · Intervención · Maniobra · Patada · Preparación · Provocar · Rebanacabezas · Separación · Zurrar
+Adrenalina · Aura de protección · Berserker · Carga · Clamor de combate · Conmocionar · Derribar · Desarmar · Disparo concentrado · Disparo de francotirador · Disparo potente · Ejecutar · Estampida · Filotormenta · Frenesí de combate · Frenesí de desafío · Frenesí de guerra · Fuerza implacable · Furia · Furia de Aura · Grito de guerra · Grito desafiante · Himno · Intervención · Maniobra · Patada · Preparación · Provocar · Rabia · Rebanacabezas · Separación · Zurrar
 
 ### Talentos
 
 | Talento | Niveles |
 |---|---:|
 | Acorralado | 3 |
-| Acrobacia | 2 |
-| Aullido de victoria | 1 |
-| Aura de Agilidad | 2 |
-| Aura de Aguante | 2 |
-| Aura de Astucia | 2 |
-| Aura de Pericia | 2 |
-| Aura de Espíritu | 2 |
-| Aura de Fuerza | 2 |
-| Aura de Intelecto | 2 |
-| Aura de Maestría | 2 |
-| Aura de Suerte | 2 |
-| Aura de Versatilidad | 2 |
-| Concentración | 2 |
+| Acrobacia | 3 |
+| Aullido de victoria | 3 |
+| Aura de Agilidad | 3 |
+| Aura de Aguante | 3 |
+| Aura de Astucia | 3 |
+| Aura de Pericia | 3 |
+| Aura de Espíritu | 3 |
+| Aura de Fuerza | 3 |
+| Aura de Intelecto | 3 |
+| Aura de Maestría | 3 |
+| Aura de Suerte | 3 |
+| Aura de Versatilidad | 3 |
+| Concentración | 3 |
 | Desgarrar | 3 |
-| Director de orquesta | 2 |
-| Frenesí | 2 |
+| Director de orquesta | 3 |
+| Instinto berserker | 3 |
 | Fuerza descomunal | 3 |
-| Guardaespaldas | 2 |
-| Hendidura | 2 |
-| Ímpetu | 2 |
+| Guardaespaldas | 3 |
+| Hendidura | 3 |
+| Ímpetu | 3 |
 | Iniciativa | 3 |
 | Ira | 3 |
-| Masacre | 2 |
+| Masacre | 3 |
 | Onda de choque | 3 |
-| Orquesta | 2 |
-| Paliza | 2 |
+| Orquesta | 3 |
+| Paliza | 3 |
 | Potencia física | 3 |
-| Puntería letal | 2 |
+| Puntería letal | 3 |
 | Rebuscar | 4 |
-| Sed de combate | 2 |
+| Sed de combate | 3 |
 | Segundo aliento | 1 |
 | Sinfonía | 3 |
-| Superreflejos | 2 |
-| Verdugo | 2 |
-| Voz atronadora | 2 |
+| Superreflejos | 3 |
+| Verdugo | 3 |
+| Voz atronadora | 3 |
 
 ## Encantador
 
@@ -316,91 +316,94 @@ Adaptabilidad · Amplificación · Arpón · Bengala · Canalización · Clarivi
 
 | Talento | Niveles |
 |---|---:|
-| Acero encantado | 2 |
-| Arrastre | 2 |
+| Acero encantado | 3 |
+| Arrastre | 3 |
 | Artífice | 3 |
 | Artillería portátil | 2 |
-| Autodestrucción | 2 |
+| Autodestrucción | 3 |
 | Bengala incendiaria | 3 |
 | Bombardeo | 1 |
-| Cable de acero | 2 |
+| Cable de acero | 3 |
 | Combustión | 3 |
 | Desmantelamiento avanzado | 2 |
 | Disparo rápido | 3 |
-| Drones | 2 |
-| Forja en caliente | 2 |
-| Fuego de cobertura | 2 |
+| Drones | 3 |
+| Forja en caliente | 3 |
+| Fuego de cobertura | 3 |
 | Granadas de plasma | 3 |
 | Herrero | 3 |
-| Imbuir | 2 |
+| Imbuir | 3 |
 | Ingenio | 3 |
 | Inhibición crítica | 3 |
 | Lastre | 3 |
 | Mantenimiento automatizado | 2 |
-| Minas aturdidoras | 2 |
-| Misil de racimo | 2 |
+| Minas aturdidoras | 3 |
+| Misil de racimo | 3 |
 | Misiles luminosos | 2 |
-| Munición alternativa | 2 |
-| Perfeccionamiento | 2 |
-| Recolector | 2 |
-| Reserva de emergencia | 2 |
-| Resonancia de Aura | 2 |
-| Retroalimentación | 2 |
-| Revestimiento | 2 |
+| Munición alternativa | 3 |
+| Perfeccionamiento | 3 |
+| Recolector | 3 |
+| Reserva de emergencia | 3 |
+| Resonancia de Aura | 3 |
+| Retroalimentación | 3 |
+| Revestimiento | 3 |
 | Robótica | 1 |
-| Sabotaje | 2 |
+| Sabotaje | 3 |
 | Sobrecapacidad | 3 |
 
 ## Hechicero
 
 ### Habilidades
 
-Anclaje espiritual · Aprisionar · Armadura ósea · Choque etéreo · Cristalización forzada · Desgarro espiritual · Égida · Escudo · Escudo divino · Explosión cadavérica · Golpe protector · Hibernación · Impacto resonante · Lanza de cristal · Levantar muerto · Lluvia de cristales · Marchitamiento espiritual · Misil de cristal · Misil de niebla · Mortificar · Muro de cristal · Onda etérea · Posesión · Preservación · Reanimar · Ruptura espiritual · Sacrificio final · Santuario · Senda espectral · Toque gélido
+Anclaje espiritual · Aprisionar · Armadura ósea · Ataduras · Choque etéreo · Cristalización forzada · Descarga de energía · Desgarro espiritual · Égida · Escudo · Escudo divino · Explosión cadavérica · Golpe protector · Hibernación · Impacto resonante · Lanza de cristal · Levantar muerto · Lluvia de cristales · Marchitamiento espiritual · Misil de cristal · Misil de niebla · Mortificar · Muro de cristal · Onda de choque · Onda etérea · Posesión · Preservación · Reanimar · Ruptura espiritual · Sacrificio final · Santuario · Senda espectral · Toque gélido
 
 ### Talentos
 
 | Talento | Niveles |
 |---|---:|
 | Aparición | 2 |
-| Baluarte cristalino | 2 |
-| Cadenas eternas | 2 |
-| Choque defensivo | 2 |
-| Combate protegido | 2 |
+| Baluarte cristalino | 3 |
+| Cadenas eternas | 3 |
+| Choque defensivo | 3 |
+| Combate protegido | 3 |
 | Cristalización crítica | 2 |
 | Desprendimiento | 2 |
 | Ejército de ultratumba | 2 |
 | Escalofrío | 2 |
-| Escudo resonante | 2 |
-| Fortaleza espiritual | 2 |
-| Fractura espiritual | 2 |
-| Fragmentación | 2 |
-| Liderar | 2 |
-| Materialización | 2 |
+| Escudo resonante | 3 |
+| Fortaleza espiritual | 3 |
+| Fractura espiritual | 3 |
+| Fragmentación | 3 |
+| Liderar | 3 |
+| Marchitamiento resonante | 3 |
+| Materialización | 3 |
 | Niebla profunda | 2 |
 | Ofensiva | 3 |
-| Osamenta | 2 |
-| Osamenta reforzada | 2 |
-| Pavor | 2 |
+| Osamenta | 3 |
+| Osamenta reforzada | 3 |
+| Pavor | 3 |
 | Proyectil gemelo | 1 |
-| Repercusión | 2 |
-| Resonancia cristalina | 2 |
+| Repercusión | 3 |
+| Resonancia cristalina | 3 |
 | Resonancia crítica | 2 |
 | Resonancia expansiva | 2 |
-| Resonancia persistente | 2 |
-| Resonancia protectora | 2 |
-| Restauración cristalina | 2 |
-| Reverberación | 2 |
+| Resonancia persistente | 3 |
+| Resonancia protectora | 3 |
+| Restauración cristalina | 3 |
+| Reverberación | 3 |
 | Sobresaturación | 1 |
-| Tormento | 2 |
-| Tránsito espectral | 2 |
+| Tormento | 3 |
+| Tránsito espectral | 3 |
 
 ## Arcanista
 
 ### Habilidades
 
-Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · Colisión · Corte de vacío · Cronósfera · Deseo · Desintegrar · Distorsión · Drenar vida · Empuje · Extracción · Gravedad · Hipernova · Incrustar · Intercambio · Omnicorte · Polimorfia · Ráfaga · Ralentizar · Recolectar · Reflejo exacto · Singularidad · Teletransporte · Toque del vacío · Ubicuidad · Vampirismo
+Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · Colisión · Corte de vacío · Cronósfera · Deseo · Desintegrar · Distorsión · Drenar vida · Empuje · Extracción · Gravedad · Hipernova · Incrustar · Intercambio · Omnicorte · Polimorfia · Ráfaga · Ralentizar · Reflejo exacto · Singularidad · Teletransporte · Toque del vacío · Ubicuidad · Vampirismo · Dormir · Géiser fotónico · Transfusión de taquiones · Estrangulamiento · Drenar fuerza · Drenar voluntad · Devoración abisal · Drenar alma · Corte singular · Atracción gravitatoria · Petrificación · Retroceso temporal · Lluvia de estrellas
 
 ### Talentos
+
+Véase [progresión del Arcanista](docs/classes/arcanista-progression.md) para los requisitos, rangos y efectos vigentes.
 
 | Talento | Niveles |
 |---|---:|
@@ -408,35 +411,40 @@ Abrazo del vacío · Aceleración · Agujero negro · Atracción · Colapso · C
 | Atracción violenta | 2 |
 | Azar favorable | 1 |
 | Bloqueo temporal | 3 |
-| Consunción | 2 |
-| Desintegración crítica | 2 |
-| Dilatación temporal | 2 |
+| Consunción | 3 |
+| Convergencia taquiónica | 1 |
+| Desintegración crítica | 3 |
+| Dilatación temporal | 3 |
 | Doble desplazamiento | 1 |
-| Drenaje voraz | 2 |
-| Emboscada | 2 |
+| Drenaje voraz | 3 |
+| Emboscada | 3 |
 | Espejismo | 2 |
-| Extracción masiva | 2 |
-| Firmamento | 2 |
+| Extracción masiva | 3 |
+| Filo del Vacío | 1 |
+| Firmamento | 3 |
 | Forzar el destino | 3 |
-| Fuerza de impacto | 2 |
+| Fuerza de impacto | 3 |
 | Gravedad extrema | 2 |
-| Hambre del abismo | 2 |
+| Hambre del Abismo (taquiones) | 2 |
+| Hambre del abismo (Abrazo del vacío) | 2 |
 | Horizonte de sucesos | 2 |
-| Impacto devastador | 2 |
-| Inercia temporal | 2 |
+| Impacto devastador | 3 |
+| Inercia temporal | 3 |
 | Instante perfecto | 1 |
-| Perforación profunda | 2 |
+| Perforación profunda | 3 |
 | Presión gravitatoria | 2 |
 | Probabilidad favorable | 2 |
 | Recuperación póstuma | 1 |
-| Salto espacial | 2 |
+| Salto espacial | 3 |
 | Sed insaciable | 2 |
-| Segar | 1 |
+| Segar | 3 |
 | Supernova | 1 |
-| Tallado psíquico | 1 |
-| Vacío profundo | 2 |
+| Tallado psíquico | 3 |
+| Vacío profundo | 3 |
 
 ## Teurgo
+
+Véase la [progresión del Teurgo](docs/classes/teurgo-progression.md) para los requisitos y rangos vigentes.
 
 Expansión de sacrificio, Forma de ciervo, Consagración y Campo de hierba: [diseño del Teurgo](docs/classes/teurgo-design.md).
 
@@ -448,41 +456,41 @@ Agonía · Arañazo doliente · Calma · Corromper sangre · Curación · Desgar
 
 | Talento | Niveles |
 |---|---:|
-| A la yugular | 1 |
-| Adaptación | 2 |
+| A la yugular | 3 |
+| Adaptación | 3 |
 | Arañazo | 3 |
-| Jardín vital | 2 |
-| Carne viva | 1 |
-| Consuelo | 2 |
-| Contrición | 2 |
-| Convicción | 1 |
+| Carne viva | 3 |
+| Consuelo | 3 |
+| Contrición | 3 |
+| Convicción | 3 |
 | Devoción | 3 |
-| Empatía | 2 |
-| Especialización en Salvaje | 2 |
-| Explosión sagrada | 2 |
-| Forma de ciervo | 2 |
-| Florecimiento sagrado | 1 |
-| Rito fúnebre | 1 |
-| Martirio | 2 |
+| Empatía | 3 |
 | Entereza | 5 |
-| Última voluntad | 3 |
-| Fotosíntesis | 1 |
-| Golpe doloroso | 2 |
+| Explosión sagrada | 3 |
+| Florecimiento sagrado | 1 |
+| Forma de ciervo | 3 |
+| Fotosíntesis | 3 |
+| Golpe doloroso | 3 |
 | Gran zarpa | 1 |
 | Hervir sangre | 2 |
-| Luz abrasadora | 2 |
-| Luz interior | 2 |
+| Instinto salvaje | 3 |
+| Jardín vital | 3 |
+| Luz abrasadora | 3 |
+| Luz interior | 3 |
+| Martirio | 3 |
 | Masoquismo | 2 |
-| Polinización | 2 |
-| Purificación | 2 |
-| Redención | 2 |
-| Regeneración silvestre | 1 |
-| Renovar | 2 |
-| Sufrimiento crítico | 2 |
+| Polinización | 3 |
+| Purificación | 3 |
+| Redención | 3 |
+| Regeneración silvestre | 3 |
+| Renovar | 3 |
+| Rito fúnebre | 1 |
+| Sufrimiento crítico | 3 |
 | Sutileza | 1 |
-| Territorio salvaje | 2 |
-| Última flor | 2 |
-| Zarza ardiente | 2 |
+| Territorio salvaje | 3 |
+| Última flor | 3 |
+| Última voluntad | 3 |
+| Zarza ardiente | 3 |
 
 ## Místico
 

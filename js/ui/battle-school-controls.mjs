@@ -1,3 +1,4 @@
+import { firmamentRange } from '../systems/arcane-rules.mjs';
 // Controles de combate extraídos del render histórico; el contexto consulta el motor vigente.
 
 export function familiar(previous, context) {
@@ -442,7 +443,7 @@ export function arcane(previous, context) {
     b.className='panel';
     b.innerHTML='<div class="eyebrow">Arcano · espacio y proyectiles</div><small>Recorrido este turno: '+(p.acTravel||0)+' · Suerte: '+(0,context.effectiveAttr)(p,7)+'</small>';
     if(context.selected==='acVolley')b.innerHTML+='<label>Munición<select id="acAmmo">'+context.AC_AMMO.map(k=>`<option value="${k}" ${k===context.acAmmo?'selected':''}>${(0,context.wildAmmoName)(k)} (${(0,context.wildAmmoCount)(p,k)})</option>`).join('')+'</select></label>';
-    if(context.selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+(0,context.acR)(p,'acSky')+(0,context.acN)(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===(0,context.acTarget)(p)?'selected':''}>${(0,context.esc)(a.name)}</option>`).join('')+'</select></label>';
+    if(context.selected==='acTeleport')b.innerHTML+='<label>Teletransportar a<select id="acAlly">'+context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+firmamentRange((0,context.acR)(p,'acSky'))+(0,context.acN)(p,'acTeleport'))).map(a=>`<option value="${a.id}" ${a===(0,context.acTarget)(p)?'selected':''}>${(0,context.esc)(a.name)}</option>`).join('')+'</select></label>';
     if(context.selected==='acCollision')b.innerHTML+='<label>Dirección<select id="acDir">'+[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]].map((d,i)=>`<option value="${d}" ${String(d)===String(context.acDirection)?'selected':''}>${['↖','↑','↗','←','→','↙','↓','↘'][i]}</option>`).join('')+'</select></label>';
     if(context.acOmni)b.innerHTML+=`<small>Omnicorte: ${context.acOmni.left} cortes restantes.</small><button id="acContinue">Elegir siguiente objetivo</button><button id="acStop">Finalizar Omnicorte</button>`;
     if((0,context.acCopies)(p).some(f=>f.acUbi)&&!p.acUsed?.ubiSwap)b.innerHTML+='<button id="acUSwap">Intercambiar con reflejo</button>';

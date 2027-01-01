@@ -33,7 +33,7 @@ const readable = [
 ];
 const writable = [
   'acAlly', 'acOmni', 'acRawVision', 'starTarget58', 'bonePick31', 'evPeriodic',
-  'echoMagic', 'normChoice', 'normContext', 'normTarget', 'wildChoice', 'wildEnemyPhase',
+  'echoMagic', 'normChoice', 'normContext', 'baChallengeAttacker', 'normTarget', 'wildChoice', 'wildEnemyPhase',
   'wildPeriodic', 'wildPoisonKiller', 'wildSupplyChoice', 'action24', 'aim44',
   'auraLoading', 'bouncePick', 'bounceTarget', 'ecoCtx', 'selected', 'source40',
   'evAttackShieldOwner', 'evImpact', 'echoAttacker', 'echoMatch', 'echoRealTarget',

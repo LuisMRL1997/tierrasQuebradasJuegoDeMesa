@@ -1,6 +1,6 @@
 # Metadatos de progresión y clasificación
 
-Cómo declarar categorías, niveles y relaciones de habilidades y talentos. **Hoy las siete clases están vacías**: el juego se comporta igual hasta que se rellenen.
+Cómo declarar categorías, niveles y relaciones de habilidades y talentos. El [Arcanista](classes/arcanista-progression.md), [Teurgo](classes/teurgo-progression.md), [Hechicero](classes/hechicero-progression.md), [Bárbaro](classes/barbaro-progression.md) y [Encantador](classes/encantador-progression.md) declaran requisitos, categorías y afinidades de habilidades y talentos. Zahorí conserva su progresión de especializaciones. El [Místico](classes/mistico-progression.md) declara niveles para sus 60 talentos y sus dos habilidades de rango único, sin afinidades ni incompatibilidades nuevas.
 
 ## Dónde se declaran
 
@@ -27,9 +27,10 @@ Todos son opcionales.
 | `redundantWith` | ambos | lista de reglas | No recomendado. |
 | `obsoletedBy` | ambos | lista de reglas | Obsoleto. |
 
-Categorías: `initialOffense` (Ofensiva inicial), `offense` (Ofensiva), `defense` (Defensiva), `support` (Apoyo), `mobility` (Movilidad), `control` (Control), `ultimate` (Definitiva). Una clave puede tener varias.
+Categorías: `initialOffense` (Ofensiva inicial), `initialSupport` (Apoyo inicial), `offense` (Ofensiva), `defense` (Defensiva), `support` (Apoyo), `mobility` (Movilidad), `control` (Control), `ultimate` (Definitiva). Una clave puede tener varias.
 
-- `initialOffense`: si la clase marca alguna, todo héroe nuevo debe aprender al menos una. Debe poder aprenderse a nivel 1. Si no marca ninguna, no se exige. Cuenta todo el catálogo de la clase: en el Zahorí, marcar una solo en una escuela obliga a elegirla, así que conviene marcar al menos una por escuela.
+- `initialOffense`: si la clase marca alguna, todo héroe nuevo debe aprender primero al menos una; el borrador no puede adquirir otras técnicas hasta seleccionar una. Los héroes ya guardados no quedan bloqueados. Debe poder aprenderse a nivel 1. Si no marca ninguna, no se exige. Cuenta todo el catálogo de la clase: en el Zahorí, marcar una solo en una escuela obliga a elegirla, así que conviene marcar al menos una por escuela.
+- `initialSupport`: opción inicial alternativa para un arquetipo de apoyo. Cuenta junto a `initialOffense` para el requisito inicial, pero no convierte una sanación en ofensiva.
 - `ultimate` solo clasifica. La regla de «una definitiva, a partir de cierto nivel» sigue en `character-learning.mjs`; `levels` puede subir ese mínimo, no bajarlo.
 - En el menú de combate, `offense` e `initialOffense` van a «Ofensivas» y otra categoría (salvo `ultimate`) a «Otras». Sin categorías decide el tipo de objetivo, como antes.
 
@@ -67,7 +68,7 @@ Si coinciden varios gana el primero; la explicación conserva todos los motivos.
 4. **Poco compatible** (borde naranja)
 5. **Recomendado** (borde verde)
 
-El repertorio se ordena: recomendado, sin clasificar, poco compatible, no recomendado, obsoleto y descartado. Ninguna clasificación impide adquirir algo: solo lo hacen los requisitos reales (nivel, requisito previo, puntos, definitiva única).
+El repertorio muestra primero las habilidades y talentos que cumplen sus requisitos de aprendizaje y al final los bloqueados (nivel, ofensiva inicial, requisito previo o definitiva única). Dentro de cada bloque el orden es: recomendado, sin clasificar, poco compatible, no recomendado, obsoleto y descartado. Los rangos de un talento se agrupan únicamente dentro del mismo bloque. Los puntos disponibles no reordenan la lista. Ninguna clasificación impide adquirir algo: solo lo hacen los requisitos reales (nivel, requisito previo, puntos, definitiva única).
 
 ## Ejemplo
 
@@ -76,7 +77,7 @@ Ilustra el formato sobre claves del Bárbaro. **No es una propuesta de diseño.*
 ```js
 // js/data/classes/barbaro/abilities.mjs
 export const skillMetadata = {
-  strike: { categories: ['initialOffense', 'offense'] },
+  pummel: { categories: ['initialOffense', 'offense'] },
   charge: {
     categories: ['offense', 'mobility'],
     levels: [1, 3, 5],
@@ -103,13 +104,13 @@ export const talentMetadata = {
 
 ## Comprobar una configuración
 
-`node --test tests/unit/progression.test.mjs` valida los catálogos reales: claves, campos, categorías, niveles y condiciones. No detecta una clase sin ninguna ofensiva inicial aprendible ni una cadena de niveles que la deje sin opciones: probar la creación de esa clase.
+`node --test tests/unit/progression.test.mjs` valida los catálogos reales: claves, campos, categorías, niveles y condiciones. No detecta una clase sin ninguna habilidad inicial aprendible ni una cadena de niveles que la deje sin opciones: probar la creación de esa clase.
 
 Las pruebas del sistema usan `tests/fixtures/progression-example.mjs`, inyectado con `platform.progressionMetadata`, así que rellenar los catálogos no las altera.
 
 ## Motor y compatibilidad
 
 - `js/systems/build-progression.mjs` es la entrada: `creationIssues`, `creationWarnings`, `evaluate`, `sort`, `repertoire`, `byCategory`. La interfaz no calcula reglas.
-- Los niveles limitan **adquirir**: nunca quitan lo ya aprendido en una partida guardada.
+- Los niveles limitan **adquirir**: nunca quitan lo ya aprendido en una partida guardada. Las definitivas también exigen nivel 20 para usarse en combate. Zahorí: especializaciones en niveles 1, 6 y 11; Tempestad en 16 e Invocar dragón utilizable desde 20. Las elecciones antiguas se conservan al importar.
 - Los descartes se guardan en `player.discarded = {skills, talents}`. Es opcional: las partidas anteriores no lo tienen.
 - Atributos y talentos pendientes detienen el avance desde el refugio; los puntos de habilidad pueden reservarse.

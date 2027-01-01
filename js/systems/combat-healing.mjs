@@ -38,8 +38,9 @@ export function createCombatHealing(
     if (v > 0 && t.cls === 'aruspice' && (t.tiger || t.bear) && talRank(t, 'wildregen')) {
       const f = activeHerbal(t)
       if (f && f.hp < f.max) {
-        f.hp = Math.min(f.max, f.hp + 1)
-        log(t.name + ' · Regeneración silvestre: Herbal recupera 1 PS.')
+        const healed = Math.min(f.max - f.hp, talRank(t, 'wildregen'))
+        f.hp += healed
+        log(t.name + ' · Regeneración silvestre: Herbal recupera ' + healed + ' PS.')
       }
     }
     return v
@@ -54,14 +55,15 @@ export function createCombatHealing(
       p.talTurn.solace = (p.talTurn.solace || 0) + 1
       addRejuv(p, t)
     }
-    if (t !== p && talRank(p, 'empathy') && !p.talTurn.empathy) {
-      p.talTurn.empathy = true
+    const empathy = talRank(p, 'empathy')
+    if (t !== p && empathy && Number(p.talTurn.empathy || 0) < (empathy >= 3 ? 2 : 1)) {
+      p.talTurn.empathy = empathy >= 3 ? Number(p.talTurn.empathy || 0) + 1 : true
       addRenew(p, p)
-      if (talRank(p, 'empathy') === 2) addRejuv(p, p)
+      if (empathy >= 2) addRejuv(p, p)
     }
     let h = talRank(p, 'holy')
     if (h)
-      for (const e of context.state.enemies.filter((e) => alive(e) && distance(e, t) <= h)) {
+      for (const e of context.state.enemies.filter((e) => alive(e) && distance(e, t) <= Math.min(h, 2))) {
         let v = presenceHit(p, e, p.level + h - 1)
         log(p.name + ' · Explosión sagrada: ' + v + ' daño sagrado a ' + e.name + '.')
       }

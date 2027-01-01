@@ -1,5 +1,9 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 import { STONE_SKILL, ammoCount } from './ammunition.mjs';
 import { AC_TACHION_COST, TACHION_CAPACITY } from '../data/classes/arcanista/abilities.mjs';
+
+export const firmamentRange = rank => rank >= 3 ? 2 : Number(rank > 0);
+export const rankedLevelBonus = (rank, level) => rank >= 2 ? level : rank === 1 ? Math.floor(level / 2) : 0;
 
 export function acDrainForcePower(p,n,effectiveAttr) {
   return n+1+Math.floor(effectiveAttr(p,3)/2);
@@ -39,7 +43,7 @@ export function createArcaneRules(context) {
     if(context.acOmni?.owner===p?.id&&k!=='acOmniNext')return false;
     if(!Object.hasOwn(context.ARC,k))return delegate(p,k);
     if(p.cls!=='arcanista'||!(0,context.personalUsable)(p)||!(0,context.rank)(p,k)||(0,context.normBlocked)(p,k)||p.actions<acActions(p,k))return false;
-    if(context.AC_ULT.includes(k)&&(p.level<5||p.ultUsed))return false;
+    if(context.AC_ULT.includes(k)&&(p.level<ULTIMATE_LEVEL||p.ultUsed))return false;
     if(context.AC_ONCE.includes(k)&&acOnce(p,k))return false;
     if(context.AC_TURN.includes(k)&&acUse(p,k)>=(k==='acTeleport'&&acR(p,'acDouble')?2:1))return false;
     const tCost=acTachionCost(k);
@@ -50,14 +54,15 @@ export function createArcaneRules(context) {
     }
     return true
   };
+  const volleyDescription = (p,n) => `${Math.min(5,3+Number(n>=3)+Number(n>=5))} proyectiles; daño normal +${2+Number(n>=2)+Number(n>=4)} cada uno; una vez por turno.`+(acR(p,'acCarve')?` Tallado: +${acR(p,'acCarve')} daño por piedra${acR(p,'acCarve')===3?', con Filo e incrustación':''}.`:'');
   const definitionLayer = delegate => function(p,k){
     if(!Object.hasOwn(context.ARC,k))return delegate(p,k);
     let d=context.ARC[k],n=acN(p,k),cost=k==='acTeleport'&&acOnce(p,k)<acR(p,'acJump')?0:(0,context.rankedFVCost)(p,k);
     let r=k==='acVolley'?(0,context.ammoRange)(p,ammoCount(p,context.acAmmo)>0?context.acAmmo:STONE_SKILL):k==='acTeleport'?(0,context.getStats)(acTarget(p)).move+1+n:k==='acHyper'?9:k==='acOmni'?(0,context.getStats)(p).move+2:(0,context.abilityRange)(p,k);
-    if(d[1]!=='self'&&!context.AC_MELEE.includes(k))r+=acR(p,'acSky');
+    if(d[1]!=='self'&&!context.AC_MELEE.includes(k))r+=firmamentRange(acR(p,'acSky'));
     const tCost=acTachionCost(k);
     const tachLabel=tCost?' · '+tCost+' '+(tCost>1?'taquiones':'taquión'):'';
-    const text=k==='acStar'?`${n+2} daño base a enemigos en radio 1 · 25 % del daño con armas y poder de área · 1 acción · 1 taquión.`:newArcaneDescription(p,k,n);
+    const text=k==='acStar'?`${n+2} daño base a enemigos en radio 1 · 25 % del daño con armas y poder de área · 1 acción · 1 taquión.`:k==='acVolley'?volleyDescription(p,n)+' · 1 acción.':newArcaneDescription(p,k,n);
     return [d[0],d[1],r,cost+(0,context.normMax)(p,'normInterf'),text??(d[4]+' · '+acActions(p,k)+' acción(es)'+tachLabel+'.')]
   };
   const targetLayer = delegate => function(p,k,x,y){
@@ -66,7 +71,7 @@ export function createArcaneRules(context) {
     let d=(0,context.skillDef)(p,k),t=(0,context.at)(x,y),q={x,y};
     if(k==='acTeleport'){
       let a=acTarget(p);
-      return (0,context.free)(x,y)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+acR(p,'acSky')+acN(p,k))&&(0,context.distance)(a,q)<=d[2]
+      return (0,context.free)(x,y)&&(0,context.distance)(p,a)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+firmamentRange(acR(p,'acSky'))+acN(p,k))&&(0,context.distance)(a,q)<=d[2]
     }
     if(k==='acHyper')return (0,context.distance)(p,q)>0&&(0,context.distance)(p,q)<=d[2];
     if((0,context.distance)(p,q)>d[2])return false;
@@ -105,7 +110,7 @@ export function createArcaneRules(context) {
   };
   const specialTargetLayer = delegate => function(p,k,x,y){
     let t=(0,context.at)(x,y);
-    if(k==='acOmniNext')return !!context.acOmni&&context.acOmni.owner===p.id&&(0,context.alive)(t)&&(0,context.normEnemy)(t)&&(0,context.distance)(p,t)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+acR(p,'acSky'))&&(context.acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;
+    if(k==='acOmniNext')return !!context.acOmni&&context.acOmni.owner===p.id&&(0,context.alive)(t)&&(0,context.normEnemy)(t)&&(0,context.distance)(p,t)<=(0,context.acVisionRange)(p,(0,context.acRawMove)(p)+2+firmamentRange(acR(p,'acSky')))&&(context.acOmni.hits[t.id]||0)<2&&acAdjacent(t).length>0;
     if(k==='acUbiSwap')return !!t?.acUbi&&t.owner===p.id&&!p.acUsed?.ubiSwap;
     return delegate(p,k,x,y)
   };
@@ -137,7 +142,7 @@ export function createArcaneRules(context) {
     let text=context.ARC[k][4];
     if(k==='acStar')return `${n+2} daño base en radio 1 · 25 % del daño con armas y poder de área · 1 acción · 1 taquión.`;
     if(k==='acDis'||k==='acVoid')text=`${n+3} daño base + arma y Astucia`+(k==='acVoid'?'; crítico garantizado; no genera taquiones; una vez por turno.':'.');
-    if(k==='acVolley')text=`${Math.min(5,3+Number(n>=3)+Number(n>=5))} proyectiles; daño normal +${2+Number(n>=2)+Number(n>=4)} cada uno; una vez por turno.`;
+    if(k==='acVolley')text=volleyDescription(p,n);
     if(k==='acExtract'||k==='acEmbed')text=`${n+(k==='acEmbed'?2:0)} daño por proyectil; `+(k==='acExtract'?'recupera munición.':'destruye munición.');
     return newArcaneDescription(p,k,n)??text;
   };

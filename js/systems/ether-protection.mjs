@@ -35,8 +35,8 @@ export function createEtherProtection(context) {
     let q=t.evPreserve;
     delete t.evPreserve;
     let p=(0,context.evOwner)(q.owner),r=(0,context.evRank)(p,'evFortitude');
-    t.hp=Math.min((0,context.getStats)(t).hp,r?p.level:1);
-    if(r===2)t.fv=Math.min((0,context.getStats)(t).fv,t.fv+1);
+    t.hp=Math.min((0,context.getStats)(t).hp,r?p.level+2*Number(r>=3):1);
+    if(r>=2)t.fv=Math.min((0,context.getStats)(t).fv,t.fv+r-1);
     (0,context.log)(t.name+' sobrevive gracias a Preservación.');
   }
   function evTick(t,n,label){

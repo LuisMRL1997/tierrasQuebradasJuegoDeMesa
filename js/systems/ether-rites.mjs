@@ -27,7 +27,7 @@ export function createEtherRites(context) {
     return k==='evBone'||k==='evBurst'
   }
   function ossFree31(p,k){
-    return isBone31(k)&&(0,context.evRank)(p,'evOssuary')===2&&!p.ossUsed31
+    return isBone31(k)&&(0,context.evRank)(p,'evOssuary')>=2&&!p.ossUsed31
   }
   function chosen31(p){
     const b=context.bonePick31;
@@ -64,7 +64,7 @@ export function createEtherRites(context) {
           f.hp=0;
           if(k==='evBone')t.bone31=n;
     else for(const e of context.state.enemies)if((0,context.alive)(e)&&(0,context.distance)(e,f)<=2)(0,context.presenceHit)(p,e,2*n+1+(0,context.area58)(p)+(p.castBonus||0));
-          if((0,context.evRank)(p,'evOssuary'))(0,context.recoverBattleFV)(p,1,'Osamenta');
+          if((0,context.evRank)(p,'evOssuary'))(0,context.recoverBattleFV)(p,(0,context.evRank)(p,'evOssuary')>=3?2:1,'Osamenta');
           break
         }
       case 'evSleep':

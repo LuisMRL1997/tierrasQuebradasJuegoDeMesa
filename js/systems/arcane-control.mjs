@@ -1,7 +1,7 @@
 export function createArcaneControl(context) {
   function slow27(p,t){
     let list=context.state.enemies.filter(e=>e.acSlow?.[p.id]);
-    while(list.length>=1+Number((0,context.acR)(p,'acInertia')===2)){
+    while(list.length>=Math.max(1,(0,context.acR)(p,'acInertia'))){
       let e=list.shift();
       delete e.acSlow[p.id]
     }
@@ -17,7 +17,7 @@ export function createArcaneControl(context) {
         if(collision){
           (0,context.presenceHit)(p,t,collision);
           if(other&&(0,context.normEnemy)(other)&&p.casting==='acCollision')(0,context.presenceHit)(p,other,collision);
-          if((0,context.acR)(p,'acForce')===2&&!p.talTurn.acForce){
+          if((0,context.acR)(p,'acForce')===3&&!p.talTurn.acForce){
             p.talTurn.acForce=true;
             t.stun=Math.max(t.stun||0,1)
           }

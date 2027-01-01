@@ -169,13 +169,16 @@ test('el robot de reparación restaura una armadura rota y limita durabilidad te
   assert.equal(p.armorDur,7);
 });
 
-test('Tiempo bala concede seis disparos sin FV y exige la familia de arma', () => {
+test('Tiempo bala concede seis disparos sin FV independientemente del arma', () => {
   const {context:c}=fixture();
   const p={weapon:3,name:'Luz'};
   c.cast37(p,'enTime');
   assert.equal(p.bullets37,6);
   assert.equal(c.free37(p,'pulse'),true);
   p.weapon=0;
+  assert.equal(c.free37(p,'pulse'),true);
+  assert.equal(c.free37(p,'enIntense'),false);
+  p.bullets37=0;
   assert.equal(c.free37(p,'pulse'),false);
 });
 
