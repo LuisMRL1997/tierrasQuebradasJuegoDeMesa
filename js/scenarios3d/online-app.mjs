@@ -16,7 +16,7 @@ import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
 import { createView } from './view.mjs';
-import { cazalPresentation } from './cazal-pilot/presentation.mjs';
+import { explorationPresentation } from './exploration-presentation.mjs';
 import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
@@ -31,7 +31,7 @@ const audio = installAudio(window, { button: true });
 
 function start(api) {
   return new Promise(resolve => {
-    const view = createView($('viewport'), { presentationFor: cazalPresentation });
+    const view = createView($('viewport'), { presentationFor: explorationPresentation });
     // La exploración individual ya respeta esta preferencia al iniciar el ambiente.
     $('effects').value = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full';
     view.setEffects($('effects').value);

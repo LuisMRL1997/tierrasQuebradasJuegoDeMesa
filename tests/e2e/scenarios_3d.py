@@ -321,6 +321,64 @@ def editor(page):
     page.select_option("#camera", "perspective")
     page.wait_for_timeout(800)
     shot(page, "editor-perspective")
+    page.select_option("#builtin", "cazal-sewers")
+    page.wait_for_function(f"() => {doc}.map.id === 'cazal-sewers' && window.scenarioEditor.view.built.objects.length > 100")
+    assert not page.evaluate("() => window.scenarioEditor.view.built.root.getObjectByName('sewer-ground')")
+
+
+def sewer_effects(page):
+    page.goto(f"{BASE}/explore.html?map=cazal-sewers")
+    entered(page, "cazal-sewers")
+    page.evaluate("""async () => {
+        const { createView } = await import('/js/scenarios3d/view.mjs');
+        const { explorationPresentation } = await import('/js/scenarios3d/exploration-presentation.mjs');
+        const { loadMap } = await import('/js/scenarios3d/registry.mjs');
+        const { segmentHitsBox } = await import('/js/scenarios3d/collision.mjs');
+        const { Box3 } = await import('three');
+        const view = createView(document.createElement('div'), { presentationFor: explorationPresentation });
+        try {
+            for (const id of ['cazal-sewers', 'alcantarillado']) {
+                await view.show(await loadMap(id));
+                view.render(0.016);
+                const root = view.built.root;
+                const ground = root.getObjectByName('sewer-ground');
+                const effects = root.getObjectByName('sewer-effects');
+                const grate = root.getObjectByName('sewer-grates');
+                const grateWater = root.getObjectByName('sewer-grate-water');
+                if (view.scene.background.getHex() !== 0) throw Error('El exterior no es negro');
+                if (id === 'alcantarillado') {
+                    if (!grate?.isInstancedMesh || grateWater?.count !== 7) throw Error('Faltan rejillas sobre agua');
+                } else if (grate || grateWater) throw Error('Rejillas ajenas al plano');
+                const occluder = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
+                const rib = occluder.group.getObjectByName('sewer-vault-rib');
+                const tip = new Box3().setFromObject(rib);
+                const [x, , z] = tip.getCenter(rib.position.clone()).toArray();
+                const y = tip.max.y - 0.03;
+                view.built.fade(occluder, segmentHitsBox([x, y + 1, z], [x, y, z], occluder.min, occluder.max));
+                if (!rib.material.transparent) throw Error('Nervio sobresaliente sin atenuación');
+                if (!ground || !effects?.visible || !view.scene.fog) throw Error('Presentación incompleta: ' + id);
+                const fullCounts = effects.children.map(mesh => mesh.count);
+                view.setEffects('reduced');
+                view.render(0.016);
+                const [bubbles, ripples, drips, flies, vapor] = effects.children.map(mesh => mesh.count);
+                if (!effects.visible || !bubbles || bubbles >= fullCounts[0] || ripples !== bubbles
+                    || drips || flies || !vapor || vapor >= fullCounts[4]) throw Error('Efectos no reducidos: ' + id);
+                view.setEffects('off');
+                view.render(0.016);
+                if (effects.visible || view.scene.fog || !ground.visible) throw Error('Sin efectos: ' + id);
+                view.setEffects('full');
+                view.render(0.016);
+                if (!effects.visible || !view.scene.fog) throw Error('Efectos no restaurados: ' + id);
+                if (effects.children.some((mesh, i) => mesh.count !== fullCounts[i])) throw Error('Faltan efectos: ' + id);
+                let disposed = false;
+                ground.geometry.addEventListener('dispose', () => { disposed = true; });
+                view.clear();
+                if (!disposed || view.scene.getObjectByName('sewer-effects')) throw Error('Recursos sin liberar: ' + id);
+            }
+        } finally {
+            view.dispose();
+        }
+    }""")
 
 
 def mobile(browser, errors):
@@ -360,7 +418,7 @@ def main():
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                  args=["--enable-unsafe-swiftshader"])
             errors = []
-            for flow in (explore, editor):
+            for flow in (explore, editor, sewer_effects):
                 page = browser.new_page(viewport={"width": 1366, "height": 768})
                 watch(page, errors)
                 flow(page)
