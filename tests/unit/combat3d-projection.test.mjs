@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mapUnit, projectUnits } from '../../js/combat3d/unit-mapper.mjs';
+import { getAnchor } from '../../js/animations3d/anchors.mjs';
+import { resolveIntent } from '../../js/animations3d/catalog.mjs';
 import { boardBounds, delegateTile, pointerNdc, projectTiles, tileHighlight } from '../../js/combat3d/tile-highlights.mjs';
 import { BattleView } from '../../js/ui/battle.mjs';
 import { BattleRepresentation } from '../../js/ui/battle-representation.mjs';
@@ -12,7 +14,8 @@ test('proyecta el equipo real del héroe', () => {
   assert.equal(refined.config.body, 'humanoid_male');
   assert.equal(refined.config.weapon, 'pistola');
   assert.equal(refined.config.offhand, 'escudo_antidisturbios');
-  assert.equal(refined.config.armorChest, 'chest_intermedio');
+  assert.equal(refined.config.armorChest, 'chest_chaqueta_pesada');
+  assert.equal(refined.config.armorHead, 'none');
   assert.equal(refined.grip, 'pistol');
   assert.equal(mapUnit({ ...unit, weapon: 2 }, 'ally').config.offhand, 'none');
 });
@@ -33,6 +36,27 @@ test('proyecta PS máximos efectivos de aliados heridos y familias de auxiliares
   assert.equal(projected[1].config.offhand, 'foco_portatil');
   assert.equal(mapUnit({...hero, offhand: 'shield999'}, 'ally').config.offhand, 'none');
   assert.equal(mapUnit({...hero, weapon: 2}, 'ally').config.offhand, 'none');
+});
+
+test('las armas nuevas usan la pose de empuñadura correcta sin cambiar el ataque básico', () => {
+  const hero = { id: 'p0', cls: 'arcanista', offhand: 'auxPistol1' };
+  for (const [weapon, id, grip] of [
+    [277, 'espadon', 'two_hand'], [298, 'hacha_mano', 'one_hand'], [320, 'hacha_guerra', 'two_hand'],
+    [341, 'martillo_mano', 'one_hand'], [363, 'martillo_guerra', 'two_hand'], [384, 'hoz', 'one_hand'],
+    [406, 'guadana', 'two_hand'], [427, 'cuchillo_carnicero', 'one_hand'], [449, 'cuchilla_verdugo', 'two_hand'],
+    [470, 'daga', 'one_hand'], [492, 'katana', 'two_hand'], [513, 'lanza', 'two_hand'],
+    [534, 'varita_magica', 'focus'], [30, 'cuchilla_demolicion', 'one_hand'], [556, 'daga_serpiente', 'one_hand']
+  ]) {
+    const data = mapUnit({ ...hero, weapon }, 'ally');
+    assert.equal(data.config.weapon, id);
+    assert.equal(data.grip, grip);
+    assert.equal(data.ranged, false);
+    const [intent, clip] = grip === 'focus' ? ['cast', 'cast_focus']
+      : ['attack_melee', grip === 'one_hand' ? 'melee_1h_slash_h' : 'melee_2h_slash_h'];
+    assert.equal(resolveIntent(data.anatomy, intent, data), clip);
+    assert.equal(data.offhandGrip, grip === 'two_hand' ? undefined : 'pistol');
+  }
+  assert.deepEqual(getAnchor('weapon_tip', { weapon: 'lanza', grip: 'two_hand' }).offset, [0, 0, 1.068]);
 });
 
 test('proyecta familiares y formas compatibles, y distingue fichas provisionales', () => {
@@ -61,7 +85,7 @@ test('aplica la apariencia guardada sin sustituir la miniatura de una transforma
   assert.equal(mapped.config.weapon, 'none');
   const equipped = mapUnit({ ...unit, weapon: 3, offhand: 'shield', gear: { armor: 2 } }, 'ally');
   assert.equal(equipped.config.weapon, 'pistola');
-  assert.equal(equipped.config.armorChest, 'chest_pesado');
+  assert.equal(equipped.config.armorChest, 'chest_chaqueta_pesada');
   assert.equal(equipped.config.shirtColor, mapped.config.shirtColor);
   assert.equal(mapUnit({ ...unit, wolf: true }, 'ally').kind, 'creature');
   assert.equal(unit.portrait, 8);

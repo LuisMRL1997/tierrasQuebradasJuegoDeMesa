@@ -23,6 +23,7 @@ function magicFamily(effect, owner) {
 // Efectos genéricos o de arma: [lanzamiento, impacto].
 const FAMILIES = {
   'weapon:blade': ['combat.swing', 'combat.cut'],
+  'weapon:heavy-blade': ['combat.swing', 'combat.cut'],
   'weapon:blunt': ['combat.swing', 'combat.blunt'],
   'weapon:spear': ['combat.swing', 'combat.thrust'],
   'weapon:unarmed': ['combat.swing', 'combat.melee'],

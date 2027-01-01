@@ -9,6 +9,7 @@ export const PRIMITIVES = Object.freeze([
 
 export const components = Object.freeze({
   corte: component('fisico', 'slash', { size: 0.55 }),
+  corte_pesado: component('fisico', 'slash', { size: 0.78 }),
   estocada: component('fisico', 'thrust', { size: 0.6 }),
   contundente: component('fisico', 'burst', { count: 10, size: 0.45, shape: 'cube' }),
   punetazo: component('fisico', 'burst', { count: 7, size: 0.28 }),

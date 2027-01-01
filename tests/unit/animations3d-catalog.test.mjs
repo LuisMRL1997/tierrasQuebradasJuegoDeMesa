@@ -84,7 +84,7 @@ test("los anclajes específicos se corresponden con la geometría de cada emisor
     ["carabina_resortes", "rifle", [0, 0.077, 0.56]],
     ["foco_canalizacion", "focus", [0, 0, 0.292]],
     ["amplificador_campo", "focus", [0, 0, 0.52]],
-    ["pistola", "pistol", [0, 0.079, 0.235]],
+    ["pistola", "pistol", [0, 0.079, 0.251]],
   ]) {
     const anchor = getAnchor("weapon_muzzle", { weapon, grip });
     assert.equal(anchor.socket, "socket_hand_r");

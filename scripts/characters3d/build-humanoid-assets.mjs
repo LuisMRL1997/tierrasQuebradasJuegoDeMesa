@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs";
 import { GltfWriter } from "./gltf-writer.mjs";
-import { garmentMeshes } from "./humanoid-garments.mjs";
+import { fullGloveDigits, garmentMeshes } from "./humanoid-garments.mjs";
 import { hairMeshes } from "./humanoid-hair.mjs";
 import { bodyMeshes } from "./humanoid-sculpt.mjs";
 import { combineSurfaces } from "./mesh-builder.mjs";
@@ -46,7 +46,9 @@ function makePartAsset(category, id) {
     });
   }
   const skin = writeHumanoidRig(writer);
-  for (const [name, surfaces] of Object.entries(meshFactories[category](id, material))) {
+  const parts = meshFactories[category](id, material);
+  if (id === "gloves_full") Object.assign(parts, fullGloveDigits(material));
+  for (const [name, surfaces] of Object.entries(parts)) {
     const primitives = combineSurfaces(surfaces);
     tintSurfaces(primitives, used, category);
     const mesh = writer.addMesh(name, primitives);

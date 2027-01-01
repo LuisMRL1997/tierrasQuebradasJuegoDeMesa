@@ -13,7 +13,8 @@ def verify_assembly(page):
       const view = await createCharacterAssembler();
       const { skeleton, animations } = view;
       const first = await view.apply({ id: 'sin_prendas', body: 'humanoid_male' });
-      if (first.meshes !== first.totalMeshes || first.bones !== 20) {
+      const alternateGrips = 4;
+      if (first.meshes + alternateGrips !== first.totalMeshes || first.bones !== 20) {
         throw Error('La ficha sin prendas no muestra todo el cuerpo.');
       }
       const second = await view.apply({
@@ -22,7 +23,7 @@ def verify_assembly(page):
       });
       const meshes = [];
       view.model.traverse(node => { if (node.isSkinnedMesh) meshes.push(node); });
-      if (second.meshes >= second.totalMeshes || skeleton !== view.skeleton ||
+      if (second.meshes + alternateGrips >= second.totalMeshes || skeleton !== view.skeleton ||
           animations !== view.animations || meshes.some(mesh => mesh.skeleton !== skeleton) ||
           view.model.scale.x !== 0.91 ||
           !meshes.some(mesh => mesh.material.name === 'cloth' && mesh.material.color.getHexString() === '54aa78')) {
@@ -150,6 +151,9 @@ def verify_equipment_assembly(page):
           materials.get('metal_dark').roughness === primary.roughness) {
         throw Error('La utilería no se ancla o no respeta color, acabado y materiales fijos.');
       }
+      if (!primary.map || !primary.bumpMap || !primary.roughnessMap) {
+        throw Error('El arma no tiene mapas de color, relieve y rugosidad.');
+      }
       view.model.updateMatrixWorld(true);
       const before = weapon.matrixWorld.clone();
       const mixer = new AnimationMixer(view.model);
@@ -198,6 +202,97 @@ def verify_equipment_assembly(page):
         throw Error('La operación incremental altera el cuerpo, el rig o la animación.');
       }
     }""")
+
+
+def verify_hand_grips(page):
+    page.evaluate("""async () => {
+      const { AnimationMixer, Vector3 } = await import('three');
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const view = await createCharacterAssembler();
+      const check = (side, active, prefix = 'body') => {
+        for (const pose of ['open', 'axial', 'vertical']) {
+          const node = view.model.getObjectByName(prefix + '_hand_' + side + '_' + pose);
+          if (!node || node.visible !== (pose === active)) throw Error('Agarre incorrecto: ' + node?.name);
+        }
+      };
+      try {
+        for (const body of ['humanoid_male', 'humanoid_female']) {
+          await view.apply({ id: 'agarre', body });
+          check('r', 'open');
+          check('l', 'open');
+          await view.equip('weapon', 'machete_industrial');
+          await view.equip('offhand', 'incienso');
+          check('r', 'axial');
+          check('l', 'vertical');
+          const weapon = view.model.getObjectByName('machete_industrial');
+          const offhand = view.model.getObjectByName('incienso');
+          const mixer = new AnimationMixer(view.model);
+          for (const name of ['idle', 'walk', 'attack_melee']) {
+            mixer.stopAllAction();
+            mixer.clipAction(view.animations.find(clip => clip.name === name)).play();
+            mixer.setTime(0.31);
+            view.model.updateMatrixWorld(true);
+            for (const [side, item] of [['r', weapon], ['l', offhand]]) {
+              const hand = view.skeleton.getBoneByName('hand_' + side);
+              const local = hand.worldToLocal(item.getWorldPosition(new Vector3()));
+              if (local.distanceTo(view.getSocket('socket_hand_' + side).position) > 1e-6) {
+                throw Error('La empuñadura se separa de la mano durante ' + name);
+              }
+            }
+          }
+          mixer.stopAllAction();
+        }
+        view.setEquipmentVisible('offhand', false);
+        check('l', 'open');
+        view.setEquipmentVisible('offhand', true);
+        check('l', 'vertical');
+        await view.equip('offhand', 'escudo_guardian');
+        check('l', 'open');
+        await view.equip('offhand', 'incienso');
+        await view.equip('weapon', 'katana');
+        check('r', 'axial');
+        check('l', 'open');
+        await view.equip('weapon', 'arco_compuesto');
+        check('r', 'open');
+        check('l', 'vertical');
+        await view.apply({ id: 'guantes', body: 'humanoid_female', gloves: 'gloves_full', weapon: 'pistola' });
+        check('r', null);
+        check('r', 'vertical', 'glove');
+        await view.equip('armorGloves', 'gloves_cocodrilo');
+        check('r', 'vertical', 'armor');
+        await view.unequip('weapon');
+        check('r', 'open', 'armor');
+      } finally {
+        view.dispose();
+      }
+    }""")
+    print("Agarres: mano vacía, arma, auxiliar, arco y guantes siguen el equipo y las animaciones.")
+
+
+def verify_chest_dyes(page):
+    page.evaluate("""async () => {
+      const { createCharacterAssembler } = await import('/js/characters3d/assembler.mjs');
+      const { armorSlots } = await import('/js/characters3d/equipment-catalog.mjs');
+      const view = await createCharacterAssembler();
+      await view.apply({ id: 'camisas', body: 'humanoid_female', shirt: 'long_sleeve', boots: 'shoes' });
+      for (const [id, piece] of Object.entries(armorSlots.armorChest).filter(([_, piece]) => !piece.tier)) {
+        await view.equip('armorChest', id, { shirtColor: '#b96238' });
+        let primary;
+        view.model.getObjectByName(id).traverse(mesh => {
+          if (mesh.isMesh && mesh.material.name === 'armor_primary') primary = mesh.material;
+        });
+        if (!primary?.map || !primary.bumpMap || !primary.roughnessMap || primary.color.getHexString() !== 'b96238') {
+          throw Error('Faltan textura o tinte en ' + id);
+        }
+        if (view.model.getObjectByName('long_sleeve').visible || view.model.getObjectByName('head_ligero')) {
+          throw Error('La armadura de pecho deja visible la camisa inferior o añade un casco.');
+        }
+      }
+      await view.unequip('armorChest');
+      if (!view.model.getObjectByName('long_sleeve').visible) throw Error('No se restauró la camisa.');
+      view.dispose();
+    }""")
+    print("Equipamiento PBR: siete diseños de pecho tintados y camisa inferior restaurada.")
 
 
 def verify_equipment_controls(page, screenshots):
@@ -348,6 +443,8 @@ def verify_viewer(page, screenshots):
     expect(page.locator("#status")).to_have_text("Ficha JSON copiada.")
     verify_assembly(page)
     verify_equipment_assembly(page)
+    verify_hand_grips(page)
+    verify_chest_dyes(page)
     verify_modern_assembly(page)
     verify_paused_expression(page)
     expect(page.locator("#model-variant")).to_have_count(0)

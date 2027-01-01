@@ -5,7 +5,9 @@ const images = new Map();
 
 export function heroPortrait(hero, escape, alt = '') {
   const { cls, weapon, offhand, gear, appearance3d } = hero;
-  const data = JSON.stringify({ cls, weapon, offhand, gear: { armor: gear?.armor ?? 1 }, appearance3d });
+  const data = JSON.stringify({ cls, weapon, offhand, gear: {
+    armor: gear?.armor ?? 1, gloves: gear?.gloves, boots: gear?.boots,
+  }, appearance3d });
   return `<img class="hero-portrait" data-hero3d="${escape(data)}" alt="${escape(alt)}">`;
 }
 

@@ -1,15 +1,28 @@
 import { expressionAt, prepareExpression } from "./facial-motion.mjs";
 import { fitGeometry } from "./tailoring.mjs";
-import { Bone, Group, Object3D, Skeleton, SkeletonHelper } from "three";
+import { Bone, CanvasTexture, Group, Object3D, RepeatWrapping, Skeleton, SkeletonHelper, SRGBColorSpace } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 import { builds, components, skeletonFamilies } from "./catalog.mjs";
 import { armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
+import { createEquipmentCanvases, createEquipmentTextureCache, equipmentSurface } from "./equipment-textures.mjs";
+import { equipmentOffset, handMount, handVisibility, heldGrip } from "./hand-grip.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
 
 const equipment = { weapon: weapons, offhand: offhands, ...armorSlots };
 const componentsBySlot = { ...components, ...equipment };
 const finishFields = { weapon: "weaponFinish", weaponLeft: "weaponFinish", offhand: "offhandFinish" };
+const equipmentTextures = createEquipmentTextureCache(style => {
+  const canvases = createEquipmentCanvases(style, () => document.createElement("canvas"));
+  return Object.fromEntries(Object.entries(canvases).map(([channel, canvas]) => {
+    const texture = new CanvasTexture(canvas);
+    texture.flipY = false;
+    texture.wrapS = texture.wrapT = RepeatWrapping;
+    texture.anisotropy = 4;
+    if (channel === "color") texture.colorSpace = SRGBColorSpace;
+    return [channel, texture];
+  }));
+});
 
 // Se conserva la misma pieza entre montajes para no volver a cargarla.
 const leftWeapons = new Map();
@@ -36,6 +49,9 @@ function makeRig(source, jointNames) {
     const joint = socket ? new Object3D() : new Bone();
     joint.name = node.name;
     joint.position.copy(node.position);
+    if (node.name === "socket_hand_l" || node.name === "socket_hand_r") {
+      joint.position.fromArray(handMount(node.name.at(-1)));
+    }
     joint.quaternion.copy(node.quaternion);
     joint.scale.copy(node.scale);
     (socket ? sockets : bones).set(node.name, joint);
@@ -48,7 +64,7 @@ function makeRig(source, jointNames) {
   return { root, sockets, skeleton: new Skeleton(jointNames.map(name => bones.get(name))) };
 }
 
-function partMaterials(component, config, finish) {
+function partMaterials(component, config, finish, textures) {
   const materials = new Map();
   function clone(material) {
     if (!materials.has(material)) {
@@ -59,6 +75,23 @@ function partMaterials(component, config, finish) {
         if (finish) {
           copy.roughness = finish.roughness;
           copy.metalness = finish.metalness;
+        }
+      }
+      if (textures) {
+        const style = equipmentSurface(component, material.name);
+        const maps = textures.get(style);
+        copy.map = maps.color;
+        copy.bumpMap = maps.bump;
+        copy.bumpScale = style === "scales" ? 0.012 : 0.005;
+        copy.roughnessMap = maps.roughness;
+        if (["wood", "wrap", "weave", "plaid", "lightning", "chevron", "leather", "scales"].includes(style)) {
+          copy.metalness = 0;
+          copy.roughness = Math.max(0.62, copy.roughness);
+        }
+        if (style === "runes" && field) {
+          copy.emissive.copy(copy.color);
+          copy.emissiveIntensity = 0.14;
+          copy.emissiveMap = maps.color;
         }
       }
       materials.set(material, copy);
@@ -72,7 +105,7 @@ function partMaterials(component, config, finish) {
   };
 }
 
-function copyPart(source, skeleton, component, config, finish, fit) {
+function copyPart(source, skeleton, component, config, finish, fit, textures) {
   const geometries = new Set();
   function dispose() {
     for (const geometry of geometries) geometry.dispose();
@@ -80,7 +113,7 @@ function copyPart(source, skeleton, component, config, finish, fit) {
   }
   const group = new Group();
   group.name = component.id;
-  const materials = partMaterials(component, config, finish);
+  const materials = partMaterials(component, config, finish, textures);
   const meshesByPart = new Map();
   try {
     for (const node of source.children) {
@@ -133,10 +166,11 @@ function copyPart(source, skeleton, component, config, finish, fit) {
   return { group, meshesByPart, dispose, setExpressionTime };
 }
 
-function copyRigidPart(source, component, config, finish) {
+function copyRigidPart(source, component, config, finish, textures) {
   const group = source.clone(true);
   group.name = component.id;
-  const materials = partMaterials(component, config, finish);
+  group.position.fromArray(equipmentOffset(component.id));
+  const materials = partMaterials(component, config, finish, textures);
   let meshes = 0;
   group.traverse(mesh => {
     if (!mesh.isMesh) return;
@@ -178,15 +212,17 @@ export async function createCharacterAssembler({
   let current;
   let draft;
   let expressionTime;
+  let textures;
   const hidden = new Set();
 
   // Los anillos del cuerpo refinado se generan de abajo arriba en pose
   // de enlace. Cada malla ajustada tiene geometría propia, fuera de caché.
-  function fitHem(part) {
+  function fitHem(part, chest, coveredSlots) {
     const arm = part.name.startsWith("body_upper_arm_");
     if (!arm && !part.name.startsWith("body_thigh_")) return;
     const crop = arm
-      ? !hidden.has("shirt") && ["short_sleeve","tunic"].includes(current.shirt)
+      ? chest?.shortSleeves || (!coveredSlots.has("shirt") && !hidden.has("shirt") &&
+        ["short_sleeve","tunic"].includes(current.shirt))
       : !hidden.has("pants") && current.pants === "shorts";
     const limit = arm ? 1.23 : .68;
     for (const {geometry} of part.children) {
@@ -204,18 +240,26 @@ export async function createCharacterAssembler({
   function updateVisibility() {
     const offhandSuppressed = !isOffhandCompatible(current.weapon, current.offhand);
     const covered = new Set();
+    const coveredSlots = new Set([...parts].flatMap(([slot, { component }]) =>
+      !hidden.has(slot) && component.coversSlot ? [component.coversSlot] : []));
+    const visible = slot => !hidden.has(slot) && !coveredSlots.has(slot) && (slot !== "offhand" || !offhandSuppressed);
+    const poses = new Map();
     for (const [slot, { component }] of parts) {
-      if (!hidden.has(slot)) {
-        for (const part of component.hidesBodyParts ?? []) covered.add(part);
-      }
+      const grip = visible(slot) && heldGrip(component);
+      if (grip) poses.set(grip.side, grip.pose);
+    }
+    const chest = hidden.has("armorChest") ? undefined : parts.get("armorChest")?.component;
+    for (const [slot, { component }] of parts) {
+      if (hidden.has(slot) || coveredSlots.has(slot)) continue;
+      for (const part of component.hidesBodyParts ?? []) covered.add(part);
     }
     let meshes = 0;
     let totalMeshes = 0;
     for (const [slot, { group, meshesByPart }] of parts) {
-      group.visible = !hidden.has(slot) && (slot !== "offhand" || !offhandSuppressed);
+      group.visible = visible(slot);
       for (const [part, count] of meshesByPart) {
-        if (slot === "body") fitHem(part);
-        if (part !== group) part.visible = slot !== "body" || !covered.has(part.name);
+        if (slot === "body") fitHem(part, chest, coveredSlots);
+        if (part !== group) part.visible = handVisibility(part.name, covered, poses);
         if (group.visible && part.visible) meshes += count;
         totalMeshes += count;
       }
@@ -242,10 +286,11 @@ export async function createCharacterAssembler({
       if (request !== revision) return null;
       for (const [[slot, component], source] of changed.map((entry, index) => [entry, sources[index]])) {
         const finish = materialFinishes[config[finishField(slot)]];
+        const maps = finish && typeof document !== "undefined" ? (textures ??= equipmentTextures.acquire()) : undefined;
         const parent = component.socket ? sockets.get(component.socket) : wardrobe;
         if (!parent) throw new Error(`No existe el anclaje ${component.socket}.`);
-        const part = component.socket ? copyRigidPart(source.scene, component, config, finish)
-          : copyPart(source.scene, skeleton, component, config, finish, tailored(slot));
+        const part = component.socket ? copyRigidPart(source.scene, component, config, finish, maps)
+          : copyPart(source.scene, skeleton, component, config, finish, tailored(slot), maps);
         created.push({ ...part, parent });
         if (slot === "body" && expressionTime !== undefined) part.setExpressionTime(expressionTime);
         next.set(slot, { ...part, component });
@@ -289,7 +334,8 @@ export async function createCharacterAssembler({
   async function equip(slot, itemId, options = {}) {
     checkEquipmentSlot(slot);
     if (!draft) throw new Error("Aplica una ficha antes de cambiar el equipamiento.");
-    const allowed = styleFields(slot, Object.values(equipment[slot])[0]);
+    const pieces = equipment[slot];
+    const allowed = styleFields(slot, Object.hasOwn(pieces, itemId) ? pieces[itemId] : Object.values(pieces)[0]);
     for (const key of Object.keys(options)) {
       if (!allowed.has(key)) throw new TypeError(`Opción de equipamiento no válida: ${key}.`);
     }
@@ -318,6 +364,7 @@ export async function createCharacterAssembler({
     dispose() {
       revision++;
       for (const part of parts.values()) part.dispose();
+      textures?.release();
       helper.dispose();
       skeleton.dispose();
     },

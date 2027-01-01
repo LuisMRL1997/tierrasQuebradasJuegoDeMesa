@@ -1,7 +1,7 @@
 import { block, faceForward, profile, rod } from "./equipment-shapes.mjs";
 import { combineSurfaces, rigidSurface } from "./mesh-builder.mjs";
 
-function bladeSections(m, rows) {
+export function bladeSections(m, rows) {
   const sections = rows.map(([y, spine, edge, depth]) => {
     const bevel = edge - (edge - spine) * 0.19;
     const shoulder = spine + (edge - spine) * 0.12;

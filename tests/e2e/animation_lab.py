@@ -54,7 +54,7 @@ def verify_lab(page):
     assert canvas.evaluate("(canvas) => !!canvas.getContext('webgl2') && canvas.width > 320 && canvas.height > 200")
 
     weapon = page.locator("#weapon")
-    expect(weapon.locator("option")).to_have_count(13)
+    expect(weapon.locator("option")).to_have_count(28)
     weapon.select_option("hacha_demolicion")
     play_clip(page, "melee", "melee_2h_heavy")
     expect(page.locator("#cue-log [data-cue=impact]")).to_contain_text("melee_2h_heavy · target")
