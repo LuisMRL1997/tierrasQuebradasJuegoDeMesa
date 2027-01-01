@@ -103,6 +103,17 @@ test('los nueve elementos mantienen su firma tanto al lanzar como al impactar', 
     ['magic.detail.drive']);
 });
 
+test('las dos minas y la torreta suenan a mecanismo al colocarlas', () => {
+  const registry = createGameEffects();
+  for (const skillId of ['enContact', 'enProximity', 'turret']) {
+    assert.deepEqual(planCastSound(skillId, registry), {
+      id: 'magic.encantador.cast', special: 'magic.detail.device'
+    }, skillId);
+  }
+  assert.equal(planCastSound('enGrenade', registry).special, 'combat.explosion');
+  assert.equal(planCastSound('familiar_fire', registry).special, 'combat.summon');
+});
+
 test('al silenciar no se pide música o ambiente nuevo; al volver se retoma el contexto presente', async () => {
   const { engine, context, requests } = makeEngine();
   const pending = new Set();

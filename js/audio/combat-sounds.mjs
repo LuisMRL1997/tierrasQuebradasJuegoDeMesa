@@ -43,10 +43,13 @@ const SPECIALS = [
   [/explo|bomb|grenade|granada/i, 'combat.explosion'],
   [/shield|escudo|barrier|aegis/i, 'combat.shield'],
   [/summon|invo|familiar/i, 'combat.summon'],
-  [/trap|turret|mine|enDevice/i, 'magic.detail.device']
+  [/trap|mine|enDevice/i, 'magic.detail.device']
 ];
 
+const DEVICE_DEPLOYMENTS = new Set(['enContact', 'enProximity', 'turret']);
+
 function specialSound(effect) {
+  if (DEVICE_DEPLOYMENTS.has(effect.id)) return 'magic.detail.device';
   if (effect.impact?.some(part => part.component === 'explosion')) return 'combat.explosion';
   if (effect.impact?.some(part => part.component === 'invocacion')) return 'combat.summon';
   return SPECIALS.find(([pattern]) => pattern.test(effect.id))?.[1];
