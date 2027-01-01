@@ -42,6 +42,10 @@ export function planCombatSounds(event, units, registry = createGameEffects()) {
   const words = `${event.action} ${event.detail ?? ''}`;
   if (/armadura rota/i.test(words)) add('combat.armorbreak', IMPACT_AT, target ?? source);
   else if (/\brepara(r|ción)?(?![a-záéíóú])/i.test(words)) add('combat.repair', 0);
+  if (/venen|quemad|ard[ei]|sangr|aturd|inmoviliz|congel|maldi|ralentiz/i.test(event.detail ?? '')) {
+    add('combat.status', IMPACT_AT, target ?? source);
+  }
+  if (/bloque[ao]/i.test(words) && event.to < event.from) add('combat.block', IMPACT_AT, target);
   const plan = planEvent(event, units, registry);
   if (!plan) return cues;
   // Un teletransporte o una técnica que desplaza conserva su propio sonido; solo caminar da pasos.

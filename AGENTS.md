@@ -126,7 +126,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Marco, paginación, cabecera y mensajes | `js/ui/shell.mjs`, `css/shell.css` | `tests/e2e/expedition.py` |
 | Menú global (guardar, tema, fuente, idioma, salir) | `js/ui/menu.mjs`, `css/menu.css` | `tests/unit/menu.test.mjs`, `tests/e2e/expedition.py` |
 | Turno libre, panel de acciones y rejilla de órdenes (oculta bajo el 3D) | `js/ui/battle.mjs`, `js/ui/battle-phases.mjs`, `js/ui/battle-board.mjs` | `tests/unit/battle-phases.test.mjs`, `tests/e2e/expedition.py` |
-| Audio: motor, catálogo, música adaptativa, ambiente y sonidos de combate, exploración e interfaz | `js/audio/`, `js/ui/audio-settings.mjs`, `css/audio.css`; ver [docs/audio.md](docs/audio.md) | `tests/unit/audio-*.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/e2e/audio.py` |
+| Audio: motor, catálogo, música adaptativa, ambiente y sonidos de combate, exploración e interfaz | `js/audio/`, `js/ui/audio-settings.mjs`, `js/exploration/{footsteps,combat-replay}.mjs`, `css/audio.css`; ver [docs/audio.md](docs/audio.md) | `tests/unit/audio-*.test.mjs`, `tests/integration/audio-*.test.mjs`, `tests/e2e/audio.py` |
 | Presentación 3D del combate (única; sin selector 2.5D) | `js/ui/battle-representation.mjs`, `js/combat3d/`, `css/combat-3d.css` | `tests/unit/combat3d-*.test.mjs`, `tests/e2e/combat_3d.py` |
 | Retratos 3D de héroes (fichas, archivo, sala, gestión) | `js/ui/hero-portraits.mjs`, `js/characters3d/portrait-renderer.mjs` | `tests/unit/hero-portraits.test.mjs`, `tests/e2e/creator_3d.py` |
 | Atajos de teclado del creador | `js/ui/creator-keys.mjs` | `tests/unit/creator-keys.test.mjs`, `tests/e2e/creator_3d.py` |

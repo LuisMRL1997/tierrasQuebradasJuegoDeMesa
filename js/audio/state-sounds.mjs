@@ -17,6 +17,7 @@ export function snapshotOf(state) {
 }
 
 // combat: añade daño, curación y bajas; solo hace falta donde no hay reproducción de acciones.
+// «summons»: solo las invocaciones, que la reproducción no anuncia.
 export function diffSounds(before, after, { combat = false } = {}) {
   if (!before) return [];
   const found = new Set();
@@ -29,7 +30,7 @@ export function diffSounds(before, after, { combat = false } = {}) {
     }
     if (unit.level > old.level) found.add('ui.levelup');
     else if (unit.skills > old.skills) found.add('ui.learn');
-    if (!combat) continue;
+    if (combat !== true) continue;
     if (unit.hp < old.hp) found.add(unit.hp <= 0 ? 'combat.death' : 'combat.damage');
     else if (unit.hp > old.hp) found.add('combat.heal');
     if (unit.armor < old.armor) found.add(unit.armor <= 0 ? 'combat.armorbreak' : 'combat.armor');

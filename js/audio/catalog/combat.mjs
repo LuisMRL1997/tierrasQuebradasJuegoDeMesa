@@ -18,6 +18,8 @@ export const COMBAT_SOUNDS = {
   'combat.impact': sfx([noise(700, 200, 0.13, 0.5, 0, 'lowpass')]),
   'combat.critical': sfx([tone('square', 260, 60, 0.25, 0.25), noise(5000, 900, 0.22, 0.4)], 0.9),
   'combat.dodge': sfx([noise(900, 3000, 0.18, 0.2)]),
+  'combat.status': { channel: 'sfx', volume: 0.4, limit: 2, vary: { pitch: 0.08 },
+    synth: [{ wave: 'sine', from: 520, to: 300, length: 0.25, gain: 0.18 }] },
   'combat.block': sfx([tone('square', 520, 480, 0.12, 0.18), noise(2600, 1800, 0.08, 0.3)]),
   'combat.armor': sfx([tone('square', 880, 700, 0.14, 0.12), tone('sine', 1320, 1250, 0.2, 0.1)]),
   'combat.armorbreak': sfx([noise(3500, 500, 0.3, 0.5), tone('square', 400, 80, 0.3, 0.2)]),

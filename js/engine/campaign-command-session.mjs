@@ -1,4 +1,5 @@
 // Campaña compartida sin navegador: exploración y combate sobre una sola partida autoritativa.
+import { CombatPlayback } from '../combat/playback.mjs';
 import { AMMO_SKILLS } from '../systems/ammunition.mjs';
 import { changeCombatPreference } from '../systems/combat-preferences.mjs';
 import { signal } from './campaign-region.mjs';
@@ -32,6 +33,9 @@ const intentFields = Object.freeze({
   prefs: ['kind', 'op', 'value']
 });
 
+const COMBAT_KINDS = ['act', 'item', 'conjItem', 'endTurn'];
+// Una ronda enemiga completa cabe de sobra; lo que exceda no se presenta.
+const MAX_STEPS = 80;
 const canonical = state => JSON.stringify(state);
 const validCell = target => hasFields(target, ['x', 'y']) &&
   [target.x, target.y].every(n => Number.isInteger(n) && n >= 0 && n < 10);
@@ -50,8 +54,10 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
   const values = new Map();
   const storage = { getItem: key => values.get(key) ?? null, setItem: (key, value) => values.set(key, String(value)) };
   let ports;
+  // Solo observa: lo ejecutado se anuncia a los clientes sin que el registro toque la partida.
+  const recorder = new CombatPlayback();
   const { context } = createGameSession(
-    { random, randomSeed, getStorage: () => storage, confirm: () => false },
+    { random, randomSeed, getStorage: () => storage, confirm: () => false, recorder },
     options => {
       ports = options;
       return {
@@ -88,6 +94,27 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     domain.start();
     if (!context.state) throw new Error('El motor no inició la campaña validada');
     exploration.create(context.state);
+    return null;
+  }
+
+  // Acontecimientos de la acción aceptada y, si no cambia PS ni casillas, la técnica usada.
+  let presented = null;
+
+  function perform(heroId, intent) {
+    const hero = activeHero();
+    const skill = intent.kind === 'act' ? intent.action : undefined;
+    const label = intent.kind === 'endTurn' ? 'Finalizar turno'
+      : context.skillDef(hero, skill)?.[0] ?? 'Usar objeto';
+    const resources = () => JSON.stringify([hero?.fv, hero?.actions, hero?.attacks, hero?.used]);
+    const before = resources();
+    recorder.begin(context.state, hero, label, skill);
+    const error = combatTurn(heroId, intent);
+    const events = recorder.finish(context.state).slice(0, MAX_STEPS);
+    recorder.clear();
+    if (error || intent.kind === 'select') return error;
+    const cast = skill && !events.some(event => event.from !== undefined) && resources() !== before
+      ? { sourceId: hero.id, skillId: skill, aim: structuredClone(intent.target) } : null;
+    if (events.length || cast) presented = JSON.parse(JSON.stringify({ events, cast }));
     return null;
   }
 
@@ -148,7 +175,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     let error;
     if (game.phase === 'lost' && intent.kind !== 'prefs') return 'CAMPAIGN_OVER';
     if (['act', 'select', 'endTurn', 'item', 'conjItem'].includes(intent.kind)) {
-      error = combatTurn(actorId, intent);
+      error = COMBAT_KINDS.includes(intent.kind) ? perform(actorId, intent) : combatTurn(actorId, intent);
     } else if (intent.kind === 'prefs') {
       error = preference(game.party[index], intent);
     } else if (game.phase === 'battle') {
@@ -179,6 +206,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
     if (!hasFields(command, schemas[command.type])) return reject('INVALID_COMMAND');
     // Un rechazo no puede dejar rastro: se recupera la partida anterior.
     const before = snapshot();
+    presented = null;
     try {
       const error = command.type === 'game.create' ? createParty(command.party) : play(command);
       if (error) {
@@ -187,7 +215,7 @@ export function createCampaignCommandSession({ random, randomSeed, maps, restore
       }
       shareCoins(context.state);
       revision++;
-      return { ok: true, revision, snapshot: snapshot() };
+      return { ok: true, revision, snapshot: snapshot(), ...(presented && { presentation: presented }) };
     } catch {
       failed = true;
       return reject('SESSION_FAILED');

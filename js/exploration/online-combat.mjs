@@ -3,6 +3,7 @@
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
+import { createCombatReplay, playSteps } from './combat-replay.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { findEncounter } from './region-encounters.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
@@ -39,7 +40,11 @@ async function start(api) {
   });
   const choices = () => Object.fromEntries(COMBAT_CHOICES
     .flatMap(key => (session.ports.sessionState[key] === undefined ? [] : [[key, session.ports.sessionState[key]]])));
-  const order = intent => { if (mine()) send(intent); };
+  // Con una acción aún reproduciéndose, el primer toque solo pone el tablero al día.
+  const order = intent => {
+    if (replay.playing) replay.skip();
+    else if (mine()) send(intent);
+  };
   const act = (x, y) => order({ kind: 'act', action: session.ports.sessionState.selected, target: { x, y }, choices: choices() });
   const endTurn = () => order({ kind: 'endTurn' });
   const combatPreference = ({ op, value }) => send({ kind: 'prefs', op, value });
@@ -82,17 +87,16 @@ async function start(api) {
   let done = null;
   const heard = audio.observer();
 
-  function apply(view) {
-    const snapshot = view.snapshot;
-    if (!snapshot?.game) return;
-    if (view.connection && view.connection !== 'live') return heard.reset();
+  // Muestra el estado confirmado; con «presented» los golpes ya han sonado al reproducirse.
+  function show(snapshot, presented) {
+    const options = { id: 'online', combat: presented ? 'summons' : true };
     if (snapshot.game.phase !== 'battle') {
-      heard.observe(snapshot.game, { id: 'online', combat: true });
+      heard.observe(snapshot.game, options);
       return done?.();
     }
     if (snapshot.seq === seq) return;
     seq = snapshot.seq;
-    heard.observe(snapshot.game, { id: 'online', seq, combat: true });
+    heard.observe(snapshot.game, { ...options, seq });
     const previous = ports.sessionState.selected;
     ports.sessionState.state = structuredClone(snapshot.game);
     const actor = context.current();
@@ -103,6 +107,26 @@ async function start(api) {
     context.render();
     const side = document.querySelector('.battle-turn__side');
     if (!mine() && side?.textContent === 'TU TURNO') side.textContent = 'TURNO ALIADO';
+  }
+
+  const replay = createCombatReplay({
+    show,
+    // Sin tablero 3D no hay con qué sincronizar: el sonido se deduce del estado.
+    ready: () => !!battle.representation.scene && !!ports.sessionState.state,
+    present(steps, finished) {
+      document.documentElement.classList.add('not-my-turn');
+      status('Resolviendo la acción…');
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      return playSteps(steps, { scene: battle.representation, still }, finished);
+    }
+  });
+
+  function apply(view) {
+    if (view.connection && view.connection !== 'live') {
+      heard.reset();
+      return replay.reset();
+    }
+    if (view.snapshot?.game) replay.accept(view.snapshot);
   }
 
   window.tqOnlineCombat.snapshot = () => structuredClone(context.state);

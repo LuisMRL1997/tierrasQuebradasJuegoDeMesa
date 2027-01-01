@@ -299,8 +299,13 @@ export function createCombatScene(viewport, onError) {
 
   return {
     sync,
-    play(event, { paused: pause, advanceScene }) {
+    // «soundOnly»: se anuncia lo ocurrido sin animar ni redibujar el tablero.
+    play(event, { paused: pause, advanceScene, soundOnly = false }) {
       if (closed) return;
+      if (soundOnly) {
+        audio()?.combat(event, new Map([...actors.units].map(([id, unit]) => [id, unit.data])));
+        return;
+      }
       try {
         playing = true;
         paused = pause;
@@ -317,6 +322,8 @@ export function createCombatScene(viewport, onError) {
         audio()?.combat(event, units);
         for (const cue of playbackCues(event, units)) {
           const unit = actors.units.get(cue.id);
+          // Una figura recién invocada aún no está en el tablero compartido.
+          if (!unit) continue;
           startCue(unit, cue);
           unit.label.dataset.animation = cue.clip ?? cue.intent;
         }
@@ -324,9 +331,9 @@ export function createCombatScene(viewport, onError) {
         onError();
       }
     },
-    cast(action) {
+    cast(action, { soundOnly = false } = {}) {
       if (closed) return;
-      vfx.cast(action, { still: reducedMotion });
+      if (!soundOnly) vfx.cast(action, { still: reducedMotion });
       audio()?.cast(action.skillId);
     },
     skip() {

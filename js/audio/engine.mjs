@@ -90,9 +90,12 @@ export class AudioEngine {
   }
 
   // Devuelve un manejador con stop(); null si el sonido no puede empezar.
-  play(id, { delay = 0, position, loop = false, fade = 0, volume = 1, pitch = 1, onEnd } = {}) {
+  play(id, { delay = 0, position, listener = this.listener, loop = false, fade = 0, volume = 1, pitch = 1, onEnd } = {}) {
     const sound = this.catalog[id];
-    if (!sound || !this.unlocked || (this.settings.muted && !loop)) return null;
+    if (!sound || !this.unlocked) return null;
+    // Los bucles siguen en silencio para retomarse; un efecto inaudible no llega a crearse.
+    const silent = this.settings.muted || this.settings.general === 0 || this.settings[sound.channel] === 0;
+    if (silent && !loop) return null;
     const same = [...this.voices].filter(voice => voice.id === id);
     if (same.length >= (sound.limit ?? PER_SOUND)) return null;
     if (this.voices.size >= MAX_VOICES) {
@@ -102,9 +105,10 @@ export class AudioEngine {
     }
     const context = this.context;
     const vary = amount => 1 + (this.random() * 2 - 1) * (amount ?? 0);
-    const mix = positionalMix(position, this.listener);
+    const mix = positionalMix(position, listener);
     const gain = context.createGain();
-    const level = (sound.volume ?? 1) * vary(sound.vary?.volume) * mix.gain * volume;
+    // Varias copias a la vez (un área sobre muchos objetivos) no suman todo su volumen.
+    const level = (sound.volume ?? 1) * vary(sound.vary?.volume) * mix.gain * volume / (1 + same.length / 2);
     const when = context.currentTime + delay;
     if (fade) {
       gain.gain.setValueAtTime(0.0001, when);

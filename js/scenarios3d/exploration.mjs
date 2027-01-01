@@ -21,6 +21,7 @@ import {
 import { createActor } from './actors.mjs';
 import { createWalker, segmentHitsBox, surfacePoint, terrainAt } from './collision.mjs';
 import { surfaceAt } from './floor-surface.mjs';
+import { createFootsteps, heardFrom } from '../exploration/footsteps.mjs';
 import { createControls } from './controls.mjs';
 import { createExplorationRenderClock } from './exploration-render-clock.mjs';
 
@@ -60,6 +61,7 @@ export function createExploration({
   let covered = false;
   let fighting = false;
   let travelled = 0;
+  const footsteps = createFootsteps();
   let last = 0;
   let frame = 0;
   let generation = 0;
@@ -250,10 +252,15 @@ export function createExploration({
     const { kind, item } = trigger;
     if (remote) {
       remember();
-      // El servidor confirma la acción; el sonido local responde a la pulsación.
-      if (kind === 'interaction') events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
-      else events.emit('door', { scenario: map.id, id: item.id });
-      return remote.use(item.id, party.pose(story.controlled));
+      const scenario = map.id;
+      // Solo suena lo que el servidor admite.
+      return Promise.resolve(remote.use(item.id, party.pose(story.controlled))).then(result => {
+        if (result?.accepted) {
+          if (kind === 'interaction') events.emit('interaction', { scenario, id: item.id, kind: item.kind ?? 'examine' });
+          else events.emit('door', { scenario, id: item.id });
+        }
+        return result;
+      });
     }
     if (kind === 'interaction') {
       events.emit('interaction', { scenario: map.id, id: item.id, kind: item.kind ?? 'examine' });
@@ -443,6 +450,7 @@ export function createExploration({
       peers.step(walker, map, present().filter(id => id !== story.controlled), elapsed);
       remote.moved(party.pose(story.controlled), !!heading);
     }
+    hearOthers();
     view.focus.lerp(leader().root.position, Math.min(1, dt * 6));
     if (busy) {
       trigger = null;
@@ -451,6 +459,21 @@ export function createExploration({
     }
     ui.action.hidden = !trigger;
     ui.action.textContent = trigger ? `${trigger.item.prompt} (E)` : '';
+  }
+
+  function hearOthers() {
+    const own = leader().root.position;
+    const angle = (view.mode === 'isometric' ? Math.PI / 4 : 0) + view.yaw;
+    for (const id of present()) {
+      if (id === story.controlled) continue;
+      const actor = party.get(id);
+      const { x, z } = actor.root.position;
+      if (footsteps.track(id, { x, z })) {
+        events.emit('footstep', {
+          surface: surfaceAt(map, x, z), run: actor.animation === 'run', ...heardFrom(own, { x, z }, angle)
+        });
+      }
+    }
   }
 
   const spring = ambushSpring({
