@@ -7,6 +7,7 @@ const anatomyPoses = {
   rodent: { body: "chest", neck: "neck", head: "head" },
   serpent: { body: "front_2", neck: "front_4", head: "head" },
   cobra: { body: "front_2", neck: "front_3", head: "head" },
+  crocodile: { body: "chest", neck: "neck", head: "head" },
 };
 
 function stun({ body, neck, head }) {
@@ -28,6 +29,7 @@ const evasiveLimbs = {
   rodent: { tail_1: [0, -31, 0], tail_2: [0, -22, 0] },
   serpent: { back_1: [0, -24, 0], back_3: [0, 31, 0], front_1: [0, 22, 0] },
   cobra: { back_1: [0, -24, 0], back_3: [0, 31, 0] },
+  crocodile: { tail_1: [0, -33, 0], tail_2: [0, -20, 0] },
 };
 
 function dodge({ body, head }, limbs) {

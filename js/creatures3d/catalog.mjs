@@ -11,6 +11,7 @@ export const families = Object.freeze({
   rodent: "Roedores",
   serpent: "Serpientes",
   cobra: "Cobras",
+  crocodile: "Cocodrilos",
 });
 
 function entries(folder, definitions, family = "quadruped") {
@@ -44,6 +45,7 @@ export const species = Object.freeze({
   ...entries("bodies", [["rat", "Rata", scale(0.34, 0.34, 0.34)], ["mouse", "Ratón", scale(0.19, 0.19, 0.19)]], "rodent"),
   ...entries("bodies", [["snake", "Serpiente", scale(0.6, 0.6, 0.6)]], "serpent"),
   ...entries("bodies", [["king_cobra", "Cobra", scale(0.72, 0.72, 0.72)]], "cobra"),
+  ...entries("bodies", [["crocodile", "Cocodrilo", scale(1, 1, 1)]], "crocodile"),
 });
 
 export const elementalLabels = Object.freeze({
@@ -135,6 +137,7 @@ const rigClips = {
   rodent: ["idle", "walk", "attack", "hit", "death"],
   serpent: ["idle", "walk", "attack", "hit", "death"],
   cobra: ["idle", "walk", "attack", "hit", "death"],
+  crocodile: ["idle", "walk", "attack", "hit", "death"],
 };
 
 export const rigCatalog = Object.freeze(Object.fromEntries(Object.entries(rigClips).map(([family, names]) => [

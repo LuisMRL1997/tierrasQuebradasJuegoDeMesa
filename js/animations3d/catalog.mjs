@@ -169,6 +169,7 @@ const creatureDurations = {
   rodent: { idle: 2.1, walk: 0.62, attack: 0.66, hit: 0.48, death: 1.2 },
   serpent: { idle: 3, walk: 1.5, attack: 0.9, hit: 0.55, death: 1.6 },
   cobra: { idle: 3, walk: 1.6, attack: 1, hit: 0.55, death: 1.6 },
+  crocodile: { idle: 2.8, walk: 0.95, attack: 0.88, hit: 0.55, death: 1.4 },
 };
 const creatureAttacks = {
   quadruped: { attack_bite: 0.48, attack_claw: 0.57 },
@@ -179,9 +180,10 @@ const creatureAttacks = {
   rodent: { attack: 0.50 },
   serpent: { attack: 0.50 },
   cobra: { attack: 0.50 },
+  crocodile: { attack: 0.50 },
 };
 const creatureHead = { quadruped: "socket_jaw", avian: "socket_beak", hydra: "socket_head_1", dragon: "socket_jaw",
-  rodent: "socket_jaw", serpent: "socket_jaw", cobra: "socket_jaw" };
+  rodent: "socket_jaw", serpent: "socket_jaw", cobra: "socket_jaw", crocodile: "socket_jaw" };
 const creatureIntents = {
   quadruped: { attack_melee: "attack_bite", attack_heavy: "attack_claw" },
   avian: { move_fast: "fly", attack_melee: "attack", attack_heavy: "attack" },
@@ -190,6 +192,7 @@ const creatureIntents = {
   rodent: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
   serpent: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
   cobra: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
+  crocodile: { move_fast: "walk", attack_melee: "attack", attack_heavy: "attack" },
   dragon: { move_fast: "fly", attack_melee: "attack_bite", attack_heavy: "attack_bite", attack_ranged: "attack_breath", roar: "roar" },
 };
 const creatureAdditions = {
@@ -201,6 +204,7 @@ const creatureAdditions = {
   rodent: {},
   serpent: {},
   cobra: {},
+  crocodile: {},
 };
 
 for (const [anatomy, rig] of Object.entries(rigCatalog)) {
