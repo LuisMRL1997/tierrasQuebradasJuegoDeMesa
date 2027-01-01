@@ -35,9 +35,21 @@ jobs:
       - name: Comprobar límites de líneas
         run: node scripts/ci/check-line-limits.mjs
 
+      - name: Validar referencias de contenido
+        run: node scripts/dev/validate-content.mjs
+
       # pruebas.cjs es un lanzador de la misma suite, no una suite adicional.
       - name: Pruebas unitarias y de integración
-        run: node --test tests/unit/*.test.mjs tests/integration/*.test.mjs
+        run: |
+          set -o pipefail
+          node --test --test-reporter=tap tests/unit/*.test.mjs tests/integration/*.test.mjs | tee "$RUNNER_TEMP/tq-tests.tap"
+
+      - name: Mostrar las pruebas más lentas
+        if: ${{ always() }}
+        run: |
+          if [ -s "$RUNNER_TEMP/tq-tests.tap" ]; then
+            node scripts/dev/test-timings.mjs "$RUNNER_TEMP/tq-tests.tap" || echo "::warning::No se pudieron analizar las duraciones"
+          fi
 
   expedition:
     name: Recorrido E2E con Playwright

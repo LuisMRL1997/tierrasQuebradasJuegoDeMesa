@@ -40,7 +40,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 
 ## Ciclo rápido de desarrollo
 
-Para agentes y colaboradores: reducir las lecturas repetidas y las ejecuciones largas durante la iteración, sin reducir la verificación final.
+Para agentes y colaboradores: reducir las lecturas repetidas y las ejecuciones largas durante la iteración, sin reducir la verificación final. Para abrir partidas listas, consultar el [entorno de desarrollo y escenarios aislados](dev-productivity.md).
 
 1. **Orientar:** leer [AGENTS.md](../AGENTS.md) y solo la guía pertinente del [mapa](agents/index.md). Si se conoce el módulo, ejecutar `node scripts/dev/inspect-module.mjs js/ui/health-color.mjs`. Muestra referencias literales (incluidos imports), consumidores directos, pruebas transitivas, pruebas del mapa y guías. El resultado habitual está acotado a 20 entradas por sección; usar `--all` o `--json` si se necesita el detalle completo. No leer todo el código ni el historial si la tarea no lo requiere.
 2. **Iterar:** ejecutar directamente la prueba del comportamiento modificado. Para comprobar un cambio más amplio, ejecutar `node scripts/ci/test-changed.mjs --dry-run` y luego `node scripts/ci/test-changed.mjs`. No repetir una ejecución lenta sin modificar nada ni sin una razón diagnóstica.
@@ -143,14 +143,14 @@ Ningún archivo de código propio (`.mjs`, `.cjs`, `.js`, `.css`, `.py`, `.html`
 
 Ejecuta cuatro trabajos independientes en paralelo, cada uno en su propio runner:
 
-1. Límites de archivos y pruebas unitarias/de integración: `node scripts/ci/check-line-limits.mjs` y `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. No ejecuta también `pruebas.cjs`, porque es un lanzador compatible de la misma suite.
+1. Límites de archivos, validación de contenido (`node scripts/dev/validate-content.mjs`) y pruebas unitarias/de integración: `node scripts/ci/check-line-limits.mjs` y `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs`. No ejecuta también `pruebas.cjs`, porque es un lanzador compatible de la misma suite.
 2. Expedición E2E: `python -u tests/e2e/expedition.py`.
 3. Multijugador de dos jugadores: `PLAYERS=2 python -u tests/e2e/multiplayer.py`.
 4. Multijugador de cuatro jugadores: `PLAYERS=4 python -u tests/e2e/multiplayer.py`.
 
 Los tres trabajos E2E instalan Playwright y Chromium con sus dependencias del sistema (`python -m playwright install --with-deps chromium`). Las dos variantes de multijugador se ejecutan aunque una falle. El trabajo final **Pruebas y límites de archivos** conserva el nombre de la comprobación anterior y solo pasa si todos los trabajos han terminado correctamente; no se omite ninguna suite. Un nuevo commit cancela la ejecución anterior del mismo PR o rama.
 
-Las fases principales de los recorridos de navegador registran su duración en los logs de CI para localizar cuellos de botella. La duración total depende de la disponibilidad de runners y de la fase más lenta; los minutos de ejecución sumados pueden aumentar al instalar Chromium en varios runners.
+Las fases principales de los recorridos de navegador registran su duración en los logs de CI para localizar cuellos de botella. El trabajo de Node conserva TAP en el directorio temporal del runner y muestra las pruebas más lentas sin modificar su código de salida. `node scripts/dev/test-timings.mjs` analiza registros locales o logs TAP/E2E descargados. La duración total depende de la disponibilidad de runners y de la fase más lenta; los minutos de ejecución sumados pueden aumentar al instalar Chromium en varios runners.
 
 ## Recorrido E2E y criterios de interfaz
 

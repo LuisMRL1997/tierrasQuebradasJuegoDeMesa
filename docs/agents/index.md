@@ -19,6 +19,7 @@ Leer solo las áreas aplicables, además de [AGENTS.md](../../AGENTS.md). Cada g
 | --- | --- |
 | [AGENTS.md](../../AGENTS.md) | Reglas de trabajo, acceso al mapa, límites, guardado y trabajo pendiente. |
 | [docs/architecture.md](../architecture.md) | Arquitectura vigente tras la fase 10.4, composición de la sesión y módulos por responsabilidad. |
+| [docs/dev-productivity.md](../dev-productivity.md) | Escenarios de desarrollo aislados, validación de contenido, diagnóstico, tiempos y auditoría de recursos. |
 | [docs/testing.md](../testing.md) | Comandos, suites, requisitos de Playwright, determinismo, persistencia, integración continua y criterios de interfaz. |
 | [docs/refactoring-history.md](../refactoring-history.md) | Registro histórico de las fases 2.4–9.5, decisiones, recuentos y huellas de equivalencia. Consultar solo si la tarea necesita ese antecedente. |
 | [guia_visual.md](../../guia_visual.md) | Sistema visual, patrones de interfaz y criterios de presentación. |

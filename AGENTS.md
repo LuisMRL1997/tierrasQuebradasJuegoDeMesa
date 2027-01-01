@@ -23,10 +23,15 @@ Este documento dice **cómo trabajar**; el mapa de módulos está dividido por �
 | Explorar dependencias y pruebas de un módulo | `node scripts/dev/inspect-module.mjs <ruta>` |
 | Selección local de pruebas | `node scripts/ci/test-changed.mjs --dry-run` y luego sin `--dry-run` |
 | Suite completa de módulos con resumen | `node scripts/ci/test-changed.mjs --all` |
+| Escenarios de desarrollo aislados | `python scripts/dev/open-scenario.py <escenario>` |
+| Validación de contenido | `node scripts/dev/validate-content.mjs` |
+| Diagnóstico del entorno | `node scripts/dev/doctor.mjs` |
+| Tiempos y recursos | `node scripts/dev/test-timings.mjs` · `node scripts/dev/asset-audit.mjs` |
 | Recorrido en navegador | `python tests/e2e/expedition.py` |
 | Recorrido cooperativo en dos navegadores | `python tests/e2e/multiplayer.py` |
 | Archivos sobre el límite | `node scripts/ci/check-line-limits.mjs` o ver [Tamaño de archivos](#tamaño-de-archivos) |
 
+- [Productividad de desarrollo](docs/dev-productivity.md): partidas ficticias listas, preparación del entorno, validadores y análisis de tiempos y recursos. No usar escenarios de desarrollo como sustituto de la CI ni modificar partidas reales.
 - Instalación de Playwright, uso de Edge con `PW_CHANNEL=msedge`, perfil vacío del E2E y alternativas de Windows están en [docs/testing.md](docs/testing.md).
 - No usar `python -m http.server`: en Windows puede servir `.mjs` como `text/plain` y el navegador rechaza los módulos sin mostrar el juego.
 
