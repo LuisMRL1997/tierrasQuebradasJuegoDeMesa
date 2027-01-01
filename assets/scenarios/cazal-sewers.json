@@ -2323,6 +2323,8 @@
   }
  ],
  "interactions": [
+  {"id":"sello-canal","x":-12,"z":0,"radius":1.15,"prompt":"Examinar: Sello de tres ondas","title":"Sello de tres ondas","text":"Tres ondas idénticas a las del mercado marcan un listón junto al quiebro del muro.","kind":"clue","hidden":true,"effects":["set:sello-canal"]},
+  {"id":"alijo-canaleros","x":-10,"z":1,"radius":1.05,"prompt":"Registrar: Alijo del canal","title":"Alijo del canal","text":"En el hueco del listón hay una paga envuelta en papel encerado.","kind":"chest","hidden":true,"requires":["flag:sello-canal"]},
   {
    "id": "serpientes",
    "x": -14,

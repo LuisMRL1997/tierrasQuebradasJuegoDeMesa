@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { addDistrictEdges, dressAlley, dressDisruptions } from './district-details.mjs';
+import { addDistrictEdges, dressAlley, dressClues, dressDisruptions } from './district-details.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { terrainAt } from '../collision.mjs';
 import { curbLayout, streetClearance, streetGrates, streetPosts, wallNooks } from './street-layout.mjs';
@@ -47,6 +47,7 @@ export function dressStreet(root, map, own, streets, board) {
   const block = (color, x, y, z, w, h, d, turn, tilt) => add(box, standard, color, x, y, z, w, h, d, turn, tilt);
   addDistrictEdges(map, streets, block);
   dressDisruptions(map, block);
+  if (!board) dressClues(block);
   if (!board) dressPopulation(block,
     (...args) => add(stone, standard, ...args),
     (...args) => add(post, standard, ...args),

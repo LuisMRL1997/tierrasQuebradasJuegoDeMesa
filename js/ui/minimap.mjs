@@ -33,11 +33,11 @@ export function createMinimap(document, host, { expand, journal, toggle }) {
   root.append(frame, bar, caption);
   host.append(root);
   let drawn = null;
+  let drawnWindows = null;
 
   return {
     element: root,
-    // `plan` solo se redibuja al cambiar de escenario; el resto son las marcas móviles.
-    draw({ plan, self, mates, markers, objective, hidden }) {
+    draw({ plan, windows, self, mates, markers, objective, hidden }) {
       root.classList.toggle('collapsed', hidden);
       frame.hidden = hidden;
       hide.hidden = hidden;
@@ -45,9 +45,10 @@ export function createMinimap(document, host, { expand, journal, toggle }) {
       caption.textContent = objective;
       caption.hidden = hidden || !objective;
       if (hidden) return;
-      if (drawn !== plan) {
-        ground.replaceChildren(drawGround(document, plan));
+      if (drawn !== plan || drawnWindows !== windows) {
+        ground.replaceChildren(drawGround(document, plan, windows));
         drawn = plan;
+        drawnWindows = windows;
         root.dataset.scenario = plan.id;
       }
       const window = viewWindow(plan, self, SPAN);

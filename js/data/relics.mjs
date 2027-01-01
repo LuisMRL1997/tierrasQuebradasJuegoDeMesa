@@ -389,6 +389,14 @@ export const REL = {
     "attrs": {
       "1": 1
     }
+  },
+  "contrabandSeal": {
+    "name": "Sello del canal",
+    "icon": "🧭",
+    "category": "Reliquia de Cazal",
+    "desc": "+1 Astucia y +1 alcance de habilidades a distancia.",
+    "attrs": { "3": 1 },
+    "abilityRange": 1
   }
 };
 

@@ -4,11 +4,12 @@ import { ITEMS } from '../data/items.mjs';
 import { REL } from '../data/relics.mjs';
 import { SALE_VALUES } from '../data/loot-tables.mjs';
 import { SERPENT_DAGGER_ID } from '../data/weapons.mjs';
+import { addRelic } from '../systems/relics.mjs';
 import { unassignedLoot } from './spoils.mjs';
 
 export const SOLD = 'sold';
 
-const rewardKey = reward => (reward.kind === 'gear' ? `weapon:${SERPENT_DAGGER_ID}` : reward.book);
+const rewardKey = reward => (reward.kind === 'gear' ? `weapon:${SERPENT_DAGGER_ID}` : reward.book ?? reward.relic);
 
 export function grantQuestRewards(game, exploration = game.exploration) {
   let granted = false;
@@ -18,10 +19,14 @@ export function grantQuestRewards(game, exploration = game.exploration) {
     if (status !== 'done' || !reward || game.spoils?.[entry]) continue;
     const key = rewardKey(reward);
     if (reward.kind === 'book') game.books = { ...game.books, [key]: (game.books?.[key] ?? 0) + 1 };
+    if (reward.kind === 'relic') game.relicInventory ??= [];
+    const relic = reward.kind === 'relic' ? addRelic(game, key) : null;
+    const coins = reward.coins ?? 0;
+    if (coins) game.gold = (game.gold ?? 0) + coins;
     game.spoils ??= {};
     game.spoils[entry] = {
-      quest: id, xp: 0, coins: 0, level: Math.max(...game.party.map(unit => unit.level)), seen: false,
-      loot: [{ id: `${entry}:0`, category: reward.kind, key, relicId: null, owner: null }]
+      quest: id, xp: 0, coins, level: Math.max(...game.party.map(unit => unit.level)), seen: false,
+      loot: coins ? [] : [{ id: `${entry}:0`, category: reward.kind, key, relicId: relic?.id ?? null, owner: null }]
     };
     granted = true;
   }

@@ -111,7 +111,7 @@ test('la señal de una misión pasa de disponible a en curso, entregable y conve
   const bagNpc = interaction('cazal-streets', 'barrendera');
   const pick = text => bagNpc.nodes[0].options.find(option => option.text === text);
   let state = fresh();
-  assert.equal(signOf(state, 'barrendera'), 'available');
+  assert.equal(signOf(state, 'barrendera'), 'talk');
   assert.equal(signOf(state, 'vagabundo'), 'talk');
   assert.equal(meets(state, pick('Las diez bolsas están recogidas.').requires), false);
   state = choose(state, bagNpc, pick('Recogeremos las bolsas.')).state;
@@ -131,14 +131,16 @@ test('la señal de una misión pasa de disponible a en curso, entregable y conve
 test('la misión de las serpientes se completa al despejar su nido, aunque fuera antes de aceptarla', () => {
   const cleared = { ...fresh(), encounters: ['serpientes'] };
   assert.equal(questReady(cleared, 'serpientes-alcantarillas'), false);
-  assert.equal(signOf(cleared, 'vecino-serpientes'), 'available');
+  assert.equal(signOf(cleared, 'vecino-serpientes'), 'talk');
   assert.equal(signOf(applyEffects(cleared, ['quest:serpientes-alcantarillas:accepted']), 'vecino-serpientes'), 'ready');
 });
 
 test('las bolsas recogidas desaparecen del mapa', () => {
   const bags = state => mapSigns(state, city).filter(sign => sign.kind === 'bag').length;
-  assert.equal(bags(fresh()), 10);
-  assert.equal(bags(open(fresh(), city, interaction('cazal-streets', 'basura-1')).state), 9);
+  assert.equal(bags(fresh()), 0);
+  const accepted = applyEffects(fresh(), ['quest:limpieza-ciudad:accepted']);
+  assert.equal(bags(accepted), 10);
+  assert.equal(bags(open(accepted, city, interaction('cazal-streets', 'basura-1')).state), 9);
 });
 
 test('los enemigos de región se dibujan con modelos existentes', () => {

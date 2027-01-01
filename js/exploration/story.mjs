@@ -20,7 +20,7 @@ const inRange = (item, { x, z }) => Math.hypot(item.x - x, item.z - z) <= item.r
 
 export function nearest(state, map, position) {
   return [
-    ...map.interactions.filter(item => available(state, map, item)).map(item => ({ kind: 'interaction', item })),
+    ...map.interactions.filter(item => visible(state, map, item)).map(item => ({ kind: 'interaction', item })),
     ...map.transitions.map(item => ({ kind: 'transition', item }))
   ].filter(entry => inRange(entry.item, position))
     .sort((a, b) => Math.hypot(a.item.x - position.x, a.item.z - position.z)

@@ -12,9 +12,9 @@ export function npcIndicator(state, map, npc) {
   if (!interaction || !available(state, map, interaction)) return null;
   const signals = Object.entries(QUESTS)
     .filter(([, quest]) => quest.giver.map === map.id && quest.giver.npc === npc.id)
-    .map(([id]) => {
+    .map(([id, quest]) => {
       if (questReady(state, id)) return 'ready';
-      if (!state.quests[id]) return 'available';
+      if (!state.quests[id]) return quest.kind === 'main' ? 'available' : 'talk';
       return state.quests[id] === 'accepted' ? 'progress' : 'talk';
     });
   return INDICATORS.find(kind => signals.includes(kind)) ?? 'talk';
@@ -25,11 +25,12 @@ export const npcIndicators = (state, map) => map.npcs
   .filter(entry => entry.kind);
 
 export const trashBags = (state, map) => map.interactions
-  .filter(item => CAZAL_REGION.trash.interactions.includes(item.id) && available(state, map, item))
+  .filter(item => state.quests[CAZAL_REGION.trash.quest] === 'accepted'
+    && CAZAL_REGION.trash.interactions.includes(item.id) && available(state, map, item))
   .map(item => ({ id: item.id, x: item.x, z: item.z, kind: 'bag' }));
 
 const searched = (state, map) => map.interactions
-  .filter(item => containerType(map.id, item.id) && state.flags.includes(searchedFlag(item.id)))
+  .filter(item => !item.hidden && containerType(map.id, item.id) && state.flags.includes(searchedFlag(item.id)))
   .map(item => ({ id: item.id, x: item.x, z: item.z, kind: 'searched' }));
 
 // Avisos de los jugadores que señalan algo en este escenario.

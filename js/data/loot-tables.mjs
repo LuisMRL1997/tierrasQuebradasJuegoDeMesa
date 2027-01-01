@@ -22,7 +22,11 @@ export const LOOT_TABLES = Object.freeze({
       { weight: 1, category: 'relic', key: 'crocodileJaw' }
     ]
   },
-  mobsterLedger: { entries: [{ weight: 1, category: 'book', key: 'talent' }] }
+  mobsterLedger: { entries: [{ weight: 1, category: 'book', key: 'talent' }] },
+  bridgeBag: { entries: [{ weight: 1, category: 'item', key: 'bread' }] },
+  neighborCrate: { entries: [{ weight: 1, category: 'item', key: 'potion' }] },
+  warehouseSafe: { entries: [{ weight: 1, category: 'coins', min: 11, max: 11 }] },
+  canalCache: { entries: [{ weight: 1, category: 'coins', min: 7, max: 7 }] }
 });
 
 // Lo que paga un comerciante por una pieza de botín sin precio propio.
@@ -30,5 +34,9 @@ export const SALE_VALUES = Object.freeze({ weapon: 20, armor: 18, accessory: 12,
 
 // Cofres, barriles o armarios futuros se declaran aquí con su tabla.
 export const CONTAINER_TYPES = Object.freeze({
-  dumpster: { name: 'Basurero', table: 'urbanDumpster' }
+  dumpster: { name: 'Basurero', table: 'urbanDumpster' },
+  bridgeBag: { name: 'Bolsa del puente', table: 'bridgeBag' },
+  neighborCrate: { name: 'Cajón vecinal', table: 'neighborCrate' },
+  warehouseSafe: { name: 'Doble fondo', table: 'warehouseSafe' },
+  canalCache: { name: 'Alijo del canal', table: 'canalCache' }
 });

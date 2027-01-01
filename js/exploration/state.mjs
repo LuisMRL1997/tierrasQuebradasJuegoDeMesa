@@ -1,3 +1,5 @@
+import { validSurvey } from './spatial-discovery.mjs';
+
 // Estado lógico de la exploración: serializable, sin objetos gráficos. Cada operación devuelve otro estado.
 export const EXPLORATION_VERSION = 1;
 export const MAX_PARTICIPANTS = 4;
@@ -6,7 +8,7 @@ export const STORAGE_KEY = 'tq:exploration:v1';
 export function createState(scenario, participants = []) {
   const empty = {
     version: EXPLORATION_VERSION, scenario, participants: [], controlled: null, flags: [], items: [],
-    unlocked: [], used: [], quests: {}, encounters: [], discovered: [], visited: [], combat: null
+    unlocked: [], used: [], quests: {}, encounters: [], discovered: [], visited: [], surveyed: {}, combat: null
   };
   return participants.reduce(join, empty);
 }
@@ -84,7 +86,9 @@ export function parseState(text) {
     && state.participants.every(isPlace)
     && (state.combat === null || (typeof state.combat?.encounter === 'string'
       && Array.isArray(state.combat.returnTo) && state.combat.returnTo.every(isPlace)));
-  if (!valid || !isList(state.visited ?? [])) throw new Error('El estado de exploración guardado no es válido.');
+  if (!valid || !isList(state.visited ?? []) || !validSurvey(state.surveyed ?? {})) {
+    throw new Error('El estado de exploración guardado no es válido.');
+  }
   // Los guardados anteriores no anotaban los escenarios visitados.
-  return { ...state, visited: state.visited ?? [state.scenario] };
+  return { ...state, visited: state.visited ?? [state.scenario], surveyed: state.surveyed ?? {} };
 }

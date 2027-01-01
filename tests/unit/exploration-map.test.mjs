@@ -4,6 +4,7 @@ import test from 'node:test';
 import { mapGeometry, viewWindow } from '../../js/exploration/map-geometry.mjs';
 import { knownScenarios, mapPlaces, objectiveTargets, routeDoor } from '../../js/exploration/map-knowledge.mjs';
 import { questJournal } from '../../js/exploration/quest-journal.mjs';
+import { revealNearby } from '../../js/exploration/spatial-discovery.mjs';
 import { createState } from '../../js/exploration/state.mjs';
 import { open } from '../../js/exploration/story.mjs';
 import { parseMap } from '../../js/scenarios3d/schema.mjs';
@@ -43,11 +44,14 @@ test('solo se consultan los escenarios visitados de la región', () => {
   assert.deepEqual(knownScenarios(state(), 'vivienda'), ['vivienda']);
 });
 
-test('el plano enseña comerciantes, encargos y accesos, pero no encuentros, basureros ni jefes', () => {
-  const places = [city, sewers, load('cazal-mafia-house')].flatMap(map => mapPlaces(state(), map));
+test('el plano enseña comerciantes y accesos conocidos, pero no ofertas secundarias ni secretos', () => {
+  const points = ['mercader-pociones', 'vecino-serpientes', 'boca-alcantarilla', 'puerta-fabrica'];
+  const observed = [...city.npcs, ...city.transitions].filter(item => points.includes(item.id))
+    .reduce((current, point) => revealNearby(current, city, point), state());
+  const places = [city, sewers, load('cazal-mafia-house')].flatMap(map => mapPlaces(observed, map));
   const ids = places.map(item => item.id);
   assert.ok(ids.includes('mercader-pociones'));
-  assert.ok(ids.includes('vecino-serpientes'));
+  assert.ok(!ids.includes('vecino-serpientes'));
   assert.ok(ids.includes('boca-alcantarilla'));
   assert.equal(places.find(item => item.id === 'puerta-fabrica').locked, true);
   for (const secret of ['cocodrilo', 'mafioso', 'serpientes', 'ratas-basurero', 'acecho', 'basurero-1',
@@ -59,7 +63,7 @@ test('un encargo figura en el diario cuando se ha hablado con quien lo hace', ()
   const heard = state({ used: ['cazal-streets/barrendera'] });
   assert.equal(entry(heard, 'limpieza-ciudad').status, 'available');
   assert.equal(entry(heard, 'serpientes-alcantarillas'), undefined);
-  assert.deepEqual(targets(heard, 'limpieza-ciudad').map(item => item.id), ['barrendera']);
+  assert.deepEqual(targets(revealNearby(heard, city, city.npcs.find(item => item.id === 'barrendera')), 'limpieza-ciudad'), []);
 });
 
 test('hablar de verdad con quien encarga basta para verla disponible, sin aceptarla', () => {
@@ -76,14 +80,17 @@ test('la limpieza cuenta 6/10 y marca solo las bolsas pendientes', () => {
     used: items.map(id => `cazal-streets/${id}`)
   });
   assert.match(entry(current, 'limpieza-ciudad').objective, /^6\/10 bolsas recogidas/);
-  assert.deepEqual(targets(current, 'limpieza-ciudad').map(item => item.id),
+  const observed = city.interactions.filter(item => item.id.startsWith('basura-'))
+    .reduce((next, item) => revealNearby(next, city, item), current);
+  assert.deepEqual(targets(observed, 'limpieza-ciudad').map(item => item.id),
     ['basura-7', 'basura-8', 'basura-9', 'basura-10']);
 });
 
 test('lista para entregar apunta a quien la encargó y terminada no apunta a nada', () => {
   const ready = state({ quests: { 'serpientes-alcantarillas': 'accepted' }, encounters: ['serpientes'] });
   assert.equal(entry(ready, 'serpientes-alcantarillas').ready, true);
-  assert.deepEqual(targets(ready, 'serpientes-alcantarillas').map(item => item.id), ['vecino-serpientes']);
+  const observed = revealNearby(ready, city, city.npcs.find(item => item.id === 'vecino-serpientes'));
+  assert.deepEqual(targets(observed, 'serpientes-alcantarillas').map(item => item.id), ['vecino-serpientes']);
   const done = state({ quests: { 'serpientes-alcantarillas': 'done' } });
   assert.deepEqual(targets(done, 'serpientes-alcantarillas'), []);
 });
@@ -92,7 +99,9 @@ test('un objetivo en un escenario sin visitar no tiene ubicación; al visitarlo 
   const unseen = state({ quests: { 'serpientes-alcantarillas': 'accepted' } });
   assert.deepEqual(targets(unseen, 'serpientes-alcantarillas'), []);
   const seen = { ...unseen, visited: [...unseen.visited, 'cazal-sewers'] };
-  const points = targets(seen, 'serpientes-alcantarillas');
+  assert.deepEqual(targets(seen, 'serpientes-alcantarillas'), []);
+  const observed = revealNearby(seen, sewers, sewers.interactions.find(item => item.id === 'serpientes'));
+  const points = targets(observed, 'serpientes-alcantarillas');
   assert.deepEqual(points.map(item => [item.map, item.id, item.main]), [['cazal-sewers', 'serpientes', false]]);
   assert.equal(routeDoor(known(seen), 'cazal-streets', points).id, 'boca-alcantarilla');
   assert.equal(routeDoor(known(seen), 'alveric-office', points).id, 'puerta-calle');
@@ -103,7 +112,8 @@ test('la misión principal apunta a la salida de la ciudad', () => {
   const current = state({ quests: { 'nino-desaparecido': 'accepted' } });
   assert.equal(entry(current, 'nino-desaparecido').kind, 'main');
   assert.notEqual(entry(current, 'nino-desaparecido').objective, entry(current, 'nino-desaparecido').summary);
-  assert.deepEqual(targets(current, 'nino-desaparecido').map(item => [item.id, item.main]), [['salida-region', true]]);
+  const observed = revealNearby(current, city, city.transitions.find(item => item.id === 'salida-region'));
+  assert.deepEqual(targets(observed, 'nino-desaparecido').map(item => [item.id, item.main]), [['salida-region', true]]);
 });
 
 test('las preferencias son de cada jugador y no guardan progreso', () => {
