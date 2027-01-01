@@ -81,7 +81,7 @@ export function createCombatScene(viewport, onError) {
   const towards = new THREE.Vector3();
   const toolbar = createToolbar(viewport, storage, {
     scenarios: async () => mapsFor(await loadRegistry(), 'combat').map(([id, entry]) => [id, entry.label]),
-    scenario: () => lastView && sync(...lastView),
+    scenario: () => lastView && sync(lastView),
     grid: () => {
       terrain.setGrid(toolbar.state.grid);
       gate.invalidate();
@@ -240,10 +240,10 @@ export function createCombatScene(viewport, onError) {
     }
   }
 
-  async function sync(view, variant) {
+  async function sync(view) {
     if (closed || !view.visible) return;
     const request = ++syncs;
-    lastView = [view, variant];
+    lastView = view;
     try {
       endStep();
       paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -284,7 +284,7 @@ export function createCombatScene(viewport, onError) {
       }
       refreshTiles();
       resize();
-      const figuresShown = projectUnits(view, variant);
+      const figuresShown = projectUnits(view);
       await actors.sync(figuresShown);
       if (closed || request !== syncs) return;
       presented = { state: view.state, figures: figuresShown };

@@ -75,7 +75,6 @@ export async function startViewer() {
   const preset = byId("preset");
   const editor = byId("config-json");
   const camera = byId("camera");
-  const modelVariant = byId("model-variant");
   const animation = byId("animation");
   const play = byId("play");
   const showSkeleton = byId("skeleton");
@@ -101,35 +100,30 @@ export async function startViewer() {
       Object.entries(patch).every(([field, value]) => current[field] === value))?.id ?? "";
   }
 
-  async function show(input, { keepEditor = false, presetId = "", variant } = {}) {
+  async function show(input, { keepEditor = false, presetId = "" } = {}) {
     const request = ++version;
     draft = input;
-    if (variant === undefined) modelVariant.disabled = true;
     inform("Preparando el personaje…", "loading");
     try {
-      const result = variant === undefined ? await character.apply(input) : await character.setVariant(variant);
+      const result = await character.apply(input);
       if (!result || request !== version) return;
       current = result.config;
       draft = current;
       syncFields();
-      modelVariant.value = character.getVariant();
       offhandNote.hidden = !result.offhandSuppressed;
       byId("character-name").textContent = current.name;
       byId("stats").textContent = `${result.bones} huesos · ${result.meshes}/${result.totalMeshes} mallas visibles`;
-      if (variant === undefined) editor.value = JSON.stringify(current, null, 2);
+      editor.value = JSON.stringify(current, null, 2);
       preset.value = presetId;
       inform("Personaje listo.");
     } catch (error) {
       if (request !== version) return;
       draft = current;
-      modelVariant.value = character.getVariant();
       if (current) {
         syncFields();
         if (!keepEditor) editor.value = JSON.stringify(current, null, 2);
       }
       inform(`${error.message}${current ? " Se conserva la vista anterior." : ""}`, "error");
-    } finally {
-      if (request === version) modelVariant.disabled = false;
     }
   }
 
@@ -151,9 +145,6 @@ export async function startViewer() {
     if (preset.value) show(characterPresets[preset.value], { presetId: preset.value });
   });
   camera.addEventListener("change", () => scene.setCamera(camera.value));
-  modelVariant.addEventListener("change", () => {
-    show(draft, { variant: modelVariant.value, presetId: preset.value, keepEditor: true });
-  });
   animation.addEventListener("change", () => scene.setClip(animation.value));
   showSkeleton.addEventListener("change", () => {
     character.helper.visible = showSkeleton.checked;
@@ -222,7 +213,7 @@ export async function startViewer() {
 
   await show(characterPresets.herrero_cazal, { presetId: "herrero_cazal" });
   for (const id of [
-    "preset", "appearance", "equipment", "camera", "model-variant", "animation", "play", "skeleton",
+    "preset", "appearance", "equipment", "camera", "animation", "play", "skeleton",
     "config-json", "apply", "copy", "export-json", "import-json", "import-json-button",
   ]) {
     byId(id).disabled = false;

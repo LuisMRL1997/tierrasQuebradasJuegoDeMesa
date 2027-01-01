@@ -60,6 +60,12 @@ export function writeHumanoidRig(writer, { skin = true, animated = false } = {})
 }
 
 function rotation(axis, degrees) {
+  if (Array.isArray(degrees)) {
+    const [x,y,z] = degrees.map(value => value * Math.PI / 360);
+    const [a,b,c] = [x,y,z].map(Math.sin);
+    const [u,v,w] = [x,y,z].map(Math.cos);
+    return [a*v*w+u*b*c, u*b*w-a*v*c, u*v*c+a*b*w, u*v*w-a*b*c];
+  }
   const radians = degrees * Math.PI / 360;
   return [...axis.map(value => value * Math.sin(radians)), Math.cos(radians)];
 }
@@ -80,28 +86,48 @@ function clip(name, times, arcs, lift) {
   return { name, tracks };
 }
 
+// El balanceo del codo sigue al hombro con un pequeño desfase.
+function walkCycle() {
+  const times = Array.from({length:17}, (_,i) => 1.04*i/16);
+  const cycle = fn => times.map((_,i) => fn(Math.PI*(i%16)/8));
+  const arcs = [
+    ["spine", yaw, ...cycle(t => -5*Math.cos(t))],
+    ["chest", null, ...cycle(t => [4,-3*Math.cos(t),-2*Math.sin(t)])],
+    ["head", yaw, ...cycle(t => 6*Math.cos(t))],
+  ];
+  for (const [side,s] of [["l",1],["r",-1]]) {
+    const swing = fn => cycle(t => fn(t+(s<0 ? Math.PI : 0)));
+    arcs.push(
+      ["thigh_"+side,pitch,...swing(t => -23*Math.cos(t)-5-14*Math.max(0,-Math.sin(t))**2)],
+      ["shin_"+side,pitch,...swing(t => 8+37*Math.max(0,-Math.sin(t-.27))**2)],
+      ["foot_"+side,pitch,...swing(t => 5*Math.cos(t)-13*Math.max(0,-Math.cos(t))-20*Math.max(0,-Math.sin(t))**2)],
+      ["upper_arm_"+side,null,...swing(t => [16*Math.cos(t)+3,0,-11*s])],
+      ["forearm_"+side,pitch,...swing(t => -22+8*Math.cos(t-.46))],
+    );
+  }
+  // Altura de la pelvis relativa al suelo durante el apoyo, en milímetros.
+  // Cada mitad del ciclo repite el perfil con la otra pierna.
+  const support = [-37,-34,-26,-8,7,5,-11,-30];
+  return clip("walk", times, arcs, times.map((_,i) => support[i%8]/1000));
+}
+
 const clips = [
-  clip("idle", [0, 1.2, 2.4, 3.6], [
-    ["spine", pitch, 1, -1.5, 0.5, 1],
-    ["chest", roll, 1, -1.5, -0.5, 1],
-    ["head", yaw, -3, 4, 1, -3],
-    ["upper_arm_l", roll, -3, -1, -2, -3],
-    ["upper_arm_r", roll, 3, 1, 2, 3],
+  clip("idle", [0, .9, 1.8, 2.7, 3.6], [
+    ["pelvis", roll, -1.6, -1.8, -1.6, -1.4, -1.6],
+    ["spine", null, [1,-3,3],[-.5,-4,3.5],[-1,-3,3.2],[.5,-2,2.7],[1,-3,3]],
+    ["chest", null, [1,5,1],[-1,6,.6],[-1.6,6,1],[0,5,1.3],[1,5,1]],
+    ["head", null, [1,-5,-4],[-1,-3,-3],[-1,1,-2],[1,-1,-3],[1,-5,-4]],
+    ["forearm_l", null, [-21,0,-4],[-23,0,-4],[-22,0,-4],[-20,0,-4],[-21,0,-4]],
+    ["forearm_r", null, [-16,0,4],[-18,0,4],[-18,0,4],[-16,0,4],[-16,0,4]],
+    ["thigh_l", null, [-8,9,4],[-8,9,4],[-8,9,4],[-8,9,4],[-8,9,4]],
+    ["thigh_r", yaw, -12,-12,-12,-12,-12],
+    ["shin_l", pitch, 13,13,13,13,13],
+    ["foot_l", null, [-5,0,-2],[-5,0,-2],[-5,0,-2],[-5,0,-2],[-5,0,-2]],
+    ["foot_r", roll, 2,2,2,2,2],
+    ["upper_arm_l", null, [7,1,-12],[8,2,-12],[7,2,-11],[6,1,-11],[7,1,-12]],
+    ["upper_arm_r", null, [3,-4,9],[4,-3,8],[4,-4,8],[3,-4,9],[3,-4,9]],
   ]),
-  clip("walk", [0, 0.26, 0.52, 0.78, 1.04], [
-    ["thigh_l", pitch, -28, 0, 26, -4, -28],
-    ["thigh_r", pitch, 26, -4, -28, 0, 26],
-    ["shin_l", pitch, 6, 10, 12, 48, 6],
-    ["shin_r", pitch, 12, 48, 6, 10, 12],
-    ["foot_l", pitch, 8, -8, -23, 4, 8],
-    ["foot_r", pitch, -23, 4, 8, -8, -23],
-    ["upper_arm_l", pitch, 21, 0, -22, 0, 21],
-    ["upper_arm_r", pitch, -22, 0, 21, 0, -22],
-    ["forearm_l", pitch, -10, -12, -19, -12, -10],
-    ["forearm_r", pitch, -19, -12, -10, -12, -19],
-    ["spine", yaw, -5, 0, 5, 0, -5],
-    ["chest", roll, -3, 1, 3, -1, -3],
-  ], [0, 0.026, 0, 0.026, 0]),
+  walkCycle(),
   clip("attack_melee", [0, 0.3, 0.52, 0.68, 1.1], [
     ["pelvis", yaw, 0, -12, 16, 7, 0],
     ["chest", yaw, 0, -32, 32, 16, 0],

@@ -30,8 +30,10 @@ test("recupera apariencias incompletas y desecha versiones y campos ajenos", () 
     build: "constructor", modelVariant: "original", weapon: "pistola" });
   assert.equal(isValidAppearance(partial), false);
   assert.equal(isValidAppearance({ ...base, portrait: 1 }), false);
+  assert.ok(isValidAppearance({ ...base, modelVariant: "original" }));
+  assert.equal(isValidAppearance({ ...base, modelVariant: "inexistente" }), false);
   assert.deepEqual(sanitizeAppearance(partial, "barbaro"), { ...base, body: "humanoid_female",
-    hairColor: "#ABCDEF", beardColor: "#ABCDEF", modelVariant: "original" });
+    hairColor: "#ABCDEF", beardColor: "#ABCDEF" });
 });
 
 test("elige piezas y colores válidos con azar inyectado y sin equipo", () => {

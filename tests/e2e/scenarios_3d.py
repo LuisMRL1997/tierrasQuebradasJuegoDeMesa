@@ -83,6 +83,23 @@ def explore(page):
     shot(page, "transition-before")
     page.locator("#action").click()
     entered(page, "cazal-streets")
+    assert page.evaluate("""async () => {
+        const [{ cazalPresentation }, map] = await Promise.all([
+            import('/js/scenarios3d/cazal-pilot/presentation.mjs'),
+            fetch('/assets/scenarios/cazal-streets.json').then(response => response.json())
+        ]);
+        const presentation = cazalPresentation(map);
+        const braziers = map.objects.filter(object => object.type === 'brazier');
+        try {
+            return braziers.length > 0 && braziers.every(object => {
+                const group = { visible: true, userData: { light: { visible: true } } };
+                presentation.decorate(object, group);
+                return group.visible && group.userData.light.visible;
+            });
+        } finally {
+            presentation.dispose();
+        }
+    }""")
     page.wait_for_timeout(2000)
     street_resources = state(page)["resources"]
     shot(page, "streets")

@@ -110,11 +110,16 @@ export function createViewerScene(viewport, character, { context, onError } = {}
 
   setCamera("isometric");
   setClip("idle");
+  character.setExpressionTime(mixer.time);
   const observer = new ResizeObserver(resize);
   observer.observe(viewport);
   renderer.setAnimationLoop(() => {
     try {
-      mixer.update(Math.min(clock.getDelta(), 0.05));
+      const delta = Math.min(clock.getDelta(), 0.05);
+      if (playing) {
+        mixer.update(delta);
+        character.setExpressionTime(mixer.time);
+      }
       controls.update();
       renderer.render(scene, camera);
     } catch (error) {

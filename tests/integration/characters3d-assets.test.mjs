@@ -4,7 +4,6 @@ import test from "node:test";
 
 import { components, skeletonFamilies } from "../../js/characters3d/catalog.mjs";
 import { armorSlots, offhands, weapons } from "../../js/characters3d/equipment-catalog.mjs";
-import { modelAsset } from "../../js/characters3d/model-variants.mjs";
 import { buildEquipmentAssets } from "../../scripts/characters3d/build-equipment-assets.mjs";
 import { buildHumanoidAssets } from "../../scripts/characters3d/build-humanoid-assets.mjs";
 import { GltfWriter } from "../../scripts/characters3d/gltf-writer.mjs";
@@ -38,27 +37,15 @@ function decode(bytes) {
   return { json, unpack };
 }
 
-test("los veinte respaldos conservan los nombres de malla, los materiales y la pose de enlace", () => {
-  const assets = [...buildHumanoidAssets(), ...buildEquipmentAssets()];
-  const backups = assets.filter(([path]) => modelAsset(path, "original") !== path);
-  assert.equal(backups.length, 20);
-  for (const [path, refined] of backups) {
-    const originalPath = modelAsset(path, "original");
-    const original = readFileSync(new URL(`../../${originalPath}`, import.meta.url));
-    assert.notDeepEqual(refined, original, path);
-    const old = decode(original);
-    const next = decode(refined);
-    assert.deepEqual(next.json.meshes.map(mesh => mesh.name), old.json.meshes.map(mesh => mesh.name), path);
-    assert.deepEqual(next.json.materials.map(item => item.name).sort(), old.json.materials.map(item => item.name).sort(), path);
-    const skin = next.json.skins?.[0];
-    if (skin) {
-      const originalSkin = old.json.skins[0];
-      assert.deepEqual(skin.joints.map(index => next.json.nodes[index]), originalSkin.joints.map(index => old.json.nodes[index]), path);
-      assert.deepEqual(next.unpack(skin.inverseBindMatrices), old.unpack(originalSkin.inverseBindMatrices), path);
+test("cada malla humanoide usa una sola primitiva por material", () => {
+  for (const [path, bytes] of buildHumanoidAssets()) {
+    const { json } = decode(bytes);
+    for (const { name, primitives } of json.meshes ?? []) {
+      assert.equal(new Set(primitives.map(part => part.material)).size, primitives.length, `${path}: ${name}`);
     }
-    assert.equal(modelAsset(path, "refined"), path);
   }
 });
+
 
 test("las fronteras anatómicas comparten posición, normal y pesos sin anillos superpuestos", () => {
   const assets = buildHumanoidAssets();
@@ -220,4 +207,21 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
       }
     }
   }
+});
+
+test("los tintes de los humanoides son RGB lineales y cubren cada vértice", () => {
+  const tinted = new Set();
+  for (const [path, data] of buildHumanoidAssets()) {
+    const {json, unpack} = decode(data);
+    for (const mesh of json.meshes ?? []) {
+      for (const {attributes, material} of mesh.primitives) {
+        if (attributes.COLOR_0 === undefined) continue;
+        const colors = unpack(attributes.COLOR_0);
+        assert.equal(colors.length, 3 * json.accessors[attributes.POSITION].count, path);
+        assert.ok(colors.every(c => Number.isFinite(c) && c >= 0 && c <= 1), path);
+        tinted.add(json.materials[material].name);
+      }
+    }
+  }
+  for (const name of ["skin", "hair", "cloth", "leather"]) assert.ok(tinted.has(name), name);
 });

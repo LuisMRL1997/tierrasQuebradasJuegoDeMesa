@@ -12,7 +12,6 @@ const fields = [
   ['gloves', 'Guantes', components.gloves], ['glovesColor', 'Color de guantes'],
   ['belt', 'Cinturón', components.belt], ['beltColor', 'Color de cinturón'],
   ['cape', 'Capa', components.cape], ['capeColor', 'Color de capa'],
-  ['modelVariant', 'Variante de modelo', { refined: { label: 'Refinado' }, original: { label: 'Original' } }],
 ];
 
 function renderField([field, label, catalog], appearance, e) {
@@ -29,7 +28,7 @@ function renderField([field, label, catalog], appearance, e) {
 }
 
 const groups = [
-  ['body', 'Cuerpo', ['body', 'build', 'skinColor', 'eyeColor', 'modelVariant']],
+  ['body', 'Cuerpo', ['body', 'build', 'skinColor', 'eyeColor']],
   ['hair', 'Cabello y barba', ['hair', 'hairColor', 'beard', 'beardColor']],
   ['clothes', 'Ropa', ['shirt', 'shirtColor', 'pants', 'pantsColor', 'boots', 'bootsColor']],
   ['extras', 'Complementos', ['gloves', 'glovesColor', 'belt', 'beltColor', 'cape', 'capeColor']]

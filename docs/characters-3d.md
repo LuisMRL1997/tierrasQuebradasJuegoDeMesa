@@ -86,7 +86,7 @@ El creador muestra siempre el modelo 3D en los pasos de clase, equipo y revisió
 
 Los retratos de fichas, archivo, sala y gestión son renders del mismo modelo (`js/ui/hero-portraits.mjs` y `js/characters3d/portrait-renderer.mjs`). El campo `portrait` se conserva en las partidas, pero ya no se muestra ni se elige.
 
-Cada héroe puede guardar `appearance3d` junto a su retrato clásico (`portrait`, del 1 al 8). El contrato comparte las piezas y colores de la tabla anterior. Una ficha completa contiene `version: 1`, `modelVariant` (`refined` u `original`) y todos los campos cosméticos de la tabla, incluidos sus colores. No incluye nombre, retrato, equipo, estadísticas ni recursos del renderizador.
+Cada héroe puede guardar `appearance3d` junto a su retrato clásico (`portrait`, del 1 al 8). El contrato comparte las piezas y colores de la tabla anterior. Una ficha completa contiene `version: 1` y todos los campos cosméticos de la tabla, incluidos sus colores. Las fichas antiguas con `modelVariant` se siguen leyendo, pero siempre se usan los modelos modernos. La apariencia no incluye nombre, retrato, equipo, estadísticas ni recursos del renderizador.
 
 [appearance-contract.mjs](../js/characters3d/appearance-contract.mjs) valida la ficha, recupera datos parciales con los valores de clase y descarta campos ajenos. Una versión desconocida se sustituye por la apariencia de clase. Si una campaña anterior no tiene ficha, no se añade nada al guardado: su héroe se ve con la apariencia de clase. La generación aleatoria elige piezas y colores cosméticos sin usar la secuencia de azar del combate.
 
@@ -111,7 +111,7 @@ Los clips `idle`, `walk` y `attack_melee` viven en `skeleton.glb`. Cambia el cue
 
 ## Procedencia y límites
 
-La [prueba artística de la Fase 5.1](phase-5-1-art-refinement.md) explica qué piezas se refinaron y cómo compararlas con los modelos de respaldo en el visor.
+La [prueba artística de la Fase 5.1](phase-5-1-art-refinement.md) explica qué piezas se refinaron y cómo verificar las actuales en el visor.
 
 Three.js r170 se carga desde jsDelivr y está bajo [licencia MIT](https://github.com/mrdoob/three.js/blob/r170/LICENSE). Todos los modelos y animaciones son activos originales generados por los scripts del repositorio; no se usan texturas, mallas, clips ni diseños de terceros.
 

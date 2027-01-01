@@ -71,7 +71,7 @@ export function createUnits(group, labels, loader) {
     let height;
     try {
       if (data.kind !== 'provisional') {
-        if (data.kind === 'hero') assembler = await createCharacterAssembler({ loader, variant: data.variant });
+        if (data.kind === 'hero') assembler = await createCharacterAssembler({ loader });
         else if (data.kind === 'monster') assembler = await createMonsterAssembler({ loader });
         else assembler = await createCreatureAssembler({ loader, family: data.anatomy });
         await assembler.apply(data.config);
@@ -110,7 +110,7 @@ export function createUnits(group, labels, loader) {
   async function sync(descriptions) {
     const request = ++revision;
     const batch = await Promise.allSettled(descriptions.map(data => {
-      const signature = JSON.stringify([data.kind, data.config, data.variant, data.addons, data.name, data.max]);
+      const signature = JSON.stringify([data.kind, data.config, data.addons, data.name, data.max]);
       const current = units.get(data.id);
       return current?.signature === signature ? current : build(data, signature);
     }));
