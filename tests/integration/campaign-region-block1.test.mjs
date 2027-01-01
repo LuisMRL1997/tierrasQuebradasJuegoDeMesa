@@ -101,7 +101,8 @@ test('las técnicas enemigas respetan su recarga', () => {
 test('la daga única no entra en tienda ni puede equiparse sin poseerla', () => {
   const session = startSession();
   const [unit] = session.state.party;
-  assert.equal(WEAP[SERPENT_DAGGER_ID][1], 2);
+  assert.equal(WEAP[SERPENT_DAGGER_ID][0], 'Colmillo de serpiente pequeño');
+  assert.deepEqual(WEAP[SERPENT_DAGGER_ID].slice(1, 4), WEAP.find(w => w[0] === 'Daga').slice(1, 4));
   assert.equal(session.state.stock.weapons.includes(SERPENT_DAGGER_ID), false);
   assert.equal(session.state.stock.armor.includes(CROCODILE_CUIRASS_ID), false);
   assert.equal(session.canWeaponClass?.(unit, SERPENT_DAGGER_ID) ?? session.weaponClassOK(unit, SERPENT_DAGGER_ID), false);
@@ -141,13 +142,15 @@ test('las piezas de cocodrilo aportan sus estadísticas y se guardan', () => {
   const [unit] = session.state.party;
   const before = session.getStats(unit);
   const skill = session.effectiveAttr?.(unit, 9);
+  const versatility = session.effectiveAttr(unit, 6);
   grantGear(unit, 'armor:' + CROCODILE_CUIRASS_ID);
   grantGear(unit, 'accessory:crocodileGloves');
   grantGear(unit, 'accessory:crocodileBoots');
   unit.gear.armor = CROCODILE_CUIRASS_ID;
   const after = session.getStats(unit);
-  assert.deepEqual([ARM[CROCODILE_CUIRASS_ID].armor, ARM[CROCODILE_CUIRASS_ID].dur, ARM[CROCODILE_CUIRASS_ID].req], [4, 3, 0]);
-  assert.equal(after.armor, 6);
+  assert.deepEqual([ARM[CROCODILE_CUIRASS_ID].armor, ARM[CROCODILE_CUIRASS_ID].dur, ARM[CROCODILE_CUIRASS_ID].req], [3, 3, 0]);
+  assert.equal(after.armor, 5);
+  assert.equal(session.effectiveAttr(unit, 6), versatility + 2);
   assert.equal(after.dur, 3);
   assert.equal(after.move, before.move + 1);
   if (skill !== undefined) assert.equal(session.effectiveAttr(unit, 9), skill + 2);

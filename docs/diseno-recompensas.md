@@ -1,8 +1,8 @@
 # Diseño de recompensas de Tierras Quebradas
 
-**Estado:** propuesta de diseño v0.1, pendiente de aprobación y balance mediante partidas reales.  
+**Estado:** diseño v0.2: filosofía de equipo y mínimo de libros aprobados; cantidades económicas y propuestas narrativas pendientes de balance.  
 **Ámbito:** campaña urbana, combates, misiones y exploración; primer ejemplo: distrito inicial de Cazal.  
-**No es una especificación de implementación inmediata:** los sistemas actuales y los guardados deben conservarse hasta aprobar expresamente sus cambios.
+**No es una especificación de implementación inmediata:** solo se corrigen en este PR las discrepancias del equipo existente. Las misiones nuevas y los demás cambios quedan para fases posteriores.
 
 ## 1. Objetivos
 
@@ -43,7 +43,7 @@ Un libro de atributo aporta +1 permanente; el de Intelecto aporta también un pu
 | Armas y armaduras comunes | Alternativas de equipo, adecuadas al nivel | Tiendas, botines humanos y encargos |
 | Equipo único | Identidad de build; efectos situacionales o alternativas interesantes | Jefes, misiones memorables y secretos difíciles |
 | Reliquias | Sinergias y modificadores de juego | Encuentros especiales, secretos relevantes, algunos comerciantes |
-| Manuales de atributo | Crecimiento permanente de un personaje | Misiones importantes, secretos difíciles, hitos |
+| Manuales de atributo | Crecimiento permanente de un personaje | Misiones importantes, secretos difíciles, hitos; al menos una fuente garantizada por sección |
 | Libros de talentos | Punto permanente para elegir talento | Muy escasos: jefes o grandes hitos |
 | Información | Entender Cazal, descubrir pistas y opciones | Conversaciones, cartas, diarios, secretos narrativos |
 | Accesos y servicios | Nuevas rutas, comercio, descanso u oportunidades | Resoluciones de conflictos y misiones de exploración |
@@ -62,6 +62,32 @@ No implica introducir colores de rareza, un inventario nuevo ni un sistema de cr
 | IV — excepcional | Equipo único, manual permanente, libro de talentos | Jefe o misión especialmente significativa; no por cada pelea |
 
 Los niveles III y IV no son necesariamente un aumento de daño: un arma única puede ofrecer una interacción táctica distinta y seguir teniendo desventajas frente a otras armas.
+
+### 4.1 Filosofía del equipamiento
+
+El equipo especial debe construirse a partir de las armas y armaduras básicas del catálogo, incluyendo armas de una mano, dos manos, mano izquierda y ropa. Mantener su identidad, requisitos y estadísticas fundamentales; añadir un beneficio pequeño y temático o combinar características de dos piezas básicas sin convertir el progreso en una escalada constante de daño.
+
+- **Armas:** una pieza única conserva el daño, alcance, manos y mecánica de su modelo base; puede añadir una habilidad pasiva o activa relacionada con su procedencia. Ejemplo: **Colmillo de serpiente pequeño**, la daga básica de 1 de daño, con su aceleración del crítico y la capacidad de invocar una serpiente aliada (recarga actual de 5 rondas). No acumular dos veces el efecto base.
+- **Armaduras:** se pueden combinar propiedades de dos prendas iniciales. Ejemplo: **Pechera de piel de cocodrilo**, con 3 de protección, 3 de durabilidad y **+2 Versatilidad**; conserva el requisito 0. La Versatilidad se aplica mientras la armadura no esté rota, conforme a las reglas del equipo.
+- **Guantes y botas:** son espacios adicionales de equipamiento. Pueden otorgar estadísticas permitidas, protección, reducción de daño o beneficios tácticos. Las piezas de cocodrilo existentes conservan +1 protección y +2 Pericia (guantes) y +1 protección y +1 movimiento (botas).
+- **Restricción obligatoria:** ninguna prenda, armadura, accesorio ni reliquia concede Fuerza ni Intelecto, ni directa ni indirectamente mediante puntos equivalentes a esas estadísticas. Sí pueden conceder Agilidad, Astucia, Aguante, Espíritu, Versatilidad, Suerte, Maestría y Pericia, así como protección y otros efectos. Los manuales permanentes de Fuerza e Intelecto sí están permitidos.
+- Utilizar nombres, materiales y efectos coherentes con el encuentro o misión que entrega la pieza. No generar equipo único sin vínculo con el mundo.
+- Conservar los identificadores de catálogo y de guardado al rebalancear objetos existentes. No conceder de nuevo un objeto ya obtenido.
+
+### 4.2 Reliquias: efectos que cambian cómo se juega
+
+Las reliquias son espacios limitados; su capacidad aumenta con la Fuerza según la regla vigente. Por ello, deben ser especialmente interesantes, crear sinergias y permitir decisiones entre builds. Pueden conceder estadísticas permitidas, pero priorizar efectos distintos de un simple aumento numérico:
+
+- Una vez cada dos turnos, un ataque desgasta un punto adicional de armadura.
+- Al inicio del turno, drenar salud de un enemigo y sanar al portador.
+- Recuperar un punto de Fuerza de Voluntad una vez por turno o bajo una condición.
+- Aumentar el daño de las armas arrojadizas.
+- Otorgar una acción adicional o casillas de movimiento, con límites, condición o recarga apropiados.
+- Invocar una criatura aliada ligada al origen del objeto.
+
+Son ejemplos de futuras reliquias, no efectos nuevos de este PR. Definir disparador, objetivo, límite, recarga, interacción con invocaciones y prevención de bucles; mostrar todas las reglas al jugador. No confundir Fuerza de Voluntad con Fuerza.
+
+Las prendas y reliquias existentes se ajustan a la restricción de atributos: Guantelete del Coloso (+2 Pericia, conserva +1 daño con armas); Cristal de la Clarividencia (+2 Maestría, +1 Astucia); Garra del Saqueador (+1 Agilidad, +1 Pericia, conserva su robo de PS); Insignia del Veterano (+1 Espíritu, +1 Aguante, +1 Pericia y +1 Versatilidad). Se mantienen sus claves y demás propiedades. Al cargar un guardado anterior, si dependía de esos puntos de Fuerza o Intelecto para equipar armas o aprender habilidades, se ajusta el equipo/rango al presupuesto legal y se informa en el registro. No se eliminan las reliquias ni los atributos permanentes o libros ya consumidos.
 
 ## 5. Recompensas de combate
 
@@ -144,13 +170,18 @@ El oro de las bandas puede representar dinero y mercancía recuperada; el de las
 
 ### 8.2 Misiones y secretos
 
+**Regla de campaña:** cada sección urbana jugable (distrito o conjunto de mapas conectados, no cada interior individual) debe ofrecer al menos una misión o encuentro con un manual de atributo garantizado. Puede haber más. No contar libros de talentos como manuales de atributo.
+
+**Distrito inicial de Cazal:** diseñar seis misiones secundarias, sin contar la historia principal de Choco, incluyendo tres manuales de atributo: Aguante (existente), Intelecto y Fuerza (dos encargos nuevos). Cada manual es una recompensa para el grupo, no una copia por participante. Las cuatro misiones nuevas y sus guiones siguen siendo propuestas de implementación; no se incorporan en este PR.
+
 | Contenido | Recompensa propuesta | Consideración |
 | --- | --- | --- |
 | Limpieza de la ciudad (existente) | Mantener el Manual de Aguante | No sumar otro libro ni aumentar automáticamente su pago |
-| Serpientes en las alcantarillas (existente) | Mantener la Daga de la serpiente | No duplicar la daga como botín de combate |
-| Una pertenencia perdida (propuesta) | 3–5 monedas/personaje o provisiones; agradecimiento narrativo | Encargo pequeño |
+| Serpientes en las alcantarillas (existente) | Mantener el Colmillo de serpiente pequeño | No duplicar la daga como botín de combate |
+| Una pertenencia perdida (propuesta) | Manual de Intelecto | Recuperar el cuaderno perdido de un investigador o maestro; guion provisional |
 | El comerciante amenazado (propuesta) | 5–8 monedas/personaje y una ayuda útil a elección si encaja | Reutilizar combates existentes |
 | El contrabando de Cazal (propuesta) | Una reliquia **o** un objeto temático; información del barrio | Varias pistas, sin convertirla en requisito de Choco |
+| Herramientas del taller (propuesta) | Manual de Fuerza | Ayudar a recuperar herramientas o materiales; guion provisional |
 | Cofre del callejón (existente) | Conservar la pista del zapato; valorar añadir una provisión o un pequeño escondite separado | No comprometer la historia principal |
 | Bolsa junto al puente (propuesta) | Consumible o 2–5 monedas, un solo uso | Recompensa cotidiana |
 | Alijo de contrabandistas (propuesta) | Arrojadizas o provisiones | Recompensa útil |
@@ -218,8 +249,8 @@ Limitaciones comprobadas: los premios de misión regionales solo implementan lib
 
 1. ¿Mantener un nivel por victoria, o pasar a XP acumulativa con una curva compartida?
 2. ¿Cuál debe ser el nivel de un grupo al salir del distrito inicial (ruta principal y completista)?
-3. ¿Qué frecuencia de libros y piezas únicas resulta deseable por distrito?
+3. Por encima del mínimo aprobado de un manual de atributo por sección, ¿qué frecuencia de libros adicionales y piezas únicas resulta deseable?
 4. ¿Qué valor tienen las recompensas alternativas —información, acceso, servicios— frente al dinero?
 5. ¿Mantener el reparto equiparado actual con descarte del resto, o modificarlo en una fase económica posterior?
 
-Hasta resolverlas, las cifras de esta guía son provisionales. No cambiar recompensas actuales, balance, guardados ni reglas del combate únicamente por este archivo.
+Hasta resolverlas, las cifras de esta guía son provisionales. No modificar más recompensas, balance, guardados ni reglas del combate únicamente por este archivo, fuera de las correcciones de equipo aprobadas.

@@ -1,5 +1,5 @@
 // Operaciones de campaña y progresión sobre la sesión vigente.
-import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { CROCODILE_CUIRASS_ID, UNIQUE_ARMOR } from '../data/armor.mjs';
 import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import { grantEncounterLoot } from './encounter-loot.mjs';
 import * as playerProgression from './player-progression.mjs';
@@ -92,11 +92,28 @@ export function createCampaignSessionOperations(sessionState, platform, getDepen
 
   function initState(game) {
     if (!game) return game;
-    const {initializeProgression, initDisplayNames} = getDependencies();
+    const {initializeProgression, initDisplayNames, trimWisdom} = getDependencies();
     const previous = sessionState.state;
     sessionState.state = game;
     try {
-      return initializeProgression(initDisplayNames(game));
+      const legacy = game.rewardGearBalance === undefined;
+      const previousGear = legacy ? game.party.map(p => [p.weapon, p.gear?.armor, p.offhand]) : [];
+      const result = initializeProgression(initDisplayNames(game));
+      if (legacy) {
+        for (const [i, p] of result.party.entries()) {
+          const budget = relicSystem.legacyRewardGearBudget(p, result.relicInventory);
+          if (budget.strength && previousGear[i].some((value, index) => value !== [p.weapon, p.gear.armor, p.offhand][index])) {
+            result.log.unshift(p.name + ' · Equipo ajustado al retirar las bonificaciones antiguas de Fuerza de las reliquias.');
+          }
+          if (budget.wisdom && getDependencies().wisdomFree(p) < 0) {
+            trimWisdom(p);
+            result.log.unshift(p.name + ' · Habilidades ajustadas al retirar la bonificación antigua de Intelecto de la reliquia.');
+          }
+          if (budget.strength || budget.wisdom || p.gear.armor === CROCODILE_CUIRASS_ID) progressionClamp(p);
+        }
+        result.rewardGearBalance = 1;
+      }
+      return result;
     } finally {
       sessionState.state = previous;
     }

@@ -1,11 +1,11 @@
 // Piezas únicas de campaña: no se compran, no salen en sorteos genéricos ni las usan enemigos.
 export const SERPENT_DAGGER = Object.freeze([
-  'Daga de la serpiente', 2, 1, 1,
+  'Colmillo de serpiente pequeño', 1, 1, 1,
   'Tu primer ataque o habilidad ofensiva acelera 1 golpe el crítico (recarga 2). Al usar una habilidad invoca una serpiente aliada (recarga 5).'
 ]);
 
 export const CROCODILE_CUIRASS = Object.freeze({
-  name: 'Pechera de piel de cocodrilo', armor: 4, dur: 3, req: 0, price: 0, unique: true
+  name: 'Pechera de piel de cocodrilo', armor: 3, dur: 3, req: 0, price: 0, attrs: { 6: 2 }, unique: true
 });
 
 export const ACCESSORIES = Object.freeze({

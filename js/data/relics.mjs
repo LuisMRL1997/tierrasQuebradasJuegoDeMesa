@@ -159,9 +159,9 @@ export const REL = {
     "name": "Guantelete del Coloso",
     "icon": "🧤",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Fuerza y +1 daño con armas.",
+    "desc": "+2 Pericia y +1 daño con armas.",
     "attrs": {
-      "0": 2
+      "9": 2
     },
     "weaponDamage": 1
   },
@@ -232,19 +232,19 @@ export const REL = {
     "name": "Cristal de la Clarividencia",
     "icon": "🔷",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Intelecto y sus 2 puntos de habilidad correspondientes, además de +1 Astucia.",
+    "desc": "+2 Maestría y +1 Astucia.",
     "attrs": {
-      "2": 2,
-      "3": 1
+      "3": 1,
+      "8": 2
     }
   },
   "raiderClaw": {
     "name": "Garra del Saqueador",
     "icon": "🐾",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
+    "desc": "+1 Agilidad y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
     "attrs": {
-      "0": 1,
+      "1": 1,
       "9": 1
     },
     "effect": "raiderClaw"
@@ -274,10 +274,10 @@ export const REL = {
     "name": "Insignia del Veterano",
     "icon": "🎖️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza, +1 Aguante, +1 Pericia y +1 Versatilidad.",
+    "desc": "+1 Espíritu, +1 Aguante, +1 Pericia y +1 Versatilidad.",
     "attrs": {
-      "0": 1,
       "4": 1,
+      "5": 1,
       "6": 1,
       "9": 1
     }
@@ -499,9 +499,9 @@ export const RELIC_CATALOG = {
     "name": "Guantelete del Coloso",
     "icon": "🧤",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Fuerza y +1 daño con armas.",
+    "desc": "+2 Pericia y +1 daño con armas.",
     "attrs": {
-      "0": 2
+      "9": 2
     },
     "weaponDamage": 1
   },
@@ -572,19 +572,19 @@ export const RELIC_CATALOG = {
     "name": "Cristal de la Clarividencia",
     "icon": "🔷",
     "category": "Reliquia de recompensa",
-    "desc": "+2 Intelecto y sus 2 puntos de habilidad correspondientes, además de +1 Astucia.",
+    "desc": "+2 Maestría y +1 Astucia.",
     "attrs": {
-      "2": 2,
-      "3": 1
+      "3": 1,
+      "8": 2
     }
   },
   "raiderClaw": {
     "name": "Garra del Saqueador",
     "icon": "🐾",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
+    "desc": "+1 Agilidad y +1 Pericia. Una vez por turno, un golpe básico o una arrojadiza normal que inflija daño roba 1 PS al objetivo.",
     "attrs": {
-      "0": 1,
+      "1": 1,
       "9": 1
     },
     "effect": "raiderClaw"
@@ -614,10 +614,10 @@ export const RELIC_CATALOG = {
     "name": "Insignia del Veterano",
     "icon": "🎖️",
     "category": "Reliquia de recompensa",
-    "desc": "+1 Fuerza, +1 Aguante, +1 Pericia y +1 Versatilidad.",
+    "desc": "+1 Espíritu, +1 Aguante, +1 Pericia y +1 Versatilidad.",
     "attrs": {
-      "0": 1,
       "4": 1,
+      "5": 1,
       "6": 1,
       "9": 1
     }

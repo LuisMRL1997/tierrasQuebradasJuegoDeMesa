@@ -68,3 +68,7 @@ Documentos del área: [Progresión](../progression-metadata.md), [catálogo](../
 | Proyección de catálogos y estado vigente para combate | `js/engine/session-combat-context.mjs` | `tests/unit/session-composition-ports.test.mjs` |
 | Conectar un módulo nuevo con el motor | `js/engine/create-game-session.mjs` (dominio), `js/ui/game-presentation.mjs` (presentación), `js/main.mjs` (arranque del navegador) | las tres suites |
 | Códice y paleta compartida de clases y unidades sin clase | `js/data/class-catalog.mjs`, `js/data/class-themes.mjs` | `tests/unit/class-themes.test.mjs`, `tests/unit/creator.test.mjs` |
+
+## Diseño del botín
+
+- [Filosofía de recompensas y equipo único](../diseno-recompensas.md): armas derivadas del catálogo base, armaduras y reliquias sin Fuerza/Intelecto y manuales por sección.

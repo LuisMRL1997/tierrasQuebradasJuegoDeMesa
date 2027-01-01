@@ -11,6 +11,7 @@ import * as abilityData from '../../js/data/abilities.mjs';
 import * as talents from '../../js/data/talents.mjs';
 import * as classCatalog from '../../js/data/class-catalog.mjs';
 import * as relics from '../../js/data/relics.mjs';
+import { ACCESSORIES } from '../../js/data/unique-gear.mjs';
 import * as progression from '../../js/data/progression.mjs';
 import * as items from '../../js/data/items.mjs';
 import * as throwables from '../../js/data/throwables.mjs';
@@ -279,7 +280,7 @@ test('los generadores de equipo preservan hashes, orden y ejemplos catalogados',
   assert.equal(catalogs.ARM[216].name, 'Chaqueta de puntería Mk XXI');
   assert.equal(catalogs.ARM[216].req, 50);
   assert.deepEqual(catalogs.ARM[216].attrs, { 9: 23 });
-  assert.equal(catalogs.ARM.filter(armor => Object.hasOwn(armor, 'attrs')).length, 108);
+  assert.equal(catalogs.ARM.filter(armor => Object.hasOwn(armor, 'attrs')).length, 109);
   assert.equal(catalogs.ARM.filter(armor => Object.hasOwn(armor, 'attrs') && armor.attrs === undefined).length, 0);
   assert.equal(Object.hasOwn(catalogs.ARM[11], 'attrs'), false);
   assert.equal(catalogs.ARM[11].attrs, undefined);
@@ -456,5 +457,21 @@ test('las rutas de retratos apuntan a imágenes válidas dentro de assets/portra
       else if (url.endsWith('.webp')) assert.equal(bytes.toString('ascii', 8, 12), 'WEBP', `invalid WebP: ${url}`);
       else assert.fail(`unsupported portrait file type: ${url}`);
     }
+  }
+});
+
+test('armaduras, accesorios y reliquias no incrementan Fuerza ni Intelecto', () => {
+  for (const item of [...catalogs.ARM, ...Object.values(ACCESSORIES), ...Object.values(relics.REL), ...Object.values(relics.RELIC_CATALOG)]) {
+    assert.equal(item.attrs?.[0] ?? 0, 0, item.name);
+    assert.equal(item.attrs?.[2] ?? 0, 0, item.name);
+  }
+  for (const [key, attrs] of Object.entries({
+    colossusGauntlet: { 9: 2 },
+    foresightCrystal: { 3: 1, 8: 2 },
+    raiderClaw: { 1: 1, 9: 1 },
+    veteranInsignia: { 4: 1, 5: 1, 6: 1, 9: 1 }
+  })) {
+    assert.deepEqual(relics.REL[key].attrs, attrs);
+    assert.deepEqual(relics.RELIC_CATALOG[key], relics.REL[key]);
   }
 });
