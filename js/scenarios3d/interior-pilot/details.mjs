@@ -73,9 +73,9 @@ export function interiorDetails(id, profile, finish, own, tactical) {
     shade.scale.set(w * 1.7, .21, d * 1.7);
     shade.rotation.z = Math.PI;
     shade.position.y = h + .48;
-    group.children[0].visible = false;
-    group.children[1].scale.y = .48;
-    group.children[1].position.y = h + .72;
+    const post = group.children[1];
+    post.scale.y = h + .72;
+    post.position.y = post.scale.y / 2;
     if (group.userData.light) group.userData.light.position.y += .48;
     part(group, `hood:${w}:${h}`, 'metal', '#444f50', () => [
       ring(w * .94, .04, [0, h + .58, 0]),
