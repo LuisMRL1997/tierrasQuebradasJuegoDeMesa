@@ -10,7 +10,7 @@ export function createSessionPresentation(dependencies) {
     $, document, platform, session, makeId, maps, portraits, escape,
     openCampaign, importCampaign, resetBattle, resetCreator, clearReport,
     report, render, setup, camp, getCreatorOptions, makeApprentice,
-    save, rules
+    save, rules, onLibraryShown
   } = dependencies;
 
   function campContext() {
@@ -82,6 +82,7 @@ export function createSessionPresentation(dependencies) {
         resume(id);
       }
     });
+    onLibraryShown?.();
   }
 
   function showCreator() {

@@ -1,4 +1,5 @@
-"""Audio: activación, preferencias, escenarios, combate, silencio y archivos ausentes. Launches servir.py itself."""
+"""Audio: activación, preferencias, música, combate, silencio y archivos ausentes. Launches servir.py itself."""
+import json
 import subprocess
 import sys
 import time
@@ -6,6 +7,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
+from expedition import enter_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
@@ -19,6 +21,19 @@ def heard(page, sound, timeout=30000):
 
 def clear(page):
     page.evaluate("() => { window.tqAudio.engine.history = []; }")
+
+
+def music_loaded(page, track):
+    heard(page, track)
+    duration = page.evaluate("""async id => {
+        const { engine } = window.tqAudio;
+        const [url] = engine.catalog[id].files;
+        const response = await fetch(url, { method: 'HEAD' });
+        if (response.headers.get('content-type') !== 'audio/mpeg') return 0;
+        const buffer = await engine.buffers.get(url);
+        return buffer?.duration ?? 0;
+    }""", track)
+    assert 75 <= duration <= 120, f"{track}: duración decodificada {duration} s"
 
 
 def settings(page, size):
@@ -53,11 +68,13 @@ def scenarios_and_combat(page):
     page.click(".audio-dialog [data-audio-close]")
     heard(page, "amb.room")
     assert page.evaluate("() => window.tqAudio.music.track") == "music.safe"
+    music_loaded(page, "music.safe")
     clear(page)
     page.select_option("#map-select", "cazal-streets")
     heard(page, "amb.wind")
     heard(page, "world.enter")
     assert page.evaluate("() => window.tqAudio.music.track") == "music.exploration.cazal"
+    music_loaded(page, "music.exploration.cazal")
     page.keyboard.down("d")
     page.wait_for_function("() => window.tqAudio.engine.history.some(id => id.startsWith('step.'))", timeout=20000)
     page.keyboard.up("d")
@@ -69,6 +86,7 @@ def scenarios_and_combat(page):
     inner.wait_for_function("() => window.tqExploreCombat.snapshot?.().phase === 'battle'", timeout=60000)
     assert inner.evaluate("() => window.tqAudio === window.parent.tqAudio")
     page.wait_for_function("() => window.tqAudio.music.track === 'music.combat.default'")
+    music_loaded(page, "music.combat.default")
     inner.wait_for_selector(".combat3d-viewport canvas", timeout=60000)
     # Sincronía: el sonido se pide cuando el tablero 3D reproduce la acción ya resuelta.
     # Los aliados ceden el turno hasta que actúa un enemigo y el tablero lo reproduce.
@@ -95,6 +113,30 @@ def scenarios_and_combat(page):
             pass
     page.wait_for_selector(fight, state="detached", timeout=30000)
     page.wait_for_function("() => window.tqAudio.music.track !== 'music.combat.default'")
+
+
+def refuge_music(page, phase):
+    scenario = "subida-nivel" if phase == "camp" else "victoria"
+    game = json.loads(subprocess.check_output(
+        ["node", "scripts/dev/scenarios.mjs", scenario], cwd=ROOT, timeout=30
+    ))
+    assert game["phase"] == phase
+    game.pop("exploration", None)
+    page.goto(f"{BASE}/index.html?modo=expedicion")
+    enter_archive(page)
+    page.locator("input[type=file]").set_input_files({
+        "name": "refugio.json", "mimeType": "application/json",
+        "buffer": json.dumps(game).encode(),
+    })
+    title = "El refugio de Alveric" if phase == "camp" else "Regreso al refugio"
+    expect(page.get_by_role("heading", name=title)).to_be_visible()
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.safe"
+    if phase == "camp":
+        page.click("#homeBtn")
+        expect(page.get_by_role("heading", name="Tierras Quebradas")).to_be_visible()
+        assert page.evaluate("() => window.tqAudio.music.track") == "music.menu"
+        enter_archive(page)
+        assert page.evaluate("() => window.tqAudio.music.track") == "music.menu"
 
 
 def dialog_pauses_route(page):
@@ -154,6 +196,8 @@ def main():
             desktop = settings_context.new_page()
             desktop.on("pageerror", lambda error: errors.append(str(error)))
             settings(desktop, {"width": 1280, "height": 800})
+            for phase in ("camp", "victory"):
+                refuge_music(desktop, phase)
             scenarios_and_combat(desktop)
             silent_and_missing(desktop)
             assert not errors, errors
@@ -161,7 +205,7 @@ def main():
     finally:
         server.terminate()
         server.wait(timeout=10)
-    print("Audio: activación, volumen, escenarios, pasos, combate, silencio y archivos ausentes OK")
+    print("Audio: activación, volumen, MP3 decodificados, escenarios, pasos, combate, silencio y archivos ausentes OK")
 
 
 if __name__ == "__main__":

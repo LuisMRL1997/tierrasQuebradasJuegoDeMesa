@@ -1,5 +1,5 @@
-// Pistas y asociaciones musicales. Aún no hay banda sonora: añade «files» a una pista para que suene.
-const track = (volume = 0.8) => ({ channel: 'music', volume, limit: 2, files: [] });
+// Las familias de clase sin grabación dejan paso a las pistas generales.
+const track = (files = [], loop = true) => ({ channel: 'music', volume: 0.8, limit: 2, files, loop });
 
 const CLASSES = ['arcanista', 'barbaro', 'aruspice', 'conjurador', 'evocador', 'encantador', 'mistico'];
 
@@ -8,11 +8,18 @@ export const MUSIC_ELEMENTS = Object.freeze(['fire', 'water', 'air', 'earth', 'w
 const FAMILY_NAMES = [...CLASSES, ...MUSIC_ELEMENTS.map(element => `conjurador.${element}`)];
 const family = name => ({ exploration: `music.class.${name}.exploration`, combat: `music.class.${name}.combat` });
 
+const baseTracks = [
+  'menu', 'creator', 'exploration.default', 'exploration.cazal', 'exploration.interior',
+  'exploration.sewers', 'exploration.mafia', 'safe', 'combat.default', 'combat.boss', 'narrative',
+  'victory', 'defeat'
+];
 export const MUSIC_TRACKS = Object.fromEntries([
-  'menu', 'creator', 'exploration.default', 'exploration.cazal', 'exploration.interior', 'safe',
-  'combat.default', 'combat.boss', 'narrative', 'victory', 'defeat',
-  ...FAMILY_NAMES.flatMap(name => [`class.${name}.exploration`, `class.${name}.combat`])
-].map(name => [`music.${name}`, track()]));
+  ...baseTracks.map(name => [`music.${name}`, track(
+    [`assets/audio/music/${name.replaceAll('.', '-')}.mp3`], name !== 'victory' && name !== 'defeat'
+  )]),
+  ...FAMILY_NAMES.flatMap(name => [`music.class.${name}.exploration`, `music.class.${name}.combat`]
+    .map(id => [id, track()]))
+]);
 
 export const MUSIC_MAP = Object.freeze({
   menu: 'music.menu',
@@ -26,8 +33,8 @@ export const MUSIC_MAP = Object.freeze({
     'alveric-office': 'music.safe',
     'cazal-streets': 'music.exploration.cazal',
     'cazal-warehouse': 'music.exploration.interior',
-    'cazal-sewers': 'music.exploration.interior',
-    'cazal-mafia-house': 'music.exploration.interior'
+    'cazal-sewers': 'music.exploration.sewers',
+    'cazal-mafia-house': 'music.exploration.mafia'
   },
   combat: { default: 'music.combat.default', boss: 'music.combat.boss' },
   // Familias por clase; una especialización puede añadirse como «clase:especialización».

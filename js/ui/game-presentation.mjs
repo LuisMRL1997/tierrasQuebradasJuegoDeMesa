@@ -79,13 +79,16 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
   }
   let progress;
-  // Creador, menú, turnos y progreso de la campaña local, según lo que se acaba de pintar.
+  // Creador, refugio, menú y progreso de la campaña local, según lo que se acaba de pintar.
   function announce(){
    const view=platform.document.defaultView;
    const audio=view?.tqAudio;
    if(!audio||platform.document.documentElement.dataset.audioRemote)return;
    const creating=platform.document.querySelector('.creator-step-body');
-   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:'menu'});
+   const phase=sessionState.state?.phase;
+   const inRefuge=sessionState.mode==='camp'&&(phase==='camp'||phase==='victory');
+   const screen=inRefuge?'safe':'menu';
+   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:screen});
    if(creating)progress?.reset();
    else observeProgress();
   }
@@ -287,7 +290,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    makeId:()=>platform.makeId(),maps:MAPS,portraits:PORTRAITS,escape:esc,
    openCampaign,importCampaign,resetBattle:()=>sessionState.desktop.battle.reset(),resetCreator:()=>sessionState.desktop.creator.reset(),
    clearReport:()=>sessionState.desktop.shell.report(''),report:message=>sessionState.desktop.shell.report(message),
-   render,setup,camp,makeApprentice,
+   render,setup,camp,makeApprentice,onLibraryShown:announce,
    normalizePlayer:player=>{normalizeEquipment(player);trimWisdom(player)},
    getCreatorOptions:()=>({party:sessionState.draft,classes:C,portraits:PORTRAITS,escape:esc,title:sessionState.expedition,
     refresh:()=>{setup();announce()},rename:value=>{sessionState.expedition=value},stats:getStats,points:wisdomFree,attributes:allocationUI,skills:wisdomUI,talents:talentUI,gear:equipmentPicker,
