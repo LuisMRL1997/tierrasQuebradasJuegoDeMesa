@@ -4,6 +4,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { createCombatReplay, playSteps } from './combat-replay.mjs';
+import { createOnlineCombatOrders } from './online-combat-orders.mjs';
 import { blocksPlaybackInput } from '../combat/playback-timing.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { findEncounter } from './region-encounters.mjs';
@@ -30,23 +31,8 @@ async function start(api) {
   let seq = -1;
   const mine = () => api.view().snapshot.actorId === hero;
   const status = text => { document.querySelector('#turn-status').textContent = text; };
-  const send = intent => api.send(intent).then(result => {
-    if (!result.accepted) {
-      audio.play('ui.invalid');
-      status(messages[result.error] ?? `El servidor respondió: ${result.error}`);
-    }
-    // Aun rechazada, se vuelve a pintar lo que el servidor tiene.
-    seq = -1;
-    apply(api.view());
-  });
   const choices = () => Object.fromEntries(COMBAT_CHOICES
     .flatMap(key => (session.ports.sessionState[key] === undefined ? [] : [[key, session.ports.sessionState[key]]])));
-  const order = intent => {
-    const current = seq === api.view().snapshot.seq;
-    const canSend = mine() && current && (!replay.playing || battle.deferOnlinePlayback);
-    if (replay.playing) replay.skip();
-    if (canSend) send(intent);
-  };
   const act = (x, y) => order({ kind: 'act', action: session.ports.sessionState.selected, target: { x, y }, choices: choices() });
   const endTurn = () => order({ kind: 'endTurn' });
   const combatPreference = ({ op, value }) => send({ kind: 'prefs', op, value });
@@ -140,14 +126,24 @@ async function start(api) {
       }, finished);
     }
   });
+  const { send, order } = createOnlineCombatOrders({
+    api, mine, replay, refresh: apply,
+    displayedSeq: () => seq,
+    interactive: () => battle.deferOnlinePlayback,
+    reject(error) {
+      audio.play('ui.invalid');
+      status(messages[error] ?? `El servidor respondió: ${error}`);
+    }
+  });
 
-  function apply(view) {
+  function apply(view, force = false) {
     if (view.connection && view.connection !== 'live') {
       heard.reset();
       battle.deferOnlinePlayback = false;
       seq = -1;
       return replay.reset();
     }
+    if (force) seq = -1;
     if (view.snapshot?.game) replay.accept(view.snapshot);
   }
 
