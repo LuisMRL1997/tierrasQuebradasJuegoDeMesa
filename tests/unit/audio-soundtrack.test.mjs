@@ -28,9 +28,10 @@ function mp3Seconds(data, filename) {
   return frames * 1152 / 44100;
 }
 
-test('las 13 pistas tienen un MP3 estéreo completo y solo los dos desenlaces no se repiten', () => {
+test('la banda sonora registra las pistas contextuales y las tres piezas de cada clase', () => {
   assert.deepEqual(Object.keys(MUSIC_TRACKS).filter(id => MUSIC_TRACKS[id].files.length).sort(),
-    [...soundtrack.map(name => `music.${name}`), COMBAT_INTENSITY].sort());
+    [...soundtrack.map(name => `music.${name}`), COMBAT_INTENSITY,
+      ...Object.values(MUSIC_MAP.families).flatMap(Object.values), ...Object.values(MUSIC_MAP.motifs)].sort());
   for (const name of soundtrack) {
     const track = MUSIC_TRACKS[`music.${name}`];
     const filename = `assets/audio/music/${name.replaceAll('.', '-')}.mp3`;
@@ -39,6 +40,23 @@ test('las 13 pistas tienen un MP3 estéreo completo y solo los dos desenlaces no
     assert.deepEqual(track.files, [filename]);
     const duration = mp3Seconds(readFileSync(new URL(`../../${filename}`, import.meta.url)), filename);
     assert.ok(stinger ? duration >= 10 && duration <= 12 : duration >= 75 && duration <= 120, filename);
+  }
+});
+
+test('las 21 piezas de clase son MP3 estéreo; solo sus motivos breves no tienen bucle', () => {
+  for (const [cls, family] of Object.entries(MUSIC_MAP.families)) {
+    for (const [mode, id] of Object.entries({ ...family, motif: MUSIC_MAP.motifs[cls] })) {
+      const filename = `assets/audio/music/class-${cls}-${mode}.mp3`;
+      const motif = mode === 'motif';
+      assert.deepEqual(MUSIC_TRACKS[id].files, [filename]);
+      assert.equal(MUSIC_TRACKS[id].loop, !motif);
+      const duration = mp3Seconds(readFileSync(new URL(`../../${filename}`, import.meta.url)), filename);
+      if (cls === 'arcanista' && mode === 'combat') {
+        assert.ok(duration >= 205 && duration <= 220, filename);
+      } else {
+        assert.ok(motif ? duration >= 5 && duration <= 15 : duration >= 120 && duration <= 180, filename);
+      }
+    }
   }
 });
 

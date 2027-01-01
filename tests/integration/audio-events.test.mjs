@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
 import { planCombatSounds } from '../../js/audio/combat-sounds.mjs';
 import { createAudio } from '../../js/audio/index.mjs';
+import { createInOverlay } from '../../js/exploration/combat-overlay.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
 import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
@@ -101,6 +102,32 @@ test('el combate fija una sola música y al cerrar la pantalla se retira', () =>
   assert.equal(layers.combat, null);
 });
 
+test('confirmar, cancelar o fallar en el creador de sala restaura el tema del menú', async () => {
+  const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext,
+    storage: memoryStorage, fetcher: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) });
+  const audio = createAudio({}, { engine });
+  await engine.unlock();
+  audio.music.showScreen({ name: 'menu' });
+  const sheet = { cls: 'arcanista' };
+  for (const result of [sheet, null, new Error('falló el creador')]) {
+    const frame = {
+      classList: { add() {} }, focus() {}, addEventListener() {}, remove() {},
+      contentWindow: { tqRoomCreator: { async start() {
+        audio.music.showScreen({ name: 'creator', cls: sheet.cls });
+        assert.equal(audio.music.track, 'music.class.arcanista.exploration');
+        if (result instanceof Error) throw result;
+        return result;
+      } } }
+    };
+    const host = { ownerDocument: { createElement: () => frame, defaultView: { tqAudio: audio } }, append() {} };
+    const editing = createInOverlay(host, { hero: sheet });
+    if (result instanceof Error) await assert.rejects(editing, result);
+    else assert.equal(await editing, result);
+    assert.equal(audio.music.track, 'music.menu');
+  }
+  engine.stopAll();
+});
+
 test('el desenlace toma prioridad antes de retirar el combate, sin cargar la pista intermedia', async () => {
   const context = fakeContext();
   const requested = [];
@@ -125,6 +152,33 @@ test('el desenlace toma prioridad antes de retirar el combate, sin cargar la pis
   assert.equal(audio.music.track, 'music.combat.default');
   assert.deepEqual(requested, ['assets/audio/music/combat-default.mp3', 'assets/audio/music/victory.mp3']);
   engine.stopAll();
+});
+
+test('dos clientes eligen música local sin depender del turno ni de los eventos anteriores', async () => {
+  const local = cls => ({ id: cls, cls, hp: 10, max: 10 });
+  const game = state({ party: [local('barbaro'), local('mistico')] });
+  const clients = game.party.map(hero => {
+    const storage = memoryStorage();
+    const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext,
+      storage: () => storage, fetcher: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) });
+    const audio = createAudio({}, { engine });
+    return { audio, observer: audio.observer({ heroId: hero.id }) };
+  });
+  for (const { audio, observer } of clients) {
+    await audio.engine.unlock();
+    audio.engine.configure({ musicMode: 'class' });
+    observer.observe(game, { id: 'online' });
+    const voice = audio.music.voice;
+    observer.observe({ ...game, active: 1 }, { id: 'online' });
+    assert.equal(audio.music.voice, voice);
+  }
+  assert.deepEqual(clients.map(({ audio }) => audio.engine.history), [
+    ['music.class.barbaro.combat'], ['music.class.mistico.combat']
+  ]);
+  clients[1].audio.engine.configure({ musicMode: 'contextual' });
+  assert.equal(clients[1].audio.music.track, 'music.combat.default');
+  assert.equal(clients[0].audio.music.track, 'music.class.barbaro.combat');
+  for (const { audio } of clients) audio.engine.stopAll();
 });
 
 test('la armadura rota, la reparación y el aprendizaje se oyen con los campos reales del estado', () => {

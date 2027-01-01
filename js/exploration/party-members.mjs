@@ -40,7 +40,7 @@ export function campaignGroups(repository) {
       try {
         const state = repository.read(cover.id);
         if (!state.party?.length || state.party.length > MAX_PARTICIPANTS) return [];
-        return [{ id: cover.id, label: cover.title, members: state.party.map(figure) }];
+        return [{ id: cover.id, label: cover.title, members: state.party.map(figure), musicHero: state.party[0] }];
       } catch {
         return [];
       }

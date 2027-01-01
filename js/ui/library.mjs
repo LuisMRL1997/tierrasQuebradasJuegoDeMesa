@@ -1,4 +1,5 @@
 import { heroPortrait } from './hero-portraits.mjs';
+import { bindLibraryMusic, libraryMusic } from './library-music.mjs';
 const phases = {
   battle: 'En combate',
   camp: 'En el refugio',
@@ -172,6 +173,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
       </div>
     </section>
 
+    ${root.ownerDocument?.defaultView?.tqAudio ? libraryMusic : ''}
     <section class="library-heading" aria-labelledby="campaignsTitle">
       <div>
         <h2 id="campaignsTitle">Tus expediciones y campañas</h2>
@@ -206,6 +208,7 @@ export function library({root, repo, maps, portraits, escape: e, open, create, i
     <div id="campaignResults"></div>`;
 
   const results = root.querySelector('#campaignResults');
+  bindLibraryMusic(root, root.ownerDocument?.defaultView?.tqAudio);
 
   function downloadCampaign(card) {
     try {

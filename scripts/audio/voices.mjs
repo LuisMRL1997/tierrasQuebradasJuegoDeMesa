@@ -2,6 +2,14 @@ const TAU = 2 * Math.PI;
 const tableSize = 4096;
 
 const instruments = {
+  choir: { partials: [1, .23, .46, .31, .07, .03, .04], attack: .34, release: .68,
+    detune: .005, vibrato: .003, tremolo: .16 },
+  glass: { partials: [1, .1, .32, .08, .16], attack: .28, release: .63,
+    detune: .008, vibrato: .001, tremolo: .28 },
+  drive: { partials: [1, .51, .52, .26, .28, .12, .13, .07, .03], attack: .033, release: .13,
+    detune: .0028, vibrato: .003, tremolo: .12, bloom: true },
+  pulse: { partials: [1, .36, .21, .025, .075], attack: .025, release: .17,
+    detune: .001, tremolo: .19 },
   strings: { partials: [1, .56, .38, .18, .14, .09, .06, .045], attack: .15, release: .36,
     detune: .0031, vibrato: .0019, tremolo: .14 },
   horn: { partials: [1, .60, .37, .12, .07, .035], attack: .10, release: .29,
@@ -19,6 +27,11 @@ const instruments = {
 };
 
 const struck = {
+  piano: { attack: .005, tail: .98, modes: [[1, 1, 2.8], [2, .47, 4], [3.002, .27, 6], [4.012, .15, 9]] },
+  guitar: { attack: .005, tail: .66, modes: [[1, .85, 3.7], [2, .55, 6], [3, .34, 8], [5, .23, 14]], noise: .03 },
+  bell: { attack: .01, tail: 1.6, modes: [[1, .85, 2.1], [2.01, .29, 3.5], [2.76, .21, 5], [5.42, .17, 8]] },
+  kick: { attack: .006, tail: .38, modes: [[1, 1, 11], [2, .19, 31]], noise: .06, bend: 33 },
+  snare: { attack: .003, tail: .25, modes: [[2.3, .44, 25], [5.9, .11, 45]], noise: .95 },
   celesta: { attack: .009, tail: 1.25, modes: [[1, 1, 2.4], [2, .20, 3.8], [3.99, .23, 6], [6.73, .10, 11]] },
   harp: { attack: .007, tail: .90, modes: [[1, 1, 4.2], [2, .42, 6], [3, .24, 8], [4.01, .10, 11]] },
   pluck: { attack: .008, tail: .51, modes: [[1, .9, 7], [2, .57, 10], [3, .34, 16], [4.03, .26, 22]] },

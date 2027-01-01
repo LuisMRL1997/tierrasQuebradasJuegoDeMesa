@@ -14,7 +14,7 @@ import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
 import { createView } from './view.mjs';
-import { installAudio } from '../audio/index.mjs';
+import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
 
@@ -222,6 +222,7 @@ function start(api) {
     function apply() {
       const state = api.view().snapshot?.game;
       if (!state?.exploration || loading || fight.holds()) return;
+      audio.music.set('identity', musicalIdentity(state.party.find(unit => unit.id === hero)));
       roster(state);
       progress.follow(state, { id: 'online' });
       notice(state);

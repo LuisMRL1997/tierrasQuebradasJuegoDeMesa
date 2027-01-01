@@ -1,4 +1,4 @@
-# Audio (Fases 9F–9F.3)
+# Audio (Fases 9F–9F.4)
 
 Todo el audio vive en `js/audio/` y se reproduce en el navegador de cada jugador. No participa en las reglas: observa estados y acontecimientos ya resueltos, no consume el azar de la partida y no envía nada al servidor.
 
@@ -45,7 +45,11 @@ Los ficheros van en `assets/audio/{music,ambience,exploration,combat,magic,ui}/`
 
 ## Música adaptativa
 
-Cada pantalla declara su capa y gana la de mayor prioridad (`MUSIC_PRIORITY`): desenlace, narrativa, jefe, clase, combate, escenario y pantalla. La pista de clase solo desplaza a la general si tiene grabación. Mientras la elegida no cambie, no se reinicia, así que turnos y personajes no la alteran.
+Cada pantalla declara su capa y gana la de mayor prioridad (`MUSIC_PRIORITY`): desenlace, narrativa, jefe, escucha del Archivo, combate de clase, combate contextual, ubicación propia, exploración de clase, ambiente genérico y pantalla. Mientras la pista elegida no cambie, turnos, selección de personaje durante el juego y habilidades no la reinician.
+
+«Selección musical», guardada en `tq:audio`, ofrece música contextual (por defecto) o de clase. En solitario identifica al primer héroe de la expedición; en cooperativo, al héroe asignado al jugador en ese cliente. No se guarda con la partida ni se transmite. La exploración de clase sustituye solo a la pista genérica, no a los temas regionales o especiales. El combate de clase usa una rampa de ganancia de 0,83 a 1 según el peligro; la capa de asedio sincronizada sigue siendo exclusiva del combate contextual. El creador siempre usa la exploración de la clase que se edita.
+
+El Archivo permite escuchar las 21 piezas, incluidos los siete motivos breves: no se descargan hasta pulsar Reproducir. El control de escucha actúa sobre la pista elegida sin modificar el volumen global ni saltarse el silencio. Detener, cerrar la sección o salir del Archivo devuelve la música de contexto; los motivos tampoco se repiten al acabar.
 
 Las calles, el almacén, las alcantarillas y la guarida del Mafioso tienen pistas distintas; el despacho de Alveric usa el tema de refugio. Los cambios usan un fundido de 1,6 s. Victoria y derrota se reproducen una sola vez y ceden su prioridad a los 12 s.
 
@@ -78,6 +82,7 @@ El servidor, al aceptar una acción, registra lo ejecutado con `CombatPlayback` 
 | Recursos | Autoría y procedencia | Condiciones de uso |
 | --- | --- | --- |
 | Los 14 MP3 de `assets/audio/music/` (13 temas y la capa de asedio) | Composiciones procedurales originales de Tierras Quebradas, realizadas para el proyecto con `scripts/audio/compose-soundtrack.mjs`. No incorporan grabaciones, muestras, arreglos ni melodías de terceros. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
+| Los 21 MP3 `class-*.mp3` (14 temas y 7 motivos) | Composiciones instrumentales originales de Tierras Quebradas, con síntesis y arreglo en `scripts/audio/{class-scores,class-arrange,voices}.mjs` y una partitura propia para el combate del Arcanista en `scripts/audio/arcanista-combat.py`. Incluso los coros son timbres sintetizados sin texto ni grabaciones. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
 | Efectos y ambientes | Recetas originales de síntesis de `js/audio/catalog/`, sin grabaciones externas. | Recursos propios de Tierras Quebradas. |
 
 «La grieta» (salto de sexta menor y retroceso cromático), «El engranaje» (anacrusa y descenso de cuarta) y «La linterna» (respuesta más luminosa) reaparecen con otras armonías, timbres y ritmos. En Cazal se oyen compases de cinco tiempos y percusión de metal y madera; el almacén reduce el pulso a golpes espaciados, las alcantarillas añaden órgano y gotas resonantes y la guarida usa maderas y cuerdas graves. Los once fondos desarrollan cuatro secciones; los desenlaces condensan los motivos en una cadencia.
@@ -86,9 +91,39 @@ Para regenerar las pistas: `node scripts/audio/compose-soundtrack.mjs` (requiere
 
 Medición en Chromium de los 14 MP3 decodificados: RMS de −24,45 a −24,44 dBFS y pico máximo de −8,81 dBFS. La discontinuidad de cada junta de bucle fue como máximo 0,677 veces el mayor salto entre muestras de su vecindad; las dos pistas de combate sincronizadas tienen el mismo número de muestras. La capa adicional ocupa 1,01 MiB comprimida.
 
+### Pistas de clase
+
+«El Cántico de la Materia Oscura» recorre dos ciclos distintos a 86 BPM: el segundo retoma el motivo principal con nuevas armonías y contrapuntos. El arreglo para el juego devuelve al inicio las colas de coro y reverberación. Para regenerarlo: `node scripts/audio/compose-soundtrack.mjs class-arcanista-combat` (requiere también Python 3 con NumPy y SciPy, solo para generar la pista).
+
+Los 21 MP3 de clase ocupan 27,93 MiB. Las cifras se midieron en Chromium a partir del audio decodificado. «Junta» compara el salto entre la última y la primera muestra con el mayor salto adyacente; no se aplica a los motivos. Para regenerar solo estas pistas: `node scripts/audio/compose-soundtrack.mjs $(node --input-type=module -e 'import {classScores} from "./scripts/audio/class-scores.mjs"; console.log(classScores.map(score => score.name).join(" "))')`.
+
+| Pieza | Clase y versión | Timbres principales | Duración | KiB | RMS (dBFS) | Pico (dBFS) | Junta |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Cartografía del vacío | Arcanista · exploración | Cristal, coro, celesta | 147.69 s | 2020.1 | -24.45 | -10.69 | 0.479 |
+| El Cántico de la Materia Oscura | Arcanista · combate | Coro, tambores resonantes, metal, cristal y cuerdas | 212.09 s | 2900.9 | -24.44 | -8.17 | 0.021 |
+| Meridiano imposible | Arcanista · motivo | Cristal, celesta, coro | 9.47 s | 130.5 | -24.45 | -11.65 | — |
+| La raíz del trueno | Zahorí · exploración | Madera folk, cuerda, guitarra | 147.27 s | 2014.4 | -24.45 | -10.30 | 0.298 |
+| Pacto de las nueve fuerzas | Zahorí · combate | Guitarra eléctrica, batería, metales, coro | 137.14 s | 1875.9 | -24.45 | -9.99 | 0.235 |
+| Piedra primordial | Zahorí · motivo | Madera folk, guitarra, cuerdas | 8.57 s | 118.3 | -24.45 | -12.63 | — |
+| La senda del juramento | Bárbaro · exploración | Madera, cuerdas, tambor | 134.40 s | 1838.3 | -24.45 | -10.86 | 0.507 |
+| Bajo el peso del cielo | Bárbaro · combate | Cuernos, tambores, cuerdas, coro | 144.91 s | 1982.3 | -24.44 | -10.36 | 0.502 |
+| Juramento de hierro | Bárbaro · motivo | Madera, cuerda pulsada, cuerdas | 9.23 s | 127.3 | -24.45 | -11.96 | — |
+| La luz que germina | Teúrgo · exploración | Flauta, arpa, coro, piano | 138.95 s | 1900.8 | -24.45 | -10.29 | 0.321 |
+| Liturgia del alba | Teúrgo · combate | Cuerdas, arpa, coro, flauta | 132.24 s | 1809.1 | -24.44 | -10.83 | 0.412 |
+| Semilla de luz | Teúrgo · motivo | Flauta, arpa, coro | 10.00 s | 137.6 | -24.45 | -12.59 | — |
+| El teatro invisible | Hechicero · exploración | Celesta, guitarra acústica, maderas | 138.80 s | 1898.7 | -24.44 | -10.07 | 0.024 |
+| Concierto para un espectro | Hechicero · combate | Guitarra eléctrica, piano, coro, batería | 136.00 s | 1860.5 | -24.45 | -9.97 | 0.780 |
+| La última tramoya | Hechicero · motivo | Celesta, guitarra, textura espectral | 8.89 s | 122.6 | -24.45 | -9.87 | — |
+| Horizonte de latón | Encantador · exploración | Metales, guitarra, percusión metálica | 134.69 s | 1842.6 | -24.45 | -10.15 | 0.364 |
+| Máquinas en la frontera | Encantador · combate | Metales, guitarra eléctrica, pulso mecánico | 137.70 s | 1883.7 | -24.45 | -10.20 | 0.590 |
+| El pistón y la estrella | Encantador · motivo | Metales, guitarra, sintetizador | 7.83 s | 108.0 | -24.45 | -11.21 | — |
+| Geometría de un reflejo | Místico · exploración | Cristal, sintetizador, piano, coro | 142.70 s | 1951.9 | -24.45 | -10.93 | 0.406 |
+| La distancia entre mundos | Místico · combate | Cuerdas, coro, metales, tambores | 142.22 s | 1945.5 | -24.45 | -10.14 | 0.471 |
+| Eco del umbral | Místico · motivo | Cristal, sintetizador, piano | 9.60 s | 132.3 | -24.45 | -11.24 | — |
+
 ## Limitaciones
 
-- Las familias opcionales de clase y especialización siguen usando la pista general hasta disponer de grabación propia.
+- Las especializaciones del Zahorí comparten las grabaciones de clase. Los arreglos incluyen los nueve colores elementales, no una banda sonora independiente por especialización.
 - La acústica ambiental es una aproximación con un único reflejo filtrado, no una simulación del espacio físico.
 - Las mediciones de señal y la emulación del navegador no sustituyen una escucha humana ni una medición en un móvil físico. Firefox y WebKit no estaban instalados en el Playwright del entorno de verificación.
 - Quien entra a un combate ya empezado no oye las acciones anteriores. La presentación se limita a 80 pasos por acción.

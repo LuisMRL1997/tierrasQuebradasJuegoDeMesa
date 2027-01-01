@@ -85,7 +85,7 @@ async function start(api) {
   bar.append(turn);
   document.body.append(bar);
   let done = null;
-  const heard = audio.observer();
+  const heard = audio.observer({ heroId: hero });
 
   // Muestra el estado confirmado; con «presented» los golpes ya han sonado al reproducirse.
   function show(snapshot, presented) {

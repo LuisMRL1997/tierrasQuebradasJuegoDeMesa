@@ -9,21 +9,30 @@ export function familyTracks(map, mode, cls, specialization) {
 }
 
 // Candidatas { rank, track } de un contexto, para ordenarlas según la prioridad.
-export function candidates(layers, map = MUSIC_MAP) {
+export function candidates(layers, map = MUSIC_MAP, musicMode = 'contextual') {
   const found = [];
   const add = (rank, track) => {
     if (track) found.push({ rank, track });
   };
-  const { screen, scenario, combat, narrative, outcome } = layers;
+  const { screen, scenario, combat, narrative, outcome, identity, preview } = layers;
   if (outcome) add('outcome', map[outcome]);
   if (narrative) add('narrative', map.narrative);
+  if (preview) add('preview', preview);
   if (combat) {
     if (combat.boss) add('boss', map.combat.boss);
-    for (const track of familyTracks(map, 'combat', combat.cls, combat.specialization)) add('class', track);
+    if (musicMode === 'class') {
+      for (const track of familyTracks(map, 'combat', combat.cls, combat.specialization)) add('classCombat', track);
+    }
     add('combat', map.combat.default);
   }
   if (scenario) {
-    add('ambient', map.exploration[scenario.id] ?? (scenario.safe ? map.safe : map.exploration.default));
+    const location = scenario.id !== 'default' && Object.hasOwn(map.exploration, scenario.id)
+      ? map.exploration[scenario.id] : scenario.safe ? map.safe : null;
+    add('location', location);
+    if (musicMode === 'class' && identity) {
+      for (const track of familyTracks(map, 'exploration', identity.cls, identity.specialization)) add('class', track);
+    }
+    add('ambient', map.exploration.default);
   }
   if (screen) {
     if (screen.cls) {
@@ -34,10 +43,10 @@ export function candidates(layers, map = MUSIC_MAP) {
   return found;
 }
 
-export function chooseTrack(layers, { tracks, map = MUSIC_MAP, priority = MUSIC_PRIORITY }) {
+export function chooseTrack(layers, { tracks, map = MUSIC_MAP, priority = MUSIC_PRIORITY, musicMode }) {
   // La clase solo desplaza a la pista general cuando tiene una grabación propia.
-  const usable = candidates(layers, map)
-    .filter(item => item.rank !== 'class' || tracks[item.track]?.files?.length)
+  const usable = candidates(layers, map, musicMode)
+    .filter(item => !['class', 'classCombat', 'preview'].includes(item.rank) || tracks[item.track]?.files?.length)
     .sort((a, b) => priority.indexOf(a.rank) - priority.indexOf(b.rank));
   return usable[0]?.track ?? null;
 }
@@ -51,6 +60,7 @@ export class MusicDirector {
     this.track = null;
     this.voice = null;
     this.intense = null;
+    this.previewVolume = .75;
     engine.onUnlock(() => this.apply());
     engine.onPreferences?.(() => this.apply());
   }
@@ -61,21 +71,50 @@ export class MusicDirector {
     this.apply();
   }
 
+  showScreen(context) {
+    delete this.layers.preview;
+    this.set('screen', context);
+  }
+
+  setPreviewVolume(value) {
+    this.previewVolume = value;
+    if (this.layers.preview === this.track) this.voice?.setVolume?.(value);
+  }
+
   apply() {
-    const next = chooseTrack(this.layers, { tracks: this.engine.catalog, map: this.map, priority: this.priority });
+    const musicMode = this.engine.settings?.musicMode;
+    const next = chooseTrack(this.layers, { tracks: this.engine.catalog, map: this.map, priority: this.priority, musicMode });
+    const preview = next && next === this.layers.preview;
+    const classCombat = musicMode === 'class' && this.layers.combat && !preview &&
+      familyTracks(this.map, 'combat', this.layers.combat.cls, this.layers.combat.specialization).includes(next);
+    const classGain = classCombat ? .83 + .17 * (this.layers.combat.intensity ?? 0) : 1;
     if (next !== this.track) {
       this.skippedOutcome = false;
       this.intense?.stop(CROSSFADE);
       this.intense = null;
-      this.voice?.stop(CROSSFADE);
+      const previous = this.voice;
       this.voice = null;
       this.track = next;
+      previous?.stop(CROSSFADE);
     }
     if (next && (!this.voice || (this.voice.ended && this.voice.loop && !this.engine.isMissing?.(next))) &&
       (!this.layers.outcome || !this.skippedOutcome)) {
-      this.voice = this.engine.play(next, { loop: this.engine.catalog[next]?.loop ?? true, fade: CROSSFADE });
+      this.voice = this.engine.play(next, {
+        loop: this.engine.catalog[next]?.loop ?? true, fade: CROSSFADE,
+        ...(preview || classCombat ? { volume: preview ? this.previewVolume : classGain } : {}),
+        ...(preview ? { onEnd: ended => {
+          if (this.voice === ended && this.layers.preview === next) {
+            queueMicrotask(() => {
+              if (this.voice === ended && this.layers.preview === next &&
+                (!ended.loop || this.engine.isMissing?.(next))) this.set('preview', null);
+            });
+          }
+        } } : {})
+      });
       if (this.layers.outcome && this.engine.unlocked && !this.voice) this.skippedOutcome = true;
     }
+    if (classCombat) this.voice?.setVolume?.(classGain, CROSSFADE);
+    else if (!preview) this.voice?.setVolume?.(1, CROSSFADE);
     const intensity = next === this.map.combat.default ? this.layers.combat?.intensity ?? 0 : 0;
     if (intensity && this.voice && (!this.intense || this.intense.ended) && !this.engine.isMissing?.(COMBAT_INTENSITY)) {
       this.intense = this.engine.play(COMBAT_INTENSITY, {
