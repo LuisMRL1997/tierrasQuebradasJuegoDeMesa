@@ -207,6 +207,31 @@ de la región; las misiones están en `js/data/quests.mjs`. La geometría y los 
 - **Online:** cada jugador cruza puertas por su cuenta (`participant.scenario`) y puede «Señalar» (orden `ping`). Iniciar un combate reúne a todos junto a quien lo activa.
 - **Salida:** exige al grupo reunido; es provisional y no pide misiones opcionales.
 
+## Minimapa, mapa regional y diario
+
+Son herramientas de consulta: no mueven a nadie, no cambian la partida y no tienen estado propio de misiones. El plano es SVG, generado desde el JSON del escenario; no hay un segundo motor 3D ni mapas dibujados a mano.
+
+| Parte | Módulo |
+| --- | --- |
+| Suelos, obstáculos y ventana del minimapa | `js/exploration/map-geometry.mjs` |
+| Qué lugares y objetivos puede enseñar el plano | `js/exploration/map-knowledge.mjs` |
+| Grupos, objetivo y progreso del diario | `js/exploration/quest-journal.mjs` |
+| Misión seguida y minimapa oculto, por jugador (`tq:navigation:v1:*`) | `js/storage/navigation-preferences.mjs` |
+| Dibujo, minimapa y ventana | `js/ui/map-drawing.mjs`, `minimap.mjs`, `navigation-dialog.mjs`, `css/exploration-map.css` |
+| Unión con la partida individual y la cooperativa | `js/scenarios3d/navigation-hud.mjs` |
+
+Atajos: **M** mapa regional, **J** diario, **N** ocultar el minimapa. Con la ventana abierta no se camina; un combate o los resultados la cierran. El minimapa se revisa cada 150 ms y solo se redibujan las marcas cuando algo cambia; el fondo, solo al cambiar de escenario.
+
+Reglas de lo que se enseña:
+
+- Solo escenarios ya visitados de la región.
+- Un encargo está **disponible** cuando alguien ha hablado con quien lo hace sin aceptarlo.
+- Comerciantes, descansos y accesos se marcan siempre; un acceso cerrado sale como cerrado. De las demás personas, solo quienes encargan misiones.
+- Encuentros, jefes, contenedores y objetos ocultos sin descubrir no se marcan. Un objetivo aparece únicamente si su misión está aceptada y su escenario visitado.
+- En cooperativo, cada compañero sale con la posición que confirma el servidor y solo en el plano del escenario donde está.
+
+Para una región nueva: añadirla en `js/data/regions/index.mjs` y declarar sus misiones en `js/data/quests.mjs`. Una misión sin objetivo contable usa `goal` (texto) y `destination` (`{ map, transition }`).
+
 ## Provisional y pendiente
 
 - El combate se ejecuta en un marco superpuesto, con la cámara del tablero, no la de exploración.
@@ -225,4 +250,5 @@ de la región; las misiones están en `js/data/quests.mjs`. La geometría y los 
 node --test tests/unit/exploration.test.mjs tests/integration/exploration-combat.test.mjs tests/integration/campaign-rewards.test.mjs
 python tests/e2e/exploration.py
 python tests/e2e/campaign.py
+python tests/e2e/exploration_map.py
 ```

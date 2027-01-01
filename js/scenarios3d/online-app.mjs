@@ -12,6 +12,7 @@ import { containerType, merchantStock } from '../exploration/region-encounters.m
 import { questProgress } from '../exploration/quest-progress.mjs';
 import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
+import { createNavigationHud } from './navigation-hud.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
@@ -37,6 +38,7 @@ function start(api) {
     const hero = api.heroId();
     const own = `p${Number(hero.slice(1)) + 1}`;
     let exploration = null;
+    let hud = null;
     let scenario = null;
     let loading = false;
     let talking = null;
@@ -114,6 +116,13 @@ function start(api) {
           ({ ...item, connected: item.connected && scenarioOf(exploring, item.id) === here }))
       };
     };
+    // Posiciones que da el servidor; cada cual en su escenario.
+    const teammates = () => {
+      const shared = game()?.exploration;
+      return (shared?.participants ?? []).map((item, index) => ({
+        ...item, name: game().party[index]?.name ?? item.name, scenario: scenarioOf(shared, item.id), self: item.id === own
+      }));
+    };
     const places = new Map();
     let pinged = 0;
 
@@ -165,8 +174,8 @@ function start(api) {
         if (!exploration) {
           exploration = createExploration({
             view, loadMap, events, remote, service,
-            paused: () => $('results').open || audioDialogOpen(document),
-            modalOpen: () => $('results').open, openCharacters: () => exploration.attend('characters'),
+            paused: () => $('results').open || hud?.open || audioDialogOpen(document),
+            modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
             members: state.party.map(figure),
             initial: { ...next, controlled: own },
             fallen: () => new Set((['victory', 'won'].includes(game()?.phase) ? game().party : [])
@@ -175,6 +184,13 @@ function start(api) {
           });
           window.scenarioExplorer = exploration;
           exploration.start();
+          hud = createNavigationHud({
+            document, host: document.querySelector('.stage'), loadMap, getStorage: () => window.localStorage,
+            owner: `online:${api.view().snapshot.id}:${hero}`,
+            exploration: () => exploration,
+            party: teammates,
+            blocked: () => $('results').open || game()?.phase === 'battle' || audioDialogOpen(document)
+          });
         }
         scenario = next.scenario;
         resting = null;
@@ -192,6 +208,7 @@ function start(api) {
       open: () => combatInOverlay(document.body, api),
       active: () => game()?.phase === 'battle',
       leave: () => {
+        hud?.close();
         exploration?.stop();
         scenario = null;
       },
@@ -246,6 +263,7 @@ function start(api) {
     $('leave').onclick = () => {
       unsubscribe();
       unpresence();
+      hud?.dispose();
       exploration?.dispose();
       resolve();
     };
