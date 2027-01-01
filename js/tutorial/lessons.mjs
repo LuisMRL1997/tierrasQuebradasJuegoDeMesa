@@ -59,15 +59,16 @@ const examples = {
   conjurador: ['summon'], evocador: ['evshield'], encantador: ['enProximity'], mistico: ['link']
 };
 
-export function combatHints(actor, owned) {
+export function combatHints(actor, owned, describeSkill) {
   if (!owned || !actor) return [turn];
   const def = C[actor.cls];
   const entry = examples[actor.cls]?.find(key => actor.learned?.[key] && S[key]);
   const ability = entry && S[entry];
   const arcane = actor.cls === 'arcanista' && entry
     ? `${ability[0]} puede generar taquiones; algunas técnicas los consumen.` : null;
+  const description = entry === 'heal' ? describeSkill?.(entry) : ability?.[4];
   const lesson = def && hint(`class:${actor.cls}`, def.energyTitle,
-    [def.loreIntro, def.innate, arcane || (ability && `${ability[0]}: ${ability[4]}`)].filter(Boolean).join(' '), '.bp-stats-strip');
+    [def.loreIntro, def.innate, arcane || (description && `${ability[0]}: ${description}`)].filter(Boolean).join(' '), '.bp-stats-strip');
   return [turn, ...(lesson ? [lesson] : []), ...basics];
 }
 

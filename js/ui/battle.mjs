@@ -474,7 +474,7 @@ export class BattleView {
         visible: tab === 'Tablero', defer: this.recorder.recording || Boolean(this.stopPlayback)
       });
       const ownsTurn = actions.preferenceHero()?.id === p.id;
-      showTutorial(root, tab === 'Tablero' ? combatHints(p, ownsTurn) : []);
+      showTutorial(root, tab === 'Tablero' ? combatHints(p, ownsTurn, actions.describeSkill) : []);
     };
 
     renderActionChrome();
