@@ -1,11 +1,12 @@
 import * as THREE from 'three';
+import { addDistrictEdges, dressAlley, dressDisruptions } from './district-details.mjs';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { terrainAt } from '../collision.mjs';
 import { curbLayout, streetClearance, streetGrates, streetPosts, wallNooks } from './street-layout.mjs';
 import { radialCanvas } from './textures.mjs';
 import { canvasTexture, industrialCanvas } from './industrial-textures.mjs';
 
-export function dressStreet(root, map, own) {
+export function dressStreet(root, map, own, streets) {
   const batches = new Map();
   const box = own(new THREE.BoxGeometry());
   const stone = own(new RoundedBoxGeometry(1, 1, 1, 1, 0.12));
@@ -33,19 +34,23 @@ export function dressStreet(root, map, own) {
   const glow = decal('#c47b3264', '#b1672400', true);
   const damp = decal('#232a354b', '#21232a00');
   const add = (geometry, material, color, x, y, z, w, h, d, turn = 0, tilt = 0) => {
-    const key = `${geometry.id}:${material.id}`;
+    const key = `${geometry.id}:${material.id}:${Math.floor(x / 16)}:${Math.floor(z / 16)}`;
     if (!batches.has(key)) batches.set(key, { geometry, material, items: [] });
     batches.get(key).items.push({ color, x, y, z, w, h, d, turn, tilt });
   };
-  const block = (color, x, y, z, w, h, d) => add(box, standard, color, x, y, z, w, h, d);
+  const block = (color, x, y, z, w, h, d, turn, tilt) => add(box, standard, color, x, y, z, w, h, d, turn, tilt);
+  addDistrictEdges(map, streets, block);
+  dressDisruptions(map, block);
   const decalLayers = new Map([[shadow, 0.009], [damp, 0.013], [glow, 0.018]]);
   const patch = (material, x, z, w, d, turn = 0) => {
     add(plane, material, '#ffffff', x, terrainAt(map, x, z).elevation + decalLayers.get(material), z, w, 1, d, turn);
   };
-  const { curb, weeds } = curbLayout();
+  dressAlley(block, (...args) => patch(damp, ...args));
+  const { curb, weeds } = curbLayout(map.size.width);
   for (const { x, z, length, shade } of curb) {
+    if (z > 0 && Math.abs(x - 2.3) < 0.8) continue;
     const color = new THREE.Color('#787672').multiplyScalar(shade);
-    if (clear(x, z, length / 2)) add(stone, standard, color, x, 0.036, z, length, 0.085, 0.15);
+    if (clear(x, z, length / 2)) add(box, standard, color, x, 0.036, z, length, 0.085, 0.15);
   }
   for (const z of [-2.02, 2.22]) {
     for (const [x, w, d] of [[-9.4, 5.4, 0.51], [-4.6, 5, 0.42], [0, 5.6, 0.54], [6.1, 7.2, 0.45], [10.6, 2.6, 0.52]]) {
@@ -56,8 +61,20 @@ export function dressStreet(root, map, own) {
     [5.9, 1.7, 1.6, 0.57, -0.12], [-1.8, -1.9, 1.21, 0.57, 0.15]]) {
     patch(damp, x, z, w, d, turn);
   }
-  for (const x of [-10.4, -7.6, -4.8, -2, 0.8, 3.6, 6.4, 9.2]) {
-    add(box, standard, '#777268', x, -0.001, 0, 0.98, 0.008, 0.06);
+  for (let x = -map.size.width / 2 + 1; x < map.size.width / 2; x += 2.8) {
+    if (clear(x, 0, 0.6)) add(box, standard, '#aaa396', x, 0.004, 0, 0.98, 0.008, 0.065);
+  }
+  for (const x of [-22.4, 2.3, 24.1]) {
+    for (let z = -1.65; z <= 1.8; z += 0.45) {
+      if (clear(x, z, 0.27)) add(box, standard, '#b3aa98', x, 0.006, z, 0.86, 0.008, 0.2);
+    }
+  }
+  for (const [x, z] of [[-16.3, 0.9], [5.2, -0.65], [22.4, 1.4]]) {
+    if (!clear(x, z, 0.32)) continue;
+    add(post, iron, '#716c64', x, 0.007, z, 0.54, 0.015, 0.54);
+    for (let i = -2; i <= 2; i++) {
+      block('#494744', x + i * 0.068, 0.017, z, 0.028, 0.006, 0.28);
+    }
   }
   for (const { x, z, height, tilt, angle } of weeds) {
     if (!clear(x, z, 0.08)) continue;

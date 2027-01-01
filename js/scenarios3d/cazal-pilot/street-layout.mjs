@@ -1,13 +1,13 @@
 import { createSceneRandom } from '../random.mjs';
 import { hits, objectBox } from '../collision.mjs';
 
-export function curbLayout() {
+export function curbLayout(width = 24) {
   const random = createSceneRandom(973);
   const curb = [];
   const weeds = [];
   for (const z of [-2.1, 2.3]) {
-    for (let left = -11.9; left < 11.8;) {
-      const length = Math.min(11.95 - left, 0.37 + random() * 0.46);
+    for (let left = -width / 2 + 0.1; left < width / 2 - 0.2;) {
+      const length = Math.min(width / 2 - 0.05 - left, 0.37 + random() * 0.46);
       const x = left + length / 2;
       const shade = 0.74 + random() * 0.26;
       curb.push({ x, z, length, shade });
@@ -26,7 +26,8 @@ export function curbLayout() {
 
 // Rincones del tramo central, fuera del eje de la calle y de las entradas.
 export const streetPosts = [[-9.6, -1.98], [-9.27, -1.98], [4.1, -1.98], [4.6, -1.98], [7.8, 2.44], [10.29, 2.44]];
-export const streetGrates = [[-7.3, -1.94], [1.75, -1.94], [3.4, 2.14], [9.8, 2.16]];
+export const streetGrates = [[-29.8, -1.94], [-21, 2.17], [-7.3, -1.94], [1.75, -1.94], [3.4, 2.14],
+  [9.8, 2.16], [20, -1.94], [26.5, 2.17]];
 export const wallNooks = [
   { x: -1.65, z: 3.6, kind: 'bench' },
   { x: 11.95, z: 3.51, kind: 'freight' }

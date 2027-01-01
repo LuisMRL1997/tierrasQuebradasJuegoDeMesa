@@ -99,7 +99,9 @@ export function createFacades(mapData, own) {
         && Math.abs(fixture.z - face * d / 2) < fixture.halfD + 0.29
         && y < fixture.y + fixture.height && y + height > fixture.y);
       const variant = Math.floor(random() * masonry.length);
-      const tint = new THREE.Color(masonry[variant]).lerp(new THREE.Color('#ffffff'), 0.34);
+      const zone = object.z < -19 ? '#9f7960' : object.z > 9 ? '#82756a'
+        : object.z < 0 && Math.abs(object.x) < 12 ? '#6f5754' : masonry[variant];
+      const tint = new THREE.Color(zone).lerp(new THREE.Color('#ffffff'), 0.34);
       box(0, h / 2, 0, w, h, d, tint, false, variant % 3 === 1 ? 'concrete' : 'brick');
       box(0, 0.145, 0, w - 0.012, 0.29, d + 0.13, '#adaba5', false, 'stone');
       box(0, h - 0.12, 0, w - 0.012, 0.095, d + 0.14, stone);
@@ -130,7 +132,7 @@ export function createFacades(mapData, own) {
             box(x, y, face * (d / 2 + 0.039), 0.245, 0.11, 0.09, trim);
           }
         }
-        if (w >= 2.8 && (h < 3.5 || random() < 0.65) && clear(face, -w / 4, 0, 0.48, 1.23)) {
+        if (face === (object.z < 0 ? 1 : -1) && w >= 2.8 && clear(face, -w / 4, 0, 0.48, 1.23)) {
           doorway(face, -w / 4, 0.66, Math.min(1.12, h * 0.5), false);
         }
         if (face === 1 && w >= 4 && random() < 0.38 && clear(face, w * 0.19, 1.24, 0.12, 0.4)) {
