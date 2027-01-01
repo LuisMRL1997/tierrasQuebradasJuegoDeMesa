@@ -13,7 +13,7 @@ export const QUESTS = Object.freeze({
     title: 'Serpientes en las alcantarillas', kind: 'side', giver: { map: 'cazal-streets', npc: 'vecino-serpientes' },
     summary: 'Exterminar las serpientes de las alcantarillas.',
     objective: { kind: 'encounters', ids: ['serpientes'], unit: 'nidos despejados' },
-    reward: { kind: 'gear', weapon: 'Daga de la serpiente' }
+    reward: { kind: 'gear', weapon: 'Colmillo de serpiente pequeño' }
   },
   'limpieza-ciudad': {
     title: 'Limpieza de la ciudad', kind: 'side', giver: { map: 'cazal-streets', npc: 'barrendera' },

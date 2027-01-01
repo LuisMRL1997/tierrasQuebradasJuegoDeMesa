@@ -148,9 +148,9 @@ test('567 fichas, atributos y daños: balance de atributos de las siete clases',
   try{record(p)}finally{ecoRestore()}
  }
  assert.equal(count,567);
- // Regresión del nuevo balance, incluido el subconjunto de cuatro clases.
- assert.equal(otherClasses.digest('hex'),'ede4994fcd9d82747d1bc53aee5b832d9b2f7f9550645adc22e73c45aeac6aff');
- assert.equal(hash.digest('hex'),'3cbb99b5f67700a0625b23c5ee961753486008e22a38a6c8f09db34f1201c4f5');
+ // El Guantelete del Coloso cambia +2 Fuerza por +2 Pericia: 224 de las 567 fichas cambian; las otras 343 son idénticas.
+ assert.equal(otherClasses.digest('hex'),'5c8177ad6ff1e4c6996e4c23d355aa8b7322e99799bfa1416571a16af1f2ff87');
+ assert.equal(hash.digest('hex'),'e0a3c2e5e3ed80818166f0031dd392d3d51d73d2a78506ec50d1b6084bf46f62');
  console.log('567 fichas: nuevo balance de atributos y daños de siete clases OK');
 });
 

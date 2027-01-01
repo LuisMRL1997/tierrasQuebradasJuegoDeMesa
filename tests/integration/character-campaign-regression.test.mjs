@@ -117,19 +117,22 @@ test("progresion65", () => {
    session.state.books.talent=1;const talents=p.tp;assert(session.addBook(p,'talent'));assert.equal(p.tp,talents+1);
 
    const crystal=session.addRelic('foresightCrystal');assert(crystal);assert(session.equipRelic(p,crystal.id));
-   assert(session.hasRelic(p,'foresightCrystal'));assert.equal(session.effectiveAttr(p,2),3);
+   assert(session.hasRelic(p,'foresightCrystal'));assert.equal(session.effectiveAttr(p,2),1);
+   assert.equal(session.effectiveAttr(p,8),2);
    assert(!session.equipRelic(p,crystal.id));assert(!session.equipRelic(p,session.addRelic('foresightCrystal').id));
-   p.attrs[2]=7;p.learned={charge:4};
-   assert.equal(session.relicRemovalBlock(p,crystal.id),'Libera 1 punto(s) de habilidad antes de retirar esta reliquia.');
-   assert(!session.unequipRelic(p,crystal.id));
+   p.attrs[2]=7;p.learned={charge:1};
+   assert.equal(session.relicRemovalBlock(p,crystal.id),'');
+   assert(session.unequipRelic(p,crystal.id));
 
-   p.learned={};p.attrs[0]=1;p.cls='barbaro';
-   const heavy=WEAP.findIndex((_,i)=>WREQ[i]>=3&&session.weaponClassOK(p,i));assert(heavy>=0);
+   p.learned={};p.attrs[0]=5;p.cls='barbaro';
+   const heavy=WEAP.findIndex((_,i)=>WREQ[i]===3&&session.weaponClassOK(p,i));assert(heavy>=0);
    p.weapon=heavy;
+   const strength=session.strengthTotal(p);
    const gauntlet=session.addRelic('colossusGauntlet');assert(session.equipRelic(p,gauntlet.id));
+   assert.equal(session.strengthTotal(p),strength);
    assert(session.strengthUsed(p)<=session.strengthTotal(p));
-   assert.match(session.relicRemovalBlock(p,gauntlet.id),/Necesitas 2 punto\(s\) de Fuerza/);
-   assert(!session.unequipRelic(p,gauntlet.id));
+   assert.equal(session.relicRemovalBlock(p,gauntlet.id),'');
+   assert(session.unequipRelic(p,gauntlet.id));
    p.learned={charge:1};
 
    session.state.traits.push('illumination');assert.equal(session.traitAttribute(p,2),1);assert.equal(session.traitAttribute({id:'outside'},2),0);
@@ -276,4 +279,44 @@ test("progresionIntegrada28", () => {
    }
    console.log('Fase 2.8: integración de progresión, victorias, prácticas, persistencia y compatibilidad OK');
  } finally { Math.random = previousRandom; }
+});
+
+test('un guardado anterior al rebalance de reliquias recupera presupuestos legales sin perder objetos ni atributos permanentes', () => {
+  const session = createCombatSession();
+  session.draft = [{name:'Ada', cls:'barbaro', attrs:[5,0,0,0,0,0,0,0,0,0], level:1, portrait:1, weapon:0, gear:{armor:1}, offhand:'none', learned:{charge:1}, talents:['baIra']}];
+  session.start();
+  const hero = session.state.party[0];
+  assert.equal(Object.hasOwn(session.state, 'rewardGearBalance'), false);
+  const ordinary = session.initState(JSON.parse(JSON.stringify(session.state)));
+  assert.equal(Object.hasOwn(ordinary, 'rewardGearBalance'), false);
+  for (const key of ['colossusGauntlet', 'foresightCrystal']) {
+    assert(session.equipRelic(hero, session.addRelic(key).id));
+  }
+  hero.attrs[0] = 1;
+  hero.attrs[2] = 7;
+  hero.bookAttrs[2] = 1;
+  hero.weapon = WEAP.findIndex((_, i) => WREQ[i] === 3 && session.weaponClassOK(hero, i));
+  assert.ok(hero.weapon >= 0);
+  hero.learned = { charge:4 };
+  const old = JSON.parse(JSON.stringify(session.state));
+  assert.equal(old.rewardGearBalance, 1);
+  assert.equal(session.validImport(old), false, 'un guardado nuevo no puede exceder los presupuestos');
+  delete old.rewardGearBalance;
+  assert.equal(session.validImport(old), true, 'se acepta el presupuesto legal bajo las reglas antiguas');
+  const loaded = session.initState(JSON.parse(JSON.stringify(old)));
+  session.state = loaded;
+  const fixed = loaded.party[0];
+  assert.equal(loaded.rewardGearBalance, 1);
+  assert.deepEqual(fixed.attrs, hero.attrs);
+  assert.deepEqual(fixed.bookAttrs, hero.bookAttrs);
+  assert.deepEqual(fixed.gear.relics, hero.gear.relics);
+  assert.deepEqual(loaded.relicInventory, old.relicInventory);
+  assert.ok(session.strengthUsed(fixed) <= session.strengthTotal(fixed));
+  assert.ok(session.wisdomFree(fixed) >= 0);
+  assert.ok(loaded.log.some(line => line.includes('Fuerza de las reliquias')));
+  assert.ok(loaded.log.some(line => line.includes('Intelecto de la reliquia')));
+  assert.equal(session.validImport(loaded), true);
+  const reloaded = session.initState(JSON.parse(JSON.stringify(loaded)));
+  assert.deepEqual(reloaded.party[0].learned, fixed.learned);
+  assert.deepEqual(reloaded.log, loaded.log);
 });

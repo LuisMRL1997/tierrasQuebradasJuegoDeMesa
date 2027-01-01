@@ -65,7 +65,7 @@ export function createSaveValidation(context, deps) {
     return Object.hasOwn(TAL,k)||(p.cls==='aruspice'&&k==='wild2')
   }
 
-  function validLearned(p) {
+  function validLearned(p, legacyWisdom = 0) {
     return validCombatPreferences(p.combatPrefs) &&
       validDiscards(p.discarded, {skills: k => Object.hasOwn(S, k), talents: k => validTalentId(p, k)}) &&
       !!p.learned && typeof p.learned === 'object' && !Array.isArray(p.learned) &&
@@ -76,7 +76,7 @@ export function createSaveValidation(context, deps) {
       ULT.filter(k => rank(p, k)).length <= 1 &&
       // Las definitivas ya adquiridas antes de la revisión se conservan, pero solo se usan desde nivel 20.
       ULT.every(k => !rank(p, k) || p.level >= ((BA25.includes(k) || EN37.includes(k)) ? 10 : 5)) &&
-      wisdomFree(p) >= 0 &&
+      wisdomFree(p) + legacyWisdom >= 0 &&
       (hasLearned(p) || (p.cls === 'encantador' && p.refund42 === true)) &&
       (p.cls !== 'conjurador' || validSpecs(p, true));
   }
@@ -110,6 +110,9 @@ export function createSaveValidation(context, deps) {
   }
 
   function validateHero(p, i, x) {
+    const legacy = x.rewardGearBalance === undefined && Array.isArray(p.gear?.relics)
+      ? relicSystem.legacyRewardGearBudget(p, Array.isArray(x.relicInventory) ? x.relicInventory : [])
+      : { strength: 0, wisdom: 0 };
     return p.id === 'p' + i &&
       typeof p.name === 'string' &&
       Object.hasOwn(C, p.cls) &&
@@ -118,12 +121,12 @@ export function createSaveValidation(context, deps) {
       p.attrs.every(n => integer(n, 0, 100)) &&
       integer(p.level, 1, 100) &&
       weaponClassOK(p, p.weapon) &&
-      (!x.balance093 || strengthUsed(p) <= strengthTotal(p)) &&
+      (!x.balance093 || strengthUsed(p) <= strengthTotal(p) + legacy.strength) &&
       integer(p.saves, 0, x.stats58
         ? Math.floor(effectiveAttr(p, 9) / 10) + Number(!!combatRank(p, 'baReflex'))
         : Math.floor((effectiveAttr(p, 1) + (hasTalent(p, 'agile') ? 2 : 0)) /
           (x.balance === 1 ? 10 : 7)) + Number(!!combatRank(p, 'baReflex'))) &&
-      validLearned(p) &&
+      validLearned(p, legacy.wisdom) &&
       validRadianceHero(p) &&
       ['equipmentTurnRound','equipmentAmmoRound','equipmentWeaponRound','equipmentFocusRound','equipmentShieldRound'].every(k=>p[k]===undefined||integer(p[k])) &&
       (p.auxAmmoActions===undefined||integer(p.auxAmmoActions,0,3)) &&
@@ -287,6 +290,7 @@ export function createSaveValidation(context, deps) {
 
   function validImport(x){
    if(!x||!Array.isArray(x.party))return false;
+   if(x.rewardGearBalance!==undefined&&x.rewardGearBalance!==1)return false;
    const candidate=JSON.parse(JSON.stringify(x));
    for (const hero of candidate.party) {
      migrateRadianceFury(hero);

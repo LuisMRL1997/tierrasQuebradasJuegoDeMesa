@@ -344,6 +344,9 @@ test('equivalencia 5.3: combate de Radiancia con Poder del sacrificio', () => {
 });
 
 // Referencia capturada antes de extraer las escuelas de Barión (fase 5.3).
+// Agua, Tierra y Wild obtienen el Guantelete del Coloso: se actualizaron solo
+// los textos de recompensa en estado y guardado (+2 Pericia en vez de +2 Fuerza).
+// Comparación con el catálogo anterior: 12 campos de texto por escuela; azar y demás estado idénticos.
 const baryonReference={
   "fire": {
     "entries": 26,
@@ -362,23 +365,23 @@ const baryonReference={
   "water": {
     "entries": 59,
     "randomCalls": 22,
-    "stateHash": "b3fd824e9330e482e8259a91c60521bd05ea7edf4404cbf6ed9aa2b3430c4095",
+    "stateHash": "62361a8cbb10084d0a36f277c96b583c5dd2292ad4b9e937b8ebe1be4349861a",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "e9c2975853458a1b807f08e71bb91240a74c2c37ecdce02b9420141b109eb16f"
+    "saveHash": "d08c194301d39574a012a74b3294fae478cc24ab86b61529ca71dc93b906e71f"
   },
   "earth": {
     "entries": 53,
     "randomCalls": 22,
-    "stateHash": "f88c5b835136c0f1664d15bac8e3111a53bcb909373f3a1eca33912f39ff2bb0",
+    "stateHash": "11a03f6f1e723ffd1d320b27142152bd94b7cbe82ed63aa93d9c9908b8518c19",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "fa78595446e14e4b95636098817560dfff9fd78b515995f76ec0418b861ebf15"
+    "saveHash": "fac4ced40a23ee8a3c499e3546548f22422e684687a317ee2bb6792d956d9870"
   },
   "wild": {
     "entries": 53,
     "randomCalls": 22,
-    "stateHash": "0ec35d096b9d3d7f03d3ff2bc28170b6d9f6e61d83242c1ae91aab031432e1ca",
+    "stateHash": "9069602bc66918f27abb7f7a4c6a3306408389ebed17c6c1c612d99ef69159fc",
     "randomHash": "75df5f90e66cc0c4e353c790546772b40b860e0ad52c6063bfccf23db8b284ef",
-    "saveHash": "18eaab959ea120b853dfc1c8f629d5b7517a598a9eab83e6bd5fb5f7f5f92b04"
+    "saveHash": "c38f3b27e59e45892c6a4784ff7d9b590620debdc9def451cc4c9d571143d7b6"
   },
   "normality": {
     "entries": 53,
