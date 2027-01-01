@@ -1,6 +1,6 @@
 # Pruebas y verificación
 
-Guía central de comandos, suites y criterios de comprobación. Las reglas de trabajo y el mapa de responsabilidades están en [AGENTS.md](../AGENTS.md); la arquitectura vigente, en [docs/architecture.md](architecture.md); el registro histórico de fases, huellas y recuentos, en [docs/refactoring-history.md](refactoring-history.md).
+Guía central de comandos, suites y criterios de comprobación. Las reglas de trabajo están en [AGENTS.md](../AGENTS.md), y el [mapa de responsabilidades por áreas](agents/index.md) enlaza los módulos y sus pruebas; la arquitectura vigente, en [docs/architecture.md](architecture.md); el registro histórico de fases, huellas y recuentos, en [docs/refactoring-history.md](refactoring-history.md).
 
 ## Requisitos
 
@@ -15,6 +15,10 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Abrir el juego | `python servir.py` y abrir `http://127.0.0.1:8000` |
 | Pruebas de módulos mediante el lanzador compatible | `node pruebas.cjs` |
 | Pruebas de módulos invocando Node directamente | `node --test tests/unit/*.test.mjs tests/integration/*.test.mjs` |
+| Inspeccionar módulo y pruebas | `node scripts/dev/inspect-module.mjs js/ui/health-color.mjs` |
+| Ver pruebas afectadas sin ejecutarlas | `node scripts/ci/test-changed.mjs --dry-run` |
+| Ejecutar selección local con diagnóstico resumido | `node scripts/ci/test-changed.mjs` |
+| Suite completa de módulos con diagnóstico resumido | `node scripts/ci/test-changed.mjs --all` |
 | Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
 | Creador y retratos 3D, atajos y fallo de 3D | `python tests/e2e/creator_3d.py` |
 | Combate 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |
@@ -33,6 +37,22 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 - Para usar Edge ya instalado en el E2E: `PW_CHANNEL=msedge` en Bash o `$env:PW_CHANNEL='msedge'` en PowerShell.
 - El E2E levanta su propio servidor y abre un perfil vacío; no toca partidas reales del navegador. Admite `TQ_E2E_ARTIFACTS` para guardar capturas de pantalla.
 - No usar `python -m http.server`: en Windows puede servir `.mjs` como `text/plain` y el navegador rechaza los módulos sin mostrar el juego.
+
+## Ciclo rápido de desarrollo
+
+Para agentes y colaboradores: reducir las lecturas repetidas y las ejecuciones largas durante la iteración, sin reducir la verificación final.
+
+1. **Orientar:** leer [AGENTS.md](../AGENTS.md) y solo la guía pertinente del [mapa](agents/index.md). Si se conoce el módulo, ejecutar `node scripts/dev/inspect-module.mjs js/ui/health-color.mjs`. Muestra referencias literales (incluidos imports), consumidores directos, pruebas transitivas, pruebas del mapa y guías. El resultado habitual está acotado a 20 entradas por sección; usar `--all` o `--json` si se necesita el detalle completo. No leer todo el código ni el historial si la tarea no lo requiere.
+2. **Iterar:** ejecutar directamente la prueba del comportamiento modificado. Para comprobar un cambio más amplio, ejecutar `node scripts/ci/test-changed.mjs --dry-run` y luego `node scripts/ci/test-changed.mjs`. No repetir una ejecución lenta sin modificar nada ni sin una razón diagnóstica.
+3. **Investigar fallos:** el lanzador muestra los recuentos TAP, tiempo transcurrido y un máximo de ocho entradas fallidas con diagnóstico acotado. Conserva el TAP completo y stderr en `.devtools/tests-*/tap.log` (ignorado por Git). El código de salida no oculta fallos o cancelaciones. Para un fallo concreto, volver a ejecutar solo el archivo o usar `--test-name-pattern` con Node. Leer el log completo solo cuando el resumen no baste. Eliminar manualmente los logs locales antiguos cuando ya no se necesiten.
+4. **Entregar:** comprobar `git diff --check`, el límite de líneas, todas las pruebas de módulos (`node scripts/ci/test-changed.mjs --all` o el comando habitual), y los recorridos E2E exigidos. La CI conserva todos sus trabajos, incluidas las variantes de 2 y 4 jugadores; no se usa el análisis de cambios para saltarlos. Declarar qué queda sin ejecutar en el entorno local y verificarlo en CI antes de fusionar.
+
+### Alcance de la selección
+
+- Por defecto compara el árbol de trabajo (incluidos los archivos nuevos no ignorados, preparados y sin preparar) con la base común entre `HEAD` y `origin/develop`. Actualizar el remoto con `git fetch origin` cuando sea necesario. Usar `--base HEAD` para comprobar solo lo que se está editando localmente, o `--base <ref>` para otra rama base. Si la base no existe o el análisis falla, ejecuta toda la suite de módulos. No modifica el índice de Git ni ejecuta fetch automáticamente.
+- Combina consumidores transitivos de rutas literales relativas y del proyecto con las pruebas explícitas del mapa de responsabilidades. Los cambios en pruebas seleccionan esas pruebas y sus consumidores. Ante cambios transversales (catálogos, motor central, servidor, auxiliares compartidos), eliminaciones, renombrados, configuraciones, recursos, o módulos sin pruebas vinculadas, amplía a toda la suite de Node. Los Markdown ordinarios no requieren pruebas de módulos por sí solos; las guías del mapa comprueban su herramienta. La comprobación de límites y los E2E se ejecutan por separado.
+- Las referencias estáticas son una aproximación: pueden incluir cadenas o comentarios que no sean imports y no detectan todas las rutas calculadas, cargas en tiempo de ejecución o interacciones del navegador. La selección **no es una prueba de cobertura completa**, ni prueba que las dependencias dinámicas funcionen. Cuando una tarea use esas dependencias, o haya dudas, optar por `--all` y el E2E correspondiente.
+- Si no hay cambios relevantes, informa que no se ejecutó ninguna prueba; no cuenta como suite aprobada. Cada ejecución prueba el árbol de trabajo real, no una copia del índice preparado para commit. Revisar `git status` antes de entregar.
 
 ## Organización de las suites
 
