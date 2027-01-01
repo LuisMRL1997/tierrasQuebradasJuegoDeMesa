@@ -333,6 +333,8 @@ def sewer_effects(page):
         const { createView } = await import('/js/scenarios3d/view.mjs');
         const { explorationPresentation } = await import('/js/scenarios3d/exploration-presentation.mjs');
         const { loadMap } = await import('/js/scenarios3d/registry.mjs');
+        const { segmentHitsBox } = await import('/js/scenarios3d/collision.mjs');
+        const { Box3 } = await import('three');
         const view = createView(document.createElement('div'), { presentationFor: explorationPresentation });
         try {
             for (const id of ['cazal-sewers', 'alcantarillado']) {
@@ -347,9 +349,13 @@ def sewer_effects(page):
                 if (id === 'alcantarillado') {
                     if (!grate?.isInstancedMesh || grateWater?.count !== 7) throw Error('Faltan rejillas sobre agua');
                 } else if (grate || grateWater) throw Error('Rejillas ajenas al plano');
-                const { group } = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
-                view.built.fade(view.built.occluders.find(item => item.group === group), true);
-                if (!group.getObjectByName('sewer-vault-rib').material.transparent) throw Error('Nervio sin atenuación');
+                const occluder = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
+                const rib = occluder.group.getObjectByName('sewer-vault-rib');
+                const tip = new Box3().setFromObject(rib);
+                const [x, , z] = tip.getCenter(rib.position.clone()).toArray();
+                const y = tip.max.y - 0.03;
+                view.built.fade(occluder, segmentHitsBox([x, y + 1, z], [x, y, z], occluder.min, occluder.max));
+                if (!rib.material.transparent) throw Error('Nervio sobresaliente sin atenuación');
                 if (!ground || !effects?.visible || !view.scene.fog) throw Error('Presentación incompleta: ' + id);
                 view.setEffects('off');
                 view.render(0.016);

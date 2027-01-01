@@ -50,7 +50,7 @@ export function sewerArchitecture(map, materials, own) {
 
     const rib = add(group, vault, materials.concrete, -w * 0.48, h - 0.54, face, 1, 1, side);
     rib.name = 'sewer-vault-rib';
-    if ((Math.round(object.x + object.z) % 4 + 4) % 4 > 1) return;
+    if ((Math.round(object.x + object.z) % 4 + 4) % 4 > 1) return rib;
     add(group, ring, valve, -w * 0.29, h * 0.72, face + side * 0.26, 0.115, 0.115, 0.115);
     add(group, box, valve, -w * 0.29, h * 0.72, face + side * 0.26, 0.22, 0.035, 0.035).rotation.z = Math.PI / 4;
     add(group, outlet, dark, w * 0.15, 0.65, face + side * 0.035, 0.41, 0.41, 0.07);
@@ -58,6 +58,7 @@ export function sewerArchitecture(map, materials, own) {
     add(group, box, materials.steel, w * 0.15, 0.65, face + side * 0.092, 0.044, 0.84, 0.045);
     add(group, box, materials.steel, w * 0.27, h - 0.24, face + side * 0.06, 0.26, 0.2, 0.14);
     add(group, box, lamp, w * 0.27, h - 0.24, face + side * 0.14, 0.19, 0.095, 0.045);
+    return rib;
   }
 
   const profile = new THREE.Shape();
@@ -72,7 +73,7 @@ export function sewerArchitecture(map, materials, own) {
     depth: 0.16, bevelEnabled: false, curveSegments: 7
   }).rotateY(-Math.PI / 2));
   return (object, group) => {
-    if (object.type === 'muro') wall(object, group);
+    if (object.type === 'muro') return wall(object, group);
     else if (['tuberia', 'reja'].includes(object.type)) {
       for (const mesh of group.children) skin(mesh, materials.steel);
     } else if (['suelo', 'canal_aguas', 'charco', 'rejilla_paso'].includes(object.type)) group.visible = false;
