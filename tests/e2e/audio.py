@@ -1,4 +1,5 @@
 """Audio: activación, preferencias, música, combate, silencio y archivos ausentes. Launches servir.py itself."""
+import json
 import subprocess
 import sys
 import time
@@ -6,6 +7,7 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from playwright.sync_api import Error as PlaywrightError, expect, sync_playwright
+from expedition import enter_archive
 
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
@@ -113,6 +115,30 @@ def scenarios_and_combat(page):
     page.wait_for_function("() => window.tqAudio.music.track !== 'music.combat.default'")
 
 
+def refuge_music(page, phase):
+    scenario = "subida-nivel" if phase == "camp" else "victoria"
+    game = json.loads(subprocess.check_output(
+        ["node", "scripts/dev/scenarios.mjs", scenario], cwd=ROOT, timeout=30
+    ))
+    assert game["phase"] == phase
+    game.pop("exploration", None)
+    page.goto(f"{BASE}/index.html?modo=expedicion")
+    enter_archive(page)
+    page.locator("input[type=file]").set_input_files({
+        "name": "refugio.json", "mimeType": "application/json",
+        "buffer": json.dumps(game).encode(),
+    })
+    title = "El refugio de Alveric" if phase == "camp" else "Regreso al refugio"
+    expect(page.get_by_role("heading", name=title)).to_be_visible()
+    assert page.evaluate("() => window.tqAudio.music.track") == "music.safe"
+    if phase == "camp":
+        page.click("#homeBtn")
+        expect(page.get_by_role("heading", name="Tierras Quebradas")).to_be_visible()
+        assert page.evaluate("() => window.tqAudio.music.track") == "music.menu"
+        enter_archive(page)
+        assert page.evaluate("() => window.tqAudio.music.track") == "music.menu"
+
+
 def dialog_pauses_route(page):
     page.evaluate("""() => {
         const { x, z } = window.scenarioExplorer.state().party[0];
@@ -170,6 +196,8 @@ def main():
             desktop = settings_context.new_page()
             desktop.on("pageerror", lambda error: errors.append(str(error)))
             settings(desktop, {"width": 1280, "height": 800})
+            for phase in ("camp", "victory"):
+                refuge_music(desktop, phase)
             scenarios_and_combat(desktop)
             silent_and_missing(desktop)
             assert not errors, errors
