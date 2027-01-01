@@ -3,9 +3,9 @@ import { MUSIC_MAP, MUSIC_PRIORITY } from './catalog/music.mjs';
 
 export const CROSSFADE = 1.6;
 
-export function familyTrack(map, mode, cls, specialization) {
-  const family = map.families[`${cls}:${specialization}`] ?? map.families[cls];
-  return family?.[mode] ?? null;
+// De la más concreta a la general: sin grabación propia de la especialización suena la de la clase.
+export function familyTracks(map, mode, cls, specialization) {
+  return [map.specializations?.[`${cls}:${specialization}`], map.families[cls]].map(family => family?.[mode]).filter(Boolean);
 }
 
 // Candidatas { rank, track } de un contexto, para ordenarlas según la prioridad.
@@ -19,14 +19,16 @@ export function candidates(layers, map = MUSIC_MAP) {
   if (narrative) add('narrative', map.narrative);
   if (combat) {
     if (combat.boss) add('boss', map.combat.boss);
-    add('class', familyTrack(map, 'combat', combat.cls, combat.specialization));
+    for (const track of familyTracks(map, 'combat', combat.cls, combat.specialization)) add('class', track);
     add('combat', map.combat.default);
   }
   if (scenario) {
     add('ambient', map.exploration[scenario.id] ?? (scenario.safe ? map.safe : map.exploration.default));
   }
   if (screen) {
-    if (screen.cls) add('class', familyTrack(map, 'exploration', screen.cls, screen.specialization));
+    if (screen.cls) {
+      for (const track of familyTracks(map, 'exploration', screen.cls, screen.specialization)) add('class', track);
+    }
     add('screen', map[screen.name]);
   }
   return found;

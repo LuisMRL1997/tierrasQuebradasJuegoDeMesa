@@ -1,6 +1,8 @@
 // Punto de entrada del audio: un motor por pestaña, compartido por las pantallas superpuestas.
 import { AmbiencePlayer } from './ambience.mjs';
+import { createCampaignObserver } from './campaign-sounds.mjs';
 import { SOUND_CATALOG } from './catalog/index.mjs';
+import { MUSIC_ELEMENTS } from './catalog/music.mjs';
 import { planCombatSounds } from './combat-sounds.mjs';
 import { AudioEngine } from './engine.mjs';
 import { MusicDirector } from './music.mjs';
@@ -65,10 +67,16 @@ export function createAudio(win, { engine = new AudioEngine({
         if (id === 'combat.victory') outcome('victory');
         if (id === 'combat.defeat') outcome('defeat');
       });
+      // El dinero y la experiencia ya tienen aquí su propio sonido.
+      const campaign = createCampaignObserver(id => play(id));
       return {
-        reset: () => sounds.reset(),
+        reset() {
+          sounds.reset();
+          campaign.reset();
+        },
         // Para pantallas que no presentan el combate: lo anuncia el tablero y al volver solo se fija la base.
         follow(state, options) {
+          campaign.observe(state, options);
           if (state.phase === 'battle') sounds.reset();
           else this.observe(state, options);
         },
@@ -77,7 +85,8 @@ export function createAudio(win, { engine = new AudioEngine({
             outcome(null);
             music.set('combat', {
               boss: (state.enemies ?? []).some(enemy => resolveMiniature(enemy, { isEnemy: true })?.category === 'boss'),
-              cls: state.party?.[0]?.cls
+              cls: state.party?.[0]?.cls,
+              specialization: state.party?.[0]?.talents?.find(key => MUSIC_ELEMENTS.includes(key))
             });
           } else {
             music.set('combat', null);

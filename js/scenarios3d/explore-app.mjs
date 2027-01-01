@@ -16,6 +16,7 @@ import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
+import { createCampaignObserver } from '../audio/campaign-sounds.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
@@ -26,6 +27,7 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const events = createEventBus();
 const audio = installAudio(window, { button: true });
 connectExploration(events, audio);
+const progress = createCampaignObserver(id => audio.play(id));
 const repository = new SaveRepository(() => window.localStorage);
 const groups = [demoGroup(repository), ...campaignGroups(repository)];
 const adventures = createAdventureStore(() => window.localStorage, repository);
@@ -48,6 +50,8 @@ function persist(owner, state) {
   try {
     // Entregar una misión muestra su recompensa en cuanto se cierra la conversación.
     if (adventures.save(owner, state)) queueMicrotask(() => results.show());
+    // Guardar puede entregar recompensas, que se anuncian ya con la campaña al día.
+    hear(adventures.game(owner), state);
   } catch {
     $('status').textContent = 'No se puede guardar la aventura en este navegador.';
   }
@@ -57,6 +61,12 @@ function questLine(state, id, status) {
   const progress = status === 'accepted' && questProgress(state, id);
   const detail = progress ? `, ${progress.done}/${progress.total} ${progress.unit}` : '';
   return `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'}${detail})`;
+}
+
+// La campaña individual y el recorrido guardan por separado; juntos forman lo que se ha confirmado.
+function hear(game, state) {
+  // Al nacer la campaña con el primer combate se toma como base, sin anunciar su equipo inicial.
+  progress.observe({ ...game, exploration: state }, { id: `${group.id}:${game ? 'campaign' : 'walk'}` });
 }
 
 function journal(state) {
@@ -75,6 +85,7 @@ function journal(state) {
     state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
   ].filter(Boolean).join(' ');
   indicate(game);
+  hear(game, state);
 }
 
 // El botón avisa de las decisiones pendientes sin interrumpir el recorrido.

@@ -152,7 +152,10 @@ test('el acecho de la calle empieza un único combate con turnos exclusivos y se
   assert.equal(room.act(owner, {kind: 'endTurn'}).accepted, true);
 
   const restored = restoreRecoverableRoomService(JSON.parse(JSON.stringify(service.checkpoint())), options);
-  assert.deepEqual(restored.snapshot('s1', room.roomId()).snapshot, service.snapshot('s1', room.roomId()).snapshot);
+  // La presentación de la última acción no se guarda: tras recuperar la sala no hay nada que repetir.
+  const {presentation, ...live} = service.snapshot('s1', room.roomId()).snapshot;
+  assert.ok(presentation.events.length);
+  assert.deepEqual(restored.snapshot('s1', room.roomId()).snapshot, live);
 });
 
 test('una campaña admite más órdenes que las que recuerda, sin ejecutar dos veces las antiguas', () => {

@@ -465,6 +465,12 @@ def run(browser, origin, backend, players):
         assert replayed == [], replayed
         if players == 2:
             timed("victoria", win, pages)
+            # Armas y magia solo suenan al reproducir lo ejecutado: comparar estados no las produce.
+            struck = [explorer(page).evaluate(
+                "() => window.tqAudio.engine.history.filter(id => /^(combat\\.(swing|cut|blunt|thrust|melee|impact)|magic\\.)/.test(id))")
+                for page in pages]
+            # La ventana recargada sigue muda hasta que alguien la toque.
+            assert any(struck), struck
             timed("recompensas y panel de personajes", results, pages)
             timed("ajuste de ventanas", fits, pages)
             timed("almacén", warehouse, pages)

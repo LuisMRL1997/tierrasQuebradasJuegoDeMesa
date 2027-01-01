@@ -405,7 +405,7 @@ const {
 const {relicCombat,skillTextPipeline,queryPipeline,actionPipeline}=createCombatPipelines(
  combatClassContext,classSystems,
  {damageEnemyProtection,hasRelic:(...args)=>hasRelic(...args),equippedRelicDefs,random:sessionState.random,
-  onImpact:(...args)=>sessionState.desktop?.combat.impact(...args),
+  onImpact:(...args)=>recorder()?.impact(...args),
   onRadianceDeath:(p,hp)=>{radianceTechniques.expansion.onDeath(p,hp);enforceHerbalLinks()}},
  {canUseSkill,valid,spend,advancedAct,act}
 );
@@ -458,7 +458,8 @@ const zeroAttrs=()=>Array(ATTR.length).fill(0);
 
 sessionState.draft.forEach(p=>{p.attrs=zeroAttrs();p.level=1;p.weapon=defaultWeapon(p)});
 
-function log(s){sessionState.desktop?.combat.checkpoint(sessionState.state,s);sessionState.state.log.unshift(s);sessionState.state.log=sessionState.state.log.slice(0,70)}
+const recorder=()=>sessionState.desktop?.combat??platform.recorder;
+function log(s){recorder()?.checkpoint(sessionState.state,s);sessionState.state.log.unshift(s);sessionState.state.log=sessionState.state.log.slice(0,70)}
 const {alive,allUnits,current,distance,wall,at,free}=combatActions.createBoardQueries(()=>sessionState.state);
 function valid(p,k,x,y){
  return combatActions.validateBase({
@@ -519,7 +520,7 @@ function endBaseTurn(){
   setSelected:value=>{sessionState.selected=value}
  })
 }
-function allies51(){return combatTurns.automaticAllies({state:sessionState.state,syncPartyAura,fireTurrets32,alive,onActor:(unit,label)=>sessionState.desktop?.combat.actor(sessionState.state,unit,label),distance,reachable,damage,log})}
+function allies51(){return combatTurns.automaticAllies({state:sessionState.state,syncPartyAura,fireTurrets32,alive,onActor:(unit,label)=>recorder()?.actor(sessionState.state,unit,label),distance,reachable,damage,log})}
 function enemies51(enemies){
  return enemyAISystem.runEnemyTurns(enemies)
 }
@@ -533,7 +534,7 @@ function enemyBaseRound(){
  return combatTurns.enemyRound(sessionState.state,{
   allies51,check,save,render,enemies51,alive,
   finish51,beginTurn,current,log,
-  onActor:(unit,label)=>sessionState.desktop?.combat.actor(sessionState.state,unit,label),
+  onActor:(unit,label)=>recorder()?.actor(sessionState.state,unit,label),
   setSelected:value=>{sessionState.selected=value}
  })
 }
@@ -771,7 +772,7 @@ function advance51(index){
   beginTurn,beginHero62,syncPartyAura,prepare51,
   setWildEnemyPhase:value=>{sessionState.wildEnemyPhase=value},
   enemies51,save,render,
-  onActor:(unit,label)=>sessionState.desktop?.combat.actor(sessionState.state,unit,label)
+  onActor:(unit,label)=>recorder()?.actor(sessionState.state,unit,label)
  })
 }
 
@@ -914,8 +915,8 @@ const {combatHealingSystem,combatDamageSystem,combatPeriodicSystem,combatStatusS
  crystal62, burn63, spawn63, bonus35, aura57, interceptAttack, territoryIntercept, preparedCounter,
  earthRetaliate, wildSpinesAttack, evOffense, start57, clawEnd, evPossessedTurn, furyTurn, device62,
  setAttackShieldOwner:owner=>{sessionState.evAttackShieldOwner=owner},
- onCombatActor:(game,actor,label)=>sessionState.desktop?.combat.actor(game,actor,label),
- onCombatLabel:(game,actor,label)=>sessionState.desktop?.combat.label(game,actor,label)
+ onCombatActor:(game,actor,label)=>recorder()?.actor(game,actor,label),
+ onCombatLabel:(game,actor,label)=>recorder()?.label(game,actor,label)
 });
 
 const characterOperations = characterActions.createCharacterActions({

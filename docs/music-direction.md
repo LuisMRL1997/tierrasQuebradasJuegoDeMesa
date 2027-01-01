@@ -45,7 +45,7 @@ Referencias: World of Warcraft, Warcraft III y Dark Souls.
 - Contraste entre la tranquilidad de la naturaleza y la violencia de los elementos.
 - Variaciones según las especializaciones elementales.
 
-Warcraft orienta la exploración y la aventura; Dark Souls, la solemnidad, grandeza e intensidad de los combates. Ambas son referencias estéticas para composiciones originales. Cada especialización elemental puede tener familia propia (`conjurador:<especialización>` en `MUSIC_MAP.families`).
+Warcraft orienta la exploración y la aventura; Dark Souls, la solemnidad, grandeza e intensidad de los combates. Ambas son referencias estéticas para composiciones originales. Cada especialización elemental puede tener familia propia (`conjurador:<elemento>` en `MUSIC_MAP.specializations`).
 
 ## Hechiceros
 

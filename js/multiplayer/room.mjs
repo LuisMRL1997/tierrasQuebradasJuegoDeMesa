@@ -11,6 +11,8 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
   let confirmed = restored ? game.snapshot() : null, gameRevision = restored?.gameRevision ?? 0;
   let actorId = restored ? game.status().actorId : null;
   let assignments = new Map(restored?.assignments ?? []);
+  // Presentación de la última acción: no se guarda, así que al recuperar la sala no se repite.
+  let presentation = null;
   let stableGame = checkpointable ? game.checkpoint() : null;
 
   function checkpoint() {
@@ -28,7 +30,8 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
         hero:status==='lobby'?member.hero:null
       })),
       assignments:Object.fromEntries(assignments),
-      game:confirmed,gameRevision,actorId:status==='active'?actorId:null
+      game:confirmed,gameRevision,actorId:status==='active'?actorId:null,
+      ...(presentation && {presentation})
     });
   }
 
@@ -48,6 +51,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
     game = blank;
     stableGame = checkpointable ? game.checkpoint() : null;
     confirmed = null;
+    presentation = null;
     gameRevision = 0;
     actorId = null;
     assignments = new Map();
@@ -97,6 +101,7 @@ export function createRoom({id,owner,game,checkpointable=false,restored=null,kin
     assignments = nextAssignments;
     actorId = gameStatus.actorId;
     gameRevision = result.revision;
+    presentation = result.presentation ? {revision:result.revision,...result.presentation} : null;
     return null;
   }
 

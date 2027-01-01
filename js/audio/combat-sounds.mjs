@@ -4,6 +4,8 @@ import { planEvent } from '../vfx3d/event-plan.mjs';
 import { IMPACT_AT } from '../vfx3d/timeline.mjs';
 
 const RESOLUTION_AT = IMPACT_AT + 0.2;
+// Segundos que tarda en acabar de oírse el último sonido de un acontecimiento.
+export const COMBAT_TAIL = RESOLUTION_AT + 0.7;
 const CLASSES = ['arcanista', 'barbaro', 'aruspice', 'conjurador', 'evocador', 'encantador', 'mistico'];
 
 // Efectos genéricos o de arma: [lanzamiento, impacto].
@@ -42,6 +44,10 @@ export function planCombatSounds(event, units, registry = createGameEffects()) {
   const words = `${event.action} ${event.detail ?? ''}`;
   if (/armadura rota/i.test(words)) add('combat.armorbreak', IMPACT_AT, target ?? source);
   else if (/\brepara(r|ción)?(?![a-záéíóú])/i.test(words)) add('combat.repair', 0);
+  if (/venen|quemad|ard[ei]|sangr|aturd|inmoviliz|congel|maldi|ralentiz/i.test(event.detail ?? '')) {
+    add('combat.status', IMPACT_AT, target ?? source);
+  }
+  if (/bloque[ao]/i.test(words) && event.to < event.from) add('combat.block', IMPACT_AT, target);
   const plan = planEvent(event, units, registry);
   if (!plan) return cues;
   // Un teletransporte o una técnica que desplaza conserva su propio sonido; solo caminar da pasos.

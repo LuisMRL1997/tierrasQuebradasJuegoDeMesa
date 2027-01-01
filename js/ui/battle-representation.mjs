@@ -134,8 +134,8 @@ export class BattleRepresentation {
     this.scene?.play(event, options);
   }
 
-  cast(action) {
-    this.scene?.cast(action);
+  cast(action, options) {
+    this.scene?.cast(action, options);
   }
 
   skip() {

@@ -2,6 +2,7 @@
 // lo escucha. Aquí no se reproduce nada.
 export const EVENTS = Object.freeze({
   step: ['surface', 'run'],
+  footstep: ['surface', 'run', 'x', 'z'],
   door: ['scenario', 'id'],
   interaction: ['scenario', 'id', 'kind'],
   enter: ['scenario'],
