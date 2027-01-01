@@ -11,7 +11,7 @@ const TERRAIN_MATERIALS = {
 };
 const MAX_LIGHTS = 14;
 
-export async function buildMap(map, { loader = new GLTFLoader(), floor = true } = {}) {
+export async function buildMap(map, { loader = new GLTFLoader(), floor = true, presentation } = {}) {
   const root = new THREE.Group();
   const geometries = new Map();
   const cache = new Map();
@@ -127,10 +127,12 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
       const box = new THREE.Box3().setFromObject(group);
       occluders.push({ group, min: box.min.toArray(), max: box.max.toArray(), faded: false });
     }
+    presentation?.decorate(object, group);
   }
 
   function dispose() {
     root.removeFromParent();
+    presentation?.dispose();
     for (const mesh of owned) mesh.dispose();
     for (const item of geometries.values()) item.dispose();
     for (const item of cache.values()) item.dispose();
@@ -147,8 +149,12 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true } 
   }
 
   try {
-    if (floor) ground();
+    if (floor) {
+      if (presentation) presentation.ground(root, groundCells(map));
+      else ground();
+    }
     await Promise.all(map.objects.map(place));
+    presentation?.dress(root);
   } catch (error) {
     dispose();
     throw error;

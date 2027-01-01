@@ -22,7 +22,7 @@ export function softDot() {
   return new THREE.CanvasTexture(canvas);
 }
 
-export function createView(viewport) {
+export function createView(viewport, { presentationFor } = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true });
   const resolution = createResolutionGovernor(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setPixelRatio(resolution.ratio);
@@ -48,6 +48,7 @@ export function createView(viewport) {
   let level = 'full';
   let built = null;
   let map = null;
+  let presentation = null;
   let particles = [];
   let revision = 0;
   let visualRevision = 0;
@@ -92,9 +93,10 @@ export function createView(viewport) {
   }
 
   function environment() {
-    const lighting = { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting };
+    const lighting = { ...LIGHTING[map.lighting.time ?? 'night'], ...map.lighting, ...presentation?.lighting };
     scene.background = new THREE.Color(lighting.sky);
     ambient.color.set(lighting.ambient);
+    ambient.groundColor.set(lighting.groundColor ?? '#2a2020');
     ambient.intensity = lighting.ambientIntensity;
     sun.color.set(lighting.sun);
     sun.intensity = lighting.sunIntensity;
@@ -139,7 +141,8 @@ export function createView(viewport) {
     // Solo existe un mapa en memoria; la petición más reciente gana.
     async show(nextMap) {
       const request = ++revision;
-      const next = await buildMap(nextMap);
+      const art = presentationFor?.(nextMap);
+      const next = await buildMap(nextMap, { presentation: art });
       if (request !== revision) {
         next.dispose();
         return false;
@@ -147,6 +150,7 @@ export function createView(viewport) {
       built?.dispose();
       built = next;
       map = nextMap;
+      presentation = art;
       scene.add(built.root);
       environment();
       frame();
