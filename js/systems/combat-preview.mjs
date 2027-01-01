@@ -4,7 +4,13 @@ import { potentialHealing, radiantHealPower } from './combat-healing.mjs';
 import { arcaneActionCost } from './arcane-rules.mjs';
 
 export function createCombatPreview(actor, context) {
-  const { queries, at, valid, skillDef, state } = context;
+  const { queries, at, valid, skillDef, state, towPath38 } = context;
+  function movementPath(range, cell) {
+    const tow = towPath38(actor, cell.x, cell.y);
+    if (tow) return tow;
+    const reachable = queries.reachable(actor, range).find(({ x, y }) => x === cell.x && y === cell.y);
+    return reachable?.path ?? findMovePath({ free: queries.free }, actor, range, cell);
+  }
   return {
     action(key, tiles, disabled) {
       const ability = skillDef(actor, key);
@@ -39,7 +45,7 @@ export function createCombatPreview(actor, context) {
       const area = allowed && key === 'shout' ? queries.coneEnemies(actor, x, y) : [];
       const destination = !allowed ? null : key === 'separate' ? queries.separationLanding(actor, target) :
         ['charge', 'intervene'].includes(key) ? queries.rushCell(actor, target, key) : null;
-      const path = allowed && key === 'move' ? findMovePath({free: queries.free}, actor, ability[2], cell) : [];
+      const path = allowed && key === 'move' ? movementPath(ability[2], cell) : [];
       const baseDamage = allowed && key === 'hit' ? context.getStats(actor).directBase : null;
       const healing = allowed && key === 'heal' && target?.id.startsWith('p') ?
         potentialHealing(target, radiantHealPower(actor, queries.rank(actor, key) || 1, queries.hasTalent, queries.skill58),

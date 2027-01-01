@@ -945,7 +945,7 @@ const presentation=createPresentation({
     partyAuraKeys, getStats, alive, masteryHeal, burnText, chaosCount, chaosChance, rank,
     talRank, evMastery, evNumb, evDebt, acVisionRange, acRawMove, acStarCount, acFade, rawFlesh,
     sacrificeBonus, sacrificeAbilityPower, symbiosis, swap29, echoRank, adapted, freePath, battlePresence, partyAura,
-    iraRank, radius26, protect26, acR, rate35, scale41, cap45, boost44, hook38, combatRank,
+    iraRank, radius26, protect26, acR, rate35, scale41, cap45, boost44, hook38, towPath38, combatRank,
     focusLimit, comboReady, markCount, conjMaintenanceUnits, activeHerbal, distance, herbalLimit,
     enemyMove, attack57, enemyRange, enemyBudget33, offhandItem, strengthUsed, owner63, aura57,
     name61, current, evBonus, hasTalent, freeEchoRest, normalizeEquipment, trimWisdom,

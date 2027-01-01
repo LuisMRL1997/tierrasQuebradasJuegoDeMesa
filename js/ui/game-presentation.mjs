@@ -282,7 +282,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
    selected:sessionState.selected,current,canUseBeggarCore,
    getStats,skillDef,skillDescription,render:domain.render,at,valid,exportSave,
    showUnit, objective: MAPS[sessionState.state?.stage]?.title, isUlt, evBonus, evNumb, ecoRanks, specs,
-   queries: viewContext,
+   queries: viewContext, towPath38: domain.towPath38,
    ITEMS,CJ_ITEMS:viewContext.CJ_ITEMS,itemAllowed:viewContext.itemAllowed,
    itemEffect,itemUse,useConjItem,selectBattleAction,preferenceHero,combatPreference,
    skillCategories:key=>buildProgression.categories('skill',key)
