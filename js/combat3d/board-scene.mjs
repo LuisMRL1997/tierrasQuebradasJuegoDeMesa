@@ -131,10 +131,13 @@ export function createCombatScene(viewport, onError) {
     viewport.dataset.cutaway = scenery.cutaway(points, camera.getWorldDirection(towards).negate());
   }
 
-  function light(lighting, arena) {
+  function light(lighting, arena, sky) {
+    scene.background = sky ? new THREE.Color(sky) : null;
+    sun.position.set(...(lighting?.sunPosition ?? [5, 13, 6]));
     sun.color.set(lighting?.sun ?? arena.ambient);
     if (!lighting) sun.color.lerp(new THREE.Color(0xffffff), 0.55);
     hemisphere.color.set(lighting?.ambient ?? 0xcde5ff);
+    hemisphere.groundColor.set(lighting?.groundColor ?? 0x4c3933);
     // Los mapas nocturnos se aclaran para que unidades y casillas sigan siendo legibles.
     sun.intensity = lighting ? Math.max(1.6, lighting.sunIntensity) : 2.5;
     hemisphere.intensity = lighting ? Math.max(1.7, lighting.ambientIntensity) : 2.1;
@@ -296,7 +299,7 @@ export function createCombatScene(viewport, onError) {
       const key = JSON.stringify([arena.id, themed?.revision, projected.map(tile => [tile.key, tile.wall])]);
       if (key !== terrainKey) {
         terrain.setBoard(projected, arena, nextBounds, { themed: Boolean(themed), props: themed?.props });
-        light(themed?.lighting, arena);
+        light(themed?.lighting, arena, themed?.sky);
         terrainKey = key;
       }
       if (JSON.stringify(bounds) !== JSON.stringify(nextBounds)) view3d.frame(nextBounds);

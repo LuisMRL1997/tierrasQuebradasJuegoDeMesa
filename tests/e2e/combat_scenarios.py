@@ -48,9 +48,21 @@ def check_release(page):
         const scenery = createScenery(scene);
         const counts = [];
         for (let round = 0; round < 3; round++) {
-            for (const id of ['calle-cazal', 'interior', 'fundicion-cazal', 'entorno-natural']) {
+            for (const id of ['calle-cazal', 'interior', 'fundicion-cazal', 'entorno-natural',
+                'cazal-streets', 'cazal-sewers@camara-serpientes', 'cazal-warehouse', 'cazal-mafia-house@despacho']) {
                 await scenery.update(id, 0, [{ x: 2, y: 2 }]);
                 renderer.render(scene, camera);
+                const expected = {
+                    'cazal-streets': 'cazal-ground:',
+                    'cazal-sewers@camara-serpientes': 'sewer-ground',
+                    'cazal-warehouse': 'interior-arena-floor',
+                    'cazal-mafia-house@despacho': 'interior-arena-floor'
+                }[id];
+                if (expected && !scenery.root.getObjectByProperty('name', expected)) {
+                    let found = false;
+                    scenery.root.traverse(object => { found ||= object.name.startsWith(expected); });
+                    if (!found) throw new Error(`No se encontró el suelo de ${id}`);
+                }
             }
             counts.push([renderer.info.memory.geometries, renderer.info.memory.textures, scene.children.length]);
         }
@@ -287,4 +299,4 @@ if __name__ == "__main__":
                 browser.close()
         finally:
             server.terminate()
-    print("Combate en escenarios: cuatro ambientaciones, cámara, cuadrícula, respaldo, liberación y editor OK")
+    print("Combate en escenarios: ambientaciones, cámara, cuadrícula, respaldo, liberación y editor OK")

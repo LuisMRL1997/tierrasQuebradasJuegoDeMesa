@@ -19,7 +19,7 @@ const streets = [
   { side: 'south', at: -8.5, span: 3.4 }
 ];
 
-export function cazalPresentation(map) {
+export function cazalPresentation(map, { board } = {}) {
   if (!isCazalStreet(map)) return null;
   const { own, dispose } = artResources();
   const facades = createFacades(map, own);
@@ -38,7 +38,7 @@ export function cazalPresentation(map) {
     },
     dress(root) {
       buildMetropolisBackdrop(root, map.size, { seed: 8105, streets }, own);
-      dressStreet(root, map, own, streets);
+      dressStreet(root, map, own, streets, board);
     },
     dispose
   };
