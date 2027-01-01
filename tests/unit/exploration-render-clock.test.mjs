@@ -31,6 +31,17 @@ test('un resultado modal mantiene el último fotograma y permite redibujar al ca
   assert.equal(clock.next(800, { visualRevision: 1 }), 0);
 });
 
+test('al retirar el combate opaco se dibuja la victoria una vez y luego se reanuda la exploración', () => {
+  const clock = createExplorationRenderClock();
+  clock.next(0);
+  assert.equal(clock.next(20, { covered: true }), null);
+  assert.equal(clock.next(3000, { covered: true }), null);
+  assert.equal(clock.next(6000, { modal: true }), 0);
+  assert.equal(clock.next(7000, { modal: true }), null);
+  assert.equal(clock.next(8000), 0);
+  assert.equal(clock.next(8016), 0.016);
+});
+
 test('con movimiento reducido el reposo dibuja como máximo cada 250 ms y el movimiento tiene prioridad', () => {
   const clock = createExplorationRenderClock();
   const idle = { reducedIdle: true };

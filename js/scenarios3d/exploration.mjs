@@ -40,7 +40,7 @@ export function createExploration({
   view, ui, loadMap, members = SOLO, initial = null, events = createEventBus(), encounter = null, persist = () => {},
   fallen = () => new Set(), service = null, openCharacters = () => {}, settled = () => {}, paused = () => false,
   // Partida compartida: { use(id), choose(index), near(pose), moved(pose, moving) }. El servidor decide.
-  remote = null, modalOpen = () => false,
+  remote = null, modalOpen = () => false, combatCovered = () => false,
   // Partida individual: { search(mapId, item) -> página, claim(mapId, item, heroId) -> página }.
   region = null, guide = () => {}
 }) {
@@ -563,7 +563,7 @@ export function createExploration({
     const moving = motionPreference.matches && present().some(id =>
       ['walk', 'run'].includes(party.get(id)?.animation));
     const draw = renderClock.next(time, {
-      covered, modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
+      covered: covered || combatCovered(), modal: modalOpen(), reducedIdle: motionPreference.matches && !moving,
       visualRevision: view.visualRevision
     });
     if (draw !== null) {
