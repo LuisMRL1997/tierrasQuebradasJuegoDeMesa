@@ -132,6 +132,14 @@ def seen(frame, participant, x, z):
         .some(p => p.id === '{participant}' && Math.hypot(p.x - ({x}), p.z - ({z})) < 0.3)""", timeout=15000)
 
 
+def cross(frames, x, z, door, name):
+    """Cada jugador cruza la puerta por su cuenta."""
+    for frame in frames:
+        place(frame, x, z, door)
+        frame.locator("#action").click()
+        entered([frame], name)
+
+
 def combat(page):
     # Tras recargar en pleno combate la vista táctica se abre sin montar antes el explorador.
     deadline = time.monotonic() + 30
@@ -164,9 +172,10 @@ def explore(pages):
     for _ in range(6):
         host.locator("#zoom-out").click()
     shot(pages[1], f"mp-oficina-{len(pages)}")
-    place(host, 0, 3.0, "puerta-calle")
-    host.locator("#action").click()
-    entered(frames, "cazal-streets")
+    cross(frames, 0, 3.0, "puerta-calle", "cazal-streets")
+    expect(guest.locator("#teammates")).to_contain_text("Calles de Cazal")
+    host.locator("#ping").click()
+    expect(guest.locator("#status")).to_contain_text("señala algo en Calles de Cazal")
     shot(pages[0], f"mp-cazal-movil-{len(pages)}")
     shot(pages[1], f"mp-cazal-{len(pages)}")
     host.evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
@@ -330,14 +339,9 @@ def action_menu(pages, fights, actor):
 
 
 def warehouse(pages):
-    """La puerta del edificio sospechoso se abre tras la emboscada y el grupo entra junto."""
+    """La puerta del edificio sospechoso se abre tras la emboscada y cada jugador la cruza."""
     frames = [explorer(page) for page in pages]
-    own = [frame.locator("#roster li", has_text="· tú").inner_text() for frame in frames]
-    # Quien cayó conserva su héroe: la puerta la abre alguien en pie.
-    door = next(frame for frame, text in zip(frames, own) if "PS 0 ·" not in text)
-    place(door, 5.5, -2.4, "puerta-fabrica")
-    door.locator("#action").click()
-    entered(frames, "cazal-warehouse")
+    cross(frames, 5.5, -2.4, "puerta-fabrica", "cazal-warehouse")
     pages[1].wait_for_timeout(1500)
     shot(pages[1], f"mp-almacen-{len(pages)}")
 

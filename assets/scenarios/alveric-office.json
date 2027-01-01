@@ -371,12 +371,12 @@
    "radius": 1.3,
    "prompt": "Hablar con Alveric",
    "title": "Alveric",
-   "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
+   "text": "«Pasad y cerrad la puerta. Malas noticias: un niño ha sido secuestrado. Se llama Choco. Id a la escuela a investigar su desaparición. Queda lejos, a varios barrios de aquí; empezad por abriros camino a través de Cazal.»",
    "kind": "quest",
    "nodes": [
     {
      "id": "saludo",
-     "text": "«Pasad y cerrad la puerta. Nos han hecho un encargo: un niño ha sido secuestrado en Cazal. Salid a las calles, hablad con la gente y traedme pistas de su paradero.»",
+     "text": "«Pasad y cerrad la puerta. Malas noticias: un niño ha sido secuestrado. Se llama Choco. Id a la escuela a investigar su desaparición. Queda lejos, a varios barrios de aquí; empezad por abriros camino a través de Cazal.»",
      "options": [
       {
        "text": "Aceptamos el encargo.",

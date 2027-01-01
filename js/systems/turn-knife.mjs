@@ -1,3 +1,5 @@
+import { forgetSpentExtra } from './ammunition.mjs';
+
 // Talentos que fabrican un cuchillo arrojadizo al comenzar el turno de su dueño.
 const SOURCES = [
   { cls: 'encantador', talent: 'enCollector', name: 'Recolector' },
@@ -16,7 +18,10 @@ function scavengeOnce(context, p) {
   p.baScavenged = true;
   context.grantPhysical(p);
   const loot = SCAVENGED.find(([talent]) => context.hasTalent(p, talent))?.[1] ?? {};
-  for (const [key, amount] of Object.entries(loot)) p.inventory[key] = (p.inventory[key] || 0) + amount;
+  for (const [key, amount] of Object.entries(loot)) {
+    forgetSpentExtra(p, key);
+    p.inventory[key] = (p.inventory[key] || 0) + amount;
+  }
   context.log(p.name + ' · Rebuscar permite una acción física adicional este turno.');
 }
 
@@ -28,6 +33,7 @@ export function grantTurnKnife(context, p) {
   if (p.turnKnife === turn) return;
   p.turnKnife = turn;
   p.inventory ??= {};
+  forgetSpentExtra(p, 'knife');
   const upgraded = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector2');
   const third = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector3');
   const amount = upgraded || third ? 2 : 1;
@@ -36,6 +42,7 @@ export function grantTurnKnife(context, p) {
   if (third) {
     p.enCollectorTurns = (p.enCollectorTurns || 0) + 1;
     if (p.enCollectorTurns % 3 === 0) {
+      forgetSpentExtra(p, 'shuriken');
       p.inventory.shuriken = (p.inventory.shuriken || 0) + 1;
       context.log(p.name + ' · Recolector prepara 1 shuriken.');
     }

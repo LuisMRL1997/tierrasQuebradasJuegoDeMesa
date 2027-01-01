@@ -16,7 +16,7 @@ function start(request) {
   if (context.save() === false) throw new Error('No se pudo guardar la campaña.');
   return new Promise(resolve => {
     const panel = createManagePanel({
-      document, views: panels, domain: ports.domain, mode: data.mode, initial: data.character,
+      document, views: panels, domain: ports.domain, mode: data.mode, initial: data.character, stock: data.stock ?? null,
       catalogs: { BOOKS, ITEMS, REL, THROW_ITEMS },
       getState: () => ports.sessionState.state,
       save: () => context.save(),

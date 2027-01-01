@@ -5,23 +5,26 @@ import { createWalker } from '../scenarios3d/collision.mjs';
 import { enemyCount } from '../systems/combat-encounter.mjs';
 import { meets } from './conditions.mjs';
 import { planDeployment } from './deployment.mjs';
+import { findEncounter, sideEncounter } from './region-encounters.mjs';
 import { freeSpot } from './path.mjs';
 import { beginCombat, endCombat, move } from './state.mjs';
 
 const DEPLOY_SECONDS = 1.4;
 
 // Todo lo que puede fallar se comprueba aquí, antes de cambiar el estado o la escena.
-export function prepareEncounter(map, state, id) {
-  const definition = map.encounters.find(item => item.id === id);
+export function prepareEncounter(map, state, id, party = []) {
+  const definition = findEncounter(map, id);
   if (!definition) throw new Error('El escenario no define este encuentro.');
   if (state.encounters.includes(id)) throw new Error('Este encuentro ya está superado.');
   if (!meets(state, definition.requires)) throw new Error('Todavía no se cumplen las condiciones del encuentro.');
   const area = withRegion(map, definition.region);
   const participants = state.participants.filter(item => item.connected)
     .map(({ id: ref, x, z }) => ({ ref, x, z }));
-  const plan = planDeployment(area, participants, enemyCount(MAPS[definition.stage], participants.length));
+  const encounter = definition.side ? sideEncounter(definition, party) : null;
+  const plan = planDeployment(area, participants,
+    encounter?.roster.length ?? enemyCount(MAPS[definition.stage], participants.length));
   const scenario = definition.region ? `${map.id}@${definition.region}` : map.id;
-  return { definition, area, participants, plan, scenario };
+  return { definition, area, participants, plan, scenario, encounter };
 }
 
 function animate(seconds, frame) {
@@ -56,9 +59,10 @@ export function settle(map, definition, state, result) {
 
 // check(definition) devuelve null, { done, message } o { message } antes de tocar nada.
 // fight({...}) termina cuando se cierra el combate; outcome() lee su desenlace de la campaña.
-export function createEncounterRunner({ check, fight, outcome }) {
+// party(): fichas de la campaña, para escalar los encuentros de región.
+export function createEncounterRunner({ check, fight, outcome, party: heroes = () => [] }) {
   return async ({ id, map, state, party, overlay, events, commit, resume = false }) => {
-    const definition = map.encounters.find(item => item.id === id);
+    const definition = findEncounter(map, id);
     if (!definition) throw new Error('El escenario no define este encuentro.');
     let fighting = state;
     let request;
@@ -75,7 +79,7 @@ export function createEncounterRunner({ check, fight, outcome }) {
         return { state: { ...state, encounters: [...state.encounters, id] }, message: block.message };
       }
       if (block) throw new Error(block.message);
-      request = prepareEncounter(map, state, id);
+      request = prepareEncounter(map, state, id, heroes());
       const { plan } = request;
       fighting = beginCombat(state, id, plan.participants);
       // Se anota antes de luchar: si la página se cierra, se recuerda a dónde volver.

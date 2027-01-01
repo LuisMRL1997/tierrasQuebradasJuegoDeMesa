@@ -75,6 +75,8 @@ Las paredes, edificios y objetos sólidos (`solid`) bloquean el paso; `colliders
 | `quest:x:accepted`, `quest:x:done` | `quest:x:accepted`, `quest:x:done` |
 | — | `unlock:mapa/transicion` |
 
+`ready:<misión>` se cumple cuando la misión está aceptada y su objetivo (en `js/data/quests.mjs`) completo.
+
 ## Conectar dos escenarios
 
 ```json
@@ -171,6 +173,32 @@ Para una futura integración con el servidor autoritativo, las operaciones son p
 ## Eventos de sonido y ambientación
 
 `createEventBus` emite `tq:exploration:<tipo>`: `step` (superficie, correr), `door`, `interaction`, `enter`, `leave`, `combatStart`, `combatEnd` y `ambience` (luz y efectos). No hay motor de audio en el repositorio; en la página se puede escuchar con `window.scenarioEvents.on('door', detalle => …)`. Música por escenario, situación o clase puede asociarse a partir de `enter`, `combatStart` y los participantes.
+
+## Región semiabierta: bases
+
+Todavía sin mapa, NPC ni interfaz; son los datos y reglas que usarán.
+
+- **Encuentros** (`js/data/encounter-scaling.mjs`): `buildEncounter(id, party)` devuelve plantel y recompensa; se pasan como `encounter` a `beginEncounterCombat`. Los enjambres suman enemigos por personaje (3 serpientes o 5 ratas); los urbanos, un refuerzo por aliado; los jefes, sobre todo salud y resistencia.
+- **Nivel**: con `extra` = nivel medio redondeado − 1, enjambres +1 PS cada 2 y +1 daño cada 4; urbanos +2 PS por nivel y +1 daño cada 3; jefes +4 PS por nivel y +1 daño cada 3. Cada jefe suma además 70 % de PS por aliado, +1 daño y +1 protección cada 2 aliados y una acción extra desde 3 personajes.
+- **Piezas únicas**: se añaden al final de los catálogos, quedan fuera de tienda, creador y enemigos, y solo las usa quien las tiene en `uniqueGear`. Guantes y botas ocupan `gear.gloves` y `gear.boots`; «Destreza» es Pericia.
+- **Contenedores** (`js/campaign/containers.mjs`): `searchContainer` resuelve una sola vez y guarda el resultado en `game.containers`. Con `searcher` (online) cobra ese héroe; sin él, el dinero es común y `claimContainerItem` entrega el objeto.
+
+## Región de Cazal: mapas y definiciones
+
+`js/data/regions/cazal.mjs` declara subzonas, salida, comerciantes, bolsas, basureros y zonas de encuentro
+de la región; las misiones están en `js/data/quests.mjs`. La geometría y los diálogos siguen en
+`assets/scenarios/` (`cazal-streets`, `cazal-sewers`, `cazal-mafia-house`). Sobre cada PNJ,
+`quest-indicators.mjs` decide la señal (bocadillo, `!` dorada, `?` gris o `?` dorada) e
+`indicator-sprites.mjs` la dibuja, igual que las bolsas pendientes.
+
+### Cómo se juega la región
+
+- **Encuentros:** las zonas saltan al acercarse; los jefes (`boss`) se retan con E. No avanzan capítulos, se anotan en `exploration.encounters` y su composición queda guardada.
+- **Contenedores:** se registran una vez (`game.containers`, orden `search` online). Online todo es de quien registra; en solitario el dinero va al fondo común y el objeto se asigna.
+- **Puestos:** cada comerciante vende solo su especialidad y compra consumibles a mitad de precio.
+- **Recompensas:** `js/campaign/rewards.mjs` entrega las de misión una vez y vende el botín rechazado.
+- **Online:** cada jugador cruza puertas por su cuenta (`participant.scenario`) y puede «Señalar» (orden `ping`). Iniciar un combate reúne a todos junto a quien lo activa.
+- **Salida:** exige al grupo reunido; es provisional y no pide misiones opcionales.
 
 ## Provisional y pendiente
 

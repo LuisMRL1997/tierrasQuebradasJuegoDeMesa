@@ -1,7 +1,9 @@
 // Economía y gestión de la campaña compartida: cada jugador solo cambia lo de su héroe.
 import { awardLoot, creditWallets, tallyVotes } from '../campaign/distribution.mjs';
+import { sellItem, sellLoot } from '../campaign/rewards.mjs';
+import { sellGear, toggleAccessory } from '../campaign/unique-gear-actions.mjs';
 import { assignLoot, giveItem, giveRelic, unassignedLoot } from '../campaign/spoils.mjs';
-import { ARM } from '../data/armor.mjs';
+import { ARM, UNIQUE_ARMOR } from '../data/armor.mjs';
 import { ITEMS } from '../data/items.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { WEAP } from '../data/weapons.mjs';
@@ -10,7 +12,7 @@ import { chooseTraitOption } from '../systems/traits.mjs';
 // Argumentos de cada operación; todos son textos cortos.
 const OPERATIONS = Object.freeze({
   skill: 2, talent: 1, discard: 2, attribute: 1, offhand: 1, equip: 2, equipRelic: 1, unequipRelic: 1,
-  book: 1, giveItem: 2, giveRelic: 2, buy: 2, buyBag: 1, buyRelic: 1, rest: 0, lootVote: 2, traitVote: 1
+  book: 1, accessory: 1, sellGear: 1, sellItem: 1, giveItem: 2, giveRelic: 2, buy: 2, buyBag: 1, buyRelic: 1, rest: 0, lootVote: 2, traitVote: 1
 });
 
 // El botín de monedas se reparte en cuanto entra: el fondo común queda siempre vacío.
@@ -38,8 +40,9 @@ export function createCampaignManage({ domain, random, near }) {
     for (const item of unassignedLoot(game)) {
       const votes = game.lootVotes?.[item.id] ?? {};
       if (members.some(member => !votes[member])) continue;
-      const winner = awardLoot({ items: [item], votes: game.lootVotes, members, random })[item.id];
-      if (winner && assignLoot(game, item.id, winner)) delete game.lootVotes[item.id];
+      const winner = awardLoot({ items: [item], votes: game.lootVotes, members: [...members, 'sell'], voters: members, random })[item.id];
+      const settled = winner === 'sell' ? sellLoot(game, item.id) : winner && assignLoot(game, item.id, winner);
+      if (settled) delete game.lootVotes[item.id];
     }
   }
 
@@ -52,12 +55,15 @@ export function createCampaignManage({ domain, random, near }) {
     offhand: (game, hero, value) => (domain.characterOperations.changeOffhand(hero, value), true),
     equip: (game, hero, slot, value) => ['weapon', 'armor', 'offhand'].includes(slot) &&
       (slot === 'offhand' || Object.hasOwn(slot === 'weapon' ? WEAP : ARM, value)) &&
-      (slot !== 'armor' || game.stock.armor.includes(Number(value))) &&
+      (slot !== 'armor' || UNIQUE_ARMOR.has(Number(value)) || game.stock.armor.includes(Number(value))) &&
       domain.characterOperations.changeEquipment(hero, slot, value, false),
     // Una reliquia sin dueño todavía está en reparto: nadie puede tomarla antes del voto.
     equipRelic: (game, hero, id) => game.relicInventory.some(item => item.id === id && item.owner === hero.id) &&
       domain.equipRelic(hero, id),
     unequipRelic: (game, hero, id) => domain.unequipRelic(hero, id),
+    accessory: (game, hero, key) => toggleAccessory(game, hero.id, key),
+    sellGear: (game, hero, gearKey) => sellGear(game, hero.id, gearKey),
+    sellItem: (game, hero, key) => near(game, hero, 'merchant') && spend(game, hero, () => sellItem(game, hero.id, key)),
     book(game, hero, key) {
       if (!(hero.books?.[key] > 0)) return false;
       const used = domain.addBook(hero, key);
@@ -70,13 +76,13 @@ export function createCampaignManage({ domain, random, near }) {
     buy(game, hero, kind, key) {
       const catalog = { item: ITEMS, armor: ARM }[kind];
       // Los arrojadizos no se venden sueltos: tienen precio cero y van en zurrones.
-      if (!near(game, hero, 'merchant') || !catalog || !Object.hasOwn(catalog, key) || Object.hasOwn(THROW_ITEMS, key)) return false;
+      if (!near(game, hero, 'merchant', { kind, key }) || !catalog || !Object.hasOwn(catalog, key) || Object.hasOwn(THROW_ITEMS, key)) return false;
       return spend(game, hero, () => domain.campOperations.buy(game, kind, key));
     },
-    buyBag: (game, hero, key) => near(game, hero, 'merchant') &&
+    buyBag: (game, hero, key) => near(game, hero, 'merchant', { kind: 'bag', key }) &&
       spend(game, hero, () => domain.campOperations.buyAmmoBag(game, key)),
     buyRelic(game, hero, key) {
-      if (!near(game, hero, 'merchant')) return false;
+      if (!near(game, hero, 'merchant', { kind: 'relic', key })) return false;
       const bought = spend(game, hero, () => domain.campOperations.buyStoreRelic(game, key));
       if (bought) game.relicInventory.at(-1).owner = hero.id;
       return bought;
@@ -93,7 +99,7 @@ export function createCampaignManage({ domain, random, near }) {
       return true;
     },
     lootVote(game, hero, lootId, to) {
-      if (!unassignedLoot(game).some(item => item.id === lootId) || !voters(game).includes(to)) return false;
+      if (!unassignedLoot(game).some(item => item.id === lootId) || ![...voters(game), 'sell'].includes(to)) return false;
       game.lootVotes ??= {};
       game.lootVotes[lootId] = { ...game.lootVotes[lootId], [hero.id]: to };
       settleLoot(game);

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
+import {historicArmor, historicWeapons} from '../helpers/historic-catalogs.mjs';
 import {characterModel} from '../helpers/character-model.mjs';
 import {baseStats} from '../../js/systems/player-stats.mjs';
 
@@ -155,7 +156,8 @@ test('567 fichas, atributos y daños: balance de atributos de las siete clases',
 
 test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()=>{
  const c=characterModel();
- const {C,S,WEAP,ARM,OFFHAND,defaultWeapon,skillPool,maxSkill26,hasLearned,wisdomUsed,wisdomFree,validSpecs,rank,skillCost,canRank,rankedFVCost,talentOptions,canTalent,initialTalent,trimWisdom,weaponClassOK,canWeapon,pieceCost55,canArmor,gearLegal,canOffhand,normalizeEquipment,strengthUsed,strengthFree,weaponPower}=c;
+ const WEAP=historicWeapons,ARM=historicArmor;
+ const {C,S,OFFHAND,defaultWeapon,skillPool,maxSkill26,hasLearned,wisdomUsed,wisdomFree,validSpecs,rank,skillCost,canRank,rankedFVCost,talentOptions,canTalent,initialTalent,trimWisdom,weaponClassOK,canWeapon,pieceCost55,canArmor,gearLegal,canOffhand,normalizeEquipment,strengthUsed,strengthFree,weaponPower}=c;
  const entries=[],rolls=[];
  const original=Math.random;
  Math.random=()=>{rolls.push(0.5);return 0.5};

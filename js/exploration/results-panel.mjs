@@ -1,7 +1,8 @@
 // Resultados de un combate de campaña. Se leen de la partida guardada, así que sobreviven a una recarga.
+import { saleValue, sellLoot, SOLD } from '../campaign/rewards.mjs';
+import { lootName, lootStats } from '../campaign/loot-names.mjs';
+import { QUESTS } from '../data/quests.mjs';
 import { assignLoot, groupExperience, pendingReport } from '../campaign/spoils.mjs';
-import { BOOKS } from '../data/books.mjs';
-import { REL } from '../data/relics.mjs';
 
 function line(document, tag, text) {
   const element = document.createElement(tag);
@@ -24,19 +25,22 @@ export function createResultsPanel({ dialog, load, commit, closed = () => {} }) 
   });
 
   function render(game, entry) {
-    const title = line(document, 'h2', 'Victoria');
+    const title = line(document, 'h2', entry.quest ? `Misión completada: ${QUESTS[entry.quest].title}` : 'Victoria');
     title.id = 'results-title';
     const loot = entry.loot.map(item => {
-      const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
+      const name = lootName(item);
       const label = line(document, 'label', name);
+      label.append(line(document, 'small', lootStats(item)));
       const select = document.createElement('select');
       select.dataset.loot = item.id;
-      select.append(new Option('Elegir quién lo recibe…', ''), ...game.party.map(unit => new Option(unit.name, unit.id)));
+      select.append(new Option('Elegir quién lo recibe…', ''), ...game.party.map(unit => new Option(unit.name, unit.id)),
+        new Option(item.owner === SOLD ? 'Vendido' : `Rechazar y vender (◈ ${saleValue(item)})`, SOLD));
       select.value = item.owner ?? '';
       select.disabled = !!item.owner;
       select.onchange = () => {
         const current = load();
-        if (!assignLoot(current, item.id, select.value)) return;
+        const done = select.value === SOLD ? sellLoot(current, item.id) : assignLoot(current, item.id, select.value);
+        if (!done) return;
         commit(current);
         select.disabled = true;
       };

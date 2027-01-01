@@ -45,7 +45,7 @@ export function createCombatOutcome(context, {
     if (state.enemies.some(alive)) return false;
     state.phase = state.stage === MAPS.length - 1 ? 'won' : 'victory';
     advancePartyLevel(state.party);
-    const reward = MAPS[state.stage].reward;
+    const reward = state.encounterReward?.coins ?? MAPS[state.stage].reward;
     state.gold += reward;
     log('Encuentro superado. El grupo sube de nivel y recibe ' + reward + ' monedas.');
     return true;
@@ -55,7 +55,7 @@ export function createCombatOutcome(context, {
     if (!state.practice && !state.isPractice && !state.training) {
       awardCombatReward(id);
       const coinCount = state.party.reduce((n, p) => n + relicGoldBonusCount(equippedRelicDefs(p)), 0);
-      const reward = MAPS[state.stage].reward;
+      const reward = state.encounterReward?.coins ?? MAPS[state.stage].reward;
       const extra = Math.floor(reward * (1 + .1 * coinCount)) - reward;
       if (extra > 0) {
         state.gold += extra;
@@ -92,7 +92,9 @@ export function createCombatOutcome(context, {
     if (state.phase === 'victory' || state.phase === 'won') {
       grantVictoryRewards(state, id);
       recoverParty(state);
+      if (state.side) state.phase = state.side.returnPhase;
     }
+    delete state.side;
     save();
     return true;
   }

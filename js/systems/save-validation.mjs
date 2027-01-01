@@ -1,3 +1,5 @@
+import { validContainers } from '../campaign/containers.mjs';
+import { isGearKey, validAccessories, validUniqueGear } from './unique-gear.mjs';
 import {migrateRadianceFury,migrateBarbarianStrike,migrateMysticRanks} from './save-class-migrations.mjs';
 import {validRewindState} from './arcane-rules.mjs';
 import {isValidAppearance, sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
@@ -29,11 +31,12 @@ const validCounts = counts => counts === undefined || (isRecord(counts) && Objec
 const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
   isRecord(entry) && [entry.xp, entry.level].every(isCount) && (entry.coins === null || isCount(entry.coins)) && typeof entry.seen === 'boolean'
   && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
-    && ['relic', 'book'].includes(item.category) && typeof item.key === 'string')));
+    && ['relic', 'book', 'gear'].includes(item.category) && typeof item.key === 'string'
+    && (item.category !== 'gear' || isGearKey(item.key)))));
 
 // Composiciones ya sorteadas de encuentros explorados; las partidas anteriores no las tienen.
 const validRosters = rosters => rosters === undefined || (isRecord(rosters) && Object.keys(rosters).length <= 64 &&
-  Object.values(rosters).every(list => Array.isArray(list) && list.length <= 16 && list.every(enemy =>
+  Object.values(rosters).every(list => Array.isArray(list) && list.length <= 80 && list.every(enemy =>
     isRecord(enemy) && typeof enemy.id === 'string' && typeof enemy.name === 'string' && enemy.name.length <= 120 &&
     !/[<>]/.test(enemy.name) && Number.isFinite(enemy.hp) && Number.isFinite(enemy.max) && enemy.max > 0)));
 
@@ -96,7 +99,7 @@ export function createSaveValidation(context, deps) {
     if (x.gold !== undefined && !integer(x.gold)) return false;
     if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
     if (!validSpoils(x.spoils) || !x.party.every(unit => validCounts(unit?.books))) return false;
-    if (!validRosters(x.encounterRosters)) return false;
+    if (!validRosters(x.encounterRosters) || !validContainers(x.containers)) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
         !x.stock.armor.every(a => integer(a, 0, ARM.length - 1)) ||
@@ -133,6 +136,8 @@ export function createSaveValidation(context, deps) {
       ['hp', 'fv', 'actions', 'attacks', 'shield', 'boost', 'root'].every(k => integer(p[k])) &&
       (p.tach === undefined || integer(p.tach)) &&
       (!p.gear || validateHeroEquipment(p)) &&
+      validUniqueGear(p) &&
+      validCounts(p.extraAmmo) &&
       (!p.talents || (Array.isArray(p.talents) && p.talents.every(k => validTalentId(p, k)))) &&
       (!p.echo || Object.hasOwn(S, p.echo)) &&
       (p.tp === undefined || integer(p.tp)) &&
@@ -142,6 +147,7 @@ export function createSaveValidation(context, deps) {
 
   function validateHeroEquipment(p) {
     return integer(p.gear.armor, 0, ARM.length - 1) &&
+      validAccessories(p) &&
       Array.isArray(p.gear.relics) &&
       p.gear.relics.length <= relicCap(p) &&
       p.gear.relics.every(k => Object.hasOwn(REL, k)) &&

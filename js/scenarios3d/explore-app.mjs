@@ -3,11 +3,15 @@ import { createCampaignRules } from '../campaign/rules.mjs';
 import { createAdventureStore } from '../exploration/adventure-store.mjs';
 import { fightInOverlay, manageInOverlay } from '../exploration/combat-overlay.mjs';
 import { createEncounterRunner } from '../exploration/encounter.mjs';
-import { checkEncounter } from '../exploration/campaign.mjs';
+import { checkEncounter, sideBlock } from '../exploration/campaign.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createResultsPanel } from '../exploration/results-panel.mjs';
 import { campaignGroups, demoGroup } from '../exploration/party-members.mjs';
 import { SaveRepository } from '../storage/saves.mjs';
+import { CAZAL_REGION } from '../data/regions/cazal.mjs';
+import { claimPage, searchPage } from '../exploration/containers-page.mjs';
+import { containerKey, containerType, merchantStock } from '../exploration/region-encounters.mjs';
+import { questProgress } from '../exploration/quest-progress.mjs';
 import { createExploration } from './exploration.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
@@ -42,15 +46,22 @@ function readSaved() {
 function persist(owner, state) {
   journal(state);
   try {
-    adventures.save(owner, state);
+    // Entregar una misión muestra su recompensa en cuanto se cierra la conversación.
+    if (adventures.save(owner, state)) queueMicrotask(() => results.show());
   } catch {
     $('status').textContent = 'No se puede guardar la aventura en este navegador.';
   }
 }
 
+function questLine(state, id, status) {
+  const progress = status === 'accepted' && questProgress(state, id);
+  const detail = progress ? `, ${progress.done}/${progress.total} ${progress.unit}` : '';
+  return `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'}${detail})`;
+}
+
 function journal(state) {
-  const quests = Object.entries(state.quests)
-    .map(([id, status]) => `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'})`);
+  const quests = Object.entries(state.quests).map(([id, status]) => questLine(state, id, status));
+  const items = state.items.filter(item => !CAZAL_REGION.trash.interactions.includes(item));
   const leader = state.participants.find(item => item.id === state.controlled);
   const game = adventures.game(group.id);
   const down = adventures.fallen(group.id);
@@ -60,7 +71,7 @@ function journal(state) {
     game && `Campaña: ${game.stage + 1}.º capítulo, ${game.gold} monedas, nivel ${Math.max(...game.party.map(p => p.level))}.`,
     fallen.length && `Caídos: ${fallen.join(', ')}.`,
     quests.length && `Misiones: ${quests.join(', ')}.`,
-    state.items.length && `Objetos: ${state.items.join(', ').replaceAll('-', ' ')}.`,
+    items.length && `Objetos: ${items.join(', ').replaceAll('-', ' ')}.`,
     state.encounters.length && `Encuentros superados: ${state.encounters.length}.`
   ].filter(Boolean).join(' ');
   indicate(game);
@@ -81,17 +92,17 @@ const results = createResultsPanel({
   closed: () => journal(exploration.story)
 });
 
-async function manage(mode) {
+async function manage(mode, stock = null) {
   await manageInOverlay(document.body, {
-    slot: adventures.slotOf(group.id), heroes: group.heroes, mode,
+    slot: adventures.slotOf(group.id), heroes: group.heroes, mode, stock,
     // La exploración numera desde p1; la campaña, desde p0.
     character: `p${Number(exploration.story.controlled?.slice(1)) - 1}`
   });
   journal(exploration.story);
 }
 
-async function service(kind) {
-  if (kind === 'merchant') return manage('shop');
+async function service(kind, id) {
+  if (kind === 'merchant') return manage('shop', merchantStock(exploration.map.id, id));
   if (kind === 'characters') return manage('characters');
   const game = adventures.game(group.id);
   if (game) adventures.update(group.id, rules.rest(game));
@@ -100,14 +111,35 @@ async function service(kind) {
   journal(exploration.story);
 }
 
+// Contenedores de la partida individual: el botín se anota en la campaña guardada.
+function withCampaign(change) {
+  const game = adventures.game(group.id);
+  if (!game) throw new Error('El botín se anota en la campaña, que empieza con el primer combate.');
+  const page = change(game);
+  adventures.update(group.id, game);
+  journal(exploration.story);
+  return page;
+}
+
+const region = {
+  search: (mapId, item) => withCampaign(game => searchPage(game,
+    { key: containerKey(mapId, item.id), type: containerType(mapId, item.id), item }, Math.random)),
+  claim: (mapId, item, hero) => withCampaign(game => claimPage(game, containerKey(mapId, item.id), item, hero))
+};
+
 events.on('enter', ({ scenario }) => { $('map-select').value = scenario; });
 
 const encounter = createEncounterRunner({
   // Se comprueba contra la campaña para no repetir combates ni recompensas.
-  check: definition => checkEncounter(adventures.game(group.id), definition.stage),
-  fight: ({ definition, scenario, area, participants, exploration: state, resume }) =>
+  check: definition => {
+    if (!definition.side) return checkEncounter(adventures.game(group.id), definition.stage);
+    const message = sideBlock(adventures.game(group.id) ?? {});
+    return message ? { message } : null;
+  },
+  party: () => adventures.game(group.id)?.party ?? group.heroes ?? [],
+  fight: ({ definition, scenario, area, participants, encounter, exploration: state, resume }) =>
     fightInOverlay(document.body, {
-      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, key: definition.id, foe: definition.foe, scenario, map: area,
+      slot: adventures.slotOf(group.id), heroes: group.heroes, stage: definition.stage, side: !!definition.side, encounter, key: definition.id, foe: definition.foe, scenario, map: area,
       participants, exploration: state, resume
     }),
   outcome: () => adventures.outcome(group.id)
@@ -124,7 +156,7 @@ async function begin(mapId, saved = null) {
     ? saved : null;
   const owner = group.id;
   exploration = createExploration({
-    view, loadMap, events, encounter, initial, persist: state => persist(owner, state), members: group.members,
+    view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
     fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
     openCharacters: () => exploration.attend('characters'),
     settled: () => { conclude(); journal(exploration.story); },

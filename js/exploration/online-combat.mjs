@@ -4,6 +4,7 @@ import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COMBAT_CHOICES } from '../engine/campaign-command-session.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { mountOnlineSession } from './online-session.mjs';
+import { findEncounter } from './region-encounters.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
 import { installAudio } from '../audio/index.mjs';
 
@@ -18,7 +19,7 @@ async function start(api) {
   const active = () => api.view().snapshot?.game?.phase === 'battle';
   if (!active()) return;
   const { combat: fight, scenario } = api.view().snapshot.game.exploration;
-  const { region } = (await loadMap(scenario)).encounters.find(item => item.id === fight.encounter) ?? {};
+  const { region } = findEncounter(await loadMap(scenario), fight.encounter) ?? {};
   if (!active()) return;
   // La vista 3D reconstruye el mismo escenario en el que se estaba explorando.
   document.documentElement.dataset.combatScenario = region ? `${scenario}@${region}` : scenario;

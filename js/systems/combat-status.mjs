@@ -1,3 +1,4 @@
+import { tickSnakeVenom } from './snake-venom.mjs'
 // Alteraciones de estado, cargas temporales y orden de resolución por turno.
 export function immune31(unit) {
   return !!(unit?.sleep31 || unit?.divine31 || unit?.final31)
@@ -165,6 +166,7 @@ export function createCombatStatus(context, {
     enemy.airDaze = 0
     enemy.airWeak = 0
     wildEndEffects(enemy)
+    tickSnakeVenom(enemy, { alive, damage: context.damage, log: context.log })
     distProgress(enemy)
     evEndEffects(enemy)
     if (enemy.evLance) delete enemy.evLance

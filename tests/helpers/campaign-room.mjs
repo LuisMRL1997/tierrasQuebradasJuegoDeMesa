@@ -33,8 +33,9 @@ export function table(service, players = 2, buildHero = hero) {
   const act = (player, intent, actorId = `p${player - 1}`) => send(`s${player}`, 'game.campaign', {actorId, intent});
   const manage = (player, op, ...args) => act(player, {kind: 'manage', op, args});
   const at = id => game().exploration.participants.find(item => item.id === id);
+  const where = player => at(`p${player}`).scenario ?? game().exploration.scenario;
   const interact = (player, target) => {
-    const map = scenarioMaps()[game().exploration.scenario];
+    const map = scenarioMaps()[where(player)];
     const item = [...map.interactions, ...map.transitions].find(entry => entry.id === target);
     const current = at(`p${player}`);
     const near = Math.hypot(item.x - current.x, item.z - current.z) <= item.radius;
@@ -46,12 +47,14 @@ export function table(service, players = 2, buildHero = hero) {
   function toStreet() {
     const door = scenarioMaps()['alveric-office'].transitions.find(item => item.target === 'cazal-streets');
     interact(1, 'hablar-alveric');
-    for (let guard = 0; game().exploration.scenario === 'alveric-office' && guard < 8; guard++) {
+    for (let guard = 0; where(1) === 'alveric-office' && guard < 8; guard++) {
       const pending = game().exploration.talks.p1;
       if (pending) act(1, {kind: 'choose', option: pending.page.options.length ? 0 : -1});
       else interact(1, door.id);
     }
-    assert.equal(game().exploration.scenario, 'cazal-streets');
+    // Cada jugador cruza la puerta por su cuenta.
+    for (let player = 2; player <= players; player++) interact(player, door.id);
+    for (let player = 1; player <= players; player++) assert.equal(where(player), 'cazal-streets');
   }
 
   // Atacar lo que esté a tiro, acercarse o pasar, hasta que el combate se cierre.

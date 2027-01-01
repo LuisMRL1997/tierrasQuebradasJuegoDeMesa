@@ -28,11 +28,11 @@ export function tallyVotes(candidates, votes, voters, random) {
 }
 
 // Cada objeto se adjudica por separado y lo ya adjudicado no vuelve a sortearse.
-export function awardLoot({ items, votes, members, awarded = {}, random }) {
+export function awardLoot({ items, votes, members, voters = members, awarded = {}, random }) {
   const result = { ...awarded };
   for (const { id } of items) {
     if (result[id]) continue;
-    const winner = tallyVotes(members, votes[id] ?? {}, members, random);
+    const winner = tallyVotes(members, votes[id] ?? {}, voters, random);
     if (winner) result[id] = winner;
   }
   return result;

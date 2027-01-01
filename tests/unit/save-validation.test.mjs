@@ -133,3 +133,16 @@ test('la exploración guardada en la campaña es opcional, pero debe ser válida
   assert.equal(v.validImport({ ...campaign(), exploration: createState('cazal-streets') }), true);
   assert.equal(v.validImport({ ...campaign(), exploration: { version: 1 } }), false);
 });
+
+test('una campaña con piezas únicas inventadas no se importa', () => {
+  const hostile = 'accessory:"><img src=x onerror=alert(1)>';
+  const { validImport } = validator();
+  const save = campaign();
+  save.party[0].uniqueGear = ['accessory:crocodileGloves'];
+  assert.equal(validImport(save), true);
+  save.party[0].uniqueGear = [hostile];
+  assert.equal(validImport(save), false);
+  save.party[0].uniqueGear = [];
+  save.spoils = { x: { xp: 0, level: 1, coins: 0, seen: false, loot: [{ id: 'x', category: 'gear', key: hostile }] } };
+  assert.equal(validImport(save), false);
+});

@@ -10,5 +10,5 @@ export function steering(controlled, standing, shared) {
 // explorador y lo inicia el servidor al recibir la posición.
 export function ambushSpring({ remote, encounter, start, pose }) {
   if (remote) return () => remote.near(pose());
-  return encounter ? item => start(item.encounter) : null;
+  return encounter ? item => start(item.encounter ?? item.id) : null;
 }

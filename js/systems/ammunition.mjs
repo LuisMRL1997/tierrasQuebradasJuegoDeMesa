@@ -13,6 +13,11 @@ export function ammoCount(p, skill) {
   return p.inventory?.[THROW_SKILLS[skill]] || 0;
 }
 
+// Antes de fabricar arrojadizos: los encontrados que ya se gastaron no renacen con los nuevos.
+export function forgetSpentExtra(p, key) {
+  if (p.extraAmmo?.[key] > (p.inventory?.[key] ?? 0)) p.extraAmmo[key] = p.inventory?.[key] ?? 0;
+}
+
 export function consumeAmmo(p, skill) {
   if (skill === STONE_SKILL) return;
   if (skill === CONJURED_SKILL) p.conjured.conjknives.shift();
