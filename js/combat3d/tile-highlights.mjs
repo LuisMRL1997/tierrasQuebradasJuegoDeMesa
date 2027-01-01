@@ -42,9 +42,26 @@ export function delegateTile(tiles, key) {
   return true;
 }
 
-// Durante una reproducción el tablero no admite órdenes: el clic pide saltársela.
-export function routeClick({ dragged, playing, interrupt, select }) {
-  if (dragged) return;
-  if (playing) interrupt?.();
-  else select();
+// Durante una reproducción, animada o solo sonora, el tablero no admite órdenes: el clic pide saltársela.
+export function createPlaybackGuard() {
+  let playing = false;
+  let interrupt;
+  return {
+    hold(onPick) {
+      playing = true;
+      interrupt = onPick;
+    },
+    release() {
+      playing = false;
+      interrupt = undefined;
+    },
+    click({ dragged, select }) {
+      if (dragged) return;
+      if (playing) interrupt?.();
+      else select();
+    },
+    get playing() {
+      return playing;
+    }
+  };
 }

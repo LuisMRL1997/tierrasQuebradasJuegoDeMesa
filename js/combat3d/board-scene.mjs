@@ -9,7 +9,7 @@ import { createUnits } from './board-units.mjs';
 import { createFrameGate } from './frame-gate.mjs';
 import { bindCameraGestures, createToolbar } from './scene-toolbar.mjs';
 import { createScenery } from './scenery.mjs';
-import { boardBounds, delegateTile, pointerNdc, projectTiles, routeClick } from './tile-highlights.mjs';
+import { boardBounds, delegateTile, pointerNdc, projectTiles, createPlaybackGuard } from './tile-highlights.mjs';
 import { projectUnits } from './unit-mapper.mjs';
 import { createCombatVfx } from './vfx-bridge.mjs';
 import { readQuality, writeQuality } from '../vfx3d/settings.mjs';
@@ -66,8 +66,7 @@ export function createCombatScene(viewport, onError) {
   let height;
   let previous = 0;
   let paused = false;
-  let playing = false;
-  let interrupt;
+  const playback = createPlaybackGuard();
   let closed = false;
   const gate = createFrameGate();
   const lost = event => {
@@ -170,7 +169,7 @@ export function createCombatScene(viewport, onError) {
   }
 
   function pick(event) {
-    if (!bounds || playing) return null;
+    if (!bounds || playback.playing) return null;
     const mouse = pointerNdc(event.clientX, event.clientY, canvas.getBoundingClientRect());
     if (!mouse) return null;
     ray.setFromCamera(mouse, camera);
@@ -195,8 +194,8 @@ export function createCombatScene(viewport, onError) {
   }
   canvas.onpointermove = event => hover(pick(event));
   canvas.onpointerleave = () => hover(null);
-  canvas.onclick = event => routeClick({
-    dragged: gestures.dragged(), playing, interrupt, select: () => delegateTile(tiles, pick(event))
+  canvas.onclick = event => playback.click({
+    dragged: gestures.dragged(), select: () => delegateTile(tiles, pick(event))
   });
   // El teclado recorre el tablero oculto; la escena marca la casilla enfocada.
   function mark(key) {
@@ -248,8 +247,7 @@ export function createCombatScene(viewport, onError) {
     try {
       endStep();
       paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      playing = false;
-      interrupt = undefined;
+      playback.release();
       const projected = projectTiles(view.board);
       const arena = getArenaForStage(view.state.stage);
       const nextBounds = boardBounds(projected);
@@ -305,12 +303,12 @@ export function createCombatScene(viewport, onError) {
     play(event, { paused: pause, advanceScene, soundOnly = false, onPick }) {
       if (closed) return;
       if (soundOnly) {
+        playback.hold(onPick);
         audio()?.combat(event, new Map([...actors.units].map(([id, unit]) => [id, unit.data])));
         return;
       }
       try {
-        playing = true;
-        interrupt = onPick;
+        playback.hold(onPick);
         paused = pause;
         if (!advanceScene) return;
         endStep();

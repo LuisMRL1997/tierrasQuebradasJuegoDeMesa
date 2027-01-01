@@ -10,7 +10,7 @@ import { AudioEngine } from '../../js/audio/engine.mjs';
 import { connectExploration } from '../../js/audio/exploration-sounds.mjs';
 import { familyTracks } from '../../js/audio/music.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
-import { routeClick } from '../../js/combat3d/tile-highlights.mjs';
+import { createPlaybackGuard } from '../../js/combat3d/tile-highlights.mjs';
 import { createCombatReplay, MAX_BACKLOG, playSteps } from '../../js/exploration/combat-replay.mjs';
 import { collectSpoils } from '../../js/campaign/spoils.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
@@ -252,25 +252,30 @@ test('la reproducción recibe la instantánea para saber si cierra el combate', 
   assert.deepEqual(seen, [2]);
 });
 
-test('un clic en el tablero durante la animación la salta y corta sus efectos', () => {
-  const shown = [];
-  const calls = [];
-  let pick;
-  const scene = { play: (event, { onPick }) => { pick = onPick; }, skip: () => calls.push('skip') };
-  const timers = { setTimeout: () => 1, clearTimeout: () => calls.push('clear') };
-  const replay = createCombatReplay({
-    present: (steps, done) => playSteps(steps, { scene, still: false, onSkip: () => replay.skip(), timers }, done),
-    show: view => shown.push(view.seq)
+for (const still of [false, true]) {
+  test(`un clic en el tablero salta la reproducción ${still ? 'solo sonora' : 'animada'} sin elegir casilla`, () => {
+    const shown = [];
+    const calls = [];
+    const guard = createPlaybackGuard();
+    const scene = { play: (event, { onPick }) => guard.hold(onPick), skip: () => calls.push('skip') };
+    const timers = { setTimeout: () => 1, clearTimeout: () => calls.push('clear') };
+    const replay = createCombatReplay({
+      present: (steps, done) => playSteps(steps, { scene, still, onSkip: () => replay.skip(), timers }, done),
+      show: view => { guard.release(); shown.push(view.seq); }
+    });
+    const click = dragged => guard.click({ dragged, select: () => calls.push('select') });
+    replay.accept(snapshot(1, 1));
+    replay.accept({ ...snapshot(2, 2), presentation: { revision: 2, events: [{ from: 3 }] } });
+    click(true);
+    assert.equal(replay.playing, true);
+    click(false);
+    assert.equal(replay.playing, false);
+    assert.deepEqual(calls, ['clear', 'skip']);
+    assert.deepEqual(shown, [1, 2]);
+    click(false);
+    assert.equal(calls.at(-1), 'select');
   });
-  replay.accept(snapshot(1, 1));
-  replay.accept({ ...snapshot(2, 2), presentation: { revision: 2, events: [{ from: 3 }] } });
-  routeClick({ dragged: true, playing: true, interrupt: pick, select: () => calls.push('select') });
-  assert.equal(replay.playing, true);
-  routeClick({ dragged: false, playing: true, interrupt: pick, select: () => calls.push('select') });
-  assert.equal(replay.playing, false);
-  assert.deepEqual(calls, ['clear', 'skip']);
-  assert.deepEqual(shown, [1, 2]);
-});
+}
 
 test('pulsar un enemigo lejano presenta la arrojadiza lanzada, no «Mover»', () => {
   const service = createRecoverableRoomService({ rulesVersion: 'test', makeSeed: () => 'semilla' });
