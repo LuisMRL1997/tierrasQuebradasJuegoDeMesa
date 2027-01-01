@@ -27,6 +27,7 @@ Este documento dice **cómo trabajar**; el mapa de módulos está dividido por �
 | Validación de contenido | `node scripts/dev/validate-content.mjs` |
 | Diagnóstico del entorno | `node scripts/dev/doctor.mjs` |
 | Tiempos y recursos | `node scripts/dev/test-timings.mjs` · `node scripts/dev/asset-audit.mjs` |
+| Historial CI y benchmark opcional | `node scripts/dev/ci-metrics.mjs <carpeta>` · `python scripts/dev/benchmark-regression.py --help` |
 | Recorrido en navegador | `python tests/e2e/expedition.py` |
 | Recorrido cooperativo en dos navegadores | `python tests/e2e/multiplayer.py` |
 | Archivos sobre el límite | `node scripts/ci/check-line-limits.mjs` o ver [Tamaño de archivos](#tamaño-de-archivos) |

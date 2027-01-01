@@ -14,4 +14,7 @@ Consultar [productividad de desarrollo](../dev-productivity.md), [pruebas y veri
 | Diagnóstico y preparación de entorno | `scripts/dev/doctor.mjs`, `scripts/dev/setup.mjs`, `scripts/dev/development-environment.mjs` | `tests/unit/dev-productivity.test.mjs` |
 | Tiempos y auditoría de recursos | `scripts/dev/test-timings.mjs`, `scripts/dev/timing-analysis.mjs`, `scripts/ci/test-report.mjs`, `scripts/dev/asset-audit.mjs`, `scripts/dev/asset-inventory.mjs` | `tests/unit/dev-productivity.test.mjs` |
 
+| Preparación reproducible Chromium, métricas y diagnóstico E2E | `requirements-e2e.txt`, `scripts/ci/prepare-browser.mjs`, `scripts/ci/measure-command.mjs`, `scripts/dev/ci-metrics.mjs`, `tests/e2e/diagnostics.py` | `tests/unit/ci-productivity.test.mjs`, `python -m unittest discover -s tests/ci` |
+| Benchmark de equivalencia de combate | `scripts/dev/benchmark-regression.py`, `tests/helpers/json-array-digest.mjs` | `tests/integration/enemy-combat-regression.test.mjs` |
+
 El grafo no importa ni ejecuta los módulos del juego. En cambio, los escenarios y validadores usan el motor y los catálogos reales con datos ficticios. Ninguna herramienta es parte del runtime ni sustituye las pruebas de CI.

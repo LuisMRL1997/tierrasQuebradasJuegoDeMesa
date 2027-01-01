@@ -2,6 +2,7 @@ import test from 'node:test';
 import {createRequire} from 'node:module';
 import {ENEMY_ARM} from '../../js/data/armor.mjs';
 import {createCombatSession} from '../helpers/combat-session.mjs';
+import {createJsonArrayDigest} from '../helpers/json-array-digest.mjs';
 
 const require = createRequire(import.meta.url);
 
@@ -364,7 +365,9 @@ test("equivalenciaIA31", () => {
  let seed=1931;
  let randomCalls=0;
  const rolls=[];
- const snapshots=[];
+ const snapshots=createJsonArrayDigest();
+ const unchanged=createJsonArrayDigest();
+ const withoutRage=(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v;
 
  Math.random=()=>{
   seed=seed*16807%2147483647;
@@ -430,11 +433,14 @@ test("equivalenciaIA31", () => {
      const before=randomCalls;
      session.endTurn();
 
-     snapshots.push({
+     const snapshot={
       cls,role,level,turn,
       randomCalls:randomCalls-before,
-      state:JSON.parse(JSON.stringify(session.state))
-     })
+      state:session.state
+     };
+     // La serialización ocurre antes del turno siguiente; no se conserva un clon por estado.
+     snapshots.append(JSON.stringify(snapshot));
+     unchanged.append(JSON.stringify(snapshot,withoutRage))
     }
    }
   }
@@ -447,8 +453,8 @@ test("equivalenciaIA31", () => {
 const assert=require('node:assert/strict');
 
 // Referencia de regresión tras el rediseño de clases y equipamiento; se excluyen los campos de Ira.
-assert.equal(crypto.createHash("sha256").update(JSON.stringify(snapshots,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"7efaf01093d27919126ab1a3e770b416513b660da413d31eb5aef0b5b1eb6004");
-assert.equal(snapshots.length,711);
+assert.equal(unchanged.finish(),"7efaf01093d27919126ab1a3e770b416513b660da413d31eb5aef0b5b1eb6004");
+assert.equal(snapshots.count,711);
 assert.equal(randomCalls,6487);
 
 assert.equal(
@@ -457,7 +463,7 @@ assert.equal(
 );
 
 assert.equal(
- hash(snapshots),
+ snapshots.finish(),
  '731ec6496c765772b0abdb761e6941254316f529d01ef22fe9de1c506d50d264'
 );
 
@@ -474,7 +480,9 @@ test("equivalenciaTurnos32", () => {
  let seed=1932;
  let randomCalls=0;
  const rolls=[];
- const snapshots=[];
+ const snapshots=createJsonArrayDigest();
+ const unchanged=createJsonArrayDigest();
+ const withoutRage=(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v;
 
  Math.random=()=>{
   seed=seed*16807%2147483647;
@@ -552,11 +560,15 @@ test("equivalenciaTurnos32", () => {
 
        session.endTurn();
 
-       snapshots.push({
+       const snapshot={
         size,level,offset,scenario,turn,actor,
         randomCalls:randomCalls-before,
-        state:JSON.parse(JSON.stringify(session.state))
-       })
+        state:session.state
+       };
+       snapshots.append(JSON.stringify(snapshot));
+       if(!snapshot.state.party.some(p=>p.cls==='evocador')){
+        unchanged.append(JSON.stringify(snapshot,withoutRage))
+       }
       }
      }
     }
@@ -568,12 +580,11 @@ test("equivalenciaTurnos32", () => {
 
   const assert=require('node:assert/strict');
   // Referencia del nuevo balance para estados sin Hechicero ni campos de Ira.
-  const unchanged=snapshots.filter(s=>!s.state.party.some(p=>p.cls==='evocador'));
-  assert.equal(crypto.createHash("sha256").update(JSON.stringify(unchanged,(k,v)=>["baIraPoints","baIraReactiveUsed"].includes(k)?undefined:v)).digest("hex"),"377234b008ad3e3a8c633441f3e5a2c8758f7370c59dd35fa3486f39b35bcd38");
-  assert.equal(snapshots.length,1192);
+  assert.equal(unchanged.finish(),"377234b008ad3e3a8c633441f3e5a2c8758f7370c59dd35fa3486f39b35bcd38");
+  assert.equal(snapshots.count,1192);
   assert.equal(randomCalls,5409);
   assert.equal(hash(rolls),'406fb0e33f2e4b8f4a3b60af33bfdfe56c892869baf10f4fa6e580f14f18cacd');
-  assert.equal(hash(snapshots),'554be22f160072bc545f26e9f9d69e834aa66e2ca1af052fde738274bea91941');
+  assert.equal(snapshots.finish(),'554be22f160072bc545f26e9f9d69e834aa66e2ca1af052fde738274bea91941');
   console.log('Fase 3.2: turnos, 1192 estados y 5409 tiradas: referencia de progresión OK');
  }finally{
   Math.random=originalRandom

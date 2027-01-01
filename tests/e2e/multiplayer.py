@@ -9,6 +9,7 @@ from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
 from expedition import Handler, Server, timed
+from diagnostics import capture_failure
 
 ROOT = Path(__file__).resolve().parents[2]
 HEROES = json.loads((ROOT / "tests/fixtures/multiplayer-e2e-heroes.json").read_text(encoding="utf-8"))
@@ -476,6 +477,9 @@ def run(browser, origin, backend, players):
             timed("almacén", warehouse, pages)
             timed("cierre de sala", close_room, pages)
         assert not errors, errors
+    except Exception:
+        capture_failure(contexts, f"multiplayer-{players}")
+        raise
     finally:
         for context in contexts:
             context.close()
