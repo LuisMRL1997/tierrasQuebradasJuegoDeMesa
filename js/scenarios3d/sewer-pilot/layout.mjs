@@ -3,7 +3,15 @@ import { footprintBox } from './footprint.mjs';
 
 export const isSewer = map => ['cazal-sewers', 'alcantarillado'].includes(map?.id);
 export const sewerAtmosphere = { effects: ['fog'], fogColor: '#121c19', fogNear: 36, fogFar: 57 };
-export const sewerEffectsEnabled = level => level !== 'off';
+const fullEffects = { speed: 1, water: 5, vapor: 2, droplets: 2, flies: 7 };
+const reducedEffects = { speed: 0.35, water: 2, vapor: 1, droplets: 0, flies: 0 };
+const noEffects = { speed: 0, water: 0, vapor: 0, droplets: 0, flies: 0 };
+
+export function sewerEffectProfile(level) {
+  if (level === 'off') return noEffects;
+  if (level === 'reduced') return reducedEffects;
+  return fullEffects;
+}
 export const waterDepth = 0.26;
 
 export function sewerWater(map) {

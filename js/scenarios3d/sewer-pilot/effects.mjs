@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createSceneRandom } from '../random.mjs';
-import { sewerEffectsEnabled, waterDepth } from './layout.mjs';
+import { sewerEffectProfile, waterDepth } from './layout.mjs';
 
 export function sewerEffects(root, zones, own) {
   const rig = new THREE.Group();
@@ -57,33 +57,42 @@ export function sewerEffects(root, zones, own) {
 
   let time = 0;
   return (dt, level, camera) => {
-    rig.visible = sewerEffectsEnabled(level);
+    const profile = sewerEffectProfile(level);
+    rig.visible = profile.speed > 0;
     if (!rig.visible) return;
-    time += dt;
+    time += dt * profile.speed;
+    bubbles.count = ripples.count = seeds.length * profile.water;
+    swarm.count = seeds.length * profile.flies;
+    droplets.count = seeds.length * profile.droplets;
+    vapor.count = seeds.length * profile.vapor;
     seeds.forEach((zone, i) => {
       const { width, depth, phases } = zone;
-      for (let j = 0; j < 5; j++) {
+      for (let spot = 0; spot < profile.water; spot++) {
+        const j = spot * (profile.water === 2 ? 3 : 1);
         const phase = (phases[j] + time * (0.44 + j * 0.055)) % 1;
         const x = (phases[j] - 0.5) * width * 0.57;
         const z = (j / 5 - 0.4) * depth * 0.8;
         const bubble = phase < 0.73 ? (0.028 + phase * 0.065) : 0;
         const ripple = phase >= 0.73 ? 0.045 + (phase - 0.73) * Math.min(width * 0.68, 0.65) : 0;
-        place(bubbles, i * 5 + j, zone, x, bubble * 0.48, z, bubble, bubble * 0.72, bubble);
-        place(ripples, i * 5 + j, zone, x, 0.008, z, ripple, 1, ripple * 0.9);
+        const index = i * profile.water + spot;
+        place(bubbles, index, zone, x, bubble * 0.48, z, bubble, bubble * 0.72, bubble);
+        place(ripples, index, zone, x, 0.008, z, ripple, 1, ripple * 0.9);
       }
-      for (let j = 0; j < 7; j++) {
+      for (let j = 0; j < profile.flies; j++) {
         const cycle = phases[j] * 6.28 + time * (2 + j % 3);
         place(swarm, i * 7 + j, zone, Math.cos(cycle) * width * 0.26,
           0.29 + 0.11 * Math.sin(cycle * 2), Math.sin(cycle * 1.4) * depth * 0.22, 0.020, 0.015, 0.025);
       }
-      for (let j = 0; j < 2; j++) {
+      for (let j = 0; j < profile.droplets; j++) {
         const phase = (phases[j + 5] + time * (0.81 + j * 0.15)) % 1;
         place(droplets, i * 2 + j, zone, width * 0.21, (1 - phase * phase) * 1.72,
           (j - 0.5) * depth * 0.49, 0.018, 0.045, 0.018);
+      }
+      for (let j = 0; j < profile.vapor; j++) {
         const rise = (phases[j] + time * 0.2) % 1;
         const spread = (0.26 + rise * 0.73) * Math.sin(rise * Math.PI);
         const yaw = Math.atan2(camera.position.x - zone.x, camera.position.z - zone.z);
-        place(vapor, i * 2 + j, zone, Math.sin(rise * 4 + j) * width * 0.2, 0.16 + rise * 1.0,
+        place(vapor, i * profile.vapor + j, zone, Math.sin(rise * 4 + j) * width * 0.2, 0.16 + rise * 1.0,
           (j - 0.5) * depth * 0.39, spread * 1.6, spread, 1, yaw);
       }
     });

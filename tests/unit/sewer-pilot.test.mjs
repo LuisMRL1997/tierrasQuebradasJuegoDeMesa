@@ -5,7 +5,7 @@ import { fogSettings } from '../../js/scenarios3d/ambience.mjs';
 import { artResources } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
 import { groundCells } from '../../js/scenarios3d/collision.mjs';
 import { sewerFloor } from '../../js/scenarios3d/sewer-pilot/footprint.mjs';
-import { channelCutouts, isSewer, sewerAtmosphere, sewerEffectsEnabled, sewerGrates, sewerWater } from '../../js/scenarios3d/sewer-pilot/layout.mjs';
+import { channelCutouts, isSewer, sewerAtmosphere, sewerEffectProfile, sewerGrates, sewerWater } from '../../js/scenarios3d/sewer-pilot/layout.mjs';
 import { sewerCanvas } from '../../js/scenarios3d/sewer-pilot/textures.mjs';
 
 test('la presentación reconoce solo las dos alcantarillas', () => {
@@ -16,11 +16,21 @@ test('la presentación reconoce solo las dos alcantarillas', () => {
 
 test('Sin efectos apaga la niebla y las animaciones de alcantarilla', () => {
   assert.equal(fogSettings({}, sewerAtmosphere, '#000000', 'off'), null);
-  assert.equal(sewerEffectsEnabled('off'), false);
+  assert.deepEqual(sewerEffectProfile('off'), { speed: 0, water: 0, vapor: 0, droplets: 0, flies: 0 });
   for (const level of ['full', 'low']) {
     assert.deepEqual(fogSettings({}, sewerAtmosphere, '#000000', level), ['#121c19', 36, 57]);
-    assert.equal(sewerEffectsEnabled(level), true);
+    assert.ok(sewerEffectProfile(level).speed > 0);
   }
+});
+
+test('Reducido limita las ondas y el vapor, y desactiva las moscas y goteras', () => {
+  const full = sewerEffectProfile('full');
+  const reduced = sewerEffectProfile('reduced');
+  assert.ok(reduced.speed > 0 && reduced.speed <= full.speed / 2);
+  assert.ok(reduced.water > 0 && reduced.water <= full.water / 2);
+  assert.ok(reduced.vapor > 0 && reduced.vapor <= full.vapor / 2);
+  assert.equal(reduced.flies, 0);
+  assert.equal(reduced.droplets, 0);
 });
 
 test('los canales cortan el suelo según su huella y las charcas vadeables conservan el piso', () => {

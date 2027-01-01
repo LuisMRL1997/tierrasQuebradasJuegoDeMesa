@@ -357,12 +357,19 @@ def sewer_effects(page):
                 view.built.fade(occluder, segmentHitsBox([x, y + 1, z], [x, y, z], occluder.min, occluder.max));
                 if (!rib.material.transparent) throw Error('Nervio sobresaliente sin atenuación');
                 if (!ground || !effects?.visible || !view.scene.fog) throw Error('Presentación incompleta: ' + id);
+                const fullCounts = effects.children.map(mesh => mesh.count);
+                view.setEffects('reduced');
+                view.render(0.016);
+                const [bubbles, ripples, drips, flies, vapor] = effects.children.map(mesh => mesh.count);
+                if (!effects.visible || !bubbles || bubbles >= fullCounts[0] || ripples !== bubbles
+                    || drips || flies || !vapor || vapor >= fullCounts[4]) throw Error('Efectos no reducidos: ' + id);
                 view.setEffects('off');
                 view.render(0.016);
                 if (effects.visible || view.scene.fog || !ground.visible) throw Error('Sin efectos: ' + id);
                 view.setEffects('full');
                 view.render(0.016);
                 if (!effects.visible || !view.scene.fog) throw Error('Efectos no restaurados: ' + id);
+                if (effects.children.some((mesh, i) => mesh.count !== fullCounts[i])) throw Error('Faltan efectos: ' + id);
                 let disposed = false;
                 ground.geometry.addEventListener('dispose', () => { disposed = true; });
                 view.clear();
