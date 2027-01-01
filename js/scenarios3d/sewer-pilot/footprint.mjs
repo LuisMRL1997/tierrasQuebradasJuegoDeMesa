@@ -1,4 +1,5 @@
 import { objectBox } from '../collision.mjs';
+import { dryGround } from '../cazal-pilot/water-layout.mjs';
 
 // Cazal no tiene módulos de suelo: el perímetro del decorado sigue las plantas de sus muros.
 const cazalRooms = [
@@ -22,7 +23,7 @@ export function sewerFloor(map, cells) {
       const { x, z, width, depth } = footprintBox({ x: object.x, z: object.z, width: w, depth: d, angle });
       return [x - width / 2, x + width / 2, z - depth / 2, z + depth / 2];
     }) : [];
-  return cells.flatMap(cell => rooms.flatMap(([left, right, near, far]) => {
+  const interior = cells.flatMap(cell => rooms.flatMap(([left, right, near, far]) => {
     const a = Math.max(left, cell.x - cell.width / 2);
     const b = Math.min(right, cell.x + cell.width / 2);
     const c = Math.max(near, cell.z - cell.depth / 2);
@@ -30,4 +31,11 @@ export function sewerFloor(map, cells) {
     return b - a > 1e-8 && d - c > 1e-8
       ? [{ ...cell, x: (a + b) / 2, z: (c + d) / 2, width: b - a, depth: d - c }] : [];
   }));
+  if (map.id !== 'alcantarillado') return interior;
+  const modules = rooms.map(([left, right, near, far]) => ({
+    x: (left + right) / 2, z: (near + far) / 2, width: right - left, depth: far - near
+  }));
+  // Los módulos delimitan el acabado, no el paso: la Red permite rodear sus muros.
+  const apron = dryGround(cells, modules).map(cell => ({ ...cell, exterior: true }));
+  return [...interior, ...apron];
 }

@@ -22,8 +22,15 @@ export function sewerPresentation(map) {
     atmosphere: sewerAtmosphere,
     decorate: sewerArchitecture(map, materials, own),
     ground(root, cells) {
-      sewerGround(root, sewerFloor(map, cells), [...channelCutouts(water), ...grates.map(footprintBox)],
-        materials.concrete, own);
+      const floor = sewerFloor(map, cells);
+      const cutouts = [...channelCutouts(water), ...grates.map(footprintBox)];
+      sewerGround(root, floor.filter(cell => !cell.exterior), cutouts, materials.concrete, own);
+      const exterior = floor.filter(cell => cell.exterior);
+      if (exterior.length) {
+        const darkConcrete = own(materials.concrete.clone());
+        darkConcrete.color.set('#535853');
+        sewerGround(root, exterior, cutouts, darkConcrete, own).name = 'sewer-exterior-floor';
+      }
     },
     dress(root) {
       dressWater(root, water, materials, own);

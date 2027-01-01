@@ -51,6 +51,7 @@ export function sewerGround(root, cells, cutouts, material, own) {
   const mesh = new THREE.Mesh(geometry, material);
   mesh.name = 'sewer-ground';
   root.add(mesh);
+  return mesh;
 }
 
 export function dressWater(root, zones, materials, own) {

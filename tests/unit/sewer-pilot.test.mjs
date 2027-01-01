@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { planWalk } from '../../js/exploration/path.mjs';
 import { fogSettings } from '../../js/scenarios3d/ambience.mjs';
 import { artResources } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
-import { groundCells } from '../../js/scenarios3d/collision.mjs';
+import { createWalker, groundCells } from '../../js/scenarios3d/collision.mjs';
 import { sewerFloor } from '../../js/scenarios3d/sewer-pilot/footprint.mjs';
 import { channelCutouts, isSewer, sewerAtmosphere, sewerEffectProfile, sewerGrates, sewerWater } from '../../js/scenarios3d/sewer-pilot/layout.mjs';
 import { sewerCanvas } from '../../js/scenarios3d/sewer-pilot/textures.mjs';
@@ -48,13 +49,13 @@ test('los canales cortan el suelo según su huella y las charcas vadeables conse
   assert.deepEqual(channelCutouts([]), []);
 });
 
-test('la planta visible incluye los pasos y las entradas, pero no el exterior', () => {
+test('la planta interior incluye los pasos y las entradas, pero no el exterior', () => {
   for (const [id, inside, outside] of [
     ['cazal-sewers', [[0, -10], [-10, 10], [12, 5], [7, -9], [0, 21]], [[4, 0], [4, 16], [-21, 0], [-8, -20]]],
     ['alcantarillado', [[0, 4], [-8, 7], [0, -7], [8, 4]], [[4, 0], [4, 8], [8, 8], [-10.5, 4]]]
   ]) {
     const map = { terrain: [], ...JSON.parse(readFileSync(new URL(`../../assets/scenarios/${id}.json`, import.meta.url))) };
-    const cells = sewerFloor(map, groundCells(map));
+    const cells = sewerFloor(map, groundCells(map)).filter(cell => !cell.exterior);
     const covered = ([x, z]) => cells.some(cell => Math.abs(cell.x - x) <= cell.width / 2
       && Math.abs(cell.z - z) <= cell.depth / 2);
     assert.ok([...inside, ...map.spawns.map(({ x, z }) => [x, z])].every(covered));
@@ -63,8 +64,37 @@ test('la planta visible incluye los pasos y las entradas, pero no el exterior', 
   }
   const cells = [{ x: 0, z: 0, width: 1, depth: 1 }];
   assert.deepEqual(sewerFloor({ id: 'otro' }, cells), []);
-  assert.deepEqual(sewerFloor({ id: 'alcantarillado', objects: [] }, cells), []);
+  assert.deepEqual(sewerFloor({ id: 'alcantarillado', objects: [] }, cells), [{ ...cells[0], exterior: true }]);
+  assert.deepEqual(sewerFloor({ id: 'alcantarillado', objects: [] }, []), []);
   assert.deepEqual(sewerGrates({ objects: [] }), []);
+});
+
+test('el suelo visible de la Red cubre las celdas transitables y la ruta hacia la bifurcación oeste', () => {
+  const map = JSON.parse(readFileSync(new URL('../../assets/scenarios/alcantarillado.json', import.meta.url)));
+  const walker = createWalker(map);
+  const ground = groundCells(map);
+  const cells = sewerFloor(map, ground);
+  const covered = (x, z) => cells.some(cell => Math.abs(cell.x - x) <= cell.width / 2
+    && Math.abs(cell.z - z) <= cell.depth / 2);
+  const start = map.spawns[0];
+  const goal = { x: -8, z: 6.5 };
+  const { route } = planWalk(map, walker, start, [], goal);
+  assert.deepEqual(route.at(-1), goal);
+  assert.ok(route.some(({ x }) => x < -10));
+  let from = start;
+  for (const to of route) {
+    for (let i = 0; i <= 20; i++) {
+      assert.ok(covered(from.x + (to.x - from.x) * i / 20, from.z + (to.z - from.z) * i / 20));
+    }
+    from = to;
+  }
+  for (const { x, z } of ground) {
+    for (const dx of [-0.4, 0, 0.4]) {
+      for (const dz of [-0.4, 0, 0.4]) {
+        if (walker.free(x + dx, z + dz)) assert.ok(covered(x + dx, z + dz), `Suelo oculto: ${x + dx}, ${z + dz}`);
+      }
+    }
+  }
 });
 
 test('los acabados de 512 px son deterministas sin Canvas2D.roundRect', () => {
