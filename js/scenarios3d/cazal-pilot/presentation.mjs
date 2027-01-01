@@ -6,10 +6,10 @@ import { buildWater } from './water.mjs';
 import { dryGround, waterZones } from './water-layout.mjs';
 
 const lighting = {
-  sky: '#504d46', ambient: '#c8c2b3', groundColor: '#6a605c', ambientIntensity: 1.85,
-  sun: '#a8a7a0', sunIntensity: 0.28, sunShadows: false
+  sky: '#382824', ambient: '#dac4aa', groundColor: '#565363', ambientIntensity: 1.08,
+  sun: '#ff9b50', sunIntensity: 1.8, sunPosition: [12, 8, -17], sunShadows: false
 };
-const atmosphere = { fogColor: '#504d46', fogNear: 32, fogFar: 56 };
+const atmosphere = { fogColor: '#382824', fogNear: 34, fogFar: 59 };
 
 export function cazalPresentation(map) {
   if (!isCazalStreet(map)) return null;
@@ -21,7 +21,10 @@ export function cazalPresentation(map) {
     lighting,
     atmosphere,
     decorate(object, group) {
-      if (object.type === 'water_pool') group.visible = false;
+      if (object.type === 'brazier') {
+        group.visible = false;
+        if (group.userData.light) group.userData.light.visible = false;
+      } else if (object.type === 'water_pool') group.visible = false;
       else facades(object, group);
     },
     ground(root, cells) {

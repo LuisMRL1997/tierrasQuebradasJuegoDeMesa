@@ -33,7 +33,6 @@ export function createView(viewport, { presentationFor } = {}) {
   const scene = new THREE.Scene();
   const ambient = new THREE.HemisphereLight('#ffffff', '#2a2020', 1);
   const sun = new THREE.DirectionalLight('#ffffff', 1);
-  sun.position.set(6, 14, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   scene.add(ambient, sun, sun.target);
@@ -100,6 +99,7 @@ export function createView(viewport, { presentationFor } = {}) {
     ambient.intensity = lighting.ambientIntensity;
     sun.color.set(lighting.sun);
     sun.intensity = lighting.sunIntensity;
+    sun.position.set(...(lighting.sunPosition ?? [6, 14, 8]));
     sun.castShadow = lighting.sunShadows ?? true;
     const reach = Math.max(map.size.width, map.size.depth) / 2 + 2;
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });

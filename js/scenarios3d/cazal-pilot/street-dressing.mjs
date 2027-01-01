@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { terrainAt } from '../collision.mjs';
-import { dressBonfires } from './bonfires.mjs';
 import { curbLayout, streetClearance, streetGrates, streetPosts, wallNooks } from './street-layout.mjs';
 import { radialCanvas } from './textures.mjs';
 import { canvasTexture, industrialCanvas } from './industrial-textures.mjs';
@@ -106,8 +105,6 @@ export function dressStreet(root, map, own) {
       patch(glow, x, z + 0.35, 1.52, 1.23);
     }
   }
-  dressBonfires({ root, own, add, block, patch, shadow, glow, clear, stone, standard,
-    elevationAt: (x, z) => terrainAt(map, x, z).elevation });
   const dummy = new THREE.Object3D();
   for (const { geometry, material, items } of batches.values()) {
     const mesh = own(new THREE.InstancedMesh(geometry, material, items.length));
