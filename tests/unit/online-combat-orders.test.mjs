@@ -64,3 +64,41 @@ test('al rechazar una orden solo se fuerza el repintado si la cola no está repr
   assert.deepEqual(rejected, ['ILLEGAL_ACTION', 'ILLEGAL_ACTION']);
   assert.deepEqual(refreshes, [[view, true], [view, false]]);
 });
+
+test('el rechazo queda visible después del repintado y se limpia al mostrar una nueva revisión', async () => {
+  const view = { snapshot: { seq: 1, gameRevision: 1 } };
+  let displayed = -1;
+  let feedback = '';
+  let accepted = false;
+  const replay = createCombatReplay({
+    show(snapshot) {
+      if (snapshot.seq === displayed) return;
+      displayed = snapshot.seq;
+      feedback = '';
+    }
+  });
+  replay.accept(view.snapshot);
+  const { send } = createOnlineCombatOrders({
+    api: {
+      view: () => view,
+      async send() {
+        if (!accepted) return { accepted: false, error: 'ILLEGAL_ACTION' };
+        view.snapshot = { seq: 2, gameRevision: 2 };
+        return { accepted: true };
+      }
+    },
+    replay,
+    refresh(next, force) {
+      if (force) displayed = -1;
+      replay.accept(next.snapshot);
+    },
+    reject: error => { feedback = error; }
+  });
+  await send({ kind: 'prefs' });
+  assert.equal(displayed, 1);
+  assert.equal(feedback, 'ILLEGAL_ACTION');
+  accepted = true;
+  await send({ kind: 'prefs' });
+  assert.equal(displayed, 2);
+  assert.equal(feedback, '');
+});

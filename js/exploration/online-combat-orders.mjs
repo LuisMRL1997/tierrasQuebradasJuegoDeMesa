@@ -1,8 +1,8 @@
 export function createOnlineCombatOrders({ api, replay, displayedSeq, interactive, mine, refresh, reject }) {
   async function send(intent) {
     const result = await api.send(intent);
-    if (!result.accepted) reject(result.error);
     refresh(api.view(), !result.accepted && !replay.playing);
+    if (!result.accepted) reject(result.error);
   }
 
   function order(intent) {
