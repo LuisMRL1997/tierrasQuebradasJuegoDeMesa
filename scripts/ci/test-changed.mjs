@@ -6,7 +6,7 @@ import { repositoryFiles, changedFiles } from '../dev/repository-files.mjs';
 import { buildGraph, isTest } from '../dev/module-graph.mjs';
 import { findRoutes } from '../dev/module-routes.mjs';
 import { selectTests } from './test-selection.mjs';
-import { summarizeTap } from './test-report.mjs';
+import { summarizeTap, tapTimings } from './test-report.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const usage = 'Uso: node scripts/ci/test-changed.mjs [--base <ref>] [--dry-run] [--all]';
@@ -55,6 +55,11 @@ function runTests(files, full) {
   if (result.status === 0 && !(counts.tests > 0)) {
     console.error('Node terminó sin un recuento válido de pruebas; revisar el log.');
     process.exitCode = 1;
+  }
+  const slowest = tapTimings(output).sort((a, b) => b.ms - a.ms).slice(0, 5);
+  if (slowest.length) {
+    console.log('Pruebas más lentas:');
+    for (const item of slowest) console.log('  ' + (item.ms / 1000).toFixed(2) + ' s — ' + item.name);
   }
   console.log('Log completo: ' + relative(root, log));
 }
