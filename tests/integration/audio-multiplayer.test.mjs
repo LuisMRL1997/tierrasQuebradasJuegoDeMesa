@@ -12,6 +12,7 @@ import { familyTracks } from '../../js/audio/music.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { routeClick } from '../../js/combat3d/tile-highlights.mjs';
 import { createCombatReplay, MAX_BACKLOG, playSteps } from '../../js/exploration/combat-replay.mjs';
+import { collectSpoils } from '../../js/campaign/spoils.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
 import { createFootsteps, heardFrom, STRIDE } from '../../js/exploration/footsteps.mjs';
 import { createRecoverableRoomService, restoreRecoverableRoomService } from '../../server/room-checkpoint.mjs';
@@ -112,7 +113,7 @@ test('con acciones reproducidas la comparación de estados solo añade invocacio
 });
 
 const game = (patch = {}, exploration = {}) => ({
-  gold: 10, party: [{ id: 'p0', xp: 0, inventory: {} }], wallets: {}, containers: {},
+  gold: 10, party: [{ id: 'p0', inventory: {} }], wallets: {}, containers: {},
   exploration: { quests: {}, items: [], unlocked: [], encounters: [], discovered: [], visited: [], ...exploration },
   ...patch
 });
@@ -123,7 +124,7 @@ test('la campaña solo suena con cambios confirmados y no repite al volver a rec
   observer.observe(game(), { id: 'online' });
   const after = game({
     containers: { dump: { loot: { category: 'item', key: 'bread' } } },
-    party: [{ id: 'p0', xp: 5, inventory: { bread: 1 } }]
+    party: [{ id: 'p0', inventory: { bread: 1 } }], spoils: { pelea: { xp: 100 } }
   }, { quests: { limpieza: 'accepted' }, unlocked: ['puerta'], pingCount: 1, discovered: ['mercado'] });
   observer.observe(after, { id: 'online' });
   observer.observe(after, { id: 'online' });
@@ -140,9 +141,9 @@ test('comprar, cobrar monedas y empezar un combate suenan cada uno a lo suyo', (
   const played = [];
   const observer = createCampaignObserver(id => played.push(id));
   observer.observe(game());
-  observer.observe(game({ gold: 8, party: [{ id: 'p0', xp: 0, inventory: { knife: 1 } }] }));
+  observer.observe(game({ gold: 8, party: [{ id: 'p0', inventory: { knife: 1 } }] }));
   assert.deepEqual(played.splice(0), ['campaign.trade']);
-  observer.observe(game({ gold: 12, party: [{ id: 'p0', xp: 0, inventory: { knife: 1 } }] }));
+  observer.observe(game({ gold: 12, party: [{ id: 'p0', inventory: { knife: 1 } }] }));
   assert.deepEqual(played.splice(0), ['campaign.coins']);
   observer.observe(game({ gold: 12 }, { combat: {} }));
   observer.observe(game({ gold: 30 }, { combat: {} }));
@@ -294,4 +295,18 @@ test('pulsar un enemigo lejano presenta la arrojadiza lanzada, no «Mover»', ()
   assert.notEqual(hit.action, 'Mover');
   const units = new Map([[hit.sourceId, { id: hit.sourceId, x: 0, y: 0 }], [hit.targetId, { id: hit.targetId, x: 3, y: 0 }]]);
   assert.ok(planCombatSounds(hit, units).some(cue => cue.id === 'combat.throw'));
+});
+
+test('la experiencia de una victoria en campaña suena al volver del combate', () => {
+  const played = [];
+  const observer = createCampaignObserver(id => played.push(id));
+  const state = game({ party: [{ id: 'p0', level: 1, inventory: {} }] });
+  observer.observe(state, { id: 'online' });
+  observer.observe({ ...state, exploration: { ...state.exploration, combat: {} } }, { id: 'online' });
+  const won = structuredClone(state);
+  assert.equal(collectSpoils(won, { encounterId: 'pelea', goldBefore: won.gold }), true);
+  played.length = 0;
+  observer.observe(won, { id: 'online' });
+  observer.observe(won, { id: 'online' });
+  assert.deepEqual(played, ['campaign.xp']);
 });

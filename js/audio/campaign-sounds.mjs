@@ -20,7 +20,8 @@ export function campaignSnapshot(state) {
   }
   return {
     money: (state.gold ?? 0) + total(state.wallets),
-    xp: party.reduce((sum, hero) => sum + (hero.xp ?? 0), 0),
+    // La experiencia de cada victoria queda anotada con su botín.
+    xp: Object.values(state.spoils ?? {}).reduce((sum, entry) => sum + (entry.xp ?? 0), 0),
     items,
     relics: (state.relicInventory ?? []).length,
     containers: new Map(Object.entries(state.containers ?? {})),
