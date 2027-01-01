@@ -34,6 +34,12 @@ export function createNavigationDialog(document, { select, track, closed }) {
   const body = element('div', { class: 'navigation-body' });
   dialog.append(head, body);
   document.body.append(dialog);
+  const window = document.defaultView;
+  // La conversación de detrás también escucha Escape: con la ventana abierta, la pulsación es solo suya.
+  function keepEscape(event) {
+    if (dialog.open && event.key === 'Escape') event.stopPropagation();
+  }
+  window.addEventListener('keydown', keepEscape, true);
   let tab = 'map';
   let model = null;
 
@@ -130,6 +136,7 @@ export function createNavigationDialog(document, { select, track, closed }) {
     close() { if (dialog.open) dialog.close(); },
     dispose() {
       this.close();
+      window.removeEventListener('keydown', keepEscape, true);
       dialog.remove();
     }
   };

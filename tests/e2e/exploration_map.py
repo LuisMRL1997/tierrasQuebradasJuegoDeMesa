@@ -81,7 +81,17 @@ def solo(browser, origin, errors):
     expect(minimap.locator(".map-self")).not_to_have_attribute("transform", before)
     page.keyboard.up("d")
 
-    talk(page, 9, -9.3, "barrendera", "Recogeremos las bolsas.")
+    # Escape cierra solo el diario, no la conversación que queda detrás.
+    place(page, 9, -9.3, "barrendera")
+    page.locator("#action").click()
+    expect(page.locator("#dialog")).to_be_visible()
+    page.keyboard.press("j")
+    expect(page.locator("#navigation")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#navigation")).to_be_hidden()
+    expect(page.locator("#dialog")).to_be_visible()
+    page.get_by_role("button", name="Recogeremos las bolsas.").click()
+    page.locator("#dialog > button").click()
     page.locator("#journal-open").click()
     active = page.locator('.journal-group[data-status="active"]')
     expect(active.locator('[data-quest="limpieza-ciudad"]')).to_contain_text("0/10 bolsas recogidas")
