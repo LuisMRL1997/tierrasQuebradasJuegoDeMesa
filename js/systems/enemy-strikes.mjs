@@ -36,7 +36,7 @@ export function createEnemyStrikes(context) {
    if(!(0,context.alive)(e)||!(0,context.alive)(t)||(0,context.immune31)(t))return;
    let guard=0;
    if(!area){
-    [t,guard]=(0,context.interceptAttack)((0,context.territoryIntercept)(t));
+    [t,guard]=(0,context.interceptAttack)((0,context.territoryIntercept)(t),e);
     if(t.baReady){(0,context.preparedCounter)(t,e);return}
    }
    const n=Math.max(0,base+Math.floor((e.cunning||0)/(area?3:2))+(e.spell53||0)+(e.weapon57||0)+aura57()+flesh61(e)+Math.floor((e.versatility53||0)/3)-guard-(e.corrupt||0)-(0,context.calmValue)(e)-(0,context.enemyAirWeak)(e)-(e.evChill?.damage||0)-(e.acForceDebuff?.penalty||0)-(0,context.fearCut)(e));
@@ -56,7 +56,7 @@ export function createEnemyStrikes(context) {
    if(!(0,context.alive)(e)||!(0,context.alive)(t)||(0,context.immune31)(t))return 0;
    let block=0;
    if(!area){
-    [t,block]=(0,context.interceptAttack)((0,context.territoryIntercept)(t));
+    [t,block]=(0,context.interceptAttack)((0,context.territoryIntercept)(t),e);
     if(t.baReady){(0,context.preparedCounter)(t,e);return 0}
    }
    const weapon=melee?e.dmg+(e.improve62||0):Math.floor((e.versatility53||0)/3);

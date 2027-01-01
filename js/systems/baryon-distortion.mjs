@@ -1,3 +1,4 @@
+import { isRegionBoss } from '../data/region-foes.mjs';
 // Reglas de Barión: Disformidad y mutaciones.
 export function createBaryonDistortion(context) {
   function distRank(p,k){
@@ -22,7 +23,7 @@ export function createBaryonDistortion(context) {
     return distCount(t)>=2?1+Number(distRank(distSource(t,1),'distDegeneration')===2):0
   }
   function distBoss(t){
-    return t.id?.startsWith('e')&&t.aberration===false
+    return t.id?.startsWith('e')&&(t.aberration===false||isRegionBoss(t))
   }
   function distOwn(p,t){
     return !!t&&(0,context.alive)(t)&&t.id.startsWith('f')&&t.owner===p.id&&!t.herbal&&!t.spider

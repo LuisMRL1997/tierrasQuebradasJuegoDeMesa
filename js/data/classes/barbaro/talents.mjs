@@ -345,7 +345,8 @@ export const talents = {
   "baOrchestra3": ["Orquesta III", "Cada participante de Himno gana 1 Astucia adicional sobre el bono del rango II."],
   "baConductor3": ["Director de orquesta III", "Después de Himno, el primer grito no consume acción ni FV (excepto FV de Estampida); el segundo no consume acción."],
   "baFocus3": ["Concentración III", "Con 2 lanzamientos normales, Disparo concentrado no consume acciones ni FV."],
-  "baAim3": ["Puntería letal III", "Tras un crítico, el próximo Disparo potente no consume acciones ni FV. Una vez por turno."]
+  "baAim3": ["Puntería letal III", "Tras un crítico, el próximo Disparo potente no consume acciones ni FV. Una vez por turno."],
+  "baProtectInstinct": ["Instinto protector", "Al interceptar con Intervención, el atacante queda provocado hasta que termine su turno."]
 };
 
 export const groups = {
@@ -422,7 +423,8 @@ export const groups = {
     "baOrchestra3",
     "baConductor3",
     "baFocus3",
-    "baAim3"
+    "baAim3",
+    "baProtectInstinct"
   ],
   "options": [
     "baStrength",
@@ -531,7 +533,8 @@ export const groups = {
     "baOrchestra3",
     "baConductor3",
     "baFocus3",
-    "baAim3"
+    "baAim3",
+    "baProtectInstinct"
   ]
 };
 
@@ -552,6 +555,7 @@ const families={
   baInitStrike:[1,['offense'],{}],
   baStone:[1,['offense'],affinity(throws,'Refuerza los lanzamientos de piedra.')],
   baBodyguard:[1,['defense'],linked({skill:'intervene'},'Potencia Intervención.')],
+  baProtectInstinct:[3,['defense','control'],linked({skill:'intervene'},'Provoca al enemigo cuyo ataque interceptas.')],
   baVoice:[1,['offense','support'],linked(shouts,'Potencia tus gritos.')],
   baCorner:[3,['offense'],linked(frenzies,'Necesita un Frenesí activo.')],
   baCleave:[3,['offense'],{}],
