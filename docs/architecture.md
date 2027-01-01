@@ -4,7 +4,7 @@ Estado vigente tras la fase 10.4. El juego es una aplicación de navegador con m
 
 La fase 10.5A añade un [adaptador privado de recuperación del motor](multiplayer-persistence.md) por reproducción verificable del historial. 10.5B añade un adaptador privado de salas que recupera miembros, secuencia, invitaciones, recibos y motor. Ninguno modifica aún el servidor que escucha en red ni los guardados locales.
 
-Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
+Este documento describe la arquitectura actual. Las reglas para trabajar están en [AGENTS.md](../AGENTS.md) y el [mapa de responsabilidades por áreas](agents/index.md); los comandos, suites y criterios de verificación, en [docs/testing.md](testing.md); el registro histórico de fases y equivalencias, en [docs/refactoring-history.md](refactoring-history.md); el diseño visual, en [guia_visual.md](../guia_visual.md); y el plan de multijugador, en [docs/multiplayer-design.md](multiplayer-design.md).
 
 ## Entrada y arranque
 
@@ -507,3 +507,7 @@ pero no rellena los recursos; el descanso físico restaura primero la armadura
 y luego calcula los máximos (individual y cooperativo). Los encantamientos
 temporales mantienen sus reglas propias. Véase la tabla completa de grados
 en [equipamiento rediseñado](equipment-redesign.md).
+
+## Herramientas de desarrollo (fuera del runtime)
+
+`scripts/dev/` consulta archivos y cambios de Git, referencias literales entre módulos y el mapa de responsabilidades; no carga el motor. `scripts/ci/test-changed.mjs` utiliza ese análisis para seleccionar pruebas locales o ejecutar toda la suite de Node, guardando un diagnóstico TAP en la carpeta ignorada `.devtools/`. Las herramientas usan solo módulos nativos de Node y Git; no alteran las dependencias de ejecución ni la CI completa. Ver [ciclo rápido de desarrollo](testing.md#ciclo-rápido-de-desarrollo).
