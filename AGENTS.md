@@ -67,6 +67,7 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Si el cambio trata de… | Empezar en | Prueba que lo cubre |
 | --- | --- | --- |
 | Atributos de especialización y Adaptabilidad del Zahorí | `js/systems/baryon-affinity.mjs`, `js/systems/player-attributes.mjs` | `tests/integration/baryon-affinity.test.mjs` |
+| Encuentros, contenedores, puestos, recompensas, señales y salida de una región | `js/exploration/region-encounters.mjs`, `containers-page.mjs`, `js/engine/campaign-region.mjs`, `js/campaign/rewards.mjs` | `tests/integration/campaign-region-block3.test.mjs` |
 | Coordinar guardado, carga, apertura e importación de campañas | `js/systems/save-session.mjs` | `tests/integration/save-session.test.mjs` |
 | Guardar, leer o listar campañas | `js/storage/saves.mjs` | `tests/integration/saves.test.mjs` |
 | Inicializar campañas y aplicar migraciones en orden | `js/systems/save-initialization.mjs` | `tests/integration/campaign-persistence-regression.test.mjs` |
@@ -146,6 +147,8 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
 | Preparación de encuentros, reinicios y generación inicial de enemigos | `js/systems/combat-encounter.mjs` | `tests/unit/combat-encounter.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
 | Resolución de encuentros, limpieza de invocaciones y entrega de recompensas | `js/systems/combat-outcome.mjs` | `tests/unit/combat-outcome.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
+| Región semiabierta: piezas únicas, enemigos propios, escalado, tablas de botín y contenedores | `js/data/{unique-gear,region-foes,encounter-scaling,loot-tables}.mjs`, `js/systems/{encounter-scaling,region-foe-strikes,serpent-dagger,snake-venom,unique-gear}.mjs`, `js/campaign/containers.mjs` | `tests/integration/campaign-region-block1.test.mjs` |
+| Región de Cazal: subzonas, comerciantes, misiones y señales sobre los PNJ | `js/data/{quests.mjs,regions/}`, `js/exploration/{quest-progress,quest-indicators,indicator-sprites}.mjs`, `assets/scenarios/cazal-*.json` | `tests/integration/campaign-region-block2.test.mjs` |
 | Daño, defensas y protección | `js/systems/combat-damage.mjs`, `js/systems/damage-balance.mjs` | `tests/unit/damage-balance.test.mjs`, `tests/integration/attribute-damage-balance.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Curación y recuperación de PS | `js/systems/combat-healing.mjs` | `tests/integration/combat-equivalence.test.mjs` |
 | Daño periódico, quemaduras, veneno y hemorragias | `js/systems/combat-periodic.mjs` | `tests/integration/combat-equivalence.test.mjs` |

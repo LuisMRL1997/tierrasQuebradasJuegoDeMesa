@@ -23,6 +23,8 @@
   "maps": {
     "alveric-office": { "label": "Oficina de Alveric", "file": "alveric-office.json", "category": "cazal", "modes": ["exploration"] },
     "cazal-streets": { "label": "Calles de Cazal", "file": "cazal-streets.json", "category": "cazal", "modes": ["exploration"] },
+    "cazal-sewers": { "label": "Alcantarillas de Cazal", "file": "cazal-sewers.json", "category": "subsuelo", "modes": ["exploration"] },
+    "cazal-mafia-house": { "label": "Edificio del mafioso", "file": "cazal-mafia-house.json", "category": "cazal", "modes": ["exploration"] },
     "cazal-warehouse": { "label": "Almacén de la esquina", "file": "cazal-warehouse.json", "category": "cazal", "modes": ["exploration"] },
     "academy-classroom": { "label": "Aula de la academia", "file": "academy-classroom.json", "category": "academia", "modes": ["exploration"] },
     "shipwreck-beach": { "label": "Playa del naufragio", "file": "shipwreck-beach.json", "category": "costa", "modes": ["exploration", "combat"] },

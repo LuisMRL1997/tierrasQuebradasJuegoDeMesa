@@ -8,6 +8,9 @@ import { figure } from '../exploration/party-members.mjs';
 import { createOnlineResults } from '../exploration/online-results.mjs';
 import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
+import { containerType, merchantStock } from '../exploration/region-encounters.mjs';
+import { questProgress } from '../exploration/quest-progress.mjs';
+import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
@@ -53,7 +56,7 @@ function start(api) {
       $('manage').setAttribute('aria-label', pending.length ? 'Personajes (hay decisiones pendientes)' : 'Personajes');
     }
 
-    async function service(kind) {
+    async function service(kind, id) {
       if (kind === 'rest') {
         const result = await send({ kind: 'manage', op: 'rest', args: [] });
         if (result.accepted) {
@@ -62,7 +65,10 @@ function start(api) {
         }
         return;
       }
-      await onlineManageInOverlay(document.body, { api, mode: kind === 'merchant' ? 'shop' : 'characters' });
+      await onlineManageInOverlay(document.body, {
+        api, mode: kind === 'merchant' ? 'shop' : 'characters',
+        stock: kind === 'merchant' ? merchantStock(exploration.map.id, id) : null
+      });
     }
 
     const game = () => api.view().snapshot.game;
@@ -75,7 +81,9 @@ function start(api) {
     const at = pose => ({ x: pose.x, z: pose.z, rotation: pose.rotation });
 
     const remote = {
-      use: (target, pose) => send({ kind: 'interact', ...at(pose), target }),
+      use: (target, pose) => send({
+        kind: containerType(scenario, target) ? 'search' : 'interact', ...at(pose), target
+      }),
       choose: option => send({ kind: 'choose', option }),
       near: pose => send({ kind: 'move', ...at(pose) }),
       moved(pose, moving) {
@@ -97,6 +105,42 @@ function start(api) {
       }
     };
 
+    // Para quien juega, «presentes» son los que están en su mismo escenario.
+    const local = exploring => {
+      const here = scenarioOf(exploring, own);
+      return {
+        ...exploring, scenario: here,
+        participants: exploring.participants.map(item =>
+          ({ ...item, connected: item.connected && scenarioOf(exploring, item.id) === here }))
+      };
+    };
+    const places = new Map();
+    let pinged = 0;
+
+    async function whereabouts(id) {
+      if (!places.has(id)) places.set(id, (await loadMap(id)).name);
+      return places.get(id);
+    }
+
+    async function locate(state) {
+      const next = state.exploration;
+      const me = next.participants.find(item => item.id === own);
+      const lines = await Promise.all(state.party.map(async (unit, index) => {
+        const mate = next.participants[index];
+        if (mate.id === own) return null;
+        const there = scenarioOf(next, mate.id);
+        const distance = there === scenarioOf(next, own) ? ` · a ${Math.round(Math.hypot(mate.x - me.x, mate.z - me.z))} m` : '';
+        return `${unit.name}: ${await whereabouts(there)}${distance}`;
+      }));
+      $('teammates').textContent = lines.filter(Boolean).join(' · ');
+      const [from, ping] = Object.entries(next.pings ?? {}).sort((a, b) => b[1].count - a[1].count)[0] ?? [];
+      if (!ping || ping.count <= pinged) return;
+      pinged = ping.count;
+      const caller = state.party[Number(from.slice(1)) - 1]?.name;
+      const place = await whereabouts(ping.scenario);
+      $('status').textContent = from === own ? 'Has señalado este lugar.' : `${caller} señala algo en ${place}.`;
+    }
+
     function roster(state) {
       const snapshot = api.view().snapshot;
       $('roster').replaceChildren(...state.party.map(unit => {
@@ -107,13 +151,17 @@ function start(api) {
       }));
       const { quests } = state.exploration;
       $('journal').textContent = [`${state.wallets?.[hero] ?? 0} monedas en tu bolsa.`, ...Object.entries(quests)
-        .map(([id, status]) => `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'})`)].join(' ');
+        .map(([id, status]) => {
+          const progress = status === 'accepted' && questProgress(state.exploration, id);
+          const detail = progress ? `, ${progress.done}/${progress.total} ${progress.unit}` : '';
+          return `${id.replaceAll('-', ' ')} (${status === 'done' ? 'completada' : 'aceptada'}${detail})`;
+        })].join(' ');
     }
 
     async function show(state) {
       loading = true;
       try {
-        const next = state.exploration;
+        const next = local(state.exploration);
         if (!exploration) {
           exploration = createExploration({
             view, loadMap, events, remote, service,
@@ -131,9 +179,9 @@ function start(api) {
         scenario = next.scenario;
         resting = null;
         await exploration.enter(await loadMap(next.scenario), undefined,
-          next.participants.map(({ id, x, z, rotation }) => ({ id, x, z, rotation })));
+          next.participants.filter(item => item.connected).map(({ id, x, z, rotation }) => ({ id, x, z, rotation })));
         // La sala puede cerrarse, y con ella la partida, mientras carga el mapa.
-        if (game()) exploration.sync(game().exploration);
+        if (game()) exploration.sync(local(game().exploration));
       } finally {
         loading = false;
       }
@@ -161,14 +209,15 @@ function start(api) {
       progress.follow(state, { id: 'online' });
       notice(state);
       if (state.phase === 'battle') return fight.open();
-      if (state.exploration.scenario !== scenario) return show(state);
-      exploration.sync(state.exploration);
+      locate(state).catch(() => {});
+      if (scenarioOf(state.exploration, own) !== scenario) return show(state);
+      exploration.sync(local(state.exploration));
       const talk = state.exploration.talks[own];
       const key = talk ? JSON.stringify(talk) : null;
       if (key !== talking) {
         talking = key;
         const map = exploration.map;
-        exploration.talkRemote(talk?.page, map?.interactions.find(item => item.id === talk?.item)?.kind);
+        exploration.talkRemote(talk?.page, map?.interactions.find(item => item.id === talk?.item)?.kind, talk?.item);
       }
       results.show(state);
     }
@@ -186,6 +235,12 @@ function start(api) {
     $('rotate-right').onclick = () => exploration?.rotate(1);
     $('zoom-in').onclick = () => view.setZoom(view.zoom - 2);
     $('zoom-out').onclick = () => view.setZoom(view.zoom + 2);
+    $('ping').onclick = () => {
+      if (!exploration?.map) return;
+      const { x, z } = exploration.state();
+      const { rotation } = exploration.story.participants.find(item => item.id === own);
+      send({ kind: 'ping', x, z, rotation });
+    };
     $('manage').onclick = () => exploration?.attend('characters');
     $('effects').onchange = () => view.setEffects($('effects').value);
     $('leave').onclick = () => {

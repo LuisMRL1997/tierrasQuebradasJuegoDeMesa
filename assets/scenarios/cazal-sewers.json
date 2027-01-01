@@ -1,0 +1,2384 @@
+{
+ "version": 1,
+ "id": "cazal-sewers",
+ "name": "Alcantarillas de Cazal",
+ "size": {
+  "width": 48,
+  "depth": 48
+ },
+ "ground": "stone",
+ "lighting": {
+  "time": "interior",
+  "ambientIntensity": 2.2
+ },
+ "objects": [
+  {
+   "type": "muro",
+   "x": -22.0,
+   "z": 13.0,
+   "id": "muro-b2-1",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -21.0,
+   "z": 12.0,
+   "id": "muro-b2-2",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -22.0,
+   "z": 15.0,
+   "id": "muro-b2-3",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -22.0,
+   "z": 17.0,
+   "id": "muro-b2-4",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -21.0,
+   "z": 18.0,
+   "id": "muro-b2-5",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": -3.0,
+   "id": "muro-b2-6",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -19.0,
+   "z": -4.0,
+   "id": "muro-b2-7",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": -1.0,
+   "id": "muro-b2-8",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": 1.0,
+   "id": "muro-b2-9",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": 3.0,
+   "id": "muro-b2-10",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": 5.0,
+   "id": "muro-b2-11",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -20.0,
+   "z": 7.0,
+   "id": "muro-b2-12",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -19.0,
+   "z": 8.0,
+   "id": "muro-b2-13",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -19.0,
+   "z": 12.0,
+   "id": "muro-b2-14",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -19.0,
+   "z": 18.0,
+   "id": "muro-b2-15",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -17.0,
+   "z": -4.0,
+   "id": "muro-b2-16",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -18.0,
+   "z": 9.0,
+   "id": "muro-b2-17",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -18.0,
+   "z": 11.0,
+   "id": "muro-b2-18",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -16.0,
+   "z": 13.0,
+   "id": "muro-b2-19",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -16.0,
+   "z": 15.0,
+   "id": "muro-b2-20",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -16.0,
+   "z": 17.0,
+   "id": "muro-b2-21",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -17.0,
+   "z": 18.0,
+   "id": "muro-b2-22",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -15.0,
+   "z": -4.0,
+   "id": "muro-b2-23",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -15.0,
+   "z": 12.0,
+   "id": "muro-b2-24",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -13.0,
+   "z": -4.0,
+   "id": "muro-b2-25",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -13.0,
+   "z": 12.0,
+   "id": "muro-b2-26",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -12.0,
+   "z": -17.0,
+   "id": "muro-b2-27",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -11.0,
+   "z": -18.0,
+   "id": "muro-b2-28",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -12.0,
+   "z": -15.0,
+   "id": "muro-b2-29",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -11.0,
+   "z": -14.0,
+   "id": "muro-b2-30",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -11.0,
+   "z": -4.0,
+   "id": "muro-b2-31",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -11.0,
+   "z": 12.0,
+   "id": "muro-b2-32",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -9.0,
+   "z": -18.0,
+   "id": "muro-b2-33",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -9.0,
+   "z": -14.0,
+   "id": "muro-b2-34",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": -3.0,
+   "id": "muro-b2-35",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -9.0,
+   "z": -4.0,
+   "id": "muro-b2-36",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": -1.0,
+   "id": "muro-b2-37",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": 1.0,
+   "id": "muro-b2-38",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": 3.0,
+   "id": "muro-b2-39",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": 5.0,
+   "id": "muro-b2-40",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -8.0,
+   "z": 7.0,
+   "id": "muro-b2-41",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -9.0,
+   "z": 12.0,
+   "id": "muro-b2-42",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -7.0,
+   "z": -18.0,
+   "id": "muro-b2-43",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -7.0,
+   "z": -14.0,
+   "id": "muro-b2-44",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -7.0,
+   "z": 8.0,
+   "id": "muro-b2-45",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -7.0,
+   "z": 12.0,
+   "id": "muro-b2-46",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -5.0,
+   "z": -18.0,
+   "id": "muro-b2-47",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -6.0,
+   "z": -13.0,
+   "id": "muro-b2-48",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -6.0,
+   "z": -11.0,
+   "id": "muro-b2-49",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -6.0,
+   "z": -9.0,
+   "id": "muro-b2-50",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -5.0,
+   "z": -8.0,
+   "id": "muro-b2-51",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -5.0,
+   "z": 8.0,
+   "id": "muro-b2-52",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -5.0,
+   "z": 12.0,
+   "id": "muro-b2-53",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -17.0,
+   "id": "muro-b2-54",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -3.0,
+   "z": -18.0,
+   "id": "muro-b2-55",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -15.0,
+   "id": "muro-b2-56",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -13.0,
+   "id": "muro-b2-57",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -3.0,
+   "z": -8.0,
+   "id": "muro-b2-58",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -3.0,
+   "z": 8.0,
+   "id": "muro-b2-59",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -3.0,
+   "z": 12.0,
+   "id": "muro-b2-60",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -1.0,
+   "z": -12.0,
+   "id": "muro-b2-61",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -7.0,
+   "id": "muro-b2-62",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -5.0,
+   "id": "muro-b2-63",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -3.0,
+   "id": "muro-b2-64",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": -1.0,
+   "id": "muro-b2-65",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 1.0,
+   "id": "muro-b2-66",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 3.0,
+   "id": "muro-b2-67",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 5.0,
+   "id": "muro-b2-68",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 7.0,
+   "id": "muro-b2-69",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 13.0,
+   "id": "muro-b2-70",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 15.0,
+   "id": "muro-b2-71",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 17.0,
+   "id": "muro-b2-72",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 19.0,
+   "id": "muro-b2-73",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -2.0,
+   "z": 21.0,
+   "id": "muro-b2-74",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": -1.0,
+   "z": 22.0,
+   "id": "muro-b2-75",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 1.0,
+   "z": -12.0,
+   "id": "muro-b2-76",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": -7.0,
+   "id": "muro-b2-77",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": -5.0,
+   "id": "muro-b2-78",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": -3.0,
+   "id": "muro-b2-79",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": -1.0,
+   "id": "muro-b2-80",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 1.0,
+   "id": "muro-b2-81",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 3.0,
+   "id": "muro-b2-82",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 5.0,
+   "id": "muro-b2-83",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 7.0,
+   "id": "muro-b2-84",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 13.0,
+   "id": "muro-b2-85",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 15.0,
+   "id": "muro-b2-86",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 17.0,
+   "id": "muro-b2-87",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 19.0,
+   "id": "muro-b2-88",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 2.0,
+   "z": 21.0,
+   "id": "muro-b2-89",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 1.0,
+   "z": 22.0,
+   "id": "muro-b2-90",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 3.0,
+   "z": -12.0,
+   "id": "muro-b2-91",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 3.0,
+   "z": -8.0,
+   "id": "muro-b2-92",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 3.0,
+   "z": 8.0,
+   "id": "muro-b2-93",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 3.0,
+   "z": 12.0,
+   "id": "muro-b2-94",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 5.0,
+   "z": -12.0,
+   "id": "muro-b2-95",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 5.0,
+   "z": -8.0,
+   "id": "muro-b2-96",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 5.0,
+   "z": 8.0,
+   "id": "muro-b2-97",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 5.0,
+   "z": 12.0,
+   "id": "muro-b2-98",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -23.0,
+   "id": "muro-b2-99",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 7.0,
+   "z": -24.0,
+   "id": "muro-b2-100",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -21.0,
+   "id": "muro-b2-101",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -19.0,
+   "id": "muro-b2-102",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -17.0,
+   "id": "muro-b2-103",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -15.0,
+   "id": "muro-b2-104",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 6.0,
+   "z": -13.0,
+   "id": "muro-b2-105",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 8.0,
+   "z": -9.0,
+   "id": "muro-b2-106",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 7.0,
+   "z": -8.0,
+   "id": "muro-b2-107",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 7.0,
+   "z": 8.0,
+   "id": "muro-b2-108",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 7.0,
+   "z": 12.0,
+   "id": "muro-b2-109",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 9.0,
+   "z": -24.0,
+   "id": "muro-b2-110",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 9.0,
+   "z": -10.0,
+   "id": "muro-b2-111",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 9.0,
+   "z": 8.0,
+   "id": "muro-b2-112",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 9.0,
+   "z": 12.0,
+   "id": "muro-b2-113",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 11.0,
+   "z": -24.0,
+   "id": "muro-b2-114",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 11.0,
+   "z": -10.0,
+   "id": "muro-b2-115",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 10.0,
+   "z": -1.0,
+   "id": "muro-b2-116",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 11.0,
+   "z": -2.0,
+   "id": "muro-b2-117",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 10.0,
+   "z": 1.0,
+   "id": "muro-b2-118",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 10.0,
+   "z": 3.0,
+   "id": "muro-b2-119",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 10.0,
+   "z": 5.0,
+   "id": "muro-b2-120",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 10.0,
+   "z": 7.0,
+   "id": "muro-b2-121",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 11.0,
+   "z": 12.0,
+   "id": "muro-b2-122",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 13.0,
+   "z": -24.0,
+   "id": "muro-b2-123",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 13.0,
+   "z": -10.0,
+   "id": "muro-b2-124",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 13.0,
+   "z": -2.0,
+   "id": "muro-b2-125",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 14.0,
+   "z": 3.0,
+   "id": "muro-b2-126",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 14.0,
+   "z": 5.0,
+   "id": "muro-b2-127",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 14.0,
+   "z": 7.0,
+   "id": "muro-b2-128",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 14.0,
+   "z": 9.0,
+   "id": "muro-b2-129",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 14.0,
+   "z": 11.0,
+   "id": "muro-b2-130",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 13.0,
+   "z": 12.0,
+   "id": "muro-b2-131",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 15.0,
+   "z": -24.0,
+   "id": "muro-b2-132",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 15.0,
+   "z": -10.0,
+   "id": "muro-b2-133",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 15.0,
+   "z": -2.0,
+   "id": "muro-b2-134",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 15.0,
+   "z": 2.0,
+   "id": "muro-b2-135",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 17.0,
+   "z": -24.0,
+   "id": "muro-b2-136",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 17.0,
+   "z": -10.0,
+   "id": "muro-b2-137",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 17.0,
+   "z": -2.0,
+   "id": "muro-b2-138",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 17.0,
+   "z": 2.0,
+   "id": "muro-b2-139",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -23.0,
+   "id": "muro-b2-140",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 19.0,
+   "z": -24.0,
+   "id": "muro-b2-141",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -21.0,
+   "id": "muro-b2-142",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -19.0,
+   "id": "muro-b2-143",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -17.0,
+   "id": "muro-b2-144",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -15.0,
+   "id": "muro-b2-145",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -13.0,
+   "id": "muro-b2-146",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 20.0,
+   "z": -11.0,
+   "id": "muro-b2-147",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 19.0,
+   "z": -10.0,
+   "id": "muro-b2-148",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 19.0,
+   "z": -2.0,
+   "id": "muro-b2-149",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 19.0,
+   "z": 2.0,
+   "id": "muro-b2-150",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 22.0,
+   "z": -1.0,
+   "id": "muro-b2-151",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 21.0,
+   "z": -2.0,
+   "id": "muro-b2-152",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "muro",
+   "x": 22.0,
+   "z": 1.0,
+   "id": "muro-b2-153",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   },
+   "rotation": 90
+  },
+  {
+   "type": "muro",
+   "x": 21.0,
+   "z": 2.0,
+   "id": "muro-b2-154",
+   "size": [
+    2,
+    2.2,
+    0.25
+   ],
+   "options": {
+    "material": "ladrillo"
+   }
+  },
+  {
+   "type": "canal_aguas",
+   "x": 1.2,
+   "z": 16,
+   "id": "canal-aguas-b2-1",
+   "size": [
+    0.8,
+    0.08,
+    4
+   ],
+   "solid": false
+  },
+  {
+   "type": "canal_aguas",
+   "x": 1.2,
+   "z": 4,
+   "id": "canal-aguas-b2-2",
+   "size": [
+    0.8,
+    0.08,
+    4
+   ],
+   "solid": false
+  },
+  {
+   "type": "canal_aguas",
+   "x": 1.2,
+   "z": -4,
+   "id": "canal-aguas-b2-3",
+   "size": [
+    0.8,
+    0.08,
+    4
+   ],
+   "solid": false
+  },
+  {
+   "type": "barrel",
+   "x": -21,
+   "z": 17,
+   "id": "barrel-b2-1"
+  },
+  {
+   "type": "barrel",
+   "x": 21,
+   "z": 0,
+   "id": "barrel-b2-2"
+  },
+  {
+   "type": "barrel",
+   "x": -11,
+   "z": -17,
+   "id": "barrel-b2-3"
+  }
+ ],
+ "spawns": [
+  {
+   "id": "entrada",
+   "x": 0,
+   "z": 19,
+   "rotation": 180
+  }
+ ],
+ "transitions": [
+  {
+   "id": "escalera",
+   "x": 0,
+   "z": 21,
+   "radius": 1,
+   "prompt": "Subir a la calle",
+   "target": "cazal-streets",
+   "spawn": "desde-alcantarillas"
+  }
+ ],
+ "interactions": [
+  {
+   "id": "serpientes",
+   "x": -14,
+   "z": 2,
+   "radius": 1.3,
+   "prompt": "Inspeccionar la cámara",
+   "title": "Nido de serpientes",
+   "text": "Siseos entre las tuberías y mudas de piel por todas partes.",
+   "kind": "encounter"
+  },
+  {
+   "id": "cocodrilo",
+   "x": 13,
+   "z": -18,
+   "radius": 1.3,
+   "prompt": "Acercarse al agua",
+   "title": "Guarida inundada",
+   "text": "Marcas de garras en el ladrillo. Algo muy grande duerme aquí.",
+   "kind": "encounter",
+   "hidden": true
+  },
+  {
+   "id": "nota-pocero",
+   "x": -19,
+   "z": 15,
+   "radius": 1.3,
+   "prompt": "Leer el cuaderno",
+   "title": "Cuaderno del pocero",
+   "text": "«Las serpientes anidan al oeste. Lo del fondo, al norte, ni mirarlo.»",
+   "kind": "clue"
+  }
+ ],
+ "combatRegions": [
+  {
+   "id": "camara-serpientes",
+   "name": "Cámara de las serpientes",
+   "region": {
+    "x": -19,
+    "z": -3,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
+  },
+  {
+   "id": "guarida-cocodrilo",
+   "name": "Guarida del cocodrilo",
+   "region": {
+    "x": 8,
+    "z": -23,
+    "columns": 10,
+    "rows": 10
+   },
+   "obstacleKind": "crate",
+   "keepScenery": true
+  }
+ ]
+}

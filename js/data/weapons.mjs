@@ -1,5 +1,6 @@
 import { appendWeaponEffects } from './equipment-effects.mjs';
 import { buildWeaponsCatalog } from './equipment-generators.mjs';
+import { SERPENT_DAGGER } from './unique-gear.mjs';
 
 // Definiciones base de las familias de armas. Los grados Mk y la escala final
 // de requisitos se generan de forma determinista en equipment-generators.mjs.
@@ -105,6 +106,12 @@ export const WEAPON_EFFECTS = redesign.effects;
 export const WEAPON_VISUALS = redesign.visuals;
 export const LEGACY_WEAPON_COUNT = redesign.originalCount;
 export const visibleWeapon = i => redesign.visibleFamilies.has(catalog.WEAPON_FAMILY[i]);
+
+// Las piezas únicas se añaden tras los grados generados para no mover índices guardados.
+export const SERPENT_DAGGER_ID = catalog.WEAP.push([...SERPENT_DAGGER]) - 1;
+catalog.WREQ.push(0);
+catalog.WEAPON_FAMILY.push(SERPENT_DAGGER_ID);
+export const UNIQUE_WEAPONS = new Set([SERPENT_DAGGER_ID]);
 
 export const WEAP = catalog.WEAP;
 export const WREQ = catalog.WREQ;

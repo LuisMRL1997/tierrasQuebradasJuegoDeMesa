@@ -75,7 +75,11 @@ export function createCombatPersonalActions(context) {
 
   function refillAmmo(p){
       const {THROW_ITEMS}=context;
-      p.inventory??={};for(const k of Object.keys(THROW_ITEMS))p.inventory[k]=startingAmmo(p,k)}
+      p.inventory??={};for(const k of Object.keys(THROW_ITEMS)){
+        // Primero se gasta la bolsa: de los encontrados queda como mucho lo que sobró.
+        const extra=Math.min(p.extraAmmo?.[k]??0,p.inventory[k]??0);
+        if(p.extraAmmo?.[k]!==undefined)p.extraAmmo[k]=extra;
+        p.inventory[k]=startingAmmo(p,k)+extra}}
 
   function throwGearBonus(p){
       return ammoEquipmentBonus(p,context.weaponFamily)}

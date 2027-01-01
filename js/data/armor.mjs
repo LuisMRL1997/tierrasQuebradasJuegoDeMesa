@@ -1,5 +1,6 @@
 import { COSTS_55 } from './equipment-progression.mjs';
 import { buildArmorCatalog } from './equipment-generators.mjs';
+import { CROCODILE_CUIRASS } from './unique-gear.mjs';
 
 // Definiciones base de las armaduras. Los grados Mk y la escala final de
 // requisitos se generan de forma determinista en equipment-generators.mjs.
@@ -74,6 +75,10 @@ export const BASE_ARM = [
 ];
 
 const catalog = buildArmorCatalog(BASE_ARM);
+
+// Se añade tras generar las bandas de enemigos, que así nunca la reparten.
+export const CROCODILE_CUIRASS_ID = catalog.ARM.push({ ...CROCODILE_CUIRASS }) - 1;
+export const UNIQUE_ARMOR = new Set([CROCODILE_CUIRASS_ID]);
 
 // Retenemos los índices, nombres, precios y requisitos antiguos. Las familias
 // redundantes pasan a ser variantes de uno de los seis tipos actuales.

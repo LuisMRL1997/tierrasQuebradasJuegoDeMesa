@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { historicArmor, historicFamilies, historicRequirements, historicWeapons } from '../helpers/historic-catalogs.mjs';
 import * as catalogs from '../../js/data/catalogs.mjs';
 import * as attributes from '../../js/data/attributes.mjs';
 import * as abilityData from '../../js/data/abilities.mjs';
@@ -53,10 +54,12 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(Object.keys(catalogs.S).length, 294);
   assert.equal(Object.keys(talents.TAL).length, 705);
   assert.equal(classCatalog.ULT.length, 18);
-  assert.equal(catalogs.WEAP.length, 556);
-  assert.equal(catalogs.ARM.length, 217);
+  assert.equal(historicWeapons.length, 556);
+  assert.equal(catalogs.WEAP.length, 557);
+  assert.equal(historicArmor.length, 217);
+  assert.equal(catalogs.ARM.length, 218);
   assert.equal(Object.keys(throwables.THROW_ITEMS).length, 5);
-  assert.equal(Object.keys(relics.REL).length, 37);
+  assert.equal(Object.keys(relics.REL).length, 40);
   assert.equal(Object.keys(relics.RELIC_CATALOG).length, 30);
   assert.equal(Object.keys(progression.BOOKS).length, 11);
   assert.equal(Object.keys(progression.TRAITS).length, 20);
@@ -207,12 +210,12 @@ test('los generadores de equipo preservan hashes, orden y ejemplos catalogados',
     AMMO_BAGS: '82fa79b5b44f7ed638fc5058a9e9e08e853d58c027b03284645187ba69b5f3a0'
   };
   const actual = {
-    WEAP: catalogs.WEAP,
-    WREQ: catalogs.WREQ,
+    WEAP: historicWeapons,
+    WREQ: historicRequirements,
     WEAPON_ATTRS: catalogs.WEAPON_ATTRS,
     OFFHAND: catalogs.OFFHAND,
-    ARM: catalogs.ARM,
-    WEAPON_FAMILY: catalogs.WEAPON_FAMILY,
+    ARM: historicArmor,
+    WEAPON_FAMILY: historicFamilies,
     SPELL_ADJUSTMENT_093: catalogs.SPELL_ADJUSTMENT_093,
     COSTS_55: equipmentProgression.COSTS_55,
     LEGACY_WEAPON_REQUIREMENTS_55: catalogs.LEGACY_WEAPON_REQUIREMENTS_55,
@@ -235,19 +238,19 @@ test('los generadores de equipo preservan hashes, orden y ejemplos catalogados',
   assert.deepEqual(Object.keys(weaponsModule.BASE_WEAPON_ATTRS), ['9', '10', '11']);
   assert.equal(armorModule.BASE_ARM.length, 11);
   assert.deepEqual(Object.keys(offhandsModule.BASE_OFFHAND), ['none', 'shield', 'knife', 'focus', 'manual', 'cell']);
-  assert.equal(catalogs.WEAP.length, 556);
-  assert.equal(catalogs.WREQ.length, 556);
-  assert.equal(catalogs.WEAPON_FAMILY.length, 556);
+  assert.equal(historicWeapons.length, 556);
+  assert.equal(historicRequirements.length, 556);
+  assert.equal(historicFamilies.length, 556);
   assert.equal(Object.keys(catalogs.WEAPON_ATTRS).length, 83);
   assert.equal(Object.keys(catalogs.OFFHAND).length, 211);
-  assert.equal(catalogs.ARM.length, 217);
+  assert.equal(historicArmor.length, 217);
   assert.equal(catalogs.LEGACY_WEAPON_REQUIREMENTS_55.length, 134);
   assert.equal(catalogs.LEGACY_ARMOR_REQUIREMENTS_55.length, 107);
   assert.equal(Object.keys(catalogs.LEGACY_OFFHAND_REQUIREMENTS_55).length, 51);
   assert.deepEqual(equipmentProgression.COSTS_55, [0, 1, 3, 5, 7, 10, 12, 15, 17, 20, 22, 25, 27, 30, 32, 35, 37, 40, 42, 45, 47, 50]);
   assert.deepEqual(catalogs.SPELL_ADJUSTMENT_093, { 4: 1, 30: -2 });
   // Las familias antiguas ocultas preservan sus filas e identificadores.
-  assert.equal(hash(catalogs.WEAP.slice(0,277).filter((_,i)=>![0,1,3,8].includes(catalogs.WEAPON_FAMILY[i]))),
+  assert.equal(hash(historicWeapons.slice(0,277).filter((_,i)=>![0,1,3,8].includes(historicFamilies[i]))),
     '14a33d421c85cbc8e0afa2662356970f3e657c462d24650b90c97a50365e8d77');
   assert.deepEqual(catalogs.WEAP[0], ['Espada', 2, 1, 1, 'Sin efectos adicionales.']);
   assert.equal(catalogs.WEAP[11][0], 'Amplificador de campo');
@@ -286,11 +289,11 @@ test('los generadores de equipo preservan hashes, orden y ejemplos catalogados',
   for (const cost of equipmentProgression.COSTS_55) {
     const bucket = catalogs.ARMOR_BUCKETS_55.get(cost);
     assert.ok(Array.isArray(bucket), `bucket ${cost}`);
-    assert.deepEqual(bucket, catalogs.ARM.flatMap((armor, index) => armor.req === cost ? [index] : []));
+    assert.deepEqual(bucket, historicArmor.flatMap((armor, index) => armor.req === cost ? [index] : []));
     allArmorIndices.push(...bucket);
   }
-  assert.equal(allArmorIndices.length, catalogs.ARM.length);
-  assert.equal(new Set(allArmorIndices).size, catalogs.ARM.length);
+  assert.equal(allArmorIndices.length, historicArmor.length);
+  assert.equal(new Set(allArmorIndices).size, historicArmor.length);
   assert.deepEqual(Object.keys(catalogs.OFFHAND).slice(0, 17),
     ['none', 'shield', 'knife', 'focus', 'manual', 'cell', 'shield1', 'knife1', 'focus1', 'manual1', 'cell1', 'shield2', 'knife2', 'focus2', 'manual2', 'cell2', 'shield3']);
   assert.equal(catalogs.OFFHAND.none.req, 0);
@@ -366,14 +369,14 @@ test('los generadores de equipo son puros e independientes de sus catálogos exp
   const builtArmor = equipmentGenerators.buildArmorCatalog(frozenArmor);
   const builtOffhand = equipmentGenerators.buildOffhandCatalog(frozenOffhand);
   appendWeaponEffects(builtWeapons);appendOffhandEffects(builtOffhand);
-  assert.equal(serialize(builtWeapons.WEAP), serialize(catalogs.WEAP));
-  assert.equal(serialize(builtWeapons.WREQ), serialize(catalogs.WREQ));
+  assert.equal(serialize(builtWeapons.WEAP), serialize(historicWeapons));
+  assert.equal(serialize(builtWeapons.WREQ), serialize(historicRequirements));
   assert.equal(serialize(builtWeapons.WEAPON_ATTRS), serialize(catalogs.WEAPON_ATTRS));
-  assert.equal(serialize(builtWeapons.WEAPON_FAMILY), serialize(catalogs.WEAPON_FAMILY));
+  assert.equal(serialize(builtWeapons.WEAPON_FAMILY), serialize(historicFamilies));
   assert.equal(serialize(builtWeapons.SPELL_ADJUSTMENT_093), serialize(catalogs.SPELL_ADJUSTMENT_093));
   assert.equal(serialize(builtWeapons.LEGACY_WEAPON_REQUIREMENTS_55), serialize(catalogs.LEGACY_WEAPON_REQUIREMENTS_55));
-  assert.equal(serialize(armorModule.redesignArmor(builtArmor.ARM)), serialize(catalogs.ARM));
-  assert.equal(serialize(builtArmor.ARM), serialize(armorModule.ENEMY_ARM));
+  assert.equal(serialize(armorModule.redesignArmor(builtArmor.ARM)), serialize(historicArmor));
+  assert.equal(serialize(builtArmor.ARM), serialize(armorModule.ENEMY_ARM.slice(0, builtArmor.ARM.length)));
   assert.equal(serialize(builtArmor.LEGACY_ARMOR_REQUIREMENTS_55), serialize(catalogs.LEGACY_ARMOR_REQUIREMENTS_55));
   assert.equal(serialize([...builtArmor.ARMOR_BUCKETS_55]), serialize([...catalogs.ARMOR_BUCKETS_55]));
   assert.equal(serialize(builtOffhand.OFFHAND), serialize(catalogs.OFFHAND));
@@ -403,14 +406,18 @@ test('los generadores de equipo son puros e independientes de sus catálogos exp
   assert.equal(catalogs.ARM[0].name, 'Ropa de aprendiz');
   assert.equal(catalogs.OFFHAND.focus.attrs[3], 2);
   assert.equal(catalogs.OFFHAND.shield.name, 'Escudo antidisturbios');
-  assert.equal(serialize(builtWeaponsAgain.WEAP), serialize(catalogs.WEAP));
-  assert.equal(serialize(armorModule.redesignArmor(builtArmorAgain.ARM)), serialize(catalogs.ARM));
+  assert.equal(serialize(builtWeaponsAgain.WEAP), serialize(historicWeapons));
+  assert.equal(serialize(armorModule.redesignArmor(builtArmorAgain.ARM)), serialize(historicArmor));
   assert.equal(serialize(builtOffhandAgain.OFFHAND), serialize(catalogs.OFFHAND));
   assert.equal(serialize([weaponsModule.BASE_WEAP, weaponsModule.BASE_WREQ, weaponsModule.BASE_WEAPON_ATTRS]), serialize(frozenWeapons));
   assert.equal(serialize(armorModule.BASE_ARM), serialize(frozenArmor));
   assert.equal(serialize(offhandsModule.BASE_OFFHAND), serialize(frozenOffhand));
   const exported = {
     ...catalogs,
+    WEAP: historicWeapons,
+    WREQ: historicRequirements,
+    WEAPON_FAMILY: historicFamilies,
+    ARM: historicArmor,
     ARMOR_BUCKETS_55: [...catalogs.ARMOR_BUCKETS_55],
     COSTS_55: equipmentProgression.COSTS_55,
     ITEMS: items.ITEMS,

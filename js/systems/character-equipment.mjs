@@ -1,4 +1,7 @@
+import { UNIQUE_ARMOR } from '../data/armor.mjs';
+import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import { scaleWeaponDamage } from './damage-balance.mjs';
+import { ownsGear } from './unique-gear.mjs';
 import { isStartingEquipmentCost } from '../data/equipment-progression.mjs';
 
 // Elección, requisitos y costes de equipo. Conserva los índices de guardados antiguos.
@@ -19,6 +22,7 @@ export function createCharacterEquipment(context) {
   function weaponClassOK(p,i) {
     const {WEAP}=context;
     return Number.isInteger(i)&&i>=0&&i<WEAP.length&&
+      (!UNIQUE_WEAPONS.has(i)||ownsGear(p,'weapon:'+i))&&
       (p.cls==='encantador'?([1,3,8].includes(weaponFamily(i))||WEAP[i][2]===1):true);
   }
 
@@ -38,7 +42,7 @@ export function createCharacterEquipment(context) {
   const strengthUsed=p=>pieceCost55(p,'weapon',p.weapon)+pieceCost55(p,'armor',p.gear?.armor??1)+pieceCost55(p,'offhand',gearValue(p,'offhand'));
   const strengthFree=p=>(0,context.strengthTotal)(p)-strengthUsed(p);
   const canWeapon=(p,i)=>weaponClassOK(p,i)&&strengthUsed({...p,weapon:i})<=(0,context.strengthTotal)(p);
-  const canArmor=(p,i)=>Number.isInteger(i)&&!!context.ARM[i]&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=(0,context.strengthTotal)(p);
+  const canArmor=(p,i)=>Number.isInteger(i)&&!!context.ARM[i]&&(!UNIQUE_ARMOR.has(i)||ownsGear(p,'armor:'+i))&&strengthUsed({...p,gear:{...p.gear,armor:i}})<=(0,context.strengthTotal)(p);
   const canOffhand=(p,k)=>Object.hasOwn(context.OFFHAND,k)&&context.WEAP[p.weapon]?.[3]===1&&strengthUsed({...p,offhand:k})<=(0,context.strengthTotal)(p);
 
   function normalizeEquipment(p) {
@@ -57,7 +61,7 @@ export function createCharacterEquipment(context) {
       if(!isStartingEquipmentCost(cost))return false;
     }
     if(slot==='weapon')return canWeapon(p,+v);
-    if(slot==='armor')return canArmor(p,+v)&&(creation||context.state.stock.armor.includes(+v));
+    if(slot==='armor')return canArmor(p,+v)&&(creation||UNIQUE_ARMOR.has(+v)||context.state.stock.armor.includes(+v));
     return canOffhand(p,v);
   }
 

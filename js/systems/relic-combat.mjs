@@ -99,7 +99,9 @@ export function createRelicCombat(context, {
       const melee = attackKey==='hit' ? (0,context.contactBasic)(p) : (0,context.contactSkill)(attackKey);
       prepareRelicAttack(p,attackKey,t);
       const st = (0,context.getStats)(p);
-      const step = attackKey==='sniper' ? 0 : attackKey==='headhunter' ? 2 : 1;
+      let step = attackKey==='sniper' ? 0 : attackKey==='headhunter' ? 2 : 1;
+      // El avance de la daga se suma al golpe y puede volverlo crítico.
+      if (step) step += p.daggerHaste ?? 0;
       const naturalCrit = attackKey==='sniper' || p.digCritReady || p.forcePulse33 || p.baIraCrit>0 ||
         !!t?.marks38?.[p.id] || (step>0 && (p.attacks+step)%st.critEvery<step);
       const forceEye = effects.shouldForceSilentEyeCritical(p,naturalCrit,hasRelic(p,'silentEye'));

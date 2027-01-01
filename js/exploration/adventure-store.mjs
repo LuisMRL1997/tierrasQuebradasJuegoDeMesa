@@ -1,5 +1,6 @@
 // Guardado de la exploración: viaja dentro del registro de la campaña local, junto a la partida.
 // El grupo de demostración no crea campaña hasta su primer combate.
+import { grantQuestRewards } from '../campaign/rewards.mjs';
 import { collectSpoils } from '../campaign/spoils.mjs';
 import { DEMO_CAMPAIGN, battleOutcome } from './campaign.mjs';
 import { parseState, STORAGE_KEY } from './state.mjs';
@@ -30,7 +31,10 @@ export function createAdventureStore(getStorage, repository) {
       const campaign = game(group);
       // Recorrer una expedición clásica derrotada no la convierte: su refugio aún permite reintentar.
       if (campaign && (campaign.exploration || campaign.phase !== 'lost')) {
-        write(group, { ...campaign, exploration: state });
+        const next = { ...campaign, exploration: state };
+        const granted = grantQuestRewards(next, state);
+        write(group, next);
+        return granted;
         getStorage().removeItem(keyOf(group));
       } else getStorage().setItem(keyOf(group), JSON.stringify(state));
       getStorage().setItem(STORAGE_KEY, JSON.stringify({ group }));

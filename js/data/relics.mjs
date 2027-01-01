@@ -351,6 +351,34 @@ export const REL = {
       "9": 1
     },
     "store": true
+  },
+  "ratKingFang": {
+    "name": "Colmillo del Rey Rata",
+    "icon": "🦷",
+    "category": "Reliquia del basurero",
+    "desc": "+1 de daño con armas.",
+    "price": 10,
+    "weaponDamage": 1
+  },
+  "luckyRatTail": {
+    "name": "Cola anudada de la suerte",
+    "icon": "🪢",
+    "category": "Reliquia del basurero",
+    "desc": "+1 Suerte.",
+    "price": 10,
+    "attrs": {
+      "7": 1
+    }
+  },
+  "scurryingPaw": {
+    "name": "Pata escurridiza",
+    "icon": "🐾",
+    "category": "Reliquia del basurero",
+    "desc": "+1 Agilidad.",
+    "price": 10,
+    "attrs": {
+      "1": 1
+    }
   }
 };
 

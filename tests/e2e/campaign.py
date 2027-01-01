@@ -110,6 +110,8 @@ def victory(page):
     expect(results).to_contain_text("Experiencia")
     shot(page, "03-resultados")
     results.get_by_role("button", name="Volver a explorar").click()
+    # El informe se marca como visto en el evento close del diálogo, que llega después del clic.
+    page.wait_for_function(f"() => Object.values(({SAVED})().spoils).every(entry => entry.seen)", timeout=5000)
     game = saved(page)
     assert game["phase"] == "victory" and all(hero["hp"] >= 5 for hero in game["party"])
     page.reload()

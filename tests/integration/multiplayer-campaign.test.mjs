@@ -35,7 +35,7 @@ function table(service, players = 2) {
   const act = (player, intent, actorId = `p${player - 1}`) => send(`s${player}`, 'game.campaign', {actorId, intent});
   const at = (player, id) => game().exploration.participants.find(item => item.id === id);
   const interact = (player, target) => {
-    const map = scenarioMaps()[game().exploration.scenario];
+    const map = scenarioMaps()[at(player, `p${player}`).scenario ?? game().exploration.scenario];
     const item = [...map.interactions, ...map.transitions].find(entry => entry.id === target);
     const current = at(player, `p${player}`);
     const near = Math.hypot(item.x - current.x, item.z - current.z) <= item.radius;
@@ -63,7 +63,7 @@ test('cada jugador solo mueve a su héroe y las posiciones imposibles se rechaza
   assert.equal(room.act(2, {kind: 'move', x: 0, z: 0}).error, 'INVALID_COMMAND');
 });
 
-test('las puertas trasladan a todo el grupo y el estado se recupera sin repetir órdenes', () => {
+test('cada jugador cruza las puertas por su cuenta y el estado se recupera sin repetir órdenes', () => {
   const service = createRecoverableRoomService(options);
   const room = table(service);
   const office = scenarioMaps()['alveric-office'];
@@ -71,14 +71,15 @@ test('las puertas trasladan a todo el grupo y el estado se recupera sin repetir 
   assert.equal(room.interact(1, talk.id).accepted, true);
   assert.ok(room.game().exploration.talks.p1.page.text);
   const door = office.transitions.find(item => item.target === 'cazal-streets');
-  for (let guard = 0; room.game().exploration.scenario === 'alveric-office' && guard < 8; guard++) {
+  for (let guard = 0; room.game().exploration.talks.p1 && guard < 8; guard++) {
     const pending = room.game().exploration.talks.p1;
-    if (pending) room.act(1, {kind: 'choose', option: pending.page.options.length ? 0 : -1});
-    else assert.equal(room.interact(2, door.id).error, undefined);
+    room.act(1, {kind: 'choose', option: pending.page.options.length ? 0 : -1});
   }
+  assert.equal(room.interact(2, door.id).error, undefined);
   const {exploration} = room.game();
-  assert.equal(exploration.scenario, 'cazal-streets');
-  assert.equal(exploration.participants.length, 2);
+  assert.equal(exploration.participants.find(item => item.id === 'p2').scenario, 'cazal-streets');
+  assert.equal(exploration.participants.find(item => item.id === 'p1').scenario, undefined);
+  assert.equal(exploration.scenario, 'alveric-office');
 
   const checkpoint = JSON.parse(JSON.stringify(service.checkpoint()));
   assert.equal(checkpoint.state.rooms[0].room.game.kind, 'campaign');
@@ -123,11 +124,12 @@ test('el acecho de la calle empieza un único combate con turnos exclusivos y se
   const office = scenarioMaps()['alveric-office'];
   const door = office.transitions.find(item => item.target === 'cazal-streets');
   room.interact(1, 'hablar-alveric');
-  for (let guard = 0; room.game().exploration.scenario === 'alveric-office' && guard < 8; guard++) {
+  for (let guard = 0; !room.game().exploration.participants[0].scenario && guard < 8; guard++) {
     const pending = room.game().exploration.talks.p1;
     if (pending) room.act(1, {kind: 'choose', option: pending.page.options.length ? 0 : -1});
     else room.interact(1, door.id);
   }
+  room.interact(2, door.id);
   const street = scenarioMaps()['cazal-streets'];
   const ambush = street.interactions.find(item => item.kind === 'encounter' && item.encounter);
   assert.equal(room.interact(1, ambush.id).accepted, true);

@@ -1,8 +1,9 @@
 // Resultados compartidos de un combate: monedas por jugador y voto de cada objeto.
+import { saleValue, SOLD } from '../campaign/rewards.mjs';
+import { lootName, lootStats } from '../campaign/loot-names.mjs';
+import { QUESTS } from '../data/quests.mjs';
 import { groupExperience } from '../campaign/spoils.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
-import { BOOKS } from '../data/books.mjs';
-import { REL } from '../data/relics.mjs';
 import { leaveFinishedRoom } from '../multiplayer/host-session.mjs';
 
 export function createOnlineResults({ dialog, api }) {
@@ -35,21 +36,23 @@ export function createOnlineResults({ dialog, api }) {
 
   function lootRow(game, item) {
     const names = Object.fromEntries(game.party.map(unit => [unit.id, unit.name]));
-    const name = (item.category === 'relic' ? REL : BOOKS)[item.key]?.name ?? item.key;
+    const name = lootName(item);
     const label = line('label', name);
+    label.append(line('small', lootStats(item)));
     if (item.owner) {
-      label.append(line('strong', `Para ${names[item.owner]}`));
+      label.append(line('strong', item.owner === SOLD ? 'Vendido' : `Para ${names[item.owner]}`));
       return label;
     }
     const votes = game.lootVotes?.[item.id] ?? {};
     const select = document.createElement('select');
     select.dataset.loot = item.id;
-    select.append(new Option('Votar por…', ''), ...game.party.map(unit => new Option(unit.name, unit.id)));
+    select.append(new Option('Votar por…', ''), ...game.party.map(unit => new Option(unit.name, unit.id)),
+      new Option(`Vender y repartir (◈ ${saleValue(item)})`, 'sell'));
     select.value = votes[hero] ?? '';
     select.onchange = () => {
       if (select.value) api.send({ kind: 'manage', op: 'lootVote', args: [item.id, select.value] });
     };
-    const cast = Object.entries(votes).map(([voter, to]) => `${names[voter]} → ${names[to]}`).join(' · ');
+    const cast = Object.entries(votes).map(([voter, to]) => `${names[voter]} → ${names[to] ?? 'vender'}`).join(' · ');
     label.append(select, line('small', cast || 'Sin votos'));
     return label;
   }
@@ -73,10 +76,13 @@ export function createOnlineResults({ dialog, api }) {
       showGameOver(document, gameOverSummary(game, 'El niño desaparecido'), lostExits());
       return;
     }
-    const [id, entry] = Object.entries(game.spoils ?? {}).at(-1) ?? [];
+    // Lo que sigue sin repartir va antes que la victoria o misión más reciente.
+    const entries = Object.entries(game.spoils ?? {});
+    const [id, entry] = entries.find(([key, value]) => !closed.has(key) && value.loot.some(item => !item.owner))
+      ?? entries.at(-1) ?? [];
     if (!id) return;
     const share = Math.floor((entry.coins ?? 0) / game.party.length);
-    open(id, 'Victoria', [
+    open(id, entry.quest ? `Misión completada: ${QUESTS[entry.quest].title}` : 'Victoria', [
       line('p', `Experiencia: +${entry.xp} para cada personaje (total ${groupExperience(game)}). Nivel del grupo: ${entry.level}.`),
       line('p', `Monedas: +${share} para cada jugador. En tu bolsa: ${game.wallets?.[hero] ?? 0}.`),
       line('h3', 'Objetos obtenidos'),

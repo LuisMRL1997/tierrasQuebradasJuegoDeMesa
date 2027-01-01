@@ -5,6 +5,8 @@ import { isStartingEquipmentCost } from '../data/equipment-progression.mjs';
 
 // Presentacion del equipamiento y sus descripciones.
 // Compartido por el creador y el refugio.
+import { ownsGear } from '../systems/unique-gear.mjs';
+
 export function createEquipmentViews(api) {
   const ATTR = api.ATTR;
   const WEAP = api.WEAP;
@@ -52,7 +54,7 @@ export function createEquipmentViews(api) {
       if(slot!==k||locked)continue;
       const hands=ui.hands??(k==='weapon'?WEAP[p.weapon][3]:1);
       let cost=ui.cost??a.cost;
-      let entries=k==='weapon'?WEAP.map((_,i)=>i).filter(i=>showWeapon(i)&&weaponClassOK(p,i)&&WEAP[i][3]===hands):k==='armor'?ARM.map((_,i)=>i).filter(i=>ARM!==realArmor||visibleArmor(i)||(!creation&&api.getState().stock.armor.includes(i))):Object.keys(OFFHAND).filter(showOffhand);
+      let entries=k==='weapon'?WEAP.map((_,i)=>i).filter(i=>(showWeapon(i)||ownsGear(p,'weapon:'+i))&&weaponClassOK(p,i)&&WEAP[i][3]===hands):k==='armor'?ARM.map((_,i)=>i).filter(i=>ARM[i].unique?ownsGear(p,'armor:'+i):ARM!==realArmor||visibleArmor(i)||(!creation&&api.getState().stock.armor.includes(i))):Object.keys(OFFHAND).filter(showOffhand);
       const costOf=i=>k==='weapon'?WREQ[i]:k==='armor'?ARM[i].req:OFFHAND[i].req;
       // «Libre» es una acción de desequipar, no un grado de equipo auxiliar.
       const freeHand=creation&&k==='offhand';
@@ -73,7 +75,7 @@ export function createEquipmentViews(api) {
       html+=entries.filter(i=>costOf(i)===cost).map(i=>{
         const o=gearSlotInfo(p,k,i);
         const allowed=gearLegal(p,k,i,creation);
-        const owned=k!=='armor'||creation||api.getState().stock.armor.includes(+i);
+        const owned=k!=='armor'||creation||ARM[i].unique||api.getState().stock.armor.includes(+i);
         const selected=String(i)===String(v);
         return `<button type="button" data-gear-pick="${key},${k},${i}" class="gear-choice ${selected?'selected':''}" ${allowed?'':'disabled'}><strong>${esc(o.name)}${selected?' ✓':''}</strong><small>${esc(o.detail)}</small>${o.extra?`<small>${esc(o.extra)}</small>`:''}${!owned?'<small>Disponible en el mercader</small>':!allowed?'<small>Fuerza insuficiente</small>':''}</button>`;
       }).join('')||'<small>No hay modelos de esta categoría.</small>';

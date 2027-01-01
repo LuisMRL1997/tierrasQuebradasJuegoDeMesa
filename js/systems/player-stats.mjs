@@ -1,4 +1,5 @@
 import { relicGeneralBonus, relicStatBonuses, relicWeaponDamageBonus } from './relics.mjs';
+import { accessoryTotal } from './unique-gear.mjs';
 
 const specialized = new Set(['aruspice', 'conjurador', 'evocador', 'arcanista', 'barbaro', 'encantador']);
 const versatilityDamage = value => Math.floor(value / 3);
@@ -120,6 +121,8 @@ export function createPlayerStats(context, rules) {
       const bonus=Math.floor(effectiveAttr(p,8)/3);
       s.armor+=bonus; s.dur+=bonus;
     }
+    s.armor += accessoryTotal(p, 'armor');
+    s.move += accessoryTotal(p, 'move');
     const broken = armor.actions === 1 && p.armorBroken && context.state?.phase === 'battle';
     s.actions = Math.max(1, s.actions + (broken ? 0 : armor.actions || 0));
     if (p.wolf) {
