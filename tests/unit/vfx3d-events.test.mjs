@@ -35,6 +35,27 @@ test('el daño usa la habilidad confirmada o el respaldo del arma', () => {
   assert.equal(fallbackFor({ kind: 'creature', anatomy: 'quadruped' }), 'creature:claw');
 });
 
+test('el ataque básico distingue el filo, peso, estocada, golpe y magia de las armas nuevas', () => {
+  const attacks = {
+    blade: ['hacha_mano', 'hoz', 'cuchillo_carnicero', 'katana'],
+    'heavy-blade': ['espadon', 'hacha_guerra', 'guadana', 'cuchilla_verdugo', 'cuchilla_demolicion'],
+    spear: ['daga', 'lanza', 'daga_serpiente'],
+    blunt: ['martillo_mano', 'martillo_guerra'],
+    magic: ['varita_magica'],
+  };
+  for (const [category, models] of Object.entries(attacks)) {
+    for (const weapon of models) {
+      const actors = new Map(units);
+      const grip = weapon === 'varita_magica' ? 'focus' : 'one_hand';
+      actors.set('a', { kind: 'hero', grip, config: { weapon } });
+      const { effect } = planEvent(event({ skillId: 'hit' }), actors, registry);
+      assert.equal(effect.id, `weapon:${category}`, weapon);
+      assert.ok(effect.travel?.length || effect.impact?.length, weapon);
+    }
+  }
+  assert.equal(registry.get('weapon:heavy-blade').impact[0].component, 'corte_pesado');
+});
+
 test('bloqueo, curación, movimiento y muerte salen del acontecimiento', () => {
   assert.equal(planEvent(event({ to: 10 }), units, registry).effect.id, 'generic:block');
   assert.equal(planEvent(event({ sourceId: 'b', to: 12 }), units, registry).effect.id, 'generic:heal');
