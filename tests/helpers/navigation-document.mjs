@@ -14,6 +14,7 @@ function createNode(tag) {
     querySelector: () => null,
     contains: () => false,
     focus() {},
+    click: () => listeners.get('click')(),
     remove() {},
     showModal() { this.open = true; },
     close() {

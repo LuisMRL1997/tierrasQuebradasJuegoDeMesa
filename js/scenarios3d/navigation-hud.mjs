@@ -1,6 +1,6 @@
 // Une la exploración con el minimapa, el mapa regional y el diario. Solo lee: nunca mueve ni cambia la partida.
 import { mapGeometry } from '../exploration/map-geometry.mjs';
-import { knownScenarios, mapPlaces, objectiveTargets, routeDoor } from '../exploration/map-knowledge.mjs';
+import { journalScenarios, knownScenarios, mapPlaces, objectiveTargets, routeDoor } from '../exploration/map-knowledge.mjs';
 import { questJournal } from '../exploration/quest-journal.mjs';
 import { createNavigationPreferences } from '../storage/navigation-preferences.mjs';
 import { createMinimap } from '../ui/minimap.mjs';
@@ -67,9 +67,11 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     const state = walk.story;
     const ids = knownScenarios(state, here.map.id);
     maps.set(here.map.id, here.map);
-    ids.forEach(fetchMap);
-    const known = ids.map(id => maps.get(id)).filter(Boolean);
-    const journal = questJournal(state, known);
+    const remembered = journalScenarios(state, here.map.id);
+    remembered.forEach(fetchMap);
+    const loaded = list => list.map(id => maps.get(id)).filter(Boolean);
+    const known = loaded(ids);
+    const journal = questJournal(state, loaded(remembered));
     const followed = journal.find(entry => entry.id === preferences.tracked && entry.status !== 'done') ?? null;
     const targets = new Map(journal.map(entry => [entry.id, objectiveTargets(state, entry, known)]));
     return { state, here, known, ids, journal, followed, targets };

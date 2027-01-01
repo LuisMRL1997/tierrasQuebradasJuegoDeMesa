@@ -5,7 +5,7 @@ import { questProgress, questReady } from './quest-progress.mjs';
 export const JOURNAL_GROUPS = Object.freeze(['active', 'available', 'done']);
 
 // De una misión se sabe algo cuando está anotada o cuando alguien ha hablado con quien la encarga.
-// `maps` son los escenarios visitados, que dicen qué conversación tiene cada PNJ.
+// `maps` son los escenarios visitados de cualquier región, que dicen qué conversación tiene cada PNJ.
 function heard(state, quest, maps) {
   const map = maps.find(item => item.id === quest.giver.map);
   const npc = map?.npcs.find(item => item.id === quest.giver.npc);

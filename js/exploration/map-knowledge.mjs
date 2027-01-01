@@ -15,6 +15,12 @@ export function knownScenarios(state, current) {
   return Object.values(region.subzones).filter(id => id === current || state.visited.includes(id));
 }
 
+// De quién encargó algo se acuerda el diario aunque el grupo esté ya en otra región.
+export function journalScenarios(state, current) {
+  const visited = REGIONS.flatMap(region => Object.values(region.subzones)).filter(id => state.visited.includes(id));
+  return [...new Set([...knownScenarios(state, current), ...visited])];
+}
+
 const place = (kind, item, label, extra = {}) => ({ kind, id: item.id, x: item.x, z: item.z, label, ...extra });
 
 // Comerciantes, encargos pendientes de escuchar, lugares de descanso y accesos de un escenario visitado.
