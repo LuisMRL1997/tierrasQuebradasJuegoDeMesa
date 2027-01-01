@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
 import { planCombatSounds } from '../../js/audio/combat-sounds.mjs';
 import { createAudio } from '../../js/audio/index.mjs';
+import { createInOverlay } from '../../js/exploration/combat-overlay.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
 import { IMPACT_AT } from '../../js/vfx3d/timeline.mjs';
 import { AmbiencePlayer } from '../../js/audio/ambience.mjs';
@@ -99,6 +100,32 @@ test('el combate fija una sola música y al cerrar la pantalla se retira', () =>
   assert.equal(layers.combat.boss, false);
   audio.closed('tqExploreCombat');
   assert.equal(layers.combat, null);
+});
+
+test('confirmar, cancelar o fallar en el creador de sala restaura el tema del menú', async () => {
+  const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext,
+    storage: memoryStorage, fetcher: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) }) });
+  const audio = createAudio({}, { engine });
+  await engine.unlock();
+  audio.music.showScreen({ name: 'menu' });
+  const sheet = { cls: 'arcanista' };
+  for (const result of [sheet, null, new Error('falló el creador')]) {
+    const frame = {
+      classList: { add() {} }, focus() {}, addEventListener() {}, remove() {},
+      contentWindow: { tqRoomCreator: { async start() {
+        audio.music.showScreen({ name: 'creator', cls: sheet.cls });
+        assert.equal(audio.music.track, 'music.class.arcanista.exploration');
+        if (result instanceof Error) throw result;
+        return result;
+      } } }
+    };
+    const host = { ownerDocument: { createElement: () => frame, defaultView: { tqAudio: audio } }, append() {} };
+    const editing = createInOverlay(host, { hero: sheet });
+    if (result instanceof Error) await assert.rejects(editing, result);
+    else assert.equal(await editing, result);
+    assert.equal(audio.music.track, 'music.menu');
+  }
+  engine.stopAll();
 });
 
 test('el desenlace toma prioridad antes de retirar el combate, sin cargar la pista intermedia', async () => {

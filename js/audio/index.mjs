@@ -120,6 +120,7 @@ export function createAudio(win, { engine = new AudioEngine({
     closed(screen) {
       this.cancelCombat();
       music.set('combat', null);
+      if (screen === 'tqRoomCreator') music.showScreen({ name: 'menu' });
       if (screen === 'tqOnline') {
         ambience.enter(null);
         music.set('scenario', null);
