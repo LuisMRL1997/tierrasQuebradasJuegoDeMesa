@@ -79,13 +79,14 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
     freePath,battlePresence,partyAura,iraRank,radius26,protect26,acR,rate35,scale41,cap45,boost44,hook38,combatRank,focusLimit,comboReady});
   }
   let progress;
-  // Creador, menú, turnos y progreso de la campaña local, según lo que se acaba de pintar.
+  // Creador, refugio, menú y progreso de la campaña local, según lo que se acaba de pintar.
   function announce(){
    const view=platform.document.defaultView;
    const audio=view?.tqAudio;
    if(!audio||platform.document.documentElement.dataset.audioRemote)return;
    const creating=platform.document.querySelector('.creator-step-body');
-   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:'menu'});
+   const screen=sessionState.state?.phase==='camp'?'safe':'menu';
+   audio.music.set('screen',creating?{name:'creator',cls:sessionState.draft?.[0]?.cls}:{name:screen});
    if(creating)progress?.reset();
    else observeProgress();
   }

@@ -13,7 +13,7 @@ import { resolveMiniature } from '../data/miniatures.mjs';
 import { createGameEffects } from '../vfx3d/catalog.mjs';
 
 const OUTCOME_DELAY = 0.9;
-const OUTCOME_SECONDS = 9;
+const OUTCOME_SECONDS = 12;
 const LATE = new Set(['combat.victory', 'combat.defeat', 'ui.combatend']);
 
 export function createAudio(win, { engine = new AudioEngine({
@@ -82,16 +82,15 @@ export function createAudio(win, { engine = new AudioEngine({
         },
         observe(state, options) {
           if (state.phase === 'battle') {
-            outcome(null);
             music.set('combat', {
               boss: (state.enemies ?? []).some(enemy => resolveMiniature(enemy, { isEnemy: true })?.category === 'boss'),
               cls: state.party?.[0]?.cls,
               specialization: state.party?.[0]?.talents?.find(key => MUSIC_ELEMENTS.includes(key))
             });
-          } else {
-            music.set('combat', null);
+            outcome(null);
           }
           sounds.observe(state, options);
+          if (state.phase !== 'battle') music.set('combat', null);
         }
       };
     },

@@ -6,7 +6,7 @@ import { AMBIENCES, SCENARIO_AMBIENCE } from '../../js/audio/catalog/ambience.mj
 import { SOUND_CATALOG } from '../../js/audio/catalog/index.mjs';
 import { MUSIC_MAP } from '../../js/audio/catalog/music.mjs';
 import { connectExploration } from '../../js/audio/exploration-sounds.mjs';
-import { chooseTrack, MusicDirector } from '../../js/audio/music.mjs';
+import { chooseTrack, CROSSFADE, MusicDirector } from '../../js/audio/music.mjs';
 import { uiSoundFor } from '../../js/audio/ui-sounds.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
 import { STEP_MATERIALS } from '../../js/audio/catalog/exploration.mjs';
@@ -16,8 +16,8 @@ function fakeEngine(catalog = SOUND_CATALOG) {
   const played = [];
   return {
     played, catalog, unlocked: true, onUnlock() {},
-    play(id) {
-      const voice = { id, stopped: false, stop() { this.stopped = true; } };
+    play(id, options) {
+      const voice = { id, options, stopped: false, stop(fade) { this.stopped = true; this.fade = fade; } };
       played.push(voice);
       return voice;
     }
@@ -51,6 +51,25 @@ test('jefes, narrativa, desenlaces, refugios y familias de clase siguen la prior
   assert.equal(choose({ screen: { name: 'creator', cls: 'barbaro' } }), 'music.creator');
   assert.equal(choose({ combat }, ['combat', 'class']), 'music.combat.default');
   assert.equal(Object.keys(MUSIC_MAP.families).length, 7);
+});
+
+test('el desenlace interrumpe el combate una sola vez, no se repite y devuelve la música al escenario', () => {
+  for (const outcome of ['victory', 'defeat']) {
+    const engine = fakeEngine();
+    const music = new MusicDirector(engine);
+    music.set('scenario', { id: 'cazal-sewers' });
+    music.set('combat', {});
+    music.set('outcome', outcome);
+    music.set('combat', null);
+    music.set('outcome', outcome);
+    music.set('outcome', null);
+    assert.deepEqual(engine.played.map(({ id, options, fade }) => [id, options, fade]), [
+      ['music.exploration.sewers', { loop: true, fade: CROSSFADE }, CROSSFADE],
+      ['music.combat.default', { loop: true, fade: CROSSFADE }, CROSSFADE],
+      [MUSIC_MAP[outcome], { loop: false, fade: CROSSFADE }, CROSSFADE],
+      ['music.exploration.sewers', { loop: true, fade: CROSSFADE }, undefined]
+    ]);
+  }
 });
 
 test('cambiar de escenario sustituye el ambiente y salir lo detiene', () => {

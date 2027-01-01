@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { MUSIC_MAP, MUSIC_TRACKS } from '../../js/audio/catalog/music.mjs';
+import { AudioEngine } from '../../js/audio/engine.mjs';
+import { MusicDirector } from '../../js/audio/music.mjs';
+import { fakeContext, memoryStorage, settle } from '../helpers/fake-audio.mjs';
+
+const soundtrack = [
+  'menu', 'creator', 'safe', 'exploration.default', 'exploration.cazal', 'exploration.interior',
+  'exploration.sewers', 'exploration.mafia', 'combat.default', 'combat.boss', 'narrative', 'victory', 'defeat'
+];
+
+function mp3Seconds(data, filename) {
+  assert.equal(data.toString('ascii', 0, 3), 'ID3', filename);
+  let offset = 10 + [...data.subarray(6, 10)].reduce((size, byte) => size * 128 + byte, 0);
+  let frames = 0;
+  while (offset + 4 <= data.length) {
+    const header = data.readUInt32BE(offset);
+    assert.equal(header >>> 17, 0x7ffd, filename); // MPEG-1 Layer III
+    assert.equal((header >>> 12) & 15, 8, filename); // 112 kbps
+    assert.equal((header >>> 10) & 3, 0, filename); // 44,1 kHz
+    assert.notEqual((header >>> 6) & 3, 3, filename); // Estéreo
+    offset += Math.floor(144 * 112000 / 44100) + ((header >>> 9) & 1);
+    frames++;
+  }
+  assert.equal(offset, data.length, filename);
+  return frames * 1152 / 44100;
+}
+
+test('las 13 pistas tienen un MP3 estéreo completo y solo los dos desenlaces no se repiten', () => {
+  assert.deepEqual(Object.keys(MUSIC_TRACKS).filter(id => MUSIC_TRACKS[id].files.length).sort(),
+    soundtrack.map(name => `music.${name}`).sort());
+  for (const name of soundtrack) {
+    const track = MUSIC_TRACKS[`music.${name}`];
+    const filename = `assets/audio/music/${name.replaceAll('.', '-')}.mp3`;
+    const stinger = name === 'victory' || name === 'defeat';
+    assert.equal(track.loop ?? true, !stinger);
+    assert.deepEqual(track.files, [filename]);
+    const duration = mp3Seconds(readFileSync(new URL(`../../${filename}`, import.meta.url)), filename);
+    assert.ok(stinger ? duration >= 10 && duration <= 12 : duration >= 75 && duration <= 120, filename);
+  }
+});
+
+test('cada ubicación de Cazal elige su propia grabación', () => {
+  const expected = {
+    streets: 'music.exploration.cazal', warehouse: 'music.exploration.interior',
+    sewers: 'music.exploration.sewers', 'mafia-house': 'music.exploration.mafia'
+  };
+  for (const [location, id] of Object.entries(expected)) assert.equal(MUSIC_MAP.exploration[`cazal-${location}`], id);
+});
+
+test('solo se descarga la pista elegida y los cambios de volumen y silencio no la reinician', async () => {
+  const context = fakeContext();
+  const requests = [];
+  const storage = memoryStorage();
+  const engine = new AudioEngine({
+    catalog: MUSIC_TRACKS, createContext: () => context, storage: () => storage,
+    fetcher: async url => {
+      requests.push(url);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }
+  });
+  const music = new MusicDirector(engine);
+  music.set('screen', { name: 'menu' });
+  music.set('scenario', { id: 'cazal-warehouse' });
+  assert.deepEqual(requests, []);
+  await engine.unlock();
+  await settle();
+  engine.configure({ music: .24, muted: true });
+  assert.equal(engine.buses.music.gain.value, .24);
+  assert.equal(engine.buses.general.gain.value, 0);
+  music.set('scenario', { id: 'cazal-warehouse' });
+  engine.configure({ muted: false });
+  assert.ok(engine.buses.general.gain.value > 0);
+  assert.equal(context.started.length, 1);
+  assert.deepEqual(requests, MUSIC_TRACKS['music.exploration.interior'].files);
+  engine.stopAll();
+});
+
+test('una grabación ausente no se descarga de nuevo al regresar al escenario', async () => {
+  const context = fakeContext();
+  const requests = [];
+  const engine = new AudioEngine({
+    catalog: MUSIC_TRACKS, createContext: () => context, storage: () => memoryStorage(),
+    fetcher: async url => {
+      requests.push(url);
+      return { ok: false };
+    }
+  });
+  const music = new MusicDirector(engine);
+  await engine.unlock();
+  music.set('scenario', { id: 'cazal-sewers' });
+  await settle();
+  music.set('scenario', null);
+  assert.equal(music.track, null);
+  music.set('scenario', { id: 'cazal-sewers' });
+  assert.deepEqual(requests, MUSIC_TRACKS['music.exploration.sewers'].files);
+  assert.deepEqual(context.started, []);
+});

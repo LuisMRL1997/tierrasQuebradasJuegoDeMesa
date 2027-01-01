@@ -67,6 +67,6 @@ export class MusicDirector {
       this.voice = null;
       this.track = next;
     }
-    if (next) this.voice = this.engine.play(next, { loop: true, fade: CROSSFADE });
+    if (next) this.voice = this.engine.play(next, { loop: this.engine.catalog[next]?.loop ?? true, fade: CROSSFADE });
   }
 }

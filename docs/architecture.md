@@ -456,7 +456,7 @@ Los niveles por rango y afinidades del Arcanista están en sus catálogos de hab
 
 ## Audio
 
-`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. Ver [audio.md](audio.md).
+`js/audio/` es presentación: observa acontecimientos y estados ya resueltos y nunca escribe en la partida. El director elige una pista por contexto y el motor la carga bajo demanda. La banda sonora se genera fuera del navegador, en `scripts/audio/`, y se sirve desde `assets/audio/music/`. Ver [audio.md](audio.md).
 
 ## Rediseño del equipamiento
 

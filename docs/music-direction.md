@@ -76,4 +76,4 @@ Referencia: música cinematográfica de Marvel.
 
 ## Entrega de pistas
 
-Registro y prioridades en [audio.md](audio.md). Cada pista debe poder repetirse en bucle sin corte audible y llegar acompañada de autor y licencia.
+Registro, prioridades, autoría y regeneración en [audio.md](audio.md). Los temas de fondo deben repetirse sin corte audible; los desenlaces breves solo se reproducen una vez.

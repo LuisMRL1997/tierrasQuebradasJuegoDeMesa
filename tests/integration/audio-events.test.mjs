@@ -76,6 +76,32 @@ test('el combate fija una sola música y al cerrar la pantalla se retira', () =>
   assert.equal(layers.combat, null);
 });
 
+test('el desenlace toma prioridad antes de retirar el combate, sin cargar la pista intermedia', async () => {
+  const context = fakeContext();
+  const requested = [];
+  const engine = new AudioEngine({
+    catalog: SOUND_CATALOG, createContext: () => context, storage: () => memoryStorage(),
+    fetcher: async url => {
+      requested.push(url);
+      return { ok: true, arrayBuffer: async () => new ArrayBuffer(8) };
+    }
+  });
+  const audio = createAudio({}, { engine });
+  await engine.unlock();
+  const observer = audio.observer();
+  observer.observe(state());
+  audio.music.set('scenario', { id: 'cazal-mafia-house' });
+  observer.observe(state({ phase: 'victory' }));
+  observer.observe(state({ phase: 'victory' }));
+  await settle();
+  assert.equal(audio.music.track, 'music.victory');
+  assert.equal(audio.music.voice.loop, false);
+  observer.observe(state());
+  assert.equal(audio.music.track, 'music.combat.default');
+  assert.deepEqual(requested, ['assets/audio/music/combat-default.mp3', 'assets/audio/music/victory.mp3']);
+  engine.stopAll();
+});
+
 test('la armadura rota, la reparación y el aprendizaje se oyen con los campos reales del estado', () => {
   const broken = { action: 'Ataque básico', detail: 'Ada · armadura rota.', sourceId: 'a' };
   assert.deepEqual(planCombatSounds(broken, units).map(cue => cue.id), ['combat.armorbreak']);
@@ -176,7 +202,10 @@ test('un Mover largo, como con Estampida, suena a pasos y no a magia', () => {
 test('el audio no consume el azar de la partida: ni ruido, ni tono, ni ambientación', async t => {
   const game = t.mock.method(Math, 'random');
   const storage = memoryStorage();
-  const engine = new AudioEngine({ catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage });
+  const engine = new AudioEngine({
+    catalog: SOUND_CATALOG, createContext: fakeContext, storage: () => storage,
+    fetcher: async () => ({ ok: true, arrayBuffer: async () => new ArrayBuffer(8) })
+  });
   await engine.unlock();
   for (const id of Object.keys(SOUND_CATALOG)) engine.play(id)?.stop();
   new AmbiencePlayer(engine, { timers: { setTimeout: () => 0, clearTimeout() {} } }).enter('cazal-streets');

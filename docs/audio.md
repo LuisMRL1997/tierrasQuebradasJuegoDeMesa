@@ -1,4 +1,4 @@
-# Audio (Fase 9F)
+# Audio (Fases 9F y 9F.2)
 
 Todo el audio vive en `js/audio/` y se reproduce en el navegador de cada jugador. No participa en las reglas: observa estados y acontecimientos ya resueltos, no consume el azar de la partida y no envía nada al servidor.
 
@@ -47,6 +47,8 @@ Los ficheros van en `assets/audio/{music,ambience,exploration,combat,magic,ui}/`
 
 Cada pantalla declara su capa y gana la de mayor prioridad (`MUSIC_PRIORITY`): desenlace, narrativa, jefe, clase, combate, escenario y pantalla. La pista de clase solo desplaza a la general si tiene grabación. Mientras la elegida no cambie, no se reinicia, así que turnos y personajes no la alteran.
 
+Las calles, el almacén, las alcantarillas y la guarida del Mafioso tienen pistas distintas; el despacho de Alveric usa el tema de refugio. Solo se carga la pista elegida, tras activar el audio; las pistas ya decodificadas se reutilizan. Los cambios usan un fundido de 1,6 s. Victoria y derrota se reproducen una sola vez y ceden su prioridad a los 12 s.
+
 ## Sin repeticiones
 
 El primer estado observado, una recarga, una reconexión o un salto de más de cuatro revisiones solo fijan la base: no suenan acciones antiguas. Una instantánea repetida se ignora.
@@ -63,13 +65,20 @@ El servidor, al aceptar una acción, registra lo ejecutado con `CombatPlayback` 
 
 `campaign-sounds.mjs` compara estados confirmados (contenedores, inventario, dinero, experiencia, misiones, accesos, encuentros, zonas y señales). El primer estado solo fija la base y durante un combate únicamente se anuncia su inicio. En cooperativo, puertas e interacciones suenan cuando el servidor las admite.
 
-## Procedencia de los recursos provisionales
+## Banda sonora original: procedencia y uso
 
-No hay ficheros de audio en el repositorio. Todos los efectos y ambientes se sintetizan en tiempo de ejecución a partir de las recetas del catálogo, escritas para este proyecto. No hay grabaciones, muestras ni melodías de terceros. La música está en silencio hasta que existan composiciones originales.
+| Recursos | Autoría y procedencia | Condiciones de uso |
+| --- | --- | --- |
+| Los 13 MP3 de `assets/audio/music/` | Composiciones procedurales originales de Tierras Quebradas, realizadas para el proyecto con `scripts/audio/compose-soundtrack.mjs`. No incorporan grabaciones, muestras, arreglos ni melodías de terceros. | Recursos propios de Tierras Quebradas, incluidos para su uso en el juego; no se otorga una licencia independiente. |
+| Efectos y ambientes | Recetas originales de síntesis de `js/audio/catalog/`, sin grabaciones externas. | Recursos propios de Tierras Quebradas. |
+
+«La grieta» (salto de sexta menor y retroceso cromático), «El engranaje» (anacrusa y descenso de cuarta) y «La linterna» (respuesta más luminosa) reaparecen con otras armonías, timbres y ritmos. En Cazal se oyen compases de cinco tiempos y percusión de metal y madera; el almacén reduce el pulso a golpes espaciados, las alcantarillas añaden órgano y gotas resonantes y la guarida usa maderas y cuerdas graves. Los once fondos desarrollan cuatro secciones; los desenlaces condensan los motivos en una cadencia.
+
+Para regenerar las pistas: `node scripts/audio/compose-soundtrack.mjs` (requiere Node y FFmpeg con `libmp3lame`, solo en desarrollo). Se pueden pasar nombres de pista para regenerar un subconjunto y `--wav-dir=<directorio>` para guardar los másteres WAV estéreo de 44,1 kHz. Solo se versionan los MP3 estéreo de 112 kbps. La mezcla devuelve al inicio las colas que cruzan el final del bucle, y normaliza con objetivo de −24 dBFS RMS y techo de −8 dBFS de pico antes de codificar.
 
 ## Limitaciones
 
-- No hay banda sonora; las pistas están registradas sin ficheros.
+- Las familias opcionales de clase y especialización siguen usando la pista general hasta disponer de grabación propia.
 - Los efectos sintetizados son provisionales y no se han ajustado de oído.
 - Quien entra a un combate ya empezado no oye las acciones anteriores. La presentación se limita a 80 pasos por acción.
 - Los avisos de estado y de bloqueo se reconocen por el texto del registro de combate.
@@ -77,4 +86,4 @@ No hay ficheros de audio en el repositorio. Todos los efectos y ambientes se sin
 
 ## Pruebas
 
-`tests/unit/audio-engine.test.mjs`, `tests/unit/audio-director.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/integration/audio-multiplayer.test.mjs`, `tests/e2e/audio.py` y la comprobación de reconexión de `tests/e2e/multiplayer.py`.
+`tests/unit/audio-engine.test.mjs`, `tests/unit/audio-director.test.mjs`, `tests/unit/audio-soundtrack.test.mjs`, `tests/integration/audio-events.test.mjs`, `tests/integration/audio-multiplayer.test.mjs`, `tests/e2e/audio.py` y la comprobación de reconexión de `tests/e2e/multiplayer.py`.

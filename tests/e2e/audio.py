@@ -1,4 +1,4 @@
-"""Audio: activación, preferencias, escenarios, combate, silencio y archivos ausentes. Launches servir.py itself."""
+"""Audio: activación, preferencias, música, combate, silencio y archivos ausentes. Launches servir.py itself."""
 import subprocess
 import sys
 import time
@@ -19,6 +19,19 @@ def heard(page, sound, timeout=30000):
 
 def clear(page):
     page.evaluate("() => { window.tqAudio.engine.history = []; }")
+
+
+def music_loaded(page, track):
+    heard(page, track)
+    duration = page.evaluate("""async id => {
+        const { engine } = window.tqAudio;
+        const [url] = engine.catalog[id].files;
+        const response = await fetch(url, { method: 'HEAD' });
+        if (response.headers.get('content-type') !== 'audio/mpeg') return 0;
+        const buffer = await engine.buffers.get(url);
+        return buffer?.duration ?? 0;
+    }""", track)
+    assert 75 <= duration <= 120, f"{track}: duración decodificada {duration} s"
 
 
 def settings(page, size):
@@ -53,11 +66,13 @@ def scenarios_and_combat(page):
     page.click(".audio-dialog [data-audio-close]")
     heard(page, "amb.room")
     assert page.evaluate("() => window.tqAudio.music.track") == "music.safe"
+    music_loaded(page, "music.safe")
     clear(page)
     page.select_option("#map-select", "cazal-streets")
     heard(page, "amb.wind")
     heard(page, "world.enter")
     assert page.evaluate("() => window.tqAudio.music.track") == "music.exploration.cazal"
+    music_loaded(page, "music.exploration.cazal")
     page.keyboard.down("d")
     page.wait_for_function("() => window.tqAudio.engine.history.some(id => id.startsWith('step.'))", timeout=20000)
     page.keyboard.up("d")
@@ -69,6 +84,7 @@ def scenarios_and_combat(page):
     inner.wait_for_function("() => window.tqExploreCombat.snapshot?.().phase === 'battle'", timeout=60000)
     assert inner.evaluate("() => window.tqAudio === window.parent.tqAudio")
     page.wait_for_function("() => window.tqAudio.music.track === 'music.combat.default'")
+    music_loaded(page, "music.combat.default")
     inner.wait_for_selector(".combat3d-viewport canvas", timeout=60000)
     # Sincronía: el sonido se pide cuando el tablero 3D reproduce la acción ya resuelta.
     # Los aliados ceden el turno hasta que actúa un enemigo y el tablero lo reproduce.
@@ -161,7 +177,7 @@ def main():
     finally:
         server.terminate()
         server.wait(timeout=10)
-    print("Audio: activación, volumen, escenarios, pasos, combate, silencio y archivos ausentes OK")
+    print("Audio: activación, volumen, MP3 decodificados, escenarios, pasos, combate, silencio y archivos ausentes OK")
 
 
 if __name__ == "__main__":
