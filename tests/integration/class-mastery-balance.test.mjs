@@ -47,7 +47,7 @@ test('Lluvia de estrellas es aprendible, tiene cinco rangos y paga acción, FV y
   for(let rank=1;rank<=5;rank++){
     p.learned.acStar=rank;
     assert.equal(s.skillDef(p,'acStar')[3],2+Number(rank>=3)+Number(rank>=5));
-    assert.equal(s.canRank(p,'acStar'),rank<5);
+    assert.equal(s.canRank(p,'acStar'),rank<5 && p.level>=3+2*rank);
   }
 });
 

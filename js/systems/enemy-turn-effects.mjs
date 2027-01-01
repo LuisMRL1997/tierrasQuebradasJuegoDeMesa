@@ -1,3 +1,4 @@
+import { breakArmor, clampBrokenArmorResources } from './armor-break.mjs';
 // Mantenimiento y efectos al comenzar el turno enemigo.
 export function createEnemyTurnEffects(context) {
   function stars57(e){
@@ -7,10 +8,10 @@ export function createEnemyTurnEffects(context) {
     if(!candidates.length)break;
     const p=(0,context.pick52)(candidates);
     if(!hits.has(p)&&p.armorDur>0&&!(0,context.guard44)(p)){
-     if(--p.armorDur===0){p.armor=0;p.armorBroken=true;(0,context.log)(p.name+' · armadura rota.')}
+     if(--p.armorDur===0){breakArmor(p);(0,context.log)(p.name+' · armadura rota.')}
     }
     hits.set(p,(hits.get(p)||0)+1);
-    p.hp--;(0,context.reactiveIra)(p);
+    p.hp--;clampBrokenArmorResources(p,context.getStats);(0,context.reactiveIra)(p);
     (0,context.secondWind)(p);(0,context.evPreserve)(p);(0,context.earthLastStand)(p);
     if(!(0,context.alive)(p))(0,context.enforceHerbalLinks)()
    }

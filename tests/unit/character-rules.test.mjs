@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createCharacterLearning} from '../../js/systems/character-learning.mjs';
 import {createCharacterTalents,createTalentFamily} from '../../js/systems/character-talents.mjs';
+import {WEAP, WREQ, ARM, OFFHAND, WEAPON_FAMILY} from '../../js/data/catalogs.mjs';
 import {createCharacterEquipment} from '../../js/systems/character-equipment.mjs';
 import {createClassSystems} from '../../js/systems/combat-class-composition.mjs';
 
@@ -45,9 +46,9 @@ test('la reserva de habilidad cambia con sabiduría vigente y recorta rangos en 
 
 test('las definitivas respetan el nivel, el requisito previo y una única selección',()=>{
   const {rules}=learningFixture();
-  const p={cls:'encantador',level:9,talents:[],learned:{pulse:1}};
+  const p={cls:'encantador',level:19,talents:[],learned:{pulse:1}};
   assert.equal(rules.canRank(p,'enTime'),false);
-  p.level=10;
+  p.level=20;
   assert.equal(rules.canRank(p,'enTime'),true);
   p.learned.enTime=1;
   assert.equal(rules.canRank(p,'enTime'),false);
@@ -105,4 +106,26 @@ test('normalizar respeta costes antiguos y descarta piezas incompatibles en orde
   rules.normalizeEquipment(p);
   assert.equal(p.weapon,0);
   assert.equal(p.offhand,'none');
+});
+
+
+test('el límite de coste del creador no se aplica al equipo de una campaña',()=>{
+  const {context}=equipmentFixture();
+  Object.assign(context,{WEAP,WREQ,ARM,OFFHAND,WEAPON_FAMILY,
+    strengthTotal:()=>50,state:{stock:{armor:ARM.map((_,i)=>i)}}});
+  const rules=createCharacterEquipment(context);
+  const p={cls:'barbaro',weapon:0,gear:{armor:0},offhand:'none'};
+  for(const cost of [5,7,50]){
+    const weapons=WREQ.map((n,i)=>n===cost?i:null).filter(i=>i!==null);
+    const armors=ARM.map((a,i)=>a.req===cost?i:null).filter(i=>i!==null);
+    const offhands=Object.keys(OFFHAND).filter(k=>OFFHAND[k].req===cost);
+    assert.ok(weapons.length&&armors.length&&offhands.length);
+    for(const [slot,ids] of [['weapon',weapons],['armor',armors],['offhand',offhands]]){
+      for(const id of ids){
+        assert.equal(rules.gearLegal(p,slot,id,true),cost===5);
+        assert.equal(rules.gearLegal(p,slot,id,false),true);
+      }
+    }
+  }
+  assert.equal(rules.gearLegal(p,'offhand','none',true),true);
 });

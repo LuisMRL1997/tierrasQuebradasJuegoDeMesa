@@ -23,7 +23,7 @@ test("descripcionesAuxiliares22", () => {
   return {p,e,e2};
  }
  const descs={
-  enTime:'3 acciones. Requiere Disparo de pulsos y pistola. Seis disparos normales gratis durante este turno, incluso si agotas el Aura.',
+  enTime:'3 acciones. Requiere Disparo de pulsos. Seis disparos normales sin acción ni FV durante este turno; consumen munición, incluso si agotas el Aura.',
   enSuit:'3 acciones. 15 + nivel en PS propios, 3 de protección, +5 Fuerza, +3 al golpe cuerpo a cuerpo y −2 de movimiento (mínimo 1). Permite Eyección.',
   enMaster:'3 acciones. +5 Agilidad, Versatilidad y Aguante para ti o un compañero hasta el final del combate. Conserva los demás encantamientos.',
   enEject:'1 acción. Salta hasta 4 casillas y destruye el exotraje. Daño igual a tu nivel a enemigos adyacentes al punto de partida.'
@@ -41,23 +41,25 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(session.skillDef(arc,'acUbiSwap')[4],'Intercambia gratuitamente la posición con una copia.');
  }
  {
-  const levels={aruspice:5,conjurador:5,evocador:5,arcanista:5,barbaro:10,encantador:10,mistico:5};
+  const levels={aruspice:20,conjurador:20,evocador:20,arcanista:20,barbaro:20,encantador:20};
   for(const [cls,level] of Object.entries(levels)){
    const {p}=world(cls);
    const html=session.wisdomUI(p,'p0',false);
    assert.ok(html.includes('Definitivas: nivel '+level),cls+' debe indicar nivel '+level+' para sus definitivas');
    const ults=session.C[cls].skills.filter(k=>session.ULT.includes(k));
    for(const k of ults){
-    const base={...p,level:5,learned:cls==='encantador'&&k==='enTime'?{pulse:1}:{}};
-    if(level===10)assert.equal(session.canRank(base,k),false,cls+' no debe permitir aprender '+k+' en nivel 5');
-    const top={...base,level:10};
-    assert.equal(session.canRank(top,k),true,cls+' debe permitir aprender '+k+' en nivel 10');
+    const base={...p,level:19,learned:cls==='encantador'&&k==='enTime'?{pulse:1}:{}};
+    assert.equal(session.canRank(base,k),false,cls+' no debe permitir aprender '+k+' en nivel 19');
+    const top={...base,level:20};
+    assert.equal(session.canRank(top,k),true,cls+' debe permitir aprender '+k+' en nivel 20');
    }
   }
-  const {p}=world('encantador',{learned:{enSuit:1},level:5});
-  assert.equal(session.canUseSkill(p,'enSuit'),false,'las definitivas del encantador no están disponibles en nivel 5');
-  p.level=10;p.actions=3;
-  assert.equal(session.canUseSkill(p,'enSuit'),true,'las definitivas del encantador están disponibles en nivel 10');
+  assert.match(session.wisdomUI(world('mistico').p,'p0',false),/Vínculo e Imitar cuestan 1 PA/);
+  assert.doesNotMatch(session.wisdomUI(world('mistico').p,'p0',false),/Definitivas: nivel/);
+  const {p}=world('encantador',{learned:{enSuit:1},level:19});
+  assert.equal(session.canUseSkill(p,'enSuit'),false,'las definitivas del encantador no están disponibles en nivel 19');
+  p.level=20;p.actions=3;
+  assert.equal(session.canUseSkill(p,'enSuit'),true,'las definitivas del encantador están disponibles en nivel 20');
  }
  {
   const {p,e}=world('arcanista',{level:5,learned:{},attrs:session.zeroAttrs().map((v,i)=>i===8?3:v),actions:2,fv:5});
@@ -68,7 +70,7 @@ test("descripcionesAuxiliares22", () => {
 
  }
  {
-  const {p,e,e2}=world('arcanista',{level:5,learned:{acOmni:1},actions:3,fv:10});
+  const {p,e,e2}=world('arcanista',{level:20,learned:{acOmni:1},actions:3,fv:10});
   session.selected='acOmni';
   assert.ok(session.valid(p,'acOmni',e.x,e.y));
   const hp=e.hp;
@@ -85,7 +87,7 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(p.fv,fv,'Continuar Omnicorte no consume FV');
  }
  {
-  const {p,e}=world('arcanista',{level:5,learned:{acUbi:1},actions:3,fv:10});
+  const {p,e}=world('arcanista',{level:20,learned:{acUbi:1},actions:3,fv:10});
   session.selected='acUbi';
   assert.ok(session.valid(p,'acUbi',2,2));
   session.act(2,2);
@@ -104,11 +106,11 @@ test("descripcionesAuxiliares22", () => {
   assert.ok(Object.hasOwn(session.S,'acStar')&&Object.hasOwn(session.S,'acOmniNext')&&Object.hasOwn(session.S,'acUbiSwap'));
  }
  {
-  const {p,e}=world('encantador',{level:10,learned:{enSuit:1,enEject:1},actions:4,fv:20});
+  const {p,e}=world('encantador',{level:20,learned:{enSuit:1,enEject:1},actions:4,fv:20});
   session.selected='enSuit';
   assert.ok(session.valid(p,'enSuit',p.x,p.y));
   session.act(p.x,p.y);
-  assert.deepEqual(p.suit37,{hp:25,max:25});
+  assert.deepEqual(p.suit37,{hp:35,max:35});
   assert.equal(p.ultUsed,true,'Exotraje debe marcar la definitiva como usada');
   assert.equal(p.actions,1,'Exotraje consume 3 acciones');
   const hp=e.hp;
@@ -117,7 +119,7 @@ test("descripcionesAuxiliares22", () => {
   session.act(1,4);
   assert.equal(p.suit37,undefined,'Eyección destruye el exotraje');
   assert.deepEqual([p.x,p.y],[1,4]);
-  assert.equal(hp-e.hp,10,'Eyección inflige el nivel a los enemigos adyacentes al origen');
+  assert.equal(hp-e.hp,20,'Eyección inflige el nivel a los enemigos adyacentes al origen');
   assert.equal(p.actions,0);
  }
  {
@@ -164,7 +166,7 @@ test("descripcionesAuxiliares22", () => {
   assert.equal(p.baFrenzyState,undefined,'el Frenesí termina al completar el siguiente turno propio');
  }
  {
-  const {p,e,e2}=world('barbaro',{level:10,learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1,baFury:1,baShock:1,shout:1,stampede:1},actions:8,fv:12,baIraPoints:6});
+  const {p,e,e2}=world('barbaro',{level:20,learned:{baClamor:1,baRage:2,baFrenzyCombat:1,baFrenzyWar:1,baFrenzyChallenge:1,baFury:1,baShock:1,shout:1,stampede:1},actions:8,fv:12,baIraPoints:6});
   e.dmg=0;e2.dmg=0;e2.x=p.x+1;e2.y=p.y+1;
   for(const k of ['baClamor','baRage','baFrenzyCombat','baFrenzyWar','baFrenzyChallenge']){
    assert.ok(session.skillPool(p).includes(k),k+' debe ser aprendible en el repertorio del Bárbaro');
@@ -507,7 +509,7 @@ test("regresionesReliquias2026", () => {
   p.actions=2;p.inventory.stone=1;session.selected='throwStone';
   const before=target.hp;assert(session.valid(p,'throwStone',target.x,target.y));session.act(target.x,target.y);
   assert.equal(p.inventory.stone,1);assert(target.hp<before);
-  assert.equal(p.attacks,1);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido sí activa la pluma');
+  assert.equal(p.attacks,2);assert(p.relicBattle.firstAttack,'el primer ataque arrojadizo válido avanza el crítico y activa la pluma');
  }
  {
   let {p}=game(['crackedHourglass']);
@@ -536,7 +538,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
  session.render=()=>{};session.save=()=>true;
  const newSkills=['acSleep','acPhotonGeyser','acTransfusion','acStrangle','acDrainForce','acDrainWill','acAbyssDevour','acDrainSoul','acSingularCut','acGravityPull','acPetrify','acTimeRewind'];
  function setup(extra={},enemyExtra={}){
-  const p={id:'p0',name:'Ena',cls:'arcanista',attrs:[0,0,0,4,2,16,0,0,0,0],level:5,weapon:0,hp:10,fv:20,actions:10,attacks:0,
+  const p={id:'p0',name:'Ena',cls:'arcanista',attrs:[0,0,0,4,2,16,0,0,0,0],level:20,weapon:0,hp:10,fv:20,actions:10,attacks:0,
    armor:0,armorDur:0,gear:{armor:1,relics:[]},offhand:'none',talents:[],learned:{},inventory:{stone:0,knife:0},
    conjured:{},used:{},talTurn:{},pain:{},saves:0,x:1,y:1,acTachions:0,acOverload:0,...extra};
   const e={id:'e0',name:'Enemigo',hp:100,max:100,dmg:2,maxActions:3,fv:2,maxFV:2,x:2,y:1,range:1,armor:0,armorDur:0,stun:0,root:0,corrupt:0,...enemyExtra};
@@ -675,7 +677,7 @@ test("arcanistaTaquionesYHabilidadesNuevas", () => {
  {
   const {p:arc,e}=setup({learned:{acDis:1,acDrain:1,acPhotonGeyser:1,acSheep:1},acTachions:2,acOverload:1});
   const mis={...arc,id:'p1',name:'Misti',cls:'mistico',attrs:[0,0,6,0,0,0,0,0,0,0],hp:20,fv:20,actions:10,
-   attacks:0,x:1,y:2,learned:{link:3},talents:[],copyAlly:'p0',acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
+   attacks:0,x:1,y:2,learned:{link:1},talents:[],copyAlly:'p0',acTachions:0,acOverload:0,acUsed:{},acCombat:{}};
   session.state.party.push(mis);session.state.order.push('p1');session.state.active=1;
   assert.ok(session.availableSkills(mis).includes('acDis'));
   assert.equal(session.canUseSkill(mis,'acPhotonGeyser'),false);

@@ -15,6 +15,8 @@ Toda la aplicación comparte un lenguaje común definido en [css/tokens.css](css
 - **Modelo de tarjeta de pergamino / vitrina** (`.paper-sheet`, cartas de portada `.archive-art figure`, `.duel-status`, `#duel`, paneles de decisión): placa de pergamino cálido (`--card-paper-bg`, `#f3e6cc → #e2cfa8`), texto tinta (`#2a2117`), borde dorado y títulos en serif. Las cartas de héroe combinan retrato enmarcado superior con placa de pergamino inferior.
 - **Píldoras de métricas.** Contadores compactos oscuros con insignia numérica dorada a la izquierda y cifras tabulares (`tabular-nums`).
 
+- **Equipo inicial.** Mostrar solo los grados existentes hasta el máximo inicial de Fuerza; la acción de dejar libre la mano secundaria no es un grado. Las opciones de presupuesto insuficiente mantienen el aviso y el estado deshabilitado.
+
 ## Presentación gráfica
 
 La única presentación jugable es la 3D. El arte 2D/2.5D (`assets/portraits/`, `assets/arenas/`, miniaturas) se conserva como histórico y no se muestra ni se ofrece como opción. Si 3D falla se avisa y se ofrece reintentar.

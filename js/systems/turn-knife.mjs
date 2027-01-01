@@ -3,8 +3,7 @@ import { forgetSpentExtra } from './ammunition.mjs';
 // Talentos que fabrican un cuchillo arrojadizo al comenzar el turno de su dueño.
 const SOURCES = [
   { cls: 'encantador', talent: 'enCollector', name: 'Recolector' },
-  { cls: 'barbaro', talent: 'baScavenge', name: 'Rebuscar' },
-  { cls: 'arcanista', talent: 'acCarve', name: 'Tallado psíquico' }
+  { cls: 'barbaro', talent: 'baScavenge', name: 'Rebuscar' }
 ];
 
 // Rebuscar II a IV conservan su botín especial: una vez por combate, con el primer cuchillo.
@@ -35,7 +34,18 @@ export function grantTurnKnife(context, p) {
   p.turnKnife = turn;
   p.inventory ??= {};
   forgetSpentExtra(p, 'knife');
-  p.inventory.knife = (p.inventory.knife || 0) + 1;
-  context.log(p.name + ' · ' + source.name + ' prepara 1 cuchillo arrojadizo.');
+  const upgraded = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector2');
+  const third = source.talent === 'enCollector' && context.hasTalent(p, 'enCollector3');
+  const amount = upgraded || third ? 2 : 1;
+  p.inventory.knife = (p.inventory.knife || 0) + amount;
+  context.log(p.name + ' · ' + source.name + ' prepara ' + amount + (amount===1?' cuchillo arrojadizo.':' cuchillos arrojadizos.'));
+  if (third) {
+    p.enCollectorTurns = (p.enCollectorTurns || 0) + 1;
+    if (p.enCollectorTurns % 3 === 0) {
+      forgetSpentExtra(p, 'shuriken');
+      p.inventory.shuriken = (p.inventory.shuriken || 0) + 1;
+      context.log(p.name + ' · Recolector prepara 1 shuriken.');
+    }
+  }
   if (source.talent === 'baScavenge') scavengeOnce(context, p);
 }

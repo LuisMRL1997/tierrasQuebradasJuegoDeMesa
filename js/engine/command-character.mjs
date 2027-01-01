@@ -1,9 +1,10 @@
 import { UNIQUE_ARMOR } from '../data/armor.mjs';
 import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
-import {C, ATTR, S, TAL, WEAP} from '../data/catalogs.mjs';
+import {C, ATTR, S, TAL, WEAP, WREQ} from '../data/catalogs.mjs';
 import {ARM} from '../data/armor.mjs';
 import {OFFHAND} from '../data/offhands.mjs';
 import {PORTRAITS} from '../data/portraits.mjs';
+import {isStartingEquipmentCost} from '../data/equipment-progression.mjs';
 import {PLAYER_PROGRESSION_RULES} from '../data/player-progression.mjs';
 import {isValidAppearance} from '../characters3d/appearance-contract.mjs';
 import {validDiscards} from '../systems/build-discards.mjs';
@@ -43,6 +44,8 @@ export function createCommandCharacter(input, domain) {
       !Array.from(attrs).every(n => Number.isInteger(n) && n >= 0 && n <= initialPoints) ||
       !isRecord(learned) || !Array.isArray(talents) || talents.length !== 1 ||
       typeof talents[0] !== 'string') return null;
+
+  if (![WREQ[weapon], ARM[armor].req, OFFHAND[offhand].req].every(isStartingEquipmentCost)) return null;
 
   const entries = Object.entries(learned);
   if (!entries.every(([key, n]) => Object.hasOwn(S, key) &&

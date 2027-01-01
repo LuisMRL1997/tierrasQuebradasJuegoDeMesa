@@ -9,7 +9,7 @@ function fixture(overrides = {}) {
     alive: p => !!p && p.hp > 0,
     distance: (a,b) => Math.max(Math.abs(a.x-b.x), Math.abs(a.y-b.y)),
     log: () => {},
-    evRank: (p,k) => p?.talents?.includes(k+'2') ? 2 : p?.talents?.includes(k) ? 1 : 0,
+    evRank: (p,k) => p?.talents?.includes(k+'3') ? 3 : p?.talents?.includes(k+'2') ? 2 : p?.talents?.includes(k) ? 1 : 0,
     hasTalent: (p,k) => !!p?.talents?.includes(k),
     evOwner: id => c.state.party.find(p=>p.id===id),
     evMap: (t,k) => t[k]??={},
@@ -190,4 +190,26 @@ test('Proyectil gemelo usa la primera munición disponible en alcance y restaura
   ether.createEtherTechniques(c).evTwinShot(p,t);
   assert.deepEqual(calls,['stone',3]);
   assert.equal(c.normContext,ctx);
+});
+
+
+test('Fortaleza espiritual III conserva FV y añade dos PS sin superar máximos',()=>{
+  const {c}=fixture(), p=hero({talents:['evFortitude3']}), t=hero({id:'p1',hp:0,fv:11,evPreserve:{owner:p.id}});
+  c.state.party=[p,t];
+  ether.createEtherProtection(c).evPreserve(t);
+  assert.equal(t.hp,7);
+  assert.equal(t.fv,12);
+  assert.equal(t.evPreserve,undefined);
+});
+
+test('Resonancia persistente y protectora III respetan el techo de cinco detonaciones',()=>{
+  const {c,calls}=fixture(), p=hero({talents:['evPersist3','evProtect3']}), t=hero({id:'e0',hp:100});
+  const r=ether.createEtherResonance(c);
+  r.evRes(p,t,2);
+  assert.deepEqual(t.evRes.p0,{damage:10,count:4});
+  r.evRes(p,t,2,4);
+  assert.equal(t.evRes.p0.count,5);
+  for(let i=0;i<5;i++)assert.equal(r.evDetonate(t,p.id),true);
+  assert.equal(r.evDetonate(t,p.id),false);
+  assert.equal(calls.length,5);
 });

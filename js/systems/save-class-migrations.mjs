@@ -1,4 +1,45 @@
 // Migraciones históricas de habilidades, talentos y estados propios de clase.
+// Furia nunca escaló con sus rangos. Sabiduría usada se calcula desde learned:
+// reducirla a I devuelve automáticamente los puntos, sin un saldo adicional.
+export function migrateRadianceFury(p) {
+  if (p?.cls === 'aruspice' && Number.isInteger(p.learned?.fury) && p.learned.fury > 1 && p.learned.fury <= 5) {
+    p.learned.fury = 1;
+  }
+}
+
+// Golpe de Aura deja de aprenderse. Conservamos el rango mayor de las dos
+// técnicas; el coste redundante se libera porque Sabiduría se calcula desde learned.
+export function migrateBarbarianStrike(p) {
+  if (p?.cls !== 'barbaro') return;
+  const rank = p.learned?.strike;
+  if (Number.isInteger(rank) && rank >= 1 && rank <= 5) {
+    const old = p.learned.pummel;
+    if (old === undefined || Number.isInteger(old) && old >= 1 && old <= 5) {
+      p.learned.pummel = Math.max(old ?? 0, rank);
+      delete p.learned.strike;
+    }
+  }
+  const rename = list => Array.isArray(list) && new Set(list).size === list.length ? [...new Set(list.map(k => k === 'strike' ? 'pummel' : k))] : list;
+  if (p.combatPrefs?.favorites) p.combatPrefs.favorites = rename(p.combatPrefs.favorites);
+  if (p.discarded?.skills) p.discarded.skills = rename(p.discarded.skills);
+  if (p.combatPrefs?.uses && Object.hasOwn(p.combatPrefs.uses,'strike') &&
+      Number.isInteger(p.combatPrefs.uses.strike) && p.combatPrefs.uses.strike >= 0 &&
+      (p.combatPrefs.uses.pummel === undefined || Number.isInteger(p.combatPrefs.uses.pummel) && p.combatPrefs.uses.pummel >= 0)) {
+    p.combatPrefs.uses.pummel = Math.max(p.combatPrefs.uses.pummel || 0,p.combatPrefs.uses.strike);
+    delete p.combatPrefs.uses.strike;
+  }
+}
+
+// Las dos técnicas propias del Eco pasan a un único rango. La reserva de
+// Sabiduría se calcula desde learned, por lo que no se duplica el reembolso.
+export function migrateMysticRanks(p) {
+  if(p?.cls!=='mistico')return;
+  for(const key of ['link','imitate']){
+    const n=p.learned?.[key];
+    if(Number.isInteger(n)&&n>1&&n<=5)p.learned[key]=1;
+  }
+}
+
 export function createClassMigrations(deps) {
   const {
     hasTalent, DIST_ALL, NORMAL_ALL, DIST_TAL, NORMAL_TAL, CJ_SPEC, specs, EV_SKILLS, EV_TAL,
@@ -78,7 +119,7 @@ export function createClassMigrations(deps) {
       p.learned=l;
       if(!Object.keys(l).length)p.learned.evshield=1;
       let old=p.talents||[];
-      p.talents=old.filter(k=>Object.hasOwn(EV_TAL,k.replace(/2$/,'')));
+      p.talents=old.filter(k=>Object.hasOwn(EV_TAL,k.replace(/[23]$/,'')));
       p.tp=(p.tp||0)+old.length-p.talents.length;
       trimWisdom(p);
     }

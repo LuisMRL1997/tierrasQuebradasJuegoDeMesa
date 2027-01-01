@@ -1,3 +1,4 @@
+import { ENEMY_ARM } from '../data/armor.mjs';
 // Listado de enemigos y descripciones de su estado actual.
 export function renderEnemyDetail(e,{types50,enemyMove}){
  return types50[e.archetype]?' · '+types50[e.archetype][1]+' · movimiento '+enemyMove(e)+' · Agilidad '+(e.agility??'—'):''
@@ -40,7 +41,7 @@ export function renderEnemyRoster(api) {
   function info52(e){
    if(!e.stats52)return '';
    const off=offhandItem(e);
-   return `${info53(e)}<br>Fuerza ${e.strength} · Astucia ${e.cunning} (+${Math.floor(e.cunning/2)} individual) · Suerte ${e.luck}<br>Crítico ${e.progress44}/${e.critEvery44} (+${e.critBonus52})<br>Equipo · ${strengthUsed(e)+(e.gear.medallion56||0)}/${e.strength} Fuerza${medallion56(e)}<br>${esc(WEAP[e.weapon][0])}${e.offhand==='none'?'':' + '+esc(off.name)}${e.ammo52?' · '+esc(THROW_ITEMS[e.ammo52].name):''}<br>${esc(ARM[e.gear.armor].name)} · Durabilidad ${e.armorDur}/${e.durCap57??(ARM[e.gear.armor].dur?ARM[e.gear.armor].dur+Math.floor(e.agility/5):0)}`
+   return `${info53(e)}<br>Fuerza ${e.strength} · Astucia ${e.cunning} (+${Math.floor(e.cunning/2)} individual) · Suerte ${e.luck}<br>Crítico ${e.progress44}/${e.critEvery44} (+${e.critBonus52})<br>Equipo · ${strengthUsed(e)+(e.gear.medallion56||0)}/${e.strength} Fuerza${medallion56(e)}<br>${esc(WEAP[e.weapon][0])}${e.offhand==='none'?'':' + '+esc(off.name)}${e.ammo52?' · '+esc(THROW_ITEMS[e.ammo52].name):''}<br>${esc(ARM[e.gear.armor].name)} · Durabilidad ${e.armorDur}/${e.durCap57??((ENEMY_ARM[e.gear.armor] || ARM[e.gear.armor]).dur?(ENEMY_ARM[e.gear.armor] || ARM[e.gear.armor]).dur+Math.floor(e.agility/5):0)}`
   }
 
   function info57(e){if(e.kind63)return '<br>Invocación de '+esc(owner63(e)?.name||'Zahorí');if(e.stationary62)return '<br>Munición '+(e.device62?.ammo||0);

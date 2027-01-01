@@ -35,10 +35,16 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | [docs/multiplayer-client.md](docs/multiplayer-client.md) | Cliente web 10.4, prueba cooperativa privada y límites. |
 | [docs/multiplayer-persistence.md](docs/multiplayer-persistence.md) | Recuperación privada de motor y salas (10.5A/B), commit transaccional (10.5C) y trabajo pendiente. |
 | [docs/supabase-profiles.md](docs/supabase-profiles.md) | Cuentas, perfiles, resultados del test y nombres comunitarios con Supabase (10.7A). |
+| [docs/classes/arcanista-progression.md](docs/classes/arcanista-progression.md) | Desbloqueos de habilidades y talentos, ofensiva inicial, recomendaciones y Ráfaga. |
 | [docs/classes/arcanista-art.md](docs/classes/arcanista-art.md) | Dirección artística y terminología visual del Arcanista. |
 | [docs/classes/barbaro-art.md](docs/classes/barbaro-art.md) | Dirección artística, flavor y valores provisionales de Ira y Frenesíes. |
+| [docs/classes/teurgo-progression.md](docs/classes/teurgo-progression.md) | Niveles, apoyos iniciales, recomendaciones, nuevos rangos y migración de Furia del Teurgo. |
 | [docs/classes/teurgo-design.md](docs/classes/teurgo-design.md) | Poder del sacrificio, Forma de ciervo, Consagración, Campo de hierba y reglas del Teurgo. |
 | [docs/progression-metadata.md](docs/progression-metadata.md) | Categorías, niveles, sinergias y recomendaciones de habilidades y talentos. |
+| [docs/classes/hechicero-progression.md](docs/classes/hechicero-progression.md) | Progresión de Éter, rangos y umbrales globales de definitivas y especializaciones. |
+| [docs/classes/barbaro-progression.md](docs/classes/barbaro-progression.md) | Progresión de Aura interna, Frenesíes, talentos y migración de Golpe de Aura. |
+| [docs/classes/encantador-progression.md](docs/classes/encantador-progression.md) | Progresión de Aura externa, artilugios, encantamientos, forja y rangos de talentos. |
+| [docs/classes/mistico-progression.md](docs/classes/mistico-progression.md) | Desbloqueos de talentos del Eco, Vínculo e Imitar de rango único y compatibilidad. |
 | [Catalogo.md](Catalogo.md) | Catálogo de clases, habilidades y talentos. |
 
 ## Comandos
@@ -156,6 +162,9 @@ Este documento dice **cómo trabajar** y a dónde va cada cambio. Enlazar los do
 | Clasificación de la build, descartes y requisitos de creación | `js/systems/build-*.mjs`, `progression-rules.mjs`, `creation-requirements.mjs` | `tests/unit/progression.test.mjs`, `tests/integration/progression-session.test.mjs` |
 | Bordes, avisos, descartar y repertorio completo | `js/ui/build-advice.mjs`, `css/build-advice.css` | `tests/e2e/expedition.py` |
 | Requisitos de talentos y especializaciones | `js/systems/character-talents.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
+| Catálogo inicial y filtros por Fuerza del creador (incluida la sala) | `js/data/equipment-progression.mjs`, `js/ui/equipment.mjs`, `js/engine/command-character.mjs` | `tests/unit/equipment.test.mjs`, `tests/unit/character-rules.test.mjs`, `tests/e2e/creator_3d.py` |
+| Armaduras de jugador y rotura de ultraligera | `js/data/armor.mjs`, `js/systems/armor-break.mjs` | `tests/integration/equipment-redesign.test.mjs` |
+| Efectos y recargas del equipamiento nuevo, reservas de arrojadizas y catálogo visible | `js/data/equipment-effects.mjs`, `js/systems/equipment-combat.mjs` | `tests/integration/equipment-redesign.test.mjs` |
 | Restricciones, normalización, costes históricos y potencia del equipo | `js/systems/character-equipment.mjs` | Las mismas pruebas de reglas de personajes y equivalencia |
 | Progresión y subida de nivel | `js/systems/player-progression.mjs` | `tests/unit/legacy-domain-regression.test.mjs`, `tests/integration/character-campaign-regression.test.mjs` |
 | Generación y estadísticas enemigas | `js/systems/enemy-generation.mjs`, `js/systems/enemy-stats.mjs`, `js/systems/enemy-equipment.mjs` | `tests/integration/enemy-combat-regression.test.mjs` |

@@ -1,3 +1,4 @@
+import { BARYON_SPECIALIZATION_LEVELS, TEMPEST_LEVEL } from '../data/player-progression.mjs';
 // Reglas de Barión: Tempestad y Confluencia.
 export function createBaryonTempest(context) {
   function stormRank(p,k){
@@ -130,9 +131,9 @@ export function createBaryonTempest(context) {
     if((0,context.needsTempest)(p)){
       return (0,context.specs)(p).length<3?Object.keys(context.CJ_SPEC).filter(k=>!(0,context.hasTalent)(p,k)&&!(0,context.distOpposed)(p,k)):['tempestSpec'];
     }
-    if(p.level>=4)a.push('multiBond');
-    if(p.level>=7)a.push('multiBond2');
-    if(p.level>=10&&(0,context.hasTalent)(p,'tempestSpec'))for(const [k,v] of Object.entries(context.TEMPEST_TAL))if(k!=='multiBond'){
+    if(p.level>=BARYON_SPECIALIZATION_LEVELS[1])a.push('multiBond');
+    if(p.level>=BARYON_SPECIALIZATION_LEVELS[2])a.push('multiBond2');
+    if(p.level>=TEMPEST_LEVEL&&(0,context.hasTalent)(p,'tempestSpec'))for(const [k,v] of Object.entries(context.TEMPEST_TAL))if(k!=='multiBond'){
       a.push(k);
       if(v[2])a.push(k+'2');
     }
@@ -140,7 +141,7 @@ export function createBaryonTempest(context) {
   };
   const stormCanTalentLayer = delegate => function(p,k){
     if(p.cls!=='conjurador')return delegate(p,k);
-    if(k==='tempestSpec')return p.level>=10&&(0,context.specs)(p).length===3&&!(0,context.hasTalent)(p,k);
+    if(k==='tempestSpec')return p.level>=TEMPEST_LEVEL&&(0,context.specs)(p).length===3&&!(0,context.hasTalent)(p,k);
     if((0,context.needsTempest)(p))return !!context.CJ_SPEC[k]&&(0,context.specs)(p).length<3&&!(0,context.hasTalent)(p,k)&&!(0,context.distOpposed)(p,k);
     let b=k.replace(/2$/,'');
     if(Object.hasOwn(context.TEMPEST_TAL,b)){
@@ -148,8 +149,8 @@ export function createBaryonTempest(context) {
     }
     return delegate(p,k)
   };
-  const stormSpecsLayer = delegate => function(p){
-    return delegate(p)&&(!(0,context.hasTalent)(p,'tempestSpec')||(0,context.specs)(p).length===3)
+  const stormSpecsLayer = delegate => function(p,legacy=false){
+    return delegate(p,legacy)&&(!(0,context.hasTalent)(p,'tempestSpec')||(0,context.specs)(p).length===3)
   };
   const stormDefLayer = delegate => function(p,k){
     if(k==='invokedragon'){

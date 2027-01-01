@@ -1,6 +1,6 @@
 import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
-import { WEAP, WREQ } from '../data/weapons.mjs';
-import { ARM, ARMOR_BUCKETS_55 } from '../data/armor.mjs';
+import { WEAP, WREQ, LEGACY_WEAPON_COUNT } from '../data/weapons.mjs';
+import { ENEMY_ARM as ARM, ARMOR_BUCKETS_55 } from '../data/armor.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { COSTS_55 } from '../data/equipment-progression.mjs';
@@ -15,10 +15,11 @@ export function equipment52(e, rules, random = Math.random) {
   const heavy = role === 'devastador';
   const reserve = (tank || dual) && e.strength ? 1 : 0;
 
-  const allowed = WEAP.map((_, i) => i).filter(i =>
+  const allowed = WEAP.slice(0,LEGACY_WEAPON_COUNT).map((_, i) => i).filter(i =>
     // Desbloquear la pistola al jugador no altera los repertorios enemigos.
     !UNIQUE_WEAPONS.has(i) &&
     (weaponFamily(i) !== 3 || e.enemyClass === 'encantador') &&
+    (e.enemyClass !== 'encantador' || weaponFamily(i) === 3 || WEAP[i][2] === 1) &&
     weaponClassOK({ cls: e.enemyClass }, i) && WREQ[i] <= e.strength - reserve);
 
   const hand = i => WEAP[i][3];

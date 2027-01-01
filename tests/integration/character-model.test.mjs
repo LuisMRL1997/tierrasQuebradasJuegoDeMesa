@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {historicArmor, historicWeapons} from '../helpers/historic-catalogs.mjs';
 import {characterModel} from '../helpers/character-model.mjs';
-import {WEAPON_FAMILY} from '../../js/data/weapons.mjs';
 import {baseStats} from '../../js/systems/player-stats.mjs';
 
 test('fórmulas base sin equipos ni efectos',()=>{
@@ -25,24 +24,24 @@ test('fórmulas base sin equipos ni efectos',()=>{
 test('requisitos de rango, especialización y Tempestad',()=>{
  const c=characterModel();
  const {canTalent,validSpecs,needsTempest,talentOptions}=c;
- const p={id:'p0',cls:'conjurador',level:3,talents:[],learned:{},tp:1};
+ const p={id:'p0',cls:'conjurador',level:5,talents:[],learned:{},tp:1};
  assert.equal(canTalent(p,'fire'),true);
  p.talents=['fire'];
- assert.equal(canTalent(p,'water'),false,'a second specialization is unavailable before level 4');
- p.level=4;
+ assert.equal(canTalent(p,'water'),false,'a second specialization is unavailable before level 6');
+ p.level=6;
  assert.equal(canTalent(p,'water'),true);
  p.talents=['fire','water'];
- assert.equal(canTalent(p,'air'),false,'a third specialization is unavailable before level 7');
- p.level=7;
+ assert.equal(canTalent(p,'air'),false,'a third specialization is unavailable before level 11');
+ p.level=11;
  assert.equal(canTalent(p,'air'),true);
  p.talents.push('air');
- p.level=10;
+ p.level=16;
  assert.equal(validSpecs(p),true);
  assert.equal(needsTempest(p),true);
  assert.deepEqual(talentOptions(p),['tempestSpec']);
  assert.equal(canTalent(p,'tempestSpec'),true);
  p.talents.push('tempestSpec');
- p.level=9;
+ p.level=15;
  assert.equal(validSpecs(p),false);
 
  const barbarian={id:'p1',cls:'barbaro',level:20,talents:[],learned:{},tp:1};
@@ -61,13 +60,13 @@ test('opciones y talentos disponibles de las siete clases en ocho niveles',()=>{
  const {talentOptions,canTalent}=c;
  const levels=[1,4,5,7,10,13,16,20];
  const expected={
-  aruspice:[67,35],conjurador:[[163,84],[164,85],[164,85],[165,85],[179,93],[179,93],[179,93],[179,93]],
-  evocador:[65,33],arcanista:[60,34],barbaro:[80,36],encantador:[76,33],mistico:[60,28]
+  aruspice:[97,35],conjurador:[[163,84],[163,84],[163,84],[164,85],[164,85],[165,85],[179,93],[179,93]],
+  evocador:[87,33],arcanista:[77,34],barbaro:[107,36],encantador:[94,33],mistico:[60,28]
  };
  for(const [cls,baseline] of Object.entries(expected))for(let i=0;i<levels.length;i++){
   const level=levels[i];
   const talents=cls==='conjurador'
-   ?['fire','water','air','earth','wild','normality','distortion',...(level>=10?['tempestSpec']:[])]
+   ?['fire','water','air','earth','wild','normality','distortion',...(level>=16?['tempestSpec']:[])]
    :[];
   const player={id:'p0',cls,level,talents,learned:{}};
   const options=talentOptions(player);
@@ -150,8 +149,8 @@ test('567 fichas, atributos y daños: balance de atributos de las siete clases',
  }
  assert.equal(count,567);
  // Regresión del nuevo balance, incluido el subconjunto de cuatro clases.
- assert.equal(otherClasses.digest('hex'),'ea0e30985b858d78599b46538820546eca14e29e0b6510cc67790572ebb6aa6f');
- assert.equal(hash.digest('hex'),'6837b3d7b14aea7ad3ddc80b183f7d234123d5428d05f94c45f2e49315701675');
+ assert.equal(otherClasses.digest('hex'),'ede4994fcd9d82747d1bc53aee5b832d9b2f7f9550645adc22e73c45aeac6aff');
+ assert.equal(hash.digest('hex'),'3cbb99b5f67700a0625b23c5ee961753486008e22a38a6c8f09db34f1201c4f5');
  console.log('567 fichas: nuevo balance de atributos y daños de siete clases OK');
 });
 
@@ -189,17 +188,14 @@ test('150 casos de repertorio, talentos y equipo conservan sus reglas de 6.8',()
      pieceCost55(legacy,'offhand','none'),strengthUsed(legacy)]);
    }
   }
-  // Referencia actualizada con Ataduras; excluye los otros rediseños y la familia Pistola.
-  // Solo cambian las opciones de Martirio y Entereza; la referencia anterior se conserva sin ellas.
-  const newTalents=new Set(['radMartyr','radMartyr2','radFortitude','radFortitude2','radFortitude3','radFortitude4','radFortitude5']);
-  const historic=entries.map(e=>e[0]==='aruspice'?e.map((v,i)=>i===9?v.filter(([k])=>!newTalents.has(k)):v):e);
-  assert.equal(createHash('sha256').update(JSON.stringify(historic)).digest('hex'),'e1612122e90fc906170304a4b75790ce1693fea66f4b38ac45cad74a638521ef');
-  const unchanged=historic.filter((_,i)=>!['arcanista','barbaro','conjurador'].includes(entries[Math.floor(i/5)*5][0]))
-   .map(e=>e[0]==='equipment'?[e[0],e[1].filter(w=>WEAPON_FAMILY[w[0]]!==3),...e.slice(2)]:e);
-  assert.equal(createHash('sha256').update(JSON.stringify(unchanged)).digest('hex'),'96df29ca34ab07e2c36d6f74921f511725ed08304ca13940df515fedad67300f');
+  // Las filas de Teúrgo, Hechicero, Zahorí, Bárbaro, Encantador y Místico cambian por progresión.
+  // El Arcanista se contrastó con la referencia previa.
+  const preserved=entries.filter((_,i)=>!['aruspice','conjurador','evocador','barbaro','encantador','mistico'].includes(entries[Math.floor(i/5)*5][0]));
+  assert.equal(createHash('sha256').update(JSON.stringify(preserved)).digest('hex'),
+   '37c1c2962588ac2508398b48f39a79701481ed2d77a39f17c130375790c6f4f8');
   const hash=createHash('sha256').update(JSON.stringify(entries)).digest('hex');
   assert.deepEqual({entries:entries.length,randomCalls:rolls.length,hash},{
-   entries:150,randomCalls:0,hash:'bec96805c076e295d6d5ab99db36d5e2a19a0693df34c1f6fbc6a326f8f2f54d'
+   entries:150,randomCalls:0,hash:'ab7cc98c3645c073f0dc0d2ec7b336557021ab176478589602f2f678443a3066'
   });
   console.log('Fase 7.1: 150 casos de aprendizaje, talentos y equipo: referencia actualizada de aprendizaje OK');
  }finally{Math.random=original}

@@ -44,6 +44,9 @@ export function progressionMetadataErrors(metadata, { skills, talents }) {
       if (data.categories?.includes('initialOffense') && data.levels?.[0] > 1) {
         errors.push(`${path}: una ofensiva inicial debe poder aprenderse a nivel 1`);
       }
+      if (data.categories?.includes('initialSupport') && data.levels?.[0] > 1) {
+        errors.push(`${path}: una habilidad de apoyo inicial debe poder aprenderse a nivel 1`);
+      }
       if (data.level !== undefined && !isLevel(data.level)) errors.push(`${path}: «level» no válido`);
       for (const relation of RELATIONS) {
         (data[relation] ?? []).forEach((rule, i) =>

@@ -2,6 +2,7 @@ import { UNIQUE_ARMOR } from '../data/armor.mjs';
 import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
 import { scaleWeaponDamage } from './damage-balance.mjs';
 import { ownsGear } from './unique-gear.mjs';
+import { isStartingEquipmentCost } from '../data/equipment-progression.mjs';
 
 // Elección, requisitos y costes de equipo. Conserva los índices de guardados antiguos.
 export function createCharacterEquipment(context) {
@@ -22,7 +23,7 @@ export function createCharacterEquipment(context) {
     const {WEAP}=context;
     return Number.isInteger(i)&&i>=0&&i<WEAP.length&&
       (!UNIQUE_WEAPONS.has(i)||ownsGear(p,'weapon:'+i))&&
-      (p.cls==='encantador'?(weaponFamily(i)===3||WEAP[i][2]===1):true);
+      (p.cls==='encantador'?([1,3,8].includes(weaponFamily(i))||WEAP[i][2]===1):true);
   }
 
   const oldCost55={weapon:context.LEGACY_WEAPON_REQUIREMENTS_55,armor:context.LEGACY_ARMOR_REQUIREMENTS_55,
@@ -55,6 +56,10 @@ export function createCharacterEquipment(context) {
   }
 
   function gearLegal(p,slot,v,creation) {
+    if(creation) {
+      const cost=slot==='weapon'?context.WREQ[v]:slot==='armor'?context.ARM[v]?.req:context.OFFHAND[v]?.req;
+      if(!isStartingEquipmentCost(cost))return false;
+    }
     if(slot==='weapon')return canWeapon(p,+v);
     if(slot==='armor')return canArmor(p,+v)&&(creation||UNIQUE_ARMOR.has(+v)||context.state.stock.armor.includes(+v));
     return canOffhand(p,v);

@@ -1,3 +1,4 @@
+import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
 // Reglas de Barión: familiares, dragón y mantenimiento.
 export function createBaryonFamiliars(context) {
   function familiarDestination(f,targets){
@@ -179,7 +180,7 @@ export function createBaryonFamiliars(context) {
   };
   const stormAvailLayer = delegate => function(p){
     let a=delegate(p);
-    if(p.cls==='conjurador'&&(0,context.hasTalent)(p,'tempestSpec')&&p.level>=10&&(0,context.specs)(p).length===3)a.push('invokedragon');
+    if(p.cls==='conjurador'&&(0,context.hasTalent)(p,'tempestSpec')&&p.level>=ULTIMATE_LEVEL&&(0,context.specs)(p).length===3)a.push('invokedragon');
     return a
   };
   const stormUseLayer = delegate => function(p,k){
@@ -187,7 +188,7 @@ export function createBaryonFamiliars(context) {
       let e=k.slice(9);
       return (0,context.personalUsable)(p)&&p.actions>0&&p.cls==='conjurador'&&!(0,context.normBlocked)(p,k)&&(0,context.rank)(p,'summon')>0&&(0,context.specs)(p).includes(e)&&(0,context.stormMain)(p).length<1+(0,context.stormRank)(p,'multiBond')&&!(0,context.stormMain)(p).some(f=>f.element===e)
     }
-    if(k==='invokedragon')return (0,context.personalUsable)(p)&&p.actions>0&&p.cls==='conjurador'&&(0,context.hasTalent)(p,'tempestSpec')&&p.level>=10&&(0,context.specs)(p).length===3&&!(0,context.normBlocked)(p,k)&&!stormDragon(p)&&(p.dragonUsed||0)<1+Number((0,context.stormRank)(p,'stormRebirth')>0);
+    if(k==='invokedragon')return (0,context.personalUsable)(p)&&p.actions>0&&p.cls==='conjurador'&&(0,context.hasTalent)(p,'tempestSpec')&&p.level>=ULTIMATE_LEVEL&&(0,context.specs)(p).length===3&&!(0,context.normBlocked)(p,k)&&!stormDragon(p)&&(p.dragonUsed||0)<1+Number((0,context.stormRank)(p,'stormRebirth')>0);
     if(k==='famMove'||k==='famHit'){
       let f=stormSelectedPet(p);
       return (0,context.personalUsable)(p)&&!!f&&(k==='famMove'?petCanMove(p,f):petRemaining(p,f)>0)

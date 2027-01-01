@@ -47,7 +47,7 @@ test("compatibilidadEquipamiento23", () => {
     ARMOR_BUCKETS_55:[...ARMOR_BUCKETS_55],ITEMS,THROW_ITEMS,THROW_SKILLS,AMMO_BAGS
    };
    const catalogHash=createHash('sha256').update(JSON.stringify(catalogSnapshot,(key,value)=>value===undefined?{$undefined:true}:value)).digest('hex');
-   assert.equal(catalogHash,'96428ffa1ee93778f0314947590cd0577f9fb662b7de303482bed52953cba826',
+   assert.equal(catalogHash,'a069973dc8d84215a4b12a3235ffea70ff1767ed58cda31d22841690be6b2737',
     'importar, iniciar partidas, combatir y cargar guardados no debe duplicar ni mutar los catálogos de equipo');
    console.log('Regresiones 2.3: costes históricos, guardados antiguos y armadura deteriorada OK');
  } finally { Math.random = previousRandom; }
@@ -109,7 +109,7 @@ test("equivalenciaPersistencia35", () => {
    const starter={
     aruspice:['heal','wildAruspice'],
     conjurador:['summon','fire'],
-    evocador:['evshield','evEcho'],
+    evocador:['evshield','evRepair'],
     arcanista:['acDis','acDeep'],
     barbaro:['charge','baIra'],
     encantador:['pulse','enRapid'],
@@ -229,13 +229,13 @@ test("equivalenciaPersistencia35", () => {
      randomHash:hash(rolls),stateHash:hash(snapshots)};
     assert.deepEqual(result,{
      snapshots:1522,
-     randomCalls:692,
-     randomHash:'af158aa6077e07714a623a22548c29580f83f092f03a31c43ad6c23fbb3557b0',
-     stateHash:'df7313d2aed014fb7aede4027d62a96b9098e4ca0ec7afa44bb2515036d5bf34'
+     randomCalls:697,
+     randomHash:'bdbc3772d66bd2d3fcd68bf14eae472b70cbda31ef3718cb534991513b5ec336',
+     stateHash:'e89ff9ab0e8da074f5b35b4f0e8a118d9d84a23cdbb767684ec4f76fb1455470'
     });
-    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'276ea42da19c91af4117c471acccf4ca028a71df7f933b6b8bd09c7cd98e1aba');
+    assert.equal(hash(snapshots.filter(s=>!s.active?.party?.some(p=>p.cls==='evocador')&&!s.input?.party?.some(p=>p?.cls==='evocador'))),'689fdc2178f3664d1bddf4a5e45f51ba7d65a661a47a1c704c85f570c9c238ee');
     console.log('EQUIVALENCIA35',JSON.stringify(result));
-    console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 692 tiradas conservadas OK');
+    console.log('Fase 3.5: persistencia, 1522 estados, 1018 sin Éter y 697 tiradas con el nuevo balance OK');
    }finally{
     Math.random=originalRandom;
     session.localStorage.getItem=originalGet;

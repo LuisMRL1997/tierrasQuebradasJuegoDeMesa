@@ -1,8 +1,9 @@
+import {ammoReserve} from './equipment-combat.mjs';
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
 export function spendBase(context, p, k){
   const {
-    skillDef, useAmmo33, wildConsume, geniusFree, log, adaptationFree, airRank, quickFree,
+    skillDef, useAmmo33, geniusFree, log, adaptationFree, airRank, quickFree,
     fireRank, skillPool, isShout24, isShot, payShot, freePath, evBonus, evPay, burnPenalty,
     usesAura, syncPartyAura, acFadeGain, evOverexert, chaosCount, immune31, hasTalent
   } = context;
@@ -10,9 +11,10 @@ export function spendBase(context, p, k){
   let cost=skillDef(p,k)[3];
   if(k==='enCharged')p.actions--;
   if(useAmmo33(p,k)){
-    wildConsume(p,k==='pulse'?'throwStone':'throwKnife');
-    (p.altUsed33??={})[k]=true;
-    delete p.ammoChoice33[k]
+    // Munición alternativa ahorra FV automáticamente; el proyectil se gasta al disparar.
+    (p.altUsed33??={})[k]=p.altUsed33[k]?Number(p.altUsed33[k])+1:true;
+    if(p.ammoChoice33)delete p.ammoChoice33[k];
+    log(p.name+' · Munición alternativa: disparo sin coste de FV.')
   }
   if(geniusFree(p,k)){
     p.geniusUsed=true;
@@ -30,7 +32,7 @@ export function spendBase(context, p, k){
     p.adapted.push(k);
     cost=0;
     log(p.name+' · Adaptación: transformación gratuita.');
-  }else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel','radPrayer','radTransfusion'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45===2)){
+  }else if(!(k==='airzone'&&airRank(p,'windpersist')===2&&!p.airZoneFreeUsed)&&!(k==='arrival'&&quickFree(p,k)&&fireRank(p,'quickFire')===2)&&!['move','hit','gel','radPrayer','radTransfusion'].includes(k)&&p.empower&&!(k==='enImprove'&&p.hot45>=2)){
     cost=0;
     p.castBonus=p.empower;
     p.empower=0;
@@ -128,7 +130,7 @@ export function createPhysicalReserve(context){
     --p.berserk59;
     if(k==='hit'){
      p.baExtra26=Math.max(0,context.rank(p,'berserk')-1);
-     if(context.combatRank(p,'baFrenzyTal')===2)context.generateIra(p)
+     if(context.combatRank(p,'baFrenzyTal')>=2)context.generateIra(p)
     }
    }
    return true
@@ -141,6 +143,7 @@ export function extraActionBonus(context, p,k) {
   const {
     free44, free37, physicalFor, ossFree31, freeShout, freeEchoRest, evRank
   } = context;
+if(ammoReserve(p,k))return ammoReserve(p,k);
 if(p?.cls==='aruspice'&&!p.evFrozenTurn&&['radPrayer','radTransfusion'].includes(k))return 1;
 if(p?.cls==='aruspice'&&!p.evFrozenTurn&&k==='move'&&p.radDeerMove)return 1;
 if(k==='enImprove'&&p?.hot45)return 1;
@@ -159,7 +162,7 @@ if(k==='enImprove'&&p?.hot45)return 1;
  return 0
  }
  if(p?.cls!=='evocador'||p.evFrozenTurn)return 0;
- if(k==='move')return Number(evRank(p,'evLead')===2&&!p.talTurn?.leadUsed);
+ if(k==='move')return Number(evRank(p,'evLead')>=2&&!p.talTurn?.leadUsed);
 
  return 0;
 }
@@ -168,6 +171,7 @@ export function payExtraAction(context, p,k) {
   const {
     free44, free37, spendPhysical, ossFree31, freeShout, evBonus
   } = context;
+if(ammoReserve(p,k)){p.auxAmmoActions--;return;}
 if(p.cls==='aruspice'&&['radPrayer','radTransfusion'].includes(k))return;
 if(p.cls==='aruspice'&&k==='move'&&p.radDeerMove){delete p.radDeerMove;p.radDeerSpent=true;return}
 if(k==='enImprove'&&p.hot45)return;
@@ -185,7 +189,7 @@ if(k==='enImprove'&&p.hot45)return;
     if(k==='adrenaline')return;
     if(k==='move'&&p.stamp25){delete p.stamp25;
     return}
-    if(freeShout(p,k)){delete p.baDirector;
+    if(freeShout(p,k)){if(p.baDirector===3)p.baDirector=1;else delete p.baDirector;
     return}
 
  if(!evBonus(p,k)){p.actions--;return}

@@ -31,7 +31,7 @@ export function createCharacterPresentation({
    advice,
    S,BA25,EN37,ULT,
    skillPool:p=>skillPool(p),wisdomFree:p=>wisdomFree(p),wisdom:p=>wisdom(p),
-   rank:(...a)=>rank(...a),skillCost:(...a)=>skillCost(...a),canRank:(...a)=>canRank(...a),isUlt:k=>isUlt(k),
+   rank:(...a)=>rank(...a),maxRank:k=>buildProgression?.maxRank?.(k)??5,skillCost:(...a)=>skillCost(...a),canRank:(...a)=>canRank(...a),isUlt:k=>isUlt(k),
    rankedFVCost:(...a)=>rankedFVCost(...a),skillDescription:(...a)=>skillDescription(...a),
    rangePreview:(...a)=>rangePreview(...a),freeElement:(...a)=>freeElement(...a),specs:p=>specs(p)
   });

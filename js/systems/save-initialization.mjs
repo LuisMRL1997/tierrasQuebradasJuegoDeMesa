@@ -1,6 +1,7 @@
 // Inicialización histórica de campañas. Las llamadas anidadas conservan el orden anterior a la extracción.
 import { UNIQUE_ARMOR } from '../data/armor.mjs';
 import { UNIQUE_WEAPONS } from '../data/weapons.mjs';
+import {migrateRadianceFury,migrateBarbarianStrike,migrateMysticRanks} from './save-class-migrations.mjs';
 import {sanitizeAppearance} from '../characters3d/appearance-contract.mjs';
 import {BARBARIAN_IRA_CAPACITY} from '../data/classes/barbaro/rules.mjs';
 export function createSaveInitialization(deps) {
@@ -39,6 +40,9 @@ export function createSaveInitialization(deps) {
       p.heartUsed??=false;
       p.saves??=0;
       p.learned??={};
+      migrateRadianceFury(p);
+      migrateBarbarianStrike(p);
+      migrateMysticRanks(p);
       p.used??={};
       p.pain??={};
       p.burnPain=Number.isSafeInteger(p.burnPain)&&p.burnPain>=0?p.burnPain:0;

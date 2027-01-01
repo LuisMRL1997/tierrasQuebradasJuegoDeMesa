@@ -130,3 +130,66 @@ test('la Ráfaga sin la munición elegida tiene el alcance de las piedras', () =
   enemy.x = hero.x + discs;
   assert.equal(session.valid(hero, 'acVolley', enemy.x, enemy.y), true);
 });
+
+test('Ráfaga cuesta 3/3/4/4/5 FV y Tallado mejora solamente sus piedras', () => {
+  for (const [rank, fv] of [[1,3],[2,3],[3,4],[4,4],[5,5]]) {
+    const { session, hero } = world('arcanista', { learned: { acVolley: rank } });
+    assert.equal(session.skillDef(hero, 'acVolley')[3], fv);
+  }
+  for (const rank of [0,1,2,3]) {
+    const talents = Array.from({ length: rank }, (_, i) => 'acCarve' + (i ? i + 1 : ''));
+    const { session, hero, enemy } = world('arcanista', { learned: { acVolley: 1, acExtract: 1 }, talents });
+    session.acAmmo = 'throwStone';
+    const before = enemy.hp;
+    session.selected = 'acVolley';
+    session.act(enemy.x, enemy.y);
+    assert.equal(hero.fv, 17);
+    assert.equal(hero.actions, 8);
+    assert.equal(before - enemy.hp, 3 * (session.ammoDamage(hero, 'throwStone', false) + 2 + rank));
+    assert.equal(enemy.acEmbedded?.p0?.stone ?? 0, rank === 3 ? 3 : 0);
+    assert.equal(hero.inventory.stone, 0);
+    grantTurnKnife(session, hero);
+    assert.equal(hero.inventory.knife, 0);
+    if (rank === 3) {
+      session.selected = 'acExtract';
+      session.act(enemy.x, enemy.y);
+      assert.equal(enemy.acEmbedded?.p0, undefined);
+      assert.equal(hero.inventory.stone, 0);
+    }
+  }
+});
+
+test('Firmamento y Salto espacial actualizan alcance, FV máxima y teletransportes gratuitos', () => {
+  const {session,hero} = world('arcanista', {learned:{acDis:1,acTeleport:1}});
+  const baseFV=session.getStats(hero).fv;
+  const baseRange=session.skillDef(hero,'acDis')[2];
+  const teleportCost=session.skillDef(hero,'acTeleport')[3];
+  for (const rank of [1,2,3]) {
+    hero.talents=['acSky'+(rank===1?'':rank),'acJump'+(rank===1?'':rank)];
+    assert.equal(session.getStats(hero).fv,baseFV+Math.min(2,rank));
+    assert.equal(session.skillDef(hero,'acDis')[2],baseRange+(rank===3?2:1));
+    for(let uses=0;uses<=rank;uses++){
+      hero.acCombat={acTeleport:uses};
+      assert.equal(session.skillDef(hero,'acTeleport')[3],uses<rank?0:teleportCost);
+    }
+  }
+});
+
+test('munición mixta de Ráfaga III conserva las armas y solo mejora las piedras', () => {
+  const {session,hero,enemy}=world('arcanista',{learned:{acVolley:1,acEmbed:1},inventory:{knife:1,stone:0},talents:['acCarve3']});
+  session.acAmmo='throwKnife';
+  const expected=session.ammoDamage(hero,'throwKnife',false)+2+2*(session.ammoDamage(hero,'throwStone',false)+5);
+  session.selected='acVolley';
+  session.act(enemy.x,enemy.y);
+  assert.equal(enemy.max-enemy.hp,expected);
+  assert.deepEqual(enemy.acEmbedded.p0,{knife:1,stone:2});
+  assert.equal(hero.inventory.knife,0);
+  // Simula la recarga del combate: los proyectiles siguen perteneciendo al lanzador.
+  session.state=JSON.parse(JSON.stringify(session.state));
+  const restored=session.state.enemies[0], owner=session.state.party[0];
+  session.selected='acEmbed';
+  session.act(restored.x,restored.y);
+  assert.equal(restored.acEmbedded.p0,undefined);
+  assert.equal(owner.inventory.knife,0);
+  assert.equal(owner.inventory.stone,0);
+});

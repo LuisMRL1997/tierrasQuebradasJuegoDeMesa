@@ -139,6 +139,7 @@ export function createGamePresentation({platform, sessionState, sessionContexts,
   function strip51(){return renderInitiative({state:sessionState.state,current,alive,esc})}
   function evLabel(p){
    let text=' · Físicas '+(p.physical59||0);
+   if(p.auxAmmoActions)text+=' · Arrojadizas '+p.auxAmmoActions;
    if(evBonus(p,'move'))text+=' · Mover +1';
    if(hasTalent(p,'baPower3'))text+=' · Potencia física '+(p.talTurn?.powerCount||0)+'/3';
    if(freeEchoRest(p))text+=' · Descanso gratis';

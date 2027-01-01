@@ -494,9 +494,9 @@ Extrae el ZIP y abre index.html para jugar. Para probar cada definitiva por sepa
 
 ## Definitivas del encantador
 
-A partir de nivel 10 elige una de las tres por 3 puntos de habilidad. Cada una tiene un solo nivel, cuesta de base 3 acciones y 3 FV y puede activarse una vez por combate.
+A partir de nivel 20 elige una de las tres por 3 puntos de habilidad. Cada una tiene un solo nivel, cuesta de base 3 acciones y 3 FV y puede activarse una vez por combate.
 
-- Tiempo bala requiere Disparo de pulsos aprendido y pistola equipada. Durante este turno, los seis siguientes disparos normales usan acciones reservadas y cuestan 0 FV. Se pueden completar aunque la activación agote el Aura. Disparo rápido y Retroalimentación funcionan normalmente.
+- Tiempo bala requiere Disparo de pulsos aprendido, no una pistola. Durante este turno, los seis siguientes disparos normales usan acciones reservadas y cuestan 0 FV, pero consumen un proyectil cada uno. Se pueden completar aunque la activación agote el Aura. Disparo rápido y Retroalimentación funcionan normalmente.
 - Exotraje dispone de 15 PS más el nivel del encantador. Resta 3 al daño entrante y absorbe el resto hasta romperse. Solo el daño sobrante llega a las defensas personales. Concede +5 Fuerza, +3 al golpe básico cuerpo a cuerpo y resta 2 casillas de movimiento con un mínimo de 1. El robot repara el traje en lugar de la armadura.
 - Eyección está disponible dentro del traje. Por 1 acción y 0 FV, selecciona una casilla libre hasta 4 casillas de distancia. El traje explota en el origen e inflige daño base igual al nivel del encantador a los enemigos adyacentes.
 - Obra maestra otorga +5 de Agilidad, +5 de Versatilidad y +5 de Aguante al portador hasta el fin del combate sin reemplazar otros encantamientos. Se puede aplicar a uno mismo o a un compañero a distancia de movimiento + 3.
@@ -545,21 +545,21 @@ Suma Astucia al daño de la tabla. Las granadas normales admiten casillas vacía
 
 Granadas de plasma I exige seleccionar un enemigo y lo sigue. Si muere, la granada permanece en su última casilla. En II causa 2 de daño al adherirse. En III causa 4 y el radio pasa de 1 a 2. La protección se aplica al impacto inicial y a la explosión por separado.
 
-## Pistola de pulsos
+## Disparos de pulsos
 
-Abre Practica.html y elige «Probar pistola de pulsos». El primer rival tiene dos ataques para probar la reducción de acciones. En campaña los enemigos con un solo ataque lo conservan. Equipa la pistola de pulsos o una mejora suya.
+Abre Practica.html y elige «Probar pistola de pulsos». El primer rival tiene dos ataques para probar la reducción de acciones. En campaña los enemigos con un solo ataque lo conservan. Usa cualquier arma que pueda equipar el Encantador. La pistola aporta +1 daño y +1 alcance a sus proyectiles, pero no se exige.
 
 | Disparo | Acciones | FV | Daño base de I a V | Alcance | Protección ignorada |
 |---|---:|---:|---|---|---|
-| Normal | 1 | 1 | 3 / 4 / 5 / 6 / 7 | Movimiento + 3 | 1 |
-| Intensificado | 1 | 2 | 6 / 8 / 10 / 12 / 14 | Movimiento + 3 | 50 %, redondeado hacia arriba |
-| Cargado | 2 | 3 | 10 / 13 / 16 / 19 / 22 | Movimiento + 5 | Toda |
+| Normal | 1 | 1 | 3 / 4 / 5 / 6 / 7 | Alcance de arrojadiza + 3 | 1 |
+| Intensificado | 1 | 2 | 6 / 8 / 10 / 12 / 14 | Alcance de arrojadiza + 3 | 50 %, redondeado hacia arriba |
+| Cargado | 2 | 3 | 10 / 13 / 16 / 19 / 22 | Alcance de arrojadiza + 5 | Toda |
 
-Suma Astucia y la mitad del daño del arma. Cargado resta una acción en el próximo turno, con un mínimo de una. Solo los otros dos disparos avanzan el contador de Disparo rápido.
+Suma Astucia, el daño de la munición y la mitad del daño del arma (una sola vez). Cada disparo consume una arrojadiza según el orden de preferencias, o la más potente disponible; si no quedan, dispara una piedra sin gasto de inventario. Cargado resta una acción en el próximo turno, con un mínimo de una. Solo los otros dos disparos avanzan el contador de Disparo rápido.
 
-- Munición alternativa permite elegir en el panel derecho una piedra para el normal y, en nivel II, un cuchillo para el intensificado. Cada sustitución se usa una vez por combate. Ingenio y Potenciación tienen prioridad.
-- Disparo rápido dispara gratis cada cuatro tiros en nivel I y cada tres en II y III. Busca otro enemigo al alcance más cercano al tirador. Si no lo hay, repite sobre el original si vive. Usa el nivel aprendido del normal o I si falta. En III utiliza el intensificado si se conoce.
-- Retroalimentación requiere Disparo rápido. El proyectil extra hereda el crítico y en nivel II recibe un 50 % más de daño antes de la protección si repite objetivo.
+- Munición alternativa ahorra automáticamente la FV del primer pulso normal por combate; II también del primer intensificado y III de los dos primeros de cada tipo. El proyectil se consume normalmente. Tiempo bala, Ingenio y Potenciación tienen prioridad.
+- Disparo rápido dispara sin acción ni FV (gastando su propio proyectil) cada cuatro tiros en nivel I y cada tres en II y III. Busca otro enemigo al alcance más cercano al tirador. Si no lo hay, repite sobre el original si vive y sigue al alcance de la nueva munición. Usa el nivel aprendido del normal o I si falta. En III utiliza el intensificado si se conoce.
+- Retroalimentación requiere Disparo rápido. El proyectil extra hereda el crítico y en nivel II recibe un 50 % más de daño antes de la protección si repite objetivo; III también si cambia de enemigo.
 
 ## Taller de práctica
 
@@ -875,7 +875,7 @@ Vínculo e Imitar se sustituyen y duran hasta el inicio del próximo turno del m
 
 # Tierras Quebradas — v0.12.1 (Místicos)
 
-Extrae el ZIP y abre index.html. Aprende Vínculo o Imitar. Cada técnica cuesta una acción y 1 FV de base. Reserva 1, 3 o 6 puntos para copiar rangos I, II o III con Vínculo del rango correspondiente. El nivel copiado tampoco supera el del aliado. Las copias se sustituyen. Vínculo y Afinidad duran hasta el inicio del siguiente turno del místico. Imitar termina al cerrar el turno actual. Imitar hace 4 de daño base una vez por combate. Copia el alcance y ataque del enemigo, incluida la variante mágica en encuentros posteriores al primero si no está sellado.
+Extrae el ZIP y abre index.html. Aprende Vínculo o Imitar. Cada técnica cuesta una acción y 1 FV de base. Cada técnica propia se aprende una sola vez por 1 PA. Reserva 1, 3, 6, 10 o 15 puntos para copiar rangos I a V con Vínculo. El rango copiado tampoco supera el del aliado. Las copias se sustituyen. Vínculo y Afinidad duran hasta el inicio del siguiente turno del místico. Imitar termina al cerrar el turno actual. Imitar hace 4 de daño base una vez por combate. Copia el alcance y ataque del enemigo, incluida la variante mágica en encuentros posteriores al primero si no está sellado.
 
 Cada 3 de Maestría recuperas 1 FV por golpe básico o arrojadiza. Afinidad I comparte toda tu Maestría mientras dure Vínculo. Afinidad II te suma 3 y añade 1 más al valor compartido.
 

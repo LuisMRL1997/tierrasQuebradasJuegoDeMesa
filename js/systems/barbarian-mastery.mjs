@@ -1,3 +1,4 @@
+import {voiceRange,frenzyShoutDamage,grantRewardAction} from './barbarian-progression-effects.mjs';
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
 export function createBarbarianMastery(context) {
   function isShout24(k){
@@ -11,12 +12,12 @@ export function createBarbarianMastery(context) {
     if(k==='move'&&p.stamp25)return ['Estampida · Mover',d[1],d[2]+5,0,'Movimiento gratuito de hasta '+(d[2]+5)+' casillas.'];
     if(!d||!(0,context.freeShout)(p,k))return d;
     const copy=d.slice();
-    if(p.baDirector===2&&k!=='stampede')copy[3]=0;
+    if(p.baDirector>=2&&k!=='stampede')copy[3]=0;
     copy[4]+=' Director de orquesta · sin acción.';
     return copy
   };
   function hymnRadius(p){
-    return (0,context.getStats)(p).move+2+(0,context.combatRank)(p,'baVoice')
+    return (0,context.getStats)(p).move+2+voiceRange((0,context.combatRank)(p,'baVoice'))
   }
   function hymn(p){
     (p.baFinishers??={}).baHymn=true;
@@ -25,7 +26,7 @@ export function createBarbarianMastery(context) {
     for(const a of group){
       (0,context.recoverBattleFV)(a,1,'Himno');
       a.hymnBonus=Math.max(a.hymnBonus||0,bonus);
-      if(orchestra===2||orchestra&&a===p)a.baOrch=(a.baOrch||0)+group.length-1
+      if(orchestra>=2||orchestra&&a===p)a.baOrch=(a.baOrch||0)+group.length-1+Number(orchestra>=3)
     }
     p.baDirector=(0,context.combatRank)(p,'baConductor');
     (0,context.log)('Himno · '+group.map(a=>a.name).join(', ')+' · +'+bonus+' al daño de la siguiente habilidad.')
@@ -52,20 +53,25 @@ export function createBarbarianMastery(context) {
     (p.used??={}).baExecute=true;
     const n=(0,context.rank)(p,'baExecute'),r=(0,context.combatRank)(p,'baExecutioner'),m=(0,context.combatRank)(p,'baMassacre');
     const armor=t.armor||0;
-    (0,context.hurt)(p,t,(0,context.physicalBase)(p,true)+2*n+2-(n-1),r===2?armor:r?Math.ceil(armor/2):0,false,true);
+    (0,context.hurt)(p,t,(0,context.physicalBase)(p,true)+2*n+2-(n-1),r>=2?armor:r?Math.ceil(armor/2):0,false,true);
     if(!(0,context.alive)(t)&&m){
       if(context.action24.cost)(0,context.recoverBattleFV)(p,context.action24.cost,'Masacre');
-      if(m===2){
+      if(m>=2){
         delete p.used.baExecute;
         (0,context.log)('Masacre · Ejecutar vuelve a estar disponible.')
+      }
+      if(m>=3&&!p.baMassacreUsed){
+        p.baMassacreUsed=true;
+        grantRewardAction(p,(0,context.current)());
+        (0,context.log)('Masacre · recuperas una acción.')
       }
     }
   }
   function stampRadius(p){
-    return (0,context.getStats)(p).move+4+(0,context.combatRank)(p,'baVoice')
+    return (0,context.getStats)(p).move+4+voiceRange((0,context.combatRank)(p,'baVoice'))
   }
   function stampede25(p){
-    const r=(0,context.stampRadius)(p),bonus=p.baFrenzyState?.type==='baFrenzyWar'?1:0;
+    const r=(0,context.stampRadius)(p),bonus=frenzyShoutDamage(p);
     for(const a of context.state.party)if((0,context.alive)(a)&&(0,context.distance)(p,a)<=r)a.stamp25=true;
     for(const e of context.state.enemies)if((0,context.alive)(e)&&(0,context.distance)(p,e)<=r)(0,context.hurt)(p,e,3+bonus);
     (0,context.log)('Estampida · movimiento adicional con 5 casillas extra.')

@@ -1,3 +1,4 @@
+import { breakArmor, clampBrokenArmorResources } from './armor-break.mjs';
 import * as enemyGeneration from './enemy-generation.mjs';
 import * as enemyStats from './enemy-stats.mjs';
 import * as enemyRepertoires from './enemy-repertoires.mjs';
@@ -68,15 +69,16 @@ const deviceStates=[
   'pain61','bleed61','calm61','fury61','drive46','flare44','art44','mine44','peak44',
   'daggerCritRound','daggerSnakeRound','daggerHaste','snakeVenom','guard44','pierce44','heavy44','edge40','blunt40','shots39','reserve39','line38',
   'bullets37','suit37','master37','enRepair','enShoulder','ammo35','spent34','rapid33',
-  'altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32',
-  'physical59','berserk59','ammo32','speed32','crit32'
+  'enDronesFirstUsed','enCollectorTurns','altUsed33','ammoChoice33','peak32','weapon32','armor32','super32','rollers32',
+  'physical59','berserk59','ammo32','speed32','crit32',
+  'equipmentTurnRound','equipmentAmmoRound','equipmentWeaponRound','equipmentFocusRound','equipmentShieldRound','auxAmmoActions'
 ];
 const combatTalentStates=[
   'guard26','rush26','spin25','stamp25','baOrch','baDirector','baSongs','hymnBonus',
   'baAim','baFocusCount','baFrenzy','baShotWeapon','baWindUsed','baThirstUsed',
   'baPendingAction','baOpening','baCleaveHits','baCounterUsed','geniusUsed','baScavenged','turnKnife',
   'baIraPoints','baFurySpent','baFuryBoost','baIraCrit','baFrenzyState','baRageDamage',
-  'baIraReactiveUsed','baFrenzyIraBonusUsed','baFrenzyProvoked','baFinishers','baReady','baGuard',
+  'baIraReactiveUsed','baFrenzyIraBonusUsed','baFrenzyProvoked','baFrenzyProvokedIds','baFrenzyGuardUsed','baFuryBoostRank','baMassacreUsed','baFinishers','baReady','baGuard',
   'baTarget','baCry','baInactive','auraSpent','digs','burrow','digCritReady'
 ];
 
@@ -124,7 +126,7 @@ function resetBaseEncounter(state, resetEarth) {
   state.headSerial=0;
   state.party.forEach(p=>{
     p.bloodPower=0;
-    for(const k of ['radDeerMove','radTransfusionPower','radGrass','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'])delete p[k];
+    for(const k of ['radDeerMove','radJudgments','radTransfusionPower','radGrass','radGrassUsed','radPrayerUsed','radFlourishUsed','radFuneralUsed','radLastWillUsed'])delete p[k];
     p.conjuredUsed={};
     p.armorBroken=false;
     p.shieldRound=-1;
@@ -221,7 +223,7 @@ export function createEncounterSystem(context,{
       const intact=unit.armorDur>0;
       for(const key of ['fv','armorDur'])unit[key]=Math.min(unit[key],vitals[key]);
       // Una armadura rota no vuelve a proteger.
-      if(intact&&unit.armorDur<=0){unit.armor=0;unit.armorBroken=true}
+      if(intact&&unit.armorDur<=0){breakArmor(unit);clampBrokenArmorResources(unit,context.getStats)}
     });
     // Un reintento del mismo encuentro explorado se enfrenta a la misma composición.
     const saved=deployment?.key?state.encounterRosters?.[deployment.key]:null;

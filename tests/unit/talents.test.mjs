@@ -20,7 +20,7 @@ function fixture(overrides = {}) {
       barbaro: 'Descripcion propia del barbaro'
     },
     EV_TAL: {
-      evStrike: ['Golpe espectral', 'Primer rango', 'Segundo rango']
+      evStrike: ['Golpe espectral', 'Primer rango', 'Segundo rango', 'Tercer rango']
     },
     talentOptions: () => ['normal', 'normal2', 'signature'],
     initialTalent: p => p.talents.length > 0,
@@ -105,7 +105,7 @@ test('el zahori conserva especializaciones y confluencia', () => {
   assert.match(html, /Talentos y especializaciones/);
   assert.match(html, /0\/1 elementos/);
   assert.match(html, /segundo elemento/);
-  assert.match(html, /Tempestad: nivel 10/);
+  assert.match(html, /Tempestad: nivel 16/);
 
   api.specs = () => ['fire', 'air'];
   api.specLimit = () => 2;
@@ -122,13 +122,16 @@ test('Tempestad conserva sus mensajes de disponibilidad', () => {
   const {p, views} = fixture();
 
   p.cls = 'conjurador';
-  p.level = 10;
+  p.level = 16;
 
   let html = views.talentUI(p, 'hero', false);
 
   assert.match(html, /Completa tres elementos/);
 
   p.talents = ['tempestSpec'];
+  html = views.talentUI(p, 'hero', false);
+  assert.match(html, /Drag.n utilizable a nivel 20/);
+  p.level = 20;
 
   html = views.talentUI(p, 'hero', false);
 

@@ -8,7 +8,9 @@ export function createEchoBorrowing(context) {
   }
 
   function ecoRanks(p,a){
-    let free=(0,context.wisdomFree)(p),limit=Math.min((0,context.rank)(p,'link'),Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
+    if(!(0,context.rank)(p,'link'))return {};
+    const free=Math.max(0,(0,context.wisdomFree)(p));
+    const limit=Math.min(5,Math.floor((Math.sqrt(1+8*free)-1)/2)),r={};
     for(let k of (0,context.skillPool)(a)){
       // La expansión mantiene reservas, límites y campos ligados al Teurgo nativo.
       if(k.startsWith('rad'))continue;
@@ -98,6 +100,8 @@ export function createEchoBorrowing(context) {
   };
 
   const ultimateRestrictionLayer = delegate => function(p,k){
+    // Vínculo e Imitar son técnicas propias de un rango, no definitivas prestadas.
+    if(p?.cls==='mistico'&&['link','imitate'].includes(k))return delegate(p,k);
     if((p?.cls==='mistico'||context.ecoCtx?.p===p&&p)&&(0,context.maxSkill26)(k)===1)return false;
     return delegate(p,k)
   };

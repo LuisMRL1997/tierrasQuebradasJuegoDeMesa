@@ -22,10 +22,13 @@ export function createRadianceHerbal(context) {
   }
   function photosynthesisStart(p){
     const f=(0,context.activeHerbal)(p);
-    if(!(0,context.talRank)(p,'photosynthesis')||!f||(0,context.distance)(p,f)!==1)return 0;
-    const v=Math.min(1,Math.max(0,(0,context.getStats)(p).fv-p.fv));
+    const r=(0,context.talRank)(p,'photosynthesis');
+    if(!r||!f)return 0;
+    const d=(0,context.distance)(p,f);
+    if(d<1||d>(r>=2?2:1))return 0;
+    const v=Math.min(r>=3?2:1,Math.max(0,(0,context.getStats)(p).fv-p.fv));
     p.fv+=v;
-    if(v)(0,context.log)(p.name+' · Fotosíntesis: +1 FV.');
+    if(v)(0,context.log)(p.name+' · Fotosíntesis: +'+v+' FV.');
     return v
   }
   function lastFlower(f,game=context.state){
@@ -57,12 +60,12 @@ export function createRadianceHerbal(context) {
       (0,context.healMost)(f,f.heal,t=>{
         const r=(0,context.talRank)(p,'pollination');
         if(r){
-          (0,context.addRejuv)(p,t,1);
-          if(r===2)(0,context.addRenew)(p,t)
+          (0,context.addRejuv)(p,t,r>=3?2:1);
+          if(r>=2)(0,context.addRenew)(p,t)
         }
       });
       let n=(0,context.talRank)(p,'field');
-      if(n)for(let t of context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(a,f)<=n)){
+      if(n)for(let t of context.state.party.filter(a=>(0,context.alive)(a)&&(0,context.distance)(a,f)<=Math.min(n,2))){
         let h=(0,context.restore)(t,n);
         if(h)(0,context.log)(p.name+' · Jardín vital: +'+h+' PS a '+t.name)
       }

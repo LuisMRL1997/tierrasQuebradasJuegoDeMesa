@@ -1,3 +1,4 @@
+import { WEAPON_EFFECTS } from '../data/weapons.mjs';
 // Munición arrojadiza: existencias, prioridad de uso y piedras como último recurso.
 import { THROW_ITEMS, THROW_SKILLS } from '../data/throwables.mjs';
 
@@ -25,9 +26,14 @@ export function consumeAmmo(p, skill) {
 
 export const ammoCountLabel = count => (count === Infinity ? '∞' : String(count));
 
-function ammoPower(p, skill) {
+export function ammoPower(p, skill) {
   return skill === CONJURED_SKILL ? p.conjured?.conjknives?.[0] ?? 2 : THROW_ITEMS[THROW_SKILLS[skill]].bonus;
 }
+
+// Bonificación común de la pistola o el arco de hielo: no se acumulan.
+export const ammoEquipmentBonus = (p, weaponFamily) =>
+  Math.max(Number(!!p.frostBow), WEAPON_EFFECTS[p.weapon]?.kind==='ammo' ? WEAPON_EFFECTS[p.weapon].power : Number(weaponFamily?.(p.weapon)===3));
+export const ammoRangeBonus = (p, weaponFamily) => Number(!!ammoEquipmentBonus(p,weaponFamily));
 
 // Primero el orden elegido por el jugador; después, de mayor a menor potencia.
 export function ammoPriority(p, skills = AMMO_SKILLS) {

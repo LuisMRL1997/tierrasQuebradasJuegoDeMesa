@@ -8,7 +8,7 @@ const STATUS_ORDER = Object.keys(BUILD_STATUSES);
 const MUTUAL = ['synergies', 'incompatibleWith'];
 
 export function createBuildRecommendations({ rules, rank, attribute, weaponFamily, weaponHands,
-  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, conflict = () => undefined }) {
+  maxRank, prerequisite, nameOf, relicKeys, requiredLevel = rules.requiredLevel, initialRequirement = () => false, conflict = () => undefined }) {
   const owns = (player, kind, key) =>
     kind === 'skill' ? rank(player, key) > 0 : (player.talents ?? []).includes(key);
   const build = {
@@ -26,11 +26,28 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     return 'tu atributo o equipo actual';
   }
 
+  // Indexar una vez por instancia: conservar el orden original y las condiciones dinámicas.
+  const reverse = new Map(MUTUAL.map(relation => [relation, { skill: new Map(), talent: new Map() }]));
+  for (const otherKind of ['skill', 'talent']) {
+    for (const other of rules.keys(otherKind)) {
+      const entry = rules.entry(otherKind, other);
+      for (const relation of MUTUAL) {
+        for (const rule of entry[relation] ?? []) {
+          if (rule.when.minRank) continue;
+          for (const kind of ['skill', 'talent']) {
+            const key = rule.when[kind];
+            if (key === undefined) continue;
+            const index = reverse.get(relation)[kind];
+            if (!index.has(key)) index.set(key, []);
+            index.get(key).push({ when: { [otherKind]: other }, reason: rule.reason });
+          }
+        }
+      }
+    }
+  }
+
   function mirrored(kind, key, relation) {
-    return ['skill', 'talent'].flatMap(otherKind => rules.keys(otherKind).flatMap(other =>
-      (rules.entry(otherKind, other)[relation] ?? [])
-        .filter(rule => rule.when[kind] === key && !rule.when.minRank)
-        .map(rule => ({ when: { [otherKind]: other }, reason: rule.reason }))));
+    return reverse.get(relation)[kind].get(key) ?? [];
   }
 
   function matching(player, kind, key, relation, fallback) {
@@ -45,6 +62,8 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     const next = kind === 'skill' ? rank(player, key) + 1 : 1;
     if (kind === 'skill' && next > maxRank(key)) return list;
     if (kind === 'talent' && owns(player, kind, key)) return list;
+    const initial = initialRequirement(player,kind,key);
+    if (initial) list.push(`Aprende primero una ${typeof initial==='string'?initial:'ofensiva inicial'}.`);
     const level = requiredLevel(kind, key, next);
     if ((player.level ?? 1) < level) list.push(`Requiere nivel ${level}.`);
     const needed = prerequisite(kind, key);
@@ -79,10 +98,14 @@ export function createBuildRecommendations({ rules, rank, attribute, weaponFamil
     };
   }
 
-  // Orden estable: sin metadatos ni descartes se conserva el orden del catálogo.
+  // Primero lo que cumple los requisitos; dentro de cada bloque, el consejo de build.
+  // Los puntos disponibles no afectan al orden y los empates conservan el catálogo.
   const sort = (player, kind, keys) => keys
-    .map(key => [key, STATUS_ORDER.indexOf(evaluate(player, kind, key).status)])
-    .sort((a, b) => a[1] - b[1])
+    .map(key => {
+      const advice = evaluate(player, kind, key);
+      return [key, Number(advice.requirements.length > 0), STATUS_ORDER.indexOf(advice.status)];
+    })
+    .sort((a, b) => a[1] - b[1] || a[2] - b[2])
     .map(([key]) => key);
 
   return Object.freeze({ evaluate, sort });

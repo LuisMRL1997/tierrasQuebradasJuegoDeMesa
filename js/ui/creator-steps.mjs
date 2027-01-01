@@ -166,7 +166,8 @@ export function renderIdentityStep({ hero, classes, appearanceOptions = '', esca
   const loreIntro = selectedClass.loreIntro || selectedClass.lore;
   const loreDetails = [
     ['Faceta oscura', selectedClass.darkAspect],
-    ['Riesgo', selectedClass.overexertion]
+    ['Riesgo', selectedClass.overexertion],
+    ['Innata', selectedClass.innate]
   ].filter(([, text]) => text);
   const classCards = Object.entries(classes).map(([key, cls]) => {
     const selected = hero.cls === key;

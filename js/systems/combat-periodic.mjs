@@ -132,7 +132,7 @@ export function createCombatPeriodic(context, {
       if (rank) {
         for (const enemy of context.state.enemies.filter(e =>
           e !== target && alive(e) && distance(e, target) <= 1)) {
-          evTick(enemy, rank === 2 ? count : 1, 'Fragmentación')
+          evTick(enemy, rank >= 2 ? count + Number(rank >= 3) : 1, 'Fragmentación')
         }
       }
     }
@@ -141,7 +141,7 @@ export function createCombatPeriodic(context, {
       for (const [id,effect] of Object.entries(target[key] || {})) {
         const charges=effect.resonance||0
         delete effect.resonance
-        resonanceBurst({state:context.state,alive,distance,log,evTick},evMastery,target,evOwner(id),charges,label+" · Resonancia",0,1,target)
+        resonanceBurst({state:context.state,alive,distance,log,evTick},evMastery,target,evOwner(id),charges,label+" · Resonancia",key==='wither31'&&evRank(evOwner(id),'evWitherRes')>=3?2:0,1,target)
         if (key === "evBind" && --effect.turns <= 0) delete target[key][id]
       }
     }

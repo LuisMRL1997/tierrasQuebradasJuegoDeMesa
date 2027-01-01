@@ -376,7 +376,8 @@ export function createEnemyAI(context, deps) {
     if (!r.skills.includes(k) || isUlt(k) || r.used.includes(k) || !alive(t) || !alive(e) || spent57(e) || e.sealed || normMax(e, 'normNull')) return false;
     const powered = k === 'baFury' && r.spent.includes(k) && r.rage >= 5;
     if (r.spent.includes(k) && !powered) return false;
-    const cost = abilities[k][3] + normMax(e, 'normInterf');
+    // La Ráfaga simplificada de la IA reparte tres impactos de 1 punto: conserva su coste de 2 FV.
+    const cost = (k === 'acVolley' ? 2 : abilities[k][3]) + normMax(e, 'normInterf');
     let actions = ['adrenaline', 'enSkate', 'enMissile', 'acVamp'].includes(k)
       ? 0
       : ['heavyShot', 'focusShot'].includes(k)

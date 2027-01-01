@@ -3,7 +3,7 @@ import { BUILD_CATEGORIES } from '../data/progression-categories.mjs';
 import { createBuildRecommendations } from './build-recommendations.mjs';
 import { SKILL_PREREQUISITES } from './character-learning.mjs';
 import { previousTalentRank } from './character-talents.mjs';
-import { createCreationRequirements } from './creation-requirements.mjs';
+import { createCreationRequirements, needsInitialSkill, initialSkillLabel } from './creation-requirements.mjs';
 
 export function createBuildProgression({ rules, skills, talents, classSkills, classTalents, remaining,
   hasLearned, initialTalent, canWeapon, skillPool, rank, wisdomFree, attribute, weaponFamily,
@@ -17,6 +17,8 @@ export function createBuildProgression({ rules, skills, talents, classSkills, cl
     rules, rank, attribute, weaponFamily, weaponHands, relicKeys, maxRank, nameOf,
     requiredLevel: (kind, key, next) => (kind === 'skill' && requiredSkillLevel
       ? requiredSkillLevel(key, next) : rules.requiredLevel(kind, key, next)),
+    initialRequirement: (player, kind, key) => kind==='skill' && needsInitialSkill(player,key,classSkills(player),rank,rules)
+      && initialSkillLabel(classSkills(player),rules),
     prerequisite: (kind, key) => {
       if (kind === 'skill') return SKILL_PREREQUISITES[key];
       const previous = previousTalentRank(key);
@@ -50,6 +52,7 @@ export function createBuildProgression({ rules, skills, talents, classSkills, cl
     levelMet: rules.levelMet,
     byCategory,
     repertoire,
-    nameOf
+    nameOf,
+    maxRank
   });
 }

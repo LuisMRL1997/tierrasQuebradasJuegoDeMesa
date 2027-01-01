@@ -1,5 +1,5 @@
 // Reglas de combate extraídas sin alterar sus claves ni su orden histórico.
-import { stoneRound } from './ammunition.mjs';
+import { ammoCount, ammoCountLabel, ammoEquipmentBonus, ammoPower, ammoPriority, consumeAmmo, stoneRound } from './ammunition.mjs';
 
 export function createEnchanterProjectiles(context) {
   function isShot33(k){
@@ -9,17 +9,28 @@ export function createEnchanterProjectiles(context) {
     return k==='pulse'?2+n:k==='enIntense'?4+2*n:7+3*n
   }
   function desc33(k,n){
-    return 'Requiere pistola. '+(0,context.base33)(k,n)+' + Astucia + 50 % del arma. '+(k==='enCharged'?'2 acciones. Ignora la protección. Resta una acción el próximo turno (mínimo 1). No cuenta para Disparo rápido.':context.S[k][4])
+    return 'Consume una arrojadiza (piedra si no quedan otras). '+(0,context.base33)(k,n)+' + daño de munición + Astucia + 50 % del arma. Pistola: +1 daño y +1 alcance. '+(k==='enCharged'?'2 acciones. Ignora la protección. Resta una acción el próximo turno (mínimo 1). No cuenta para Disparo rápido.':context.S[k][4])
   }
   function enemyBudget33(e){
     return Math.max(1,(e.maxActions??e.actions??1)-(e.pulseDebt||0)-Number(!!e.heavy44))
   }
   function ammoReady33(p,k){
     if((0,context.free37)(p,k))return false;
-    return (k==='pulse'||k==='enIntense')&&(0,context.echoRank)(p,'enAlt')>=(k==='pulse'?1:2)&&!p.altUsed33?.[k]&&!p.auraSpent&&!(0,context.geniusFree)(p,k)&&!p.empower&&(k==='pulse'||p.inventory?.knife>0)
+    return (k==='pulse'||k==='enIntense')&&(0,context.echoRank)(p,'enAlt')>=(k==='pulse'?1:2)&&Number(p.altUsed33?.[k]||0)<((0,context.echoRank)(p,'enAlt')>=3?2:1)&&!p.auraSpent&&!(0,context.geniusFree)(p,k)&&!p.empower
   }
   function useAmmo33(p,k){
-    return !!p.ammoChoice33?.[k]&&(0,context.ammoReady33)(p,k)
+    return (0,context.ammoReady33)(p,k)
+  }
+  function shotAmmo(p){
+    return ammoPriority(p).find(k=>ammoCount(p,k)>0)
+  }
+  function shotReach(p,k,ammo){
+    // Rango base del lanzamiento + bonificación original del pulso (3/5).
+    return (0,context.ammoRange)(p,ammo)+(k==='enCharged'?5:3)+(0,context.tier40)((0,context.weapon32)(p,'enFocus'))
+  }
+  function shotPower(p,ammo){
+    // hurt ya añade una vez el daño con arma y el de habilidades.
+    return ammoPower(p,ammo)+ammoEquipmentBonus(p,context.weaponFamily)+(0,context.weapon32)(p,'enDrive')
   }
   const describePulse = function(p,k,n){
     return (0,context.isShot33)(k)?(0,context.desc33)(k,n||(0,context.rank)(p,k)||1):(0,context.descOld33)(p,k,n)
@@ -35,20 +46,23 @@ export function createEnchanterProjectiles(context) {
       return d
     }
     if(!(0,context.isShot33)(k))return (0,context.def33)(p,k);
-    return [context.S[k][0],'enemy',(0,context.getStats)(p).move+(k==='enCharged'?5:3)+(0,context.tier40)((0,context.weapon32)(p,'enFocus')),(0,context.free37)(p,k)||(0,context.geniusFree)(p,k)||(0,context.useAmmo33)(p,k)?0:context.S[k][3]+(0,context.normMax)(p,'normInterf'),(0,context.desc33)(k,(0,context.rank)(p,k)||1)]
+    const ammo=shotAmmo(p);
+    return [context.S[k][0],'enemy',shotReach(p,k,ammo),(0,context.free37)(p,k)||(0,context.geniusFree)(p,k)||(0,context.useAmmo33)(p,k)?0:context.S[k][3]+(0,context.normMax)(p,'normInterf'),(0,context.desc33)(k,(0,context.rank)(p,k)||1)+' · Munición: '+(0,context.wildAmmoName)(ammo)+' ('+ammoCountLabel(ammoCount(p,ammo))+')']
   };
   const allowPulse = function(p,k){
-    return ((0,context.free37)(p,k)||!(0,context.isShot33)(k)||(0,context.weaponFamily)(p.weapon)===3&&p.actions>=(k==='enCharged'?2:1))&&(0,context.use33)(p,k)
+    return ((0,context.free37)(p,k)||!(0,context.isShot33)(k)||p.actions>=(k==='enCharged'?2:1))&&(0,context.use33)(p,k)
   };
   function shoot33(p,t,k){
-    function fire(q,key){
-      const n=(0,context.rank)(p,key)||1;
+    function fire(q,key,ammo){
+      const n=(0,context.rank)(p,key)||1,power=shotPower(p,ammo);
+      consumeAmmo(p,ammo);
       p.casting=key;
-      (0,context.hurt)(p,q,(0,context.base33)(key,n)-n+1,key==='pulse'?1:key==='enIntense'?Math.ceil((q.armor||0)/2):Infinity)
+      (0,context.log)(p.name+' · '+context.S[key][0]+' · '+(0,context.wildAmmoName)(ammo));
+      (0,context.hurt)(p,q,(0,context.base33)(key,n)-n+1+power,key==='pulse'?1:key==='enIntense'?Math.ceil((q.armor||0)/2):Infinity)
     }
     const bonus=p.castBonus;
     try{
-      fire(t,k);
+      fire(t,k,shotAmmo(p));
       if(k==='enCharged'){
         if((0,context.alive)(t)){
           t.pulseDebt=(t.pulseDebt||0)+1;
@@ -61,15 +75,16 @@ export function createEnchanterProjectiles(context) {
       p.rapid33=(p.rapid33||0)+1;
       if(p.rapid33<(r===1?4:3))return;
       p.rapid33=0;
-      const key=r===3&&(0,context.rank)(p,'enIntense')?'enIntense':'pulse',reach=(0,context.skillDef)(p,key)[2];
-      const q=context.state.enemies.filter(e=>e!==t&&(0,context.alive)(e)&&(0,context.distance)(p,e)<=reach).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b))[0]||t;
-      if(!(0,context.alive)(q))return;
+      const key=r===3&&(0,context.rank)(p,'enIntense')?'enIntense':'pulse',ammo=shotAmmo(p),reach=shotReach(p,key,ammo);
+      const canReach=e=>(0,context.alive)(e)&&(0,context.distance)(p,e)<=reach+((0,context.lights44)(e)[0]?.reach||0);
+      const q=context.state.enemies.filter(e=>e!==t&&canReach(e)).sort((a,b)=>(0,context.distance)(p,a)-(0,context.distance)(p,b))[0]||(canReach(t)?t:null);
+      if(!q)return;
       const f=(0,context.echoRank)(p,'enFeedback');
       p.forcePulse33=f>0&&p.pulseCrit33;
-      p.extraBoost33=f===2&&q===t;
+      p.extraBoost33=f>=3||f===2&&q===t;
       p.castBonus=0;
       (0,context.log)('Disparo rápido · '+context.S[key][0]+' contra '+q.name);
-      fire(q,key)
+      fire(q,key,ammo)
     }finally{
       p.casting=k;
       p.castBonus=bonus;

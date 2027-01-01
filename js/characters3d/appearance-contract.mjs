@@ -1,7 +1,7 @@
-import { OFFHAND } from "../data/offhands.mjs";
 import { ARM } from "../data/armor.mjs";
 import { resolveClassTheme } from "../data/class-themes.mjs";
-import { WEAPON_FAMILY } from "../data/weapons.mjs";
+import { WEAPON_FAMILY, WEAPON_VISUALS } from "../data/weapons.mjs";
+import { OFFHAND } from "../data/offhands.mjs";
 import { builds, components } from "./catalog.mjs";
 import { armorSets, isOffhandCompatible, offhands, weapons } from "./equipment-catalog.mjs";
 import { characterPresets } from "./presets.mjs";
@@ -110,13 +110,14 @@ export function randomizeAppearance(rng = Math.random) {
 export function mergeAppearanceWithGear(appearance, hero, name) {
   const cls = hero?.cls;
   const { version, modelVariant, ...cosmetics } = sanitizeAppearance(appearance, cls);
-  const weaponIndex = WEAPON_FAMILY[hero?.weapon];
+  const family = WEAPON_FAMILY[hero?.weapon];
+  const weaponIndex = WEAPON_VISUALS[family] ?? family;
   const weapon = Object.hasOwn(weaponIds, weaponIndex) ? weaponIds[weaponIndex] : "none";
   const offhandKey = hero?.offhand;
   const offhandFamily =
     typeof offhandKey === "string" &&
     Object.hasOwn(OFFHAND, offhandKey)
-      ? offhandKey.replace(/\d+$/, "")
+      ? (OFFHAND[offhandKey].visual ?? offhandKey.replace(/\d+$/, ""))
       : "none";
   const auxiliary = Object.hasOwn(offhandIds, offhandFamily)
     ? offhandIds[offhandFamily]

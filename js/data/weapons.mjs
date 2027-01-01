@@ -1,3 +1,4 @@
+import { appendWeaponEffects } from './equipment-effects.mjs';
 import { buildWeaponsCatalog } from './equipment-generators.mjs';
 import { SERPENT_DAGGER } from './unique-gear.mjs';
 
@@ -99,6 +100,12 @@ export const BASE_WEAPON_ATTRS = {
 };
 
 const catalog = buildWeaponsCatalog(BASE_WEAP, BASE_WREQ, BASE_WEAPON_ATTRS);
+
+const redesign = appendWeaponEffects(catalog);
+export const WEAPON_EFFECTS = redesign.effects;
+export const WEAPON_VISUALS = redesign.visuals;
+export const LEGACY_WEAPON_COUNT = redesign.originalCount;
+export const visibleWeapon = i => redesign.visibleFamilies.has(catalog.WEAPON_FAMILY[i]);
 
 // Las piezas únicas se añaden tras los grados generados para no mover índices guardados.
 export const SERPENT_DAGGER_ID = catalog.WEAP.push([...SERPENT_DAGGER]) - 1;

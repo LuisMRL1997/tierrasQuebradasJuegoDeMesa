@@ -316,9 +316,36 @@ export const talents = {
     "Una vez por combate, tu primera baja concede una acción adicional sin restricciones."
   ],
   "baHowl": [
-    "Aullido de victoria",
+    "Aullido de victoria I",
     "Si tienes Ira, ganas 1 punto de Ira por enemigo derrotado."
-  ]
+  ],
+  "baStrength3": ["Aura de Fuerza III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baAgility3": ["Aura de Agilidad III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baIntellect3": ["Aura de Intelecto III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baCunning3": ["Aura de Astucia III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baEndurance3": ["Aura de Aguante III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baSpirit3": ["Aura de Espíritu III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baVersatility3": ["Aura de Versatilidad III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baLuck3": ["Aura de Suerte III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baMastery3": ["Aura de Maestría III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baDexterity3": ["Aura de Pericia III", "Bono total: +4 para ti y +3 para cada compañero."],
+  "baCombo3": ["Paliza III", "Ese Zurrar inflige +4 de daño en lugar de +2 y sigue sin consumir acción."],
+  "baRush3": ["Ímpetu III", "Conserva +4 casillas de alcance y Carga inflige +2 de daño."],
+  "baCleave3": ["Hendidura III", "Los tres primeros impactos cuerpo a cuerpo destruyen 2 puntos adicionales de armadura cada uno."],
+  "baFrenzyTal3": ["Instinto berserker III", "Berserker concede además una acción física (3 en total)."],
+  "baAcrobat3": ["Acrobacia III", "Separación añade 5 de daño en lugar de 3; conserva Rebanacabezas al rango aprendido."],
+  "baHowl2": ["Aullido de victoria II", "Si tienes Ira, ganas 2 de Ira por enemigo derrotado."],
+  "baHowl3": ["Aullido de victoria III", "Si tienes Ira, ganas 3 de Ira por enemigo derrotado."],
+  "baThirst3": ["Sed de combate III", "Las dos primeras bajas conceden una acción adicional cada una; recuperas 1 FV por baja."],
+  "baExecutioner3": ["Verdugo III", "Ejecutar ignora toda la protección e inflige 2 de daño directo adicional."],
+  "baMassacre3": ["Masacre III", "La primera baja con Ejecutar de cada combate también recupera una acción; mantiene FV y nuevo uso."],
+  "baBodyguard3": ["Guardaespaldas III", "+4 de protección al interceptar y recuperas 1 FV."],
+  "baReflex3": ["Superreflejos III", "Contraatacas al gastar los dos primeros salvamentos frente a un atacante; conserva un salvamento adicional."],
+  "baVoice3": ["Voz atronadora III", "Conserva +2 de radio y alcance; los gritos ofensivos infligen +1 daño."],
+  "baOrchestra3": ["Orquesta III", "Cada participante de Himno gana 1 Astucia adicional sobre el bono del rango II."],
+  "baConductor3": ["Director de orquesta III", "Después de Himno, el primer grito no consume acción ni FV (excepto FV de Estampida); el segundo no consume acción."],
+  "baFocus3": ["Concentración III", "Con 2 lanzamientos normales, Disparo concentrado no consume acciones ni FV."],
+  "baAim3": ["Puntería letal III", "Tras un crítico, el próximo Disparo potente no consume acciones ni FV. Una vez por turno."]
 };
 
 export const groups = {
@@ -380,7 +407,22 @@ export const groups = {
     "baWind",
     "baThirst",
     "baThirst2",
-    "baHowl"
+    "baHowl",
+    "baRush3",
+    "baCleave3",
+    "baFrenzyTal3",
+    "baHowl2",
+    "baHowl3",
+    "baThirst3",
+    "baExecutioner3",
+    "baMassacre3",
+    "baBodyguard3",
+    "baReflex3",
+    "baVoice3",
+    "baOrchestra3",
+    "baConductor3",
+    "baFocus3",
+    "baAim3"
   ],
   "options": [
     "baStrength",
@@ -462,9 +504,76 @@ export const groups = {
     "baScavenge",
     "baScavenge2",
     "baScavenge3",
-    "baScavenge4"
+    "baScavenge4",
+    "baStrength3",
+    "baAgility3",
+    "baIntellect3",
+    "baCunning3",
+    "baEndurance3",
+    "baSpirit3",
+    "baVersatility3",
+    "baLuck3",
+    "baMastery3",
+    "baDexterity3",
+    "baCombo3",
+    "baRush3",
+    "baCleave3",
+    "baFrenzyTal3",
+    "baAcrobat3",
+    "baHowl2",
+    "baHowl3",
+    "baThirst3",
+    "baExecutioner3",
+    "baMassacre3",
+    "baBodyguard3",
+    "baReflex3",
+    "baVoice3",
+    "baOrchestra3",
+    "baConductor3",
+    "baFocus3",
+    "baAim3"
   ]
 };
 
 // Metadatos de progresión de esta clase (docs/progression-metadata.md).
-export const talentMetadata = {};
+const anySkill=(...keys)=>({any:keys.map(skill=>({skill}))});
+const linked=(when,reason)=>({synergies:[{when,reason}],incompatibleWith:[{when:{not:when},reason}]});
+const affinity=(when,reason)=>({affinity:[{when,reason}]});
+const frenzies=anySkill('baFrenzyCombat','baFrenzyChallenge','baFrenzyWar');
+const shouts=anySkill('baClamor','baShock','shout','baFury','cry','baHymn','roar','baProvoke','stampede');
+const throws=anySkill('headhunter','separate','maneuver','focusShot','heavyShot','sniper');
+const families={
+  ...Object.fromEntries(groups.auras.map(k=>[k,[1,['support'],{}]])),
+  baIra:[1,['offense'],{}],
+  baPower:[1,['offense'],{}],
+  baScavenge:[1,['offense'],affinity(throws,'Suministra munición para las técnicas a distancia.')],
+  baCombo:[1,['offense'],linked({all:[{skill:'charge'},{skill:'pummel'}]},'Necesita Carga y Zurrar para activar Paliza.')],
+  baRush:[1,['mobility'],linked({skill:'charge'},'Potencia Carga.')],
+  baInitStrike:[1,['offense'],{}],
+  baStone:[1,['offense'],affinity(throws,'Refuerza los lanzamientos de piedra.')],
+  baBodyguard:[1,['defense'],linked({skill:'intervene'},'Potencia Intervención.')],
+  baVoice:[1,['offense','support'],linked(shouts,'Potencia tus gritos.')],
+  baCorner:[3,['offense'],linked(frenzies,'Necesita un Frenesí activo.')],
+  baCleave:[3,['offense'],{}],
+  baRend:[3,['offense'],{}],
+  baFrenzyTal:[3,['offense'],linked({skill:'berserk'},'Necesita Berserker.')],
+  baAcrobat:[3,['offense','mobility'],linked({skill:'separate'},'Potencia Separación.')],
+  baHowl:[3,['offense'],linked({talent:'baIra'},'Necesita el talento Ira.')],
+  baWave:[3,['offense'],linked(anySkill('charge','intervene'),'Potencia Carga e Intervención.')],
+  baReflex:[3,['defense'],{}],
+  baSymphony:[3,['offense'],linked(shouts,'Potencia los gritos sucesivos.')],
+  baFocus:[3,['offense'],linked({skill:'focusShot'},'Necesita Disparo concentrado.')],
+  baThirst:[5,['offense'],{}],
+  baExecutioner:[5,['offense'],linked({skill:'baExecute'},'Potencia Ejecutar.')],
+  baMassacre:[5,['offense'],linked({skill:'baExecute'},'Necesita Ejecutar.')],
+  baOrchestra:[5,['support'],linked({skill:'baHymn'},'Potencia Himno.')],
+  baConductor:[5,['support'],linked({all:[{skill:'baHymn'},anySkill('baClamor','baShock','shout','baFury','cry','roar','baProvoke','stampede')]},'Necesita Himno y otro grito.')],
+  baAim:[7,['offense'],linked({skill:'heavyShot'},'Necesita Disparo potente.')],
+  baWind:[7,['defense'],{}]
+};
+export const talentMetadata=Object.fromEntries(Object.entries(families).flatMap(([key,[start,categories,advice]])=>
+  Array.from({length:4},(_,i)=>{
+    const id=key+(i?i+1:'');
+    return talents[id]&&[id,{level:start+i*3,categories,...advice}];
+  }).filter(Boolean)
+));
