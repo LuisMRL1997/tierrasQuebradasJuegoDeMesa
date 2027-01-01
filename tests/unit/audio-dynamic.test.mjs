@@ -87,6 +87,39 @@ test('bajar Ambiente a cero conserva el eco de los pasos hasta salir del interio
   engine.stopAll();
 });
 
+test('avenida, mercado y callejón conservan la misma voz de viento', async () => {
+  const { engine } = makeEngine();
+  const pending = new Set();
+  const timers = { setTimeout: run => { pending.add(run); return run; }, clearTimeout: run => pending.delete(run) };
+  const ambience = new AmbiencePlayer(engine, { timers });
+  const voice = id => [...engine.voices].find(item => item.id === id);
+  await engine.unlock();
+  ambience.enter('cazal-streets');
+  const wind = voice('amb.wind');
+  const machines = voice('amb.machines');
+  const avenueTimers = [...pending];
+  assert.ok(wind && machines);
+
+  ambience.enter('cazal-streets', 'market');
+  assert.equal(voice('amb.wind'), wind);
+  assert.equal(wind.ended, false);
+  assert.ok(engine.fading.has(machines));
+  assert.ok(avenueTimers.every(timer => !pending.has(timer)));
+  assert.equal(pending.size, 3);
+
+  ambience.enter('cazal-streets', 'alley');
+  assert.equal(voice('amb.wind'), wind);
+  assert.equal(pending.size, 3);
+  ambience.enter('cazal-streets');
+  assert.equal(voice('amb.wind'), wind);
+  assert.notEqual(voice('amb.machines'), machines);
+  ambience.enter(null);
+  assert.equal(pending.size, 0);
+  assert.ok(engine.fading.has(wind));
+  assert.equal(voice('amb.wind'), undefined);
+  engine.stopAll();
+});
+
 test('tras muchos cambios se sueltan voces y nodos y se acota la caché; en silencio no hay efectos', async () => {
   const { engine, context } = makeEngine();
   await engine.unlock();
