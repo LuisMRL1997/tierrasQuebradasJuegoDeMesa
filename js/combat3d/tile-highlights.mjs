@@ -41,3 +41,10 @@ export function delegateTile(tiles, key) {
   tile.button.click();
   return true;
 }
+
+// Durante una reproducción el tablero no admite órdenes: el clic pide saltársela.
+export function routeClick({ dragged, playing, interrupt, select }) {
+  if (dragged) return;
+  if (playing) interrupt?.();
+  else select();
+}

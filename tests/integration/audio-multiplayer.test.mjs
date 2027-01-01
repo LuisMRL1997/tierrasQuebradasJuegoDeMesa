@@ -10,6 +10,7 @@ import { AudioEngine } from '../../js/audio/engine.mjs';
 import { connectExploration } from '../../js/audio/exploration-sounds.mjs';
 import { familyTracks } from '../../js/audio/music.mjs';
 import { createStateObserver } from '../../js/audio/state-sounds.mjs';
+import { routeClick } from '../../js/combat3d/tile-highlights.mjs';
 import { createCombatReplay, MAX_BACKLOG, playSteps } from '../../js/exploration/combat-replay.mjs';
 import { createEventBus } from '../../js/exploration/events.mjs';
 import { createFootsteps, heardFrom, STRIDE } from '../../js/exploration/footsteps.mjs';
@@ -248,4 +249,24 @@ test('la reproducción recibe la instantánea para saber si cierra el combate', 
   replay.accept(snapshot(1, 1));
   replay.accept(snapshot(2, 2));
   assert.deepEqual(seen, [2]);
+});
+
+test('un clic en el tablero durante la animación la salta y corta sus efectos', () => {
+  const shown = [];
+  const calls = [];
+  let pick;
+  const scene = { play: (event, { onPick }) => { pick = onPick; }, skip: () => calls.push('skip') };
+  const timers = { setTimeout: () => 1, clearTimeout: () => calls.push('clear') };
+  const replay = createCombatReplay({
+    present: (steps, done) => playSteps(steps, { scene, still: false, onSkip: () => replay.skip(), timers }, done),
+    show: view => shown.push(view.seq)
+  });
+  replay.accept(snapshot(1, 1));
+  replay.accept({ ...snapshot(2, 2), presentation: { revision: 2, events: [{ from: 3 }] } });
+  routeClick({ dragged: true, playing: true, interrupt: pick, select: () => calls.push('select') });
+  assert.equal(replay.playing, true);
+  routeClick({ dragged: false, playing: true, interrupt: pick, select: () => calls.push('select') });
+  assert.equal(replay.playing, false);
+  assert.deepEqual(calls, ['clear', 'skip']);
+  assert.deepEqual(shown, [1, 2]);
 });

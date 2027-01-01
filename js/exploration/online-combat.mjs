@@ -118,7 +118,7 @@ async function start(api) {
       status('Resolviendo la acción…');
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const closing = snapshot.game.phase !== 'battle';
-      return playSteps(steps, { scene: battle.representation, still, closing }, finished);
+      return playSteps(steps, { scene: battle.representation, still, closing, onSkip: () => replay.skip() }, finished);
     }
   });
 

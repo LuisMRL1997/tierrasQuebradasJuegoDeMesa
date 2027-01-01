@@ -10,7 +10,7 @@ const STILL_PACE = { step: 120, all: 600 };
 const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 
 // Los cambios y avisos audibles se suceden sin controles propios; devuelve cómo interrumpirlos.
-export function playSteps({ events, cast }, { scene, still, closing = false, timers = globalThis }, finished) {
+export function playSteps({ events, cast }, { scene, still, closing = false, onSkip, timers = globalThis }, finished) {
   const steps = events.filter(event => event.from !== undefined || AUDIBLE.test(event.detail ?? ''));
   const pace = still ? STILL_PACE : PACE;
   const gap = Math.min(pace.step, pace.all / (steps.length || 1));
@@ -25,12 +25,15 @@ export function playSteps({ events, cast }, { scene, still, closing = false, tim
       tail = 0;
       return;
     }
-    scene.play(steps[index++], { paused: still, advanceScene: true, soundOnly: still });
+    scene.play(steps[index++], { paused: still, advanceScene: true, soundOnly: still, onPick: onSkip });
     timer = timers.setTimeout(next, gap);
   };
   if (cast) scene.cast(cast, { soundOnly: still });
   next();
-  return () => timers.clearTimeout(timer);
+  return () => {
+    timers.clearTimeout(timer);
+    scene.skip?.();
+  };
 }
 
 export function createCombatReplay({ present, show, ready = () => true }) {
