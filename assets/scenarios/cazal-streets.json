@@ -1067,7 +1067,7 @@
    "x": -10,
    "z": -19,
    "rotation": 0,
-   "preset": "enana",
+   "preset": "cuchillera",
    "interaction": "mercader-arrojadizas"
   },
   {
@@ -1076,7 +1076,7 @@
    "x": -5,
    "z": -19,
    "rotation": 0,
-   "preset": "duende_mujer",
+   "preset": "panadera",
    "interaction": "mercader-alimentos"
   },
   {
@@ -1085,7 +1085,7 @@
    "x": 0,
    "z": -19,
    "rotation": 0,
-   "preset": "hada_varon",
+   "preset": "boticario",
    "interaction": "mercader-pociones"
   },
   {
@@ -1094,7 +1094,7 @@
    "x": 5,
    "z": -19,
    "rotation": 0,
-   "preset": "enano",
+   "preset": "anticuario",
    "interaction": "mercader-reliquias"
   },
   {
@@ -1103,7 +1103,7 @@
    "x": -13,
    "z": 8,
    "rotation": 0,
-   "preset": "indigente",
+   "preset": "vagabundo_cazal",
    "interaction": "vagabundo"
   },
   {
@@ -1112,7 +1112,7 @@
    "x": -17,
    "z": -9.5,
    "rotation": 0,
-   "preset": "duende",
+   "preset": "vecino_cazal",
    "interaction": "vecino-serpientes"
   },
   {
@@ -1121,7 +1121,7 @@
    "x": 9,
    "z": -9.8,
    "rotation": 0,
-   "preset": "mujer_rata",
+   "preset": "vecina_cazal",
    "interaction": "barrendera"
   },
   {
@@ -1148,7 +1148,7 @@
    "x": -2,
    "z": -14,
    "rotation": 0,
-   "preset": "hada",
+   "preset": "pregonero_cazal",
    "interaction": "pregonero"
   },
   {
@@ -1157,7 +1157,7 @@
    "x": 25,
    "z": -15,
    "rotation": 0,
-   "preset": "hombre_rata",
+   "preset": "pescadero_cazal",
    "interaction": "pescadero"
   },
   {
@@ -1166,7 +1166,7 @@
    "x": 3,
    "z": 9,
    "rotation": 0,
-   "preset": "enano",
+   "preset": "guardia_retirado",
    "interaction": "centinela-retirado"
   },
   {
@@ -1175,7 +1175,7 @@
    "x": -20,
    "z": 24,
    "rotation": 0,
-   "preset": "duende_mujer",
+   "preset": "aprendiz_cazal",
    "interaction": "nina-mapa"
   },
   {
@@ -1184,7 +1184,7 @@
    "x": 24,
    "z": 8,
    "rotation": 0,
-   "preset": "indigente_mujer",
+   "preset": "vecina_cazal",
    "interaction": "borracho"
   },
   {
@@ -1193,7 +1193,7 @@
    "x": -11,
    "z": -10.5,
    "rotation": 0,
-   "preset": "duende",
+   "preset": "limpiabotas_cazal",
    "interaction": "limpiabotas"
   }
  ],

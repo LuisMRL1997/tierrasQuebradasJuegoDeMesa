@@ -32,7 +32,11 @@ export const AMBIENCE_SOUNDS = {
   ])),
   'amb.pipe': detail([tone('sine', 310, 270, .8, .08), noise(940, 570, .46, .11, .15)]),
   'amb.gurgle': detail([0, .2, .36].map(at => tone('sine', 255, 620, .14, .13, at))),
-  'amb.latch': detail([noise(1600, 800, .08, .16), tone('triangle', 395, 210, .14, .09, .18)])
+  'amb.latch': detail([noise(1600, 800, .08, .16), tone('triangle', 395, 210, .14, .09, .18)]),
+  'amb.scrabble': detail([0, .09, .23].map(at => noise(2700, 1400, .045, .075, at)), .35),
+  'amb.hiss': detail([noise(4200, 2400, .52, .12)], .4),
+  'amb.crocodile': detail([noise(210, 90, .55, .25), tone('triangle', 83, 48, .48, .11),
+    noise(1160, 410, .3, .08, .12)], .48)
 };
 
 export const AMBIENCES = Object.freeze({
@@ -51,6 +55,8 @@ export const AMBIENCES = Object.freeze({
       ['amb.metal', 8, 20], ['amb.gears', 10, 24], ['amb.creak', 10, 26], ['amb.steam', 9, 21], ['amb.chain', 16, 33]
     ]
   },
+  market: { loops: ['amb.wind'], scatter: [['amb.people', 6, 14], ['amb.murmur', 9, 18], ['amb.axle', 17, 32]] },
+  alley: { loops: ['amb.wind'], scatter: [['amb.scrabble', 7, 19], ['amb.pipe', 12, 27], ['amb.distantsteps', 17, 31]] },
   interior: { acoustics: 'warm', loops: ['amb.room'], scatter: [['amb.creak', 14, 30], ['amb.latch', 20, 39]] },
   cavern: { acoustics: 'damp', loops: ['amb.room'], scatter: [['amb.drip', 2, 7], ['amb.pipe', 14, 31]] },
   sewer: { acoustics: 'damp', loops: ['amb.room', 'amb.water'],

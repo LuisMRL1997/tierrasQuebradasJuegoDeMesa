@@ -21,8 +21,9 @@ export class AmbiencePlayer {
     });
   }
 
-  enter(scenario) {
-    const preset = scenario ? SCENARIO_AMBIENCE[scenario] ?? 'interior' : null;
+  enter(scenario, zone = null) {
+    const district = scenario === 'cazal-streets' && ['market', 'alley'].includes(zone) ? zone : null;
+    const preset = scenario ? district ?? SCENARIO_AMBIENCE[scenario] ?? 'interior' : null;
     if (preset === this.preset) return;
     this.stop();
     this.preset = preset;
@@ -45,7 +46,7 @@ export class AmbiencePlayer {
     const timer = this.timers.setTimeout(() => {
       this.pending.delete(timer);
       const scatter = AMBIENCES[this.preset]?.scatter ?? [];
-      if (id !== this.lastScatter || scatter.length < 2) {
+      if (this.scatterVoices.size === 0 && (id !== this.lastScatter || scatter.length < 2)) {
         const angle = this.random() * 2 * Math.PI;
         const distance = 3 + this.random() * 10;
         const voice = this.engine.play(id, {
