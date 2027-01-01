@@ -46,7 +46,7 @@ export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,show
       const x = +b.dataset.x;
       const y = +b.dataset.y;
       if (!valid(p, currentSkill, x, y) && !b.matches('.target,.move')) {
-        if (currentSkill !== 'move') cancel?.();
+        if (currentSkill !== 'move' || board.querySelector('.is-pending-target')) cancel?.();
         return;
       }
       const target = at(x, y);

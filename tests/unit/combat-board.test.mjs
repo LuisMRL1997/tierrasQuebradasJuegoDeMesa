@@ -143,6 +143,32 @@ test('el ataque contextual ejecuta la acción original sin abrir una confirmaci�
   assert.deepEqual(calls, [['Golpe', 'hit'], 'act']);
 });
 
+test('una casilla inválida cancela un movimiento pendiente sin ejecutarlo', () => {
+  const { hero, api } = fixture();
+  const destination = tile(1, 0);
+  const invalid = tile(8, 8);
+  let pending;
+  let cancelled = 0;
+  const board = {
+    children: [destination, invalid],
+    querySelector: selector => selector === '.is-pending-target' ? pending?.tile : null
+  };
+  destination.onclick = () => assert.fail('se ejecutó un movimiento no confirmado');
+  bindTargetConfirmation({
+    board, p: hero, skill: ['Mover'], currentSkill: 'move', valid: api.valid, at: api.at,
+    showInlineConfirm: options => { pending = options; },
+    cancel: () => { cancelled++; pending = undefined; },
+    run: () => assert.fail('se ejecutó un movimiento no confirmado')
+  });
+  invalid.onclick();
+  assert.equal(cancelled, 0);
+  destination.onclick();
+  assert.equal(pending.tile, destination);
+  invalid.onclick();
+  assert.equal(cancelled, 1);
+  assert.equal(pending, undefined);
+});
+
 test('los dispositivos conservan área, centro y cargas en sus marcas visuales', async () => {
   const {markDevices,markEnemyHazards} = await import('../../js/ui/combat-overlays.mjs');
   const a=tile(0,0),b=tile(1,1);
