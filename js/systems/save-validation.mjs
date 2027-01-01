@@ -174,6 +174,7 @@ export function createSaveValidation(context, deps) {
         integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
         (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
         (!u.armorDur || integer(u.armorDur)))) return false;
+    if (x.enemies.some(e => e.crocodileJawRoot !== undefined && e.crocodileJawRoot !== true)) return false;
     if(x.enemies.some(e=>(e.equipmentDaze!==undefined&&!integer(e.equipmentDaze,1,5))||
       (e.equipmentBleed!==undefined&&(!isRecord(e.equipmentBleed)||!integer(e.equipmentBleed.power,1,5)||!integer(e.equipmentBleed.turns,1,2)))))return false;
     if(x.enemies.some(e=>(e.radTemptation!==undefined&&!integer(e.radTemptation,1,5))||

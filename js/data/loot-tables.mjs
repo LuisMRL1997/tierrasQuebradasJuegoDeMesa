@@ -16,8 +16,11 @@ export const LOOT_TABLES = Object.freeze({
     entries: ['ratKingFang', 'luckyRatTail', 'scurryingPaw'].map(key => ({ weight: 1, category: 'relic', key }))
   },
   crocodileHide: {
-    entries: ['armor:' + CROCODILE_CUIRASS_ID, 'accessory:crocodileGloves', 'accessory:crocodileBoots']
-      .map(key => ({ weight: 1, category: 'gear', key }))
+    entries: [
+      ...['armor:' + CROCODILE_CUIRASS_ID, 'accessory:crocodileGloves', 'accessory:crocodileBoots']
+        .map(key => ({ weight: 1, category: 'gear', key })),
+      { weight: 1, category: 'relic', key: 'crocodileJaw' }
+    ]
   },
   mobsterLedger: { entries: [{ weight: 1, category: 'book', key: 'talent' }] }
 });

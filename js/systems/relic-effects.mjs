@@ -139,6 +139,12 @@ export function createRelicEventHandlers({
         p.relicTurn.predatorFang = true;
         rawDamage(c.target, 1);
       }
+      if (has('crocodileJaw') && !p.relicBattle.crocodileJaw && alive(c.target)) {
+        p.relicBattle.crocodileJaw = true;
+        c.target.root = Math.max(c.target.root || 0, 1);
+        c.target.crocodileJawRoot = true;
+        log(p.name + ' · Mandíbula de cocodrilo inmoviliza a ' + c.target.name + '.');
+      }
       const ordinaryThrow = isOrdinaryThrowAttack(key);
       if (has('raiderClaw') && ((key === 'hit' && c.melee) || ordinaryThrow) && !p.relicTurn.raiderClaw) {
         p.relicTurn.raiderClaw = true;
