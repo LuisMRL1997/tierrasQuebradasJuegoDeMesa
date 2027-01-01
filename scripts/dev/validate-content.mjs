@@ -20,7 +20,6 @@ import * as humanoids from '../../js/characters3d/catalog.mjs';
 import * as equipment from '../../js/characters3d/equipment-catalog.mjs';
 import * as creatures from '../../js/creatures3d/catalog.mjs';
 import * as monsters from '../../js/monsters3d/catalog.mjs';
-import * as variants from '../../js/characters3d/model-variants.mjs';
 import { validateCatalogs } from './content-catalogs.mjs';
 import { validateRegion } from './content-region.mjs';
 import { assetReferences, missingAssets } from './content-assets.mjs';
@@ -48,7 +47,7 @@ export async function inspectContent() {
     foes: REGION_FOES, foeSkills: FOE_SKILLS, lootTables: LOOT_TABLES, containers: CONTAINER_TYPES,
     items: catalogs.ITEMS, relics: catalogs.REL, books: catalogs.BOOKS, weapons: catalogs.WEAP, isGearKey
   });
-  const assets = assetReferences([SOUND_CATALOG, humanoids, equipment, creatures, monsters, variants]);
+  const assets = assetReferences([SOUND_CATALOG, humanoids, equipment, creatures, monsters]);
   const audioErrors = [];
   const audioPaths = [];
   for (const [id, sound] of Object.entries(SOUND_CATALOG)) {
