@@ -1,5 +1,7 @@
 // Asistente interactivo de creación de expedición en 6 pasos.
 // Mantiene solo estado de interfaz; las reglas viven en el motor.
+import { creatorHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 import { bindAppearanceOptions, renderAppearanceOptions } from './creator-appearance.mjs';
 import { bindCreatorShortcuts } from './creator-keys.mjs';
 import { CreatorPreview } from './creator-preview.mjs';
@@ -283,6 +285,8 @@ export class Creator {
     }
     this.scrollMemory.step = this.step;
     this.scrollMemory.hero = heroIndex;
+    const footer = root.querySelector('.creator-footer');
+    if (footer) showTutorial(root, creatorHints(this.step, hero.cls), { host: footer.parentNode, before: footer });
   }
 
   bindEvents({ api, root, party, hero, heroIndex, nav, prevStep, nextStep }) {

@@ -158,6 +158,11 @@ def explore(pages):
     for frame in frames:
         frame.wait_for_function(f"() => window.scenarioExplorer.state().party.length === {len(pages)}")
     host, guest = frames[0], frames[1]
+    host.locator(".tq-guide").get_by_role("button", name="Ayuda", exact=True).click()
+    expect(host.locator(".tq-guide")).to_contain_text("Moverse y mirar")
+    expect(guest.locator(".tq-guide")).not_to_contain_text("Moverse y mirar")
+    host.locator(".tq-guide").get_by_role("button", name="Omitir tutorial").click()
+    assert guest.evaluate("localStorage.getItem('tq:tutorial')") is None
     place(host, 1.4, -0.4, "hablar-alveric")
     seen(guest, "p1", 1.4, -0.4)
     host.locator("#action").click()

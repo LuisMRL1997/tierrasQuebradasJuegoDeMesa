@@ -3,6 +3,8 @@ import { saleValue, sellLoot, SOLD } from '../campaign/rewards.mjs';
 import { lootName, lootStats } from '../campaign/loot-names.mjs';
 import { QUESTS } from '../data/quests.mjs';
 import { assignLoot, groupExperience, pendingReport } from '../campaign/spoils.mjs';
+import { rewardHints } from '../tutorial/lessons.mjs';
+import { showTutorial } from '../tutorial/view.mjs';
 
 function line(document, tag, text) {
   const element = document.createElement(tag);
@@ -66,6 +68,7 @@ export function createResultsPanel({ dialog, load, commit, closed = () => {} }) 
       if (!report || dialog.open) return false;
       render(game, report[1]);
       dialog.showModal();
+      showTutorial(dialog, rewardHints, { host: dialog });
       return true;
     }
   };
