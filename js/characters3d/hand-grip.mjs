@@ -1,5 +1,7 @@
 const handSocket = /^socket_hand_([lr])$/;
-const verticalHandles = new Set(["arco_compuesto", "pistola", "pistola_auxiliar", "incienso", "medallon_sanador"]);
+const verticalHandles = new Set([
+  "arco_compuesto", "carabina_resortes", "pistola", "pistola_auxiliar", "incienso", "medallon_sanador",
+]);
 
 export function heldGrip(component) {
   const side = handSocket.exec(component.socket)?.[1];

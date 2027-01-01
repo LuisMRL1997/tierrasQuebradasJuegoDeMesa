@@ -14,6 +14,7 @@ test("todas las piezas en la mano eligen un agarre, no las montadas en armadura 
     assert.ok(["axial", "vertical"].includes(grip.pose), component.id);
   }
   assert.deepEqual(heldGrip(weapons.arco_compuesto), { side: "l", pose: "vertical" });
+  assert.deepEqual(heldGrip(weapons.carabina_resortes), { side: "r", pose: "vertical" });
   assert.deepEqual(heldGrip(weapons.katana), { side: "r", pose: "axial" });
   assert.deepEqual(heldGrip(offhands.incienso), { side: "l", pose: "vertical" });
   const [x, y, z] = handMount("l");
