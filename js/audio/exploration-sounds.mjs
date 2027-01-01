@@ -34,6 +34,8 @@ export function connectExploration(events, audio) {
     }),
     events.on('step', () => audio.music.set('narrative', null)),
     events.on('leave', () => audio.play('world.leave')),
+    events.on('combatPrelude', ({ sound }) => audio.play(sound)),
+    events.on('ambienceZone', ({ scenario, zone }) => audio.ambience.enter(scenario, zone)),
     events.on('enter', ({ scenario }) => {
       audio.play('world.enter', { delay: 0.2 });
       audio.ambience.enter(scenario);

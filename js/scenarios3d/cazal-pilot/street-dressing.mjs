@@ -5,6 +5,7 @@ import { terrainAt } from '../collision.mjs';
 import { curbLayout, streetClearance, streetGrates, streetPosts, wallNooks } from './street-layout.mjs';
 import { radialCanvas } from './textures.mjs';
 import { canvasTexture, industrialCanvas } from './industrial-textures.mjs';
+import { dressPopulation } from './population.mjs';
 
 export function dressStreet(root, map, own, streets) {
   const batches = new Map();
@@ -41,6 +42,10 @@ export function dressStreet(root, map, own, streets) {
   const block = (color, x, y, z, w, h, d, turn, tilt) => add(box, standard, color, x, y, z, w, h, d, turn, tilt);
   addDistrictEdges(map, streets, block);
   dressDisruptions(map, block);
+  dressPopulation(block,
+    (...args) => add(stone, standard, ...args),
+    (...args) => add(post, standard, ...args),
+    (x, z) => terrainAt(map, x, z).elevation);
   const decalLayers = new Map([[shadow, 0.009], [damp, 0.013], [glow, 0.018]]);
   const patch = (material, x, z, w, d, turn = 0) => {
     add(plane, material, '#ffffff', x, terrainAt(map, x, z).elevation + decalLayers.get(material), z, w, 1, d, turn);

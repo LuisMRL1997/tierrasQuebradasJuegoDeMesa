@@ -8,8 +8,10 @@ export const EVENTS = Object.freeze({
   enter: ['scenario'],
   leave: ['scenario'],
   combatStart: ['scenario', 'encounter'],
+  combatPrelude: ['sound'],
   combatEnd: ['scenario', 'encounter', 'won'],
-  ambience: ['scenario', 'lighting', 'effects']
+  ambience: ['scenario', 'lighting', 'effects'],
+  ambienceZone: ['scenario', 'zone']
 });
 
 export function createEventBus(target = new EventTarget()) {

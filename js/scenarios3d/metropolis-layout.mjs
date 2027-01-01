@@ -7,9 +7,10 @@ export function metropolisLayout({ width, depth }, { seed, streets }) {
   const halfWidth = width / 2;
   const halfDepth = depth / 2;
   const margin = 28;
+  const groundMargin = 96;
   for (const sign of [-1, 1]) {
-    add(sign * (halfWidth + margin / 2), -0.21, 0, margin, 0.4, depth + margin * 2, '#504541');
-    add(0, -0.21, sign * (halfDepth + margin / 2), width, 0.4, margin, '#504541');
+    add(sign * (halfWidth + groundMargin / 2), -0.21, 0, groundMargin, 0.4, depth + groundMargin * 2, '#504541');
+    add(0, -0.21, sign * (halfDepth + groundMargin / 2), width, 0.4, groundMargin, '#504541');
   }
   for (const { side, at, span } of streets) {
     const eastWest = side === 'west' || side === 'east';
