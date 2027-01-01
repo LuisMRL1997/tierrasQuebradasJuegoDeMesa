@@ -14,7 +14,7 @@ const atmosphere = { fogColor: '#504d46', fogNear: 32, fogFar: 56 };
 export function cazalPresentation(map) {
   if (!isCazalStreet(map)) return null;
   const { own, dispose } = artResources();
-  const facades = createFacades(own);
+  const facades = createFacades(map, own);
   const water = waterZones(map);
   const pools = water.filter(zone => !zone.canal);
   return {

@@ -2,14 +2,21 @@ import * as THREE from 'three';
 import { createSceneRandom } from '../random.mjs';
 import { streetFires } from './street-layout.mjs';
 
-export function dressBonfires({ root, own, add, block, patch, shadow, glow, elevationAt }) {
-  const drum = own(new THREE.CylinderGeometry(0.96, 1, 1, 10, 1, true));
-  const tongues = own(new THREE.IcosahedronGeometry(0.5, 0));
+export function dressBonfires({ root, own, add, block, patch, shadow, glow, elevationAt, clear, stone, standard }) {
+  const drum = own(new THREE.CylinderGeometry(0.96, 1, 1, 16, 1, true));
+  const tongues = own(new THREE.SphereGeometry(0.5, 9, 7));
+  const vertices = tongues.attributes.position;
+  for (let i = 0; i < vertices.count; i++) {
+    const y = vertices.getY(i);
+    const taper = 0.88 - y * 0.5;
+    vertices.setXYZ(i, vertices.getX(i) * taper + y * y * 0.36, y, vertices.getZ(i) * taper);
+  }
   const rim = own(new THREE.TorusGeometry(1, 0.075, 4, 10).rotateX(-Math.PI / 2));
   const metal = own(new THREE.MeshStandardMaterial({ color: '#4b403b', roughness: 0.92, side: THREE.DoubleSide }));
   const fire = own(new THREE.MeshBasicMaterial());
   const random = createSceneRandom(2773);
   for (const { x, z, barrel } of streetFires) {
+    if (!clear(x, z, barrel ? 0.28 : 0.44)) continue;
     const base = elevationAt(x, z);
     const bed = base + (barrel ? 0.43 : 0.11);
     if (barrel) {
@@ -19,8 +26,8 @@ export function dressBonfires({ root, own, add, block, patch, shadow, glow, elev
       const phase = random() * Math.PI;
       for (let i = 0; i < 9; i++) {
         const angle = i * Math.PI * 2 / 9 + phase;
-        block(i % 2 ? '#57504b' : '#68615b', x + 0.32 * Math.cos(angle), base + 0.06,
-          z + 0.32 * Math.sin(angle), 0.18, 0.11 + random() * 0.06, 0.14);
+        add(stone, standard, i % 2 ? '#57504b' : '#68615b', x + 0.32 * Math.cos(angle), base + 0.044,
+          z + 0.32 * Math.sin(angle), 0.185, 0.10 + random() * 0.045, 0.145, -angle);
       }
     }
     add(tongues, fire, '#9d3720', x, bed, z, barrel ? 0.41 : 0.51, 0.10, barrel ? 0.41 : 0.51);
@@ -29,7 +36,7 @@ export function dressBonfires({ root, own, add, block, patch, shadow, glow, elev
       block('#342720', x + offset, bed + 0.022, z, 0.047, 0.045, barrel ? 0.32 : 0.44);
       const height = 0.29 + random() * 0.28;
       add(tongues, fire, i % 2 ? '#f37a24' : '#e05220', x + offset, bed + height * 0.4, z,
-        0.18, height, 0.17, random() * 6.28, (random() - 0.5) * 0.6);
+        0.19, height, 0.18, random() * 6.28, (random() - 0.5) * 0.45);
       add(tongues, fire, i % 2 ? '#ffd66f' : '#ffaf42', x + offset, bed + 0.09, z + 0.05,
         0.115, height * 0.58, 0.12);
       add(tongues, fire, '#ffc172', x + offset, bed + 0.60 + random() * 0.21,

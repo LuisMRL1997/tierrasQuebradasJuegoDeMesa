@@ -74,10 +74,11 @@ function banks(root, zones, own) {
           [drop * 0.46, drop * 0.91, 0.12, '#645b50'],
           [0.025, 0.05, 0.17, '#827a6c']
         ]) {
+          const run = alongX ? span : span - inset * 2;
           for (let i = 0; i < count; i++) {
-            const along = (i + 0.5) * span / count - span / 2;
+            const along = (i + 0.5) * run / count - run / 2;
             const across = side * (cross - inset) / 2;
-            const length = span / count - 0.013;
+            const length = run / count - 0.013;
             stones.push({
               x: x + (alongX ? along : across), y: elevation - offset, z: z + (alongX ? across : along),
               w: alongX ? length : inset, h: height, d: alongX ? inset : length,

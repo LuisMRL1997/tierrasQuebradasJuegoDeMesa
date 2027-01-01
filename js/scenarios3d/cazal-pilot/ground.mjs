@@ -1,26 +1,27 @@
 import * as THREE from 'three';
 import { createSceneRandom } from '../random.mjs';
 import { stoneCanvases, streetTexturePeriod } from './textures.mjs';
+import { canvasTexture, industrialCanvas } from './industrial-textures.mjs';
 
 const colors = { stone: '#828183', dirt: '#5c5040' };
 
 function surface(type, own) {
-  if (type !== 'cobble' && type !== 'pavement') {
+  if (type !== 'cobble' && type !== 'pavement' && type !== 'stone') {
     return own(new THREE.MeshStandardMaterial({ color: colors[type] ?? '#747579', vertexColors: true }));
   }
-  const images = stoneCanvases(document, type === 'pavement');
-  const texture = (image, colorSpace) => {
-    const item = own(new THREE.CanvasTexture(image));
+  const kind = type === 'cobble' ? 'asphalt' : 'concrete';
+  const images = type === 'stone' ? stoneCanvases(document, true)
+    : Object.fromEntries(['color', 'relief', 'roughness'].map(channel => [channel, industrialCanvas(document, kind, channel)]));
+  const texture = (image, linear) => {
+    const item = canvasTexture(image, own, linear);
     item.wrapS = item.wrapT = THREE.RepeatWrapping;
-    item.colorSpace = colorSpace;
-    item.anisotropy = 4;
     return item;
   };
   return own(new THREE.MeshStandardMaterial({
-    map: texture(images.color, THREE.SRGBColorSpace),
-    bumpMap: texture(images.relief, THREE.NoColorSpace),
-    roughnessMap: texture(images.roughness, THREE.NoColorSpace),
-    bumpScale: 0.038, roughness: 0.97, metalness: 0.08, vertexColors: true
+    map: texture(images.color),
+    bumpMap: texture(images.relief, true),
+    roughnessMap: texture(images.roughness, true),
+    bumpScale: 0.018, roughness: 0.96, metalness: 0.04, vertexColors: true
   }));
 }
 

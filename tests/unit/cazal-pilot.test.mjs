@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { artResources, isCazalStreet } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
-import { curbLayout, streetFires } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
+import { curbLayout, streetClearance, streetFires, wallNooks } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
 import { stoneCanvases } from '../../js/scenarios3d/cazal-pilot/textures.mjs';
 import { dryGround, waterZones } from '../../js/scenarios3d/cazal-pilot/water-layout.mjs';
 
@@ -60,6 +61,18 @@ test('los fuegos mantienen libre el eje de la calle y las entradas', () => {
     assert.ok(Math.abs(z) > 2.5);
     for (const door of [-1, 5.5]) assert.ok(Math.hypot(x - door, z + 3) > 1.3);
   }
+});
+
+test('el mobiliario decorativo respeta fachadas, entradas y bordes del agua de Cazal', () => {
+  const map = JSON.parse(readFileSync(new URL('../../assets/scenarios/cazal-streets.json', import.meta.url), 'utf8'));
+  const clear = streetClearance(map);
+  for (const { x, z, barrel } of streetFires) assert.ok(clear(x, z, barrel ? 0.28 : 0.44), `${x}, ${z}`);
+  for (const { x, z } of wallNooks) assert.ok(clear(x, z, 0.59), `${x}, ${z}`);
+  for (const { x, z } of [...map.terrain.filter(zone => zone.type === 'water'),
+    ...map.objects.filter(object => ['door', 'water_pool'].includes(object.type))]) {
+    assert.equal(clear(x, z, 0.1), false);
+  }
+  assert.equal(streetClearance({ ...map, objects: [], terrain: [] })(0, 0, 0.5), true);
 });
 
 test('la decoración de Cazal reconoce solo el escenario de las calles', () => {
