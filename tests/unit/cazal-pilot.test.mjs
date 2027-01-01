@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { artResources, isCazalStreet } from '../../js/scenarios3d/cazal-pilot/resources.mjs';
-import { curbLayout } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
+import { curbLayout, streetFires } from '../../js/scenarios3d/cazal-pilot/street-layout.mjs';
 import { stoneCanvases } from '../../js/scenarios3d/cazal-pilot/textures.mjs';
 
 test('las texturas de piedra se dibujan con Canvas2D sin roundRect', () => {
@@ -26,6 +26,15 @@ test('las texturas de piedra se dibujan con Canvas2D sin roundRect', () => {
   }
   assert.equal(paths.length, 6);
   for (const steps of paths) assert.ok(steps.length > 0);
+});
+
+test('los fuegos mantienen libre el eje de la calle y las entradas', () => {
+  assert.ok(streetFires.some(fire => fire.barrel));
+  assert.ok(streetFires.some(fire => !fire.barrel));
+  for (const { x, z } of streetFires) {
+    assert.ok(Math.abs(z) > 2.5);
+    for (const door of [-1, 5.5]) assert.ok(Math.hypot(x - door, z + 3) > 1.3);
+  }
 });
 
 test('la decoración de Cazal reconoce solo el escenario de las calles', () => {

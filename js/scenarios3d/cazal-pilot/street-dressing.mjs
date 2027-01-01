@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { terrainAt } from '../collision.mjs';
+import { dressBonfires } from './bonfires.mjs';
 import { curbLayout, streetGrates, streetPosts, wallNooks } from './street-layout.mjs';
 import { radialCanvas } from './textures.mjs';
 
@@ -20,7 +21,7 @@ export function dressStreet(root, map, own) {
     }));
   };
   const shadow = decal('#16121994', '#16121900');
-  const glow = decal('#a35a232c', '#b1672400', true);
+  const glow = decal('#c47b3264', '#b1672400', true);
   const damp = decal('#232a354b', '#21232a00');
   const add = (geometry, material, color, x, y, z, w, h, d, turn = 0, tilt = 0) => {
     const key = `${geometry.id}:${material.id}`;
@@ -82,17 +83,17 @@ export function dressStreet(root, map, own) {
       }
     }
   }
-  for (const { x, z, type, size, light, rotation = 0 } of map.objects) {
+  for (const { x, z, type, size, rotation = 0 } of map.objects) {
     if (type === 'building') {
       const [w, , d] = size ?? [3, 4.2, 2.4];
       patch(shadow, x, z, w + 1.6, d + 1.3, rotation * Math.PI / 180);
     } else if (type === 'street_lantern') {
       patch(shadow, x, z, 0.7, 0.56);
-      if (light !== false) patch(glow, x, z, 3.1, 2.9);
     } else if (type === 'door') {
       patch(glow, x, z + 0.35, 1.52, 1.23);
     }
   }
+  dressBonfires({ root, own, add, block, patch, shadow, glow, elevationAt: (x, z) => terrainAt(map, x, z).elevation });
   const dummy = new THREE.Object3D();
   for (const { geometry, material, items } of batches.values()) {
     const mesh = own(new THREE.InstancedMesh(geometry, material, items.length));

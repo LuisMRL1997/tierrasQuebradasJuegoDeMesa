@@ -100,13 +100,16 @@ export function createView(viewport, { presentationFor } = {}) {
     ambient.intensity = lighting.ambientIntensity;
     sun.color.set(lighting.sun);
     sun.intensity = lighting.sunIntensity;
+    sun.castShadow = lighting.sunShadows ?? true;
     const reach = Math.max(map.size.width, map.size.depth) / 2 + 2;
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });
     sun.shadow.camera.updateProjectionMatrix();
     const effects = map.atmosphere.effects ?? [];
-    const { fogColor = lighting.sky, fogNear = 40, fogFar = 70 } = map.atmosphere;
+    const { fogColor = lighting.sky, fogNear = 40, fogFar = 70, persistentFog } =
+      { ...map.atmosphere, ...presentation?.atmosphere };
     // La cámara isométrica está a 40 unidades: la niebla se mide desde ella.
-    scene.fog = effects.includes('fog') && level !== 'off' ? new THREE.Fog(fogColor, fogNear, fogFar) : null;
+    scene.fog = persistentFog || (effects.includes('fog') && level !== 'off')
+      ? new THREE.Fog(fogColor, fogNear, fogFar) : null;
     clearParticles();
     for (const kind of effects.filter(name => PARTICLES[name])) {
       const system = createParticles(kind, map.size, level);

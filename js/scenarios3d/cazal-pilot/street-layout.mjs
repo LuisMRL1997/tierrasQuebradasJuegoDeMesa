@@ -26,6 +26,13 @@ export function curbLayout() {
 // Rincones del tramo central, fuera del eje de la calle y de las entradas.
 export const streetPosts = [[-9.6, -1.98], [-9.27, -2.0], [4.1, -2.0], [4.6, -2.0], [7.8, 2.38], [10.29, 2.37]];
 export const streetGrates = [[-7.3, -1.94], [1.75, -1.94], [3.4, 2.14], [9.8, 2.16]];
+export const streetFires = [
+  { x: -8.4, z: 2.85, barrel: true },
+  { x: -3.25, z: -2.63, barrel: true },
+  { x: 1.7, z: -2.82, barrel: false },
+  { x: 6.65, z: 2.75, barrel: true },
+  { x: 9.7, z: -2.71, barrel: false }
+];
 export const wallNooks = [
   { x: -8.85, z: -3.22, kind: 'freight' },
   { x: -3.75, z: -3.19, kind: 'bench' },
