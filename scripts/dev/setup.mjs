@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { command, findPython } from './development-environment.mjs';
 
 try {
@@ -10,15 +11,15 @@ try {
   const python = findPython();
   if (!python) throw new Error('No se encontró Python 3; instala Python 3.12 como en CI.');
   const base = [python.program, ...python.prefix].join(' ');
-  const steps = [['-m', 'pip', 'install', 'playwright'], ['-m', 'playwright', 'install', 'chromium']];
+  const steps = [['-m', 'pip', 'install', '-r', fileURLToPath(new URL('../../requirements-e2e.txt', import.meta.url))], ['-m', 'playwright', 'install', 'chromium']];
   console.log('Node y Git disponibles. ' + python.version);
-  for (const step of steps) console.log(base + ' ' + step.join(' '));
+  for (const step of steps) console.log(base + ' ' + step.map(arg => /\s/.test(arg) ? ' + arg + ' : arg).join(' '));
   if (!args.includes('--install')) {
     console.log('No se ha instalado nada. Añade --install para preparar el entorno.');
   } else {
     for (const step of steps) {
       const result = spawnSync(python.program, [...python.prefix, ...step], { stdio: 'inherit' });
-      if (result.error || result.status !== 0) throw new Error('No se pudo completar ' + step.join(' '));
+      if (result.error || result.status !== 0) throw new Error('No se pudo completar ' + step.map(arg => /\s/.test(arg) ? ' + arg + ' : arg).join(' '));
     }
     console.log('Instalación finalizada. Ejecuta node scripts/dev/doctor.mjs para verificar.');
   }

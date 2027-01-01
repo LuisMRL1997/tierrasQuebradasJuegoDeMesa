@@ -8,6 +8,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from playwright.sync_api import expect, sync_playwright
+from diagnostics import capture_failure
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -620,9 +621,17 @@ if __name__ == "__main__":
     root=Path(__file__).resolve().parents[2]
     server=Server(("127.0.0.1",0),partial(Handler,directory=root))
     threading.Thread(target=server.serve_forever,daemon=True).start()
-    with sync_playwright() as pw:
-        browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
-        run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}/index.html?modo=expedicion")
-        browser.close()
-    server.shutdown()
+    try:
+        with sync_playwright() as pw:
+            browser=pw.chromium.launch(channel=os.environ.get("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
+            try:
+                run(browser.new_page(viewport={"width":390,"height":844}),f"http://127.0.0.1:{server.server_port}/index.html?modo=expedicion")
+            except Exception:
+                capture_failure(browser.contexts, "expedition")
+                raise
+            finally:
+                browser.close()
+    finally:
+        server.shutdown()
+        server.server_close()
     print("Menú, tutorial, códice, expedición, combate libre y cinco ventanas OK")

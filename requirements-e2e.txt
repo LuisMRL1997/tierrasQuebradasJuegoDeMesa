@@ -1,0 +1,2 @@
+# Versión que pasó los recorridos de CI #97 y #98; actualizar junto con la prueba del navegador.
+playwright==1.66.1

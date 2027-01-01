@@ -5,7 +5,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 ## Requisitos
 
 - **Juego y pruebas de módulos:** Node.js para ejecutar las pruebas; no hace falta Node.js para jugar. La integración continua usa Node.js 22.
-- **Recorrido en navegador:** Python 3 (la integración continua usa 3.12) y Playwright para Python. Instalación local: `python -m pip install playwright` y `python -m playwright install chromium`. En Windows, si `python` no está en `PATH`, se puede usar `py`.
+- **Recorrido en navegador:** Python 3 (la integración continua usa 3.12) y Playwright para Python. Instalación local: `python -m pip install -r requirements-e2e.txt` y `python -m playwright install chromium`. En Windows, si `python` no está en `PATH`, se puede usar `py`.
 - **Sin dependencias de ejecución:** el juego usa módulos ES nativos y rutas relativas; no hay compilación, bundler ni framework. El backend opcional usa solo módulos nativos de Node.
 
 ## Comandos principales
@@ -149,7 +149,7 @@ Ejecuta cuatro trabajos independientes en paralelo, cada uno en su propio runner
 3. Multijugador de dos jugadores: `PLAYERS=2 python -u tests/e2e/multiplayer.py`.
 4. Multijugador de cuatro jugadores: `PLAYERS=4 python -u tests/e2e/multiplayer.py`.
 
-Los tres trabajos E2E instalan Playwright y Chromium con sus dependencias del sistema (`python -m playwright install --with-deps chromium`). Las dos variantes de multijugador se ejecutan aunque una falle. El trabajo final **Pruebas y límites de archivos** conserva el nombre de la comprobación anterior y solo pasa si todos los trabajos han terminado correctamente; no se omite ninguna suite. Un nuevo commit cancela la ejecución anterior del mismo PR o rama.
+Los tres trabajos E2E usan Ubuntu 24.04 y la versión de Playwright fijada en `requirements-e2e.txt`. La preparación comprueba dependencias sin modificarlas; solo si faltan o no se pueden verificar invoca `install --with-deps`. Instala exclusivamente Chromium headless shell, el mismo ejecutable predeterminado de los recorridos de CI, y verifica un arranque real. Para ejecución local o visible se mantiene la instalación completa de Chromium. El informe de [rendimiento y diagnóstico](dev-productivity.md#rendimiento-y-diagnóstico-de-ci) explica las mediciones y artefactos. Las dos variantes de multijugador se ejecutan aunque una falle. El trabajo final **Pruebas y límites de archivos** conserva el nombre de la comprobación anterior y solo pasa si todos los trabajos han terminado correctamente; no se omite ninguna suite. Un nuevo commit cancela la ejecución anterior del mismo PR o rama.
 
 Las fases principales de los recorridos de navegador registran su duración en los logs de CI para localizar cuellos de botella. El trabajo de Node conserva TAP en el directorio temporal del runner y muestra las pruebas más lentas sin modificar su código de salida. `node scripts/dev/test-timings.mjs` analiza registros locales o logs TAP/E2E descargados. La duración total depende de la disponibilidad de runners y de la fase más lenta; los minutos de ejecución sumados pueden aumentar al instalar Chromium en varios runners.
 
