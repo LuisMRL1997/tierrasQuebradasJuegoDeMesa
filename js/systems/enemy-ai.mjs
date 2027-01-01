@@ -806,9 +806,16 @@ export function createEnemyAI(context, deps) {
   function runEnemyTurns(enemies) {
     for (const enemy of enemies) {
       beginEnemyTargeting(enemy);
+      const jawRoot = enemy.crocodileJawRoot === true;
+      const rootBefore = enemy.root || 0;
       try {
         if (runEnemyTurn(enemy) === false) break;
       } finally {
+        if (jawRoot) {
+          // El efecto dura también durante las acciones posteriores al desplazamiento inicial.
+          if (enemy.root > 0 && enemy.root >= rootBefore) enemy.root--;
+          delete enemy.crocodileJawRoot;
+        }
         endEnemyTargeting(enemy);
       }
     }
@@ -851,7 +858,7 @@ export function createEnemyAI(context, deps) {
     }
     if (!skip) budget33 = remove38(e, budget33);
     if (!budget33) {
-      if (e.root) e.root--;
+      if (e.root && !e.crocodileJawRoot) e.root--;
       clawEnd(e);
       return;
     }
@@ -890,7 +897,7 @@ export function createEnemyAI(context, deps) {
         enemyTravel(e, r);
       }
     }
-    if (e.root) e.root--;
+    if (e.root && !e.crocodileJawRoot) e.root--;
     if (e.stun) { e.stun--; clawEnd(e); return; }
     if (!ai) b.left = budget33;
     while (alive(e) && (b.left > 0 || b.basic > 0)) {

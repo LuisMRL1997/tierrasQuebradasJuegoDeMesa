@@ -8,6 +8,7 @@ import { BOOKS } from '../../js/data/books.mjs';
 import { LOOT_TABLES } from '../../js/data/loot-tables.mjs';
 import { REL, REWARD_RELIC_KEYS } from '../../js/data/relics.mjs';
 import { SERPENT_DAGGER_ID, WEAP } from '../../js/data/weapons.mjs';
+import { grantEncounterLoot } from '../../js/systems/encounter-loot.mjs';
 import { consumeBook } from '../../js/systems/books.mjs';
 import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
 import { prepareFoeStrike } from '../../js/systems/region-foe-strikes.mjs';
@@ -169,7 +170,7 @@ test('las reliquias de las ratas suman daño, Suerte y Agilidad sin entrar en lo
 test('el botín de un encuentro se entrega una vez y la pieza queda asignada', () => {
   const session = startSession(2);
   const state = fight(session, 'sewerCrocodile');
-  session.awardCombatReward(state.encounterId);
+  grantEncounterLoot(state, state.encounterId, () => 0);
   session.awardCombatReward(state.encounterId);
   assert.equal(Object.keys(state.rewardedEncounters).length, 1);
   collectSpoils(state, { encounterId: state.encounterId, goldBefore: state.gold });
@@ -230,4 +231,84 @@ test('online quien registra cobra todo y nadie repite, tampoco tras recargar', (
   assert.equal(reloaded.party[0].inventory, undefined);
   assert.deepEqual(reloaded.wallets, game.wallets);
   assert.equal(validContainers({ x: { type: 'dumpster', loot: { category: 'item', key: 'nada' } } }), false);
+});
+
+test('el cocodrilo ofrece cuatro botines equiprobables, incluida una reliquia regional', () => {
+  const drops=[0.01,0.26,0.51,0.76].map(ticket=>rollLoot('crocodileHide',()=>ticket));
+  assert.deepEqual(drops.map(d=>d.key),['armor:'+CROCODILE_CUIRASS_ID,'accessory:crocodileGloves','accessory:crocodileBoots','crocodileJaw']);
+  assert.equal(drops[3].category,'relic');
+  assert.equal(REWARD_RELIC_KEYS.includes('crocodileJaw'),false);
+  const session=startSession(2);
+  const state=fight(session,'sewerCrocodile');
+  grantEncounterLoot(state,state.encounterId,()=>0.99);
+  grantEncounterLoot(state,state.encounterId,()=>0);
+  collectSpoils(state,{encounterId:state.encounterId,goldBefore:state.gold});
+  const [drop]=state.spoils[state.encounterId].loot;
+  assert.equal(drop.key,'crocodileJaw');
+  assert.equal(state.relicInventory.filter(r=>r.key==='crocodileJaw').length,1);
+  assert.equal(assignLoot(state,drop.id,state.party[1].id),true);
+  assert.equal(assignLoot(state,drop.id,state.party[0].id),false);
+  state.phase='camp';
+  const receiver=state.party[1];
+  const mastery=session.effectiveAttr(receiver,8);
+  assert.equal(session.equipRelic(receiver,drop.relicId),true);
+  assert.equal(session.effectiveAttr(receiver,8),mastery+1);
+  assert.ok(session.validImport(JSON.parse(JSON.stringify(state))));
+});
+
+test('Mandíbula impide caminar todo el turno enemigo sin impedir su ataque a distancia', () => {
+  const session=startSession();
+  const [hero]=session.state.party;
+  const jaw=session.addRelic('crocodileJaw');
+  assert.ok(session.equipRelic(hero,jaw.id));
+  const state=fight(session,'alleyThugs');
+  const [p]=state.party;
+  const [foe,other]=state.enemies;
+  assert.ok(foe);
+  Object.assign(foe,{x:p.x+1,y:p.y,hp:99,max:99,armor:0,armorDur:0});
+  session.selected='hit';
+  session.act(foe.x,foe.y);
+  assert.equal(foe.crocodileJawRoot,true);
+  // El enemigo tiene alcance suficiente desde su posición, pero no puede avanzar.
+  Object.assign(p,{hp:99,max:99,saves:0,armor:0,armorDur:0});
+  Object.assign(foe,{x:p.x+2,y:p.y,range:3,dmg:2,maxActions:1,ai62:undefined,rad61:undefined});
+  const position=[foe.x,foe.y];
+  const hp=p.hp;
+  assert.ok(session.validImport(JSON.parse(JSON.stringify(state))));
+  session.enemies51([foe]);
+  assert.deepEqual([foe.x,foe.y],position);
+  assert.ok(p.hp<hp,'puede atacar sin moverse');
+  assert.equal(foe.root,0);
+  assert.equal(foe.crocodileJawRoot,undefined);
+  if(other){
+    Object.assign(other,{x:p.x+1,y:p.y,hp:99,max:99,armor:0,armorDur:0});
+    p.actions=9;
+    session.selected='hit';
+    session.act(other.x,other.y);
+    assert.equal(other.crocodileJawRoot,undefined,'no se activa dos veces en el combate');
+  }
+});
+
+test('el objetivo cuerpo a cuerpo recupera el movimiento después de su turno inmovilizado', () => {
+  const session=startSession();
+  const [hero]=session.state.party;
+  assert.ok(session.equipRelic(hero,session.addRelic('crocodileJaw').id));
+  const state=fight(session,'alleyThugs');
+  const [p]=state.party;
+  const [foe]=state.enemies;
+  state.enemies=[foe];
+  Object.assign(p,{x:2,y:2,hp:99,saves:0});
+  Object.assign(foe,{x:3,y:2,hp:99,max:99,armor:0,armorDur:0,range:1});
+  session.selected='hit';
+  session.act(foe.x,foe.y);
+  assert.equal(foe.crocodileJawRoot,true);
+  Object.assign(foe,{x:5,y:2,ai62:undefined,rad61:undefined});
+  session.enemies51([foe]);
+  assert.deepEqual([foe.x,foe.y],[5,2]);
+  assert.equal(foe.root,0);
+  session.enemies51([foe]);
+  assert.notDeepEqual([foe.x,foe.y],[5,2]);
+  state.phase='camp';
+  const next=fight(session,'alleyThugs');
+  assert.equal(next.party[0].relicBattle.crocodileJaw,undefined);
 });

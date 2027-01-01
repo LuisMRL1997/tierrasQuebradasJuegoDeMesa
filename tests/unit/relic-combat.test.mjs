@@ -171,3 +171,24 @@ test('los bonos de alcance y munición respetan las exclusiones y la pieza equip
   assert.equal(throwRange(p,'throwKnife'),3);
   assert.equal(ammo(p,'knife'),2);
 });
+
+test('Mandíbula inmoviliza al primer enemigo que sobrevive a un golpe, una vez por combate', () => {
+  const {p,enemy,combat}=fixture(['crocodileJaw']);
+  const hit=combat.hurtLayer((p,t,n) => combat.damage(t,n));
+  const doomed={id:'e1',name:'Débil',hp:1};
+  hit(p,doomed,1);
+  hit(p,enemy,0);
+  assert.equal(p.relicBattle.crocodileJaw,undefined);
+  assert.equal(enemy.root,undefined);
+  hit(p,enemy,2);
+  assert.equal(enemy.root,1);
+  assert.equal(enemy.crocodileJawRoot,true);
+  assert.equal(p.relicBattle.crocodileJaw,true);
+  const other={id:'e2',name:'Otro',hp:10};
+  hit(p,other,2);
+  assert.equal(other.root,undefined);
+  p.relicBattle={};
+  other.root=3;
+  hit(p,other,2);
+  assert.equal(other.root,3,'no acorta una inmovilización previa');
+});

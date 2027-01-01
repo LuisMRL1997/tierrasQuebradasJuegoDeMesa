@@ -370,6 +370,16 @@ export const REL = {
       "7": 1
     }
   },
+  "crocodileJaw": {
+    "name": "Mandíbula de cocodrilo",
+    "icon": "🐊",
+    "category": "Reliquia de las alcantarillas",
+    "desc": "+1 Maestría. Una vez por combate, el primer ataque que inflija daño a un enemigo que sobreviva lo inmoviliza durante su siguiente turno. Puede atacar desde su posición.",
+    "attrs": {
+      "8": 1
+    },
+    "effect": "crocodileJaw"
+  },
   "scurryingPaw": {
     "name": "Pata escurridiza",
     "icon": "🐾",
@@ -744,6 +754,9 @@ export const RELIC_EVENTS = Object.freeze([
 ]);
 
 export const RELIC_EVENT_EFFECTS = {
+  "crocodileJaw": [
+    "attack"
+  ],
   "penumbra": [
     "damage_received"
   ],
