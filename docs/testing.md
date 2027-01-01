@@ -98,7 +98,11 @@ antiguos, objetivos por revisión y rechazo de acciones ajenas.
 cuatro contextos Playwright, con servidor y frontend en puertos loopback
 efímeros y semilla fija, sin usar guardados personales. Con dos navegadores
 gana el combate, vota el botín, abre el panel de personaje y entra en el
-almacén; tarda unos 15 minutos sin GPU. `PLAYERS=2` o `PLAYERS=4` ejecuta una
+almacén. La duración depende del renderizador y de los recursos del runner. Los logs
+distinguen la carga de escenarios, recompensas, votos y el panel de cada jugador.
+Se comprueba que el mapa no se dibuje debajo del panel de personajes y que vuelva a
+dibujarse al cerrarlo. `node --test tests/unit/exploration-render-clock.test.mjs`
+verifica la cadencia de dibujo sin navegador. `PLAYERS=2` o `PLAYERS=4` ejecuta una
 sola variante y `SHOTS=<carpeta>` guarda capturas.
 Véase [prueba privada](multiplayer-client.md).
 
