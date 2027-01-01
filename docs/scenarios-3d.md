@@ -100,6 +100,8 @@ Muros, paredes rocosas, techos y estalactitas ocultan lo que tapan con el mismo 
 
 Mapas de demostración (solo exploración): `alcantarillado`, `cueva-natural`, `vivienda` y `asentamiento-improvisado`.
 
+**Presentación de interiores:** `interior-pilot/` aplica acabados procedurales de color, relieve y rugosidad a la oficina, el almacén, el edificio del mafioso, la vivienda y el aula. Combate reutiliza el mismo acabado para las ubicaciones compartidas, y el sistema también viste las arenas del interior genérico y la fundición. Los recursos se comparten durante la escena y se liberan al salir; el arte no altera las huellas ni se aplica en el editor. «Reducido» atenúa la luz proyectada por ventanas y «Sin efectos» la oculta.
+
 **Animales y habitantes:** caballos, ratas, ratones, serpientes, la cobra y los pueblos de la Forja (duendes, enanos, hadas, gente rata e indigentes) se colocan como PNJ desde el selector del editor o en `npcs` del JSON.
 
 **Reutilizado:** primitivas, huellas, desvanecido, luces, prefabs, exploración y los ensambladores de la Forja; `column`, `bed`, `table` y demás mobiliario en los mapas.
