@@ -26,25 +26,30 @@ export function playbackCues(event, units, body) {
   const cues = [];
   const destination = [event.x, event.y];
   const rift = riftRoute(event);
+  const healed = event.to > event.from;
   if (event.moved && target && [event.fromX, event.fromY, ...destination].every(Number.isFinite)) {
     if (rift) cues.push({ id: target.id, intent: 'teleport', ...rift,
       ...(event.to !== event.from && { hp: event.to, lethal: event.to <= 0 }) });
     else cues.push({ id: target.id, intent: event.skillId === 'jet' ? 'jet' : 'move',
       clip: event.skillId === 'jet' ? idleClip(target) : animation(target, 'move'),
-      from: [event.fromX, event.fromY], to: destination });
+      from: [event.fromX, event.fromY], to: destination, ...(healed && { hp: event.to }) });
   }
   if (event.from !== undefined && !event.moved && source && source.id !== target?.id
     && event.to <= event.from && (event.skillId || event.side !== 'Aliado'
       || event.action === 'Ataque básico' || event.action === 'Ataque mágico')) {
     const intent = body ?? attackIntent(event, source);
     cues.push({ id: source.id, intent, clip: animation(source, intent), face: destination });
-  } else if (!event.moved && event.to > event.from && source && event.skillId) {
-    cues.push({ id: source.id, intent: 'cast', clip: animation(source, 'cast'), face: destination });
+  } else if (healed && source && event.skillId && !(rift && source.id === target?.id)) {
+    const cast = { id: source.id, intent: 'cast', clip: animation(source, 'cast'), face: destination };
+    if (event.moved && source.id === target?.id && cues.length) {
+      return [{ ...cues[0], ...cast }];
+    }
+    cues.push(cast);
   }
   if (!rift && target && event.to < event.from) {
     const intent = event.to <= 0 ? 'death' : 'hit';
     cues.push({ id: target.id, intent, clip: animation(target, intent), hp: event.to });
-  } else if (!rift && target && event.to > event.from) {
+  } else if (!rift && target && healed && !cues.some(cue => cue.id === target.id && cue.to)) {
     cues.push({ id: target.id, intent: 'heal', hp: event.to });
   }
   return cues;

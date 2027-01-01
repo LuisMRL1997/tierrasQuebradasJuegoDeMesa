@@ -75,3 +75,22 @@ test('el teletransporte de un aliado no interpola ni camina y abre la grieta en 
   assert.deepEqual(played, ['dragon_idle', 'dragon_idle']);
   assert.equal(playbackCues({ ...event, fromX: undefined }, units).length, 0);
 });
+
+test('Retroceso temporal anima al ejecutor cuando restaura los PS y la posición de un aliado', () => {
+  const ally = { ...hero, id: 'p1' };
+  const allies = new Map([...units, [ally.id, ally]]);
+  const event = { ...attack, skillId: 'acTimeRewind', targetId: ally.id, from: 5, to: 7,
+    x: 4, y: 3, fromX: 1, fromY: 2, moved: true };
+  assert.deepEqual(playbackCues(event, allies), [
+    { id: ally.id, intent: 'move', clip: 'walk', from: [1, 2], to: [4, 3], hp: 7 },
+    { id: hero.id, intent: 'cast', clip: 'cast_one_hand', face: [4, 3] }
+  ]);
+
+  const [self] = playbackCues({ ...event, targetId: hero.id }, allies);
+  assert.equal(self.clip, 'cast_one_hand');
+  assert.deepEqual(self.to, [4, 3]);
+  assert.equal(self.hp, 7);
+
+  const teleport = playbackCues({ ...event, skillId: 'teleport', targetId: hero.id }, allies);
+  assert.deepEqual(teleport.map(cue => cue.intent), ['teleport']);
+});
