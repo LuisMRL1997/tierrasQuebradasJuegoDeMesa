@@ -13,6 +13,7 @@ import { claimPage, searchPage } from '../exploration/containers-page.mjs';
 import { containerKey, containerType, merchantStock } from '../exploration/region-encounters.mjs';
 import { questProgress } from '../exploration/quest-progress.mjs';
 import { createExploration } from './exploration.mjs';
+import { createNavigationHud } from './navigation-hud.mjs';
 import { loadMap, loadRegistry, mapsFor } from './registry.mjs';
 import { createView } from './view.mjs';
 import { installAudio } from '../audio/index.mjs';
@@ -32,6 +33,7 @@ const repository = new SaveRepository(() => window.localStorage);
 const groups = [demoGroup(repository), ...campaignGroups(repository)];
 const adventures = createAdventureStore(() => window.localStorage, repository);
 let exploration = null;
+let hud = null;
 const rules = createCampaignRules();
 let group = groups[0];
 let registry = null;
@@ -163,18 +165,28 @@ function matches(state) {
 
 async function begin(mapId, saved = null) {
   exploration?.dispose();
+  hud?.dispose();
   const initial = saved && matches(saved) && mapsFor(registry, 'exploration').some(([id]) => id === saved.scenario)
     ? saved : null;
   const owner = group.id;
   exploration = createExploration({
     view, loadMap, events, encounter, region, initial, persist: state => persist(owner, state), members: group.members,
-    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
-    modalOpen: () => $('results').open, openCharacters: () => exploration.attend('characters'),
+    fallen: () => adventures.fallen(owner), service, paused: () => $('results').open || hud?.open || adventures.game(owner)?.phase === 'lost' || audioDialogOpen(document),
+    modalOpen: () => $('results').open || hud?.open, openCharacters: () => exploration.attend('characters'),
     settled: () => { conclude(); journal(exploration.story); },
     ui: { title: $('map-name'), status: $('status'), dialog: $('dialog'), action: $('action'), stick: $('stick') }
   });
   window.scenarioExplorer = exploration;
   window.scenarioEvents = events;
+  hud = createNavigationHud({
+    document, host: document.querySelector('.stage'), owner, loadMap, getStorage: () => window.localStorage,
+    exploration: () => exploration,
+    // En solitario el grupo va junto: todos comparten el escenario del que se controla.
+    party: () => exploration.story.participants.map(item => ({
+      ...item, scenario: exploration.story.scenario, self: item.id === exploration.story.controlled
+    })),
+    blocked: () => $('results').open || exploration.state().fighting || audioDialogOpen(document)
+  });
   exploration.start();
   // Con un combate pendiente se vuelve a su escenario, aunque después se hubiera viajado.
   const id = initial?.combat?.scenario ?? initial?.scenario ?? mapId;

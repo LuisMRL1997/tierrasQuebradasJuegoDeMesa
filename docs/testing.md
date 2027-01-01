@@ -30,6 +30,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Combate sobre escenarios y editor táctico (arranca `servir.py`) | `python tests/e2e/combat_scenarios.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Exploración libre y combate en el mismo escenario (arranca `servir.py`) | `python tests/e2e/exploration.py`; `TQ_SCENARIO_SCREENSHOTS=<carpeta>` guarda capturas |
 | Campaña desde el menú, victoria y Game Over | `python tests/e2e/campaign.py`; `TQ_CAMPAIGN_SCREENSHOTS=<carpeta>` guarda capturas |
+| Minimapa, mapa regional y diario, en solitario, móvil y dos jugadores (arranca sus servidores) | `python tests/e2e/exploration_map.py`; `TQ_MAP_SCREENSHOTS=<carpeta>` guarda capturas. No está en la integración continua |
 | Comprobar el límite de líneas | `node scripts/ci/check-line-limits.mjs` |
 | Comprobar espacios y conflictos del diff | `git diff --check` |
 

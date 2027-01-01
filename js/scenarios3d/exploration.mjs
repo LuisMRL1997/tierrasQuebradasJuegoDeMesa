@@ -82,6 +82,11 @@ export function createExploration({
     party: present().filter(id => party.get(id)).map(id => ({ id, ...party.pose(id) }))
   });
 
+  // Dónde está cada figura a la vista, para el minimapa.
+  const locate = () => (map && leader()?.root.parent ? {
+    map, figures: connected().filter(id => party.get(id)?.root.parent).map(id => ({ id, ...party.pose(id) }))
+  } : null);
+
   function commit(next) {
     if (next === story) return;
     story = next;
@@ -570,7 +575,7 @@ export function createExploration({
       party.highlight(story.controlled);
       renderClock.reset();
     },
-    state, enter, interact, rotate, switchMember, startEncounter, attend,
+    state, locate, enter, interact, rotate, switchMember, startEncounter, attend,
     get map() { return map; },
     get story() { return story; },
     get route() { return route.map(point => ({ ...point })); },
