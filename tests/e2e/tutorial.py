@@ -63,6 +63,20 @@ def run(page, origin):
     page.locator("#action").click()
     page.get_by_role("button", name="Aceptamos el encargo.").click()
     page.get_by_role("button", name="En marcha.").click()
+    guide.get_by_role("button", name="Siguiente").click()
+    page.set_viewport_size({"width": 390, "height": 844})
+    guide = panel(page, "Minimapa, mapa y diario")
+    for control, tab in [("#map-open", "#tab-map"), ("#journal-open", "#tab-journal")]:
+        button = page.locator(control)
+        card_box, button_box = guide.bounding_box(), button.bounding_box()
+        assert (card_box["x"] + card_box["width"] <= button_box["x"]
+                or card_box["y"] + card_box["height"] <= button_box["y"]
+                or button_box["y"] + button_box["height"] <= card_box["y"]), (card_box, button_box)
+        button.click()
+        expect(page.locator("#navigation")).to_be_visible()
+        expect(page.locator(tab)).to_have_attribute("aria-pressed", "true")
+        page.locator("#navigation-close").click()
+    page.set_viewport_size({"width": 1280, "height": 800})
     place(page, 0, 3.0, "puerta-calle")
     page.locator("#action").click()
     entered([page], "cazal-streets")

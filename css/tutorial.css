@@ -48,6 +48,6 @@
 .explore .stage > .tq-guide { position: absolute; top: .65rem; bottom: auto; }
 .explore .stage > .tq-guide--open { max-inline-size: min(23rem, calc(100% - 10rem)); }
 @media (max-width: 420px) {
-  .explore .stage > .tq-guide--open { top: 7rem; max-inline-size: calc(100% - 1.3rem); }
+  .explore .stage > .tq-guide--open { max-inline-size: calc(100% - 9rem); }
 }
 .explore:has(#dialog:not([hidden])) .tq-guide:not(.tq-guide--inline) { visibility: hidden; }
