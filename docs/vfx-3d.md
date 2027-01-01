@@ -40,6 +40,8 @@ Omitir o cambiar de acción cancela los efectos pasajeros; volver a clásico o c
 
 Cada componente es una primitiva (`PRIMITIVES`) con parámetros. `critico` y `esquiva` están disponibles, pero el combate no los dispara (ver limitaciones).
 
+El renderizador comparte texturas procedurales por escena: las partículas toman el acabado de la paleta, y las estrellas, estelas, sellos rúnicos y tajos tienen máscaras propias. El teletransporte usa las dos casillas del evento confirmado; la figura desaparece y cambia de casilla al abrirse la grieta de llegada, sin recorrer las casillas intermedias.
+
 ## Configuración
 
 ```json
@@ -58,7 +60,7 @@ Cada componente es una primitiva (`PRIMITIVES`) con parámetros. `critico` y `es
 - Obligatorios: `id` (hasta 64 letras, cifras, `_`, `:` o `-`), `coverage` (`specific`, `composed`, `generic`, `pending`) y `palette` (nombre o `{ "primary", "secondary", "glow" }` en hexadecimal).
 - Paso: `component`, y opcionalmente `anchor` (`hand_r`, `hand_l`, `weapon_tip`, `weapon_muzzle`, `head`, `chest`, `ground`, `origin`), `count` 1–64, `size` 0,02–3, `palette` y `delay` 0–1.
 - Máximo 6 pasos en `cast` y en `impact`. Los campos desconocidos se rechazan. La importación es de todo o nada.
-- `body` (`cast`, `attack_melee`, `attack_ranged`) solo lo usa el laboratorio.
+- `body` (`cast`, `attack_melee`, `attack_ranged`) indica el gesto del ejecutor en el laboratorio y al reproducir ataques en el tablero.
 
 ## Cómo ampliar
 

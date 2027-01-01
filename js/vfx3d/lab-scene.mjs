@@ -1,12 +1,13 @@
 // Escena del laboratorio: las mismas figuras, animaciones y efectos que usa el combate.
 import * as THREE from 'three';
 import { getAnchor, resolveAnchor } from '../animations3d/anchors.mjs';
-import { finishCue, startCue, updateCue } from '../combat3d/animation-bridge.mjs';
+import { finishCue, playbackCues, startCue, updateCue } from '../combat3d/animation-bridge.mjs';
 import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createUnits } from '../combat3d/board-units.mjs';
 import { mapUnit } from '../combat3d/unit-mapper.mjs';
 import { resolveIntent } from '../animations3d/catalog.mjs';
 import { createVfxStage } from './stage.mjs';
+import { previewRifts, riftRoute } from './displacement.mjs';
 
 const ANCHOR_NAMES = ['hand_r', 'hand_l', 'weapon_tip', 'weapon_muzzle', 'head', 'chest'];
 
@@ -108,11 +109,25 @@ export function createLabStage(viewport) {
       vfx.cancel();
       paused = false;
       const caster = actors.units.get('caster');
+      const subject = actors.units.get(target);
+      for (const unit of actors.units.values()) {
+        finishCue(unit);
+        unit.root.position.set(unit.data.x, 0, unit.data.y);
+      }
+      const rifts = previewRifts(effect.id, caster.data, subject.data);
+      viewport.dataset.target = target;
+      if (rifts.length) {
+        const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
+        for (const event of rifts) {
+          startCue(actors.units.get(event.targetId), playbackCues(event, units)[0]);
+          vfx.play(effect, { source: 'caster', targets: [event.targetId], rift: riftRoute(event) });
+        }
+        return;
+      }
       const intent = effect.body ?? 'cast';
       const clip = resolveIntent(caster.data.anatomy, intent, caster.data)
         ?? resolveIntent(caster.data.anatomy, 'attack_melee', caster.data);
       startCue(caster, { id: 'caster', intent, clip, face: [2, 0] });
-      viewport.dataset.target = target;
       vfx.play(effect, { source: 'caster', targets: [target] });
     },
     pause(value) {
@@ -120,7 +135,7 @@ export function createLabStage(viewport) {
     },
     preview({ state, tiles, palette }) {
       vfx.setPersistent({
-        units: state ? [{ id: 'target', states: [{ id: state, level: 3 }] }] : [],
+        units: state ? [{ id: state === 'tachions' ? 'caster' : 'target', states: [{ id: state, level: 3 }] }] : [],
         fields: tiles.length
           ? [{ key: `preview:${palette}`, kind: 'haven', center: tiles[Math.floor(tiles.length / 2)], tiles }]
           : []

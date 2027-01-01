@@ -321,7 +321,7 @@ export function createCombatScene(viewport, onError) {
         }
         const units = new Map([...actors.units].map(([id, unit]) => [id, unit.data]));
         audio()?.combat(event, units);
-        for (const cue of playbackCues(event, units)) {
+        for (const cue of playbackCues(event, units, vfx.registry.get(event.skillId)?.body)) {
           const unit = actors.units.get(cue.id);
           // Una figura recién invocada aún no está en el tablero compartido.
           if (!unit) continue;

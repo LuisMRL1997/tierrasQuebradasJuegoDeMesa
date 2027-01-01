@@ -2,9 +2,24 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createGameEffects } from '../../js/vfx3d/catalog.mjs';
 import { fallbackFor, planEvent } from '../../js/vfx3d/event-plan.mjs';
+import { previewRifts, riftRoute } from '../../js/vfx3d/displacement.mjs';
 import { boardFields, shapeTiles } from '../../js/vfx3d/fields.mjs';
 import { unitStates } from '../../js/vfx3d/states.mjs';
 
+test('la vista previa intercambia las casillas de ambas figuras solo para los intercambios', () => {
+  const caster = { id: 'caster', x: -2, y: 0 };
+  const target = { id: 'target', x: 2, y: 1 };
+  for (const skillId of ['acSwap', 'acUbiSwap']) {
+    const events = previewRifts(skillId, caster, target);
+    assert.deepEqual(events.map(event => event.targetId), ['caster', 'target']);
+    assert.deepEqual(events.map(riftRoute), [
+      { from: [-2, 0], to: [2, 1] },
+      { from: [2, 1], to: [-2, 0] }
+    ]);
+  }
+  assert.deepEqual(previewRifts('fireball', caster, target), []);
+  assert.deepEqual(previewRifts('acTeleport', caster, caster).map(riftRoute), [{ from: [-2, 0], to: [0, 0] }]);
+});
 const registry = createGameEffects();
 const units = new Map([
   ['a', { kind: 'hero', grip: 'bow', ranged: true }],

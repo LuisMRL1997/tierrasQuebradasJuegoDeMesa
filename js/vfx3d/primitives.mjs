@@ -1,6 +1,7 @@
 // Fábrica Three.js de las primitivas. Geometrías compartidas; materiales propios por figura.
 import * as THREE from 'three';
 import { createVisualRandom } from './random.mjs';
+import { createVfxTextures, vfxCanvas } from './texture-art.mjs';
 
 const UP = new THREE.Vector3(0, 1, 0);
 const flat = geometry => geometry.rotateX(-Math.PI / 2);
@@ -8,10 +9,8 @@ const flat = geometry => geometry.rotateX(-Math.PI / 2);
 export function createPrimitiveFactory({ scene, locate, random = createVisualRandom(8) }) {
   const shared = {
     orb: new THREE.IcosahedronGeometry(0.5, 0),
-    spark: new THREE.TetrahedronGeometry(0.6),
     cube: new THREE.BoxGeometry(0.7, 0.7, 0.7),
     cone: new THREE.ConeGeometry(0.35, 1, 5),
-    star: new THREE.OctahedronGeometry(0.55),
     stone: new THREE.DodecahedronGeometry(0.55),
     blade: new THREE.BoxGeometry(0.25, 0.08, 1),
     disc: new THREE.CylinderGeometry(0.6, 0.6, 0.1, 10),
@@ -20,16 +19,21 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
     rod: new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1, true),
     ring: flat(new THREE.RingGeometry(0.82, 1, 32)),
     sigil: flat(new THREE.RingGeometry(0.55, 1, 6, 1)),
-    disk: flat(new THREE.CircleGeometry(1, 24)),
     tile: flat(new THREE.PlaneGeometry(1, 1)),
     shell: new THREE.IcosahedronGeometry(1, 1),
-    arc: new THREE.RingGeometry(0.55, 1, 20, 1, 0.3, 2.3)
+    card: new THREE.PlaneGeometry(2, 2),
+    seal: flat(new THREE.PlaneGeometry(2, 2))
   };
+  const textures = createVfxTextures(kind => {
+    const texture = new THREE.CanvasTexture(vfxCanvas(document, kind));
+    texture.anisotropy = 4;
+    return texture;
+  });
 
   function create(instance) {
     const group = new THREE.Group();
     const materials = [];
-    const { params, colors, primitive, reduced } = instance;
+    const { params, colors, primitive, reduced, texture } = instance;
     const size = params.size ?? 0.4;
     const count = params.count ?? 1;
     const paint = (color, opacity = 0.9, options = {}) => {
@@ -43,16 +47,41 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
     };
     const tone = colors[params.color ?? 'primary'];
     const main = paint(tone);
-    const accent = paint(colors.glow, 0.95);
+    const accent = paint(colors.glow, 0.95, { toneMapped: false });
     const dark = paint(colors.secondary, 0.8);
+    const luminous = (kind, color, opacity) => paint(color, opacity,
+      { map: textures.get(kind), blending: THREE.AdditiveBlending, toneMapped: false });
+    const spritePaint = new Map();
+    const sprite = (kind, color, scale, opacity = 0.9) => {
+      const key = `${kind}:${color}:${opacity}`;
+      if (!spritePaint.has(key)) {
+        const material = new THREE.SpriteMaterial({
+          color, map: textures.get(kind), blending: THREE.AdditiveBlending, toneMapped: false,
+          transparent: true, depthWrite: false, opacity: reduced ? opacity * 0.6 : opacity
+        });
+        material.userData.opacity = material.opacity;
+        materials.push(material);
+        spritePaint.set(key, material);
+      }
+      const mesh = new THREE.Sprite(spritePaint.get(key));
+      mesh.scale.setScalar(scale);
+      group.add(mesh);
+      return mesh;
+    };
     const add = (geometry, material = main, scale = 1) => {
       const mesh = new THREE.Mesh(shared[geometry], material);
       mesh.scale.setScalar(scale);
       group.add(mesh);
       return mesh;
     };
-    const many = (geometry, total, scale) => Array.from({ length: total }, (_, index) =>
-      add(geometry, [main, accent, dark][index % 3], scale));
+    const bit = (shape, index, scale) => {
+      if (shape === 'star') return sprite('star', colors.glow, scale * 1.8);
+      if (['orb', 'spark'].includes(shape) || (shape === 'cone' && primitive === 'rise')) {
+        return sprite(texture ?? 'spark', [tone, colors.glow, colors.secondary][index % 3], scale * 1.9);
+      }
+      return add(shape, [main, accent, dark][index % 3], scale);
+    };
+    const many = (geometry, total, scale) => Array.from({ length: total }, (_, index) => bit(geometry, index, scale));
     const seeds = Array.from({ length: count }, () => [random() * Math.PI * 2, random(), random()]);
     const from = new THREE.Vector3();
     const to = new THREE.Vector3();
@@ -64,8 +93,9 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
     const between = (mesh, start, end, width) => {
       direction.subVectors(end, start);
       mesh.position.addVectors(start, end).multiplyScalar(0.5);
-      mesh.quaternion.setFromUnitVectors(UP, direction.clone().normalize());
-      mesh.scale.set(width, Math.max(0.001, direction.length()), width);
+      const length = direction.length();
+      mesh.quaternion.setFromUnitVectors(UP, direction.normalize());
+      mesh.scale.set(width, Math.max(0.001, length), width);
     };
 
     if (primitive === 'burst' || primitive === 'converge') {
@@ -92,25 +122,38 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
           to.z + Math.sin(angle) * size * reach);
       });
     } else if (primitive === 'orbit') {
-      const bits = many(params.shape ?? 'orb', count, params.shape === 'star' ? size * 0.32 : piece);
+      const stars = params.shape === 'star';
+      const bits = many(params.shape ?? 'orb', count, stars ? size * 0.37 : piece);
+      const wakeInk = stars && !reduced ? luminous('trail', colors.glow, 0.82) : null;
+      const wakes = wakeInk ? bits.map(() => add('seal', wakeInk)) : [];
+      const orbit = (angle, share, target) => {
+        const radius = size * (params.height > 0.8 ? 0.35 + share * 0.75 : 1);
+        target.set(to.x + Math.cos(angle) * radius, to.y + (share - 0.4) * (params.height ?? 0.15),
+          to.z + Math.sin(angle) * radius);
+      };
       animate = (progress, age) => bits.forEach((bit, index) => {
         const share = index / count;
-        const height = params.height ?? 0.15;
-        const angle = share * Math.PI * 2 + (progress + age * 0.3) * Math.PI * 2 * (params.turns ?? 1);
-        const radius = size * (params.height > 0.8 ? 0.35 + share * 0.75 : 1);
-        bit.position.set(to.x + Math.cos(angle) * radius, to.y + (share - 0.4) * height,
-          to.z + Math.sin(angle) * radius);
-        bit.rotation.set(Math.PI / 2, angle, 0);
+        const angle = share * Math.PI * 2 + (instance.persistent ? age * 0.54 : progress) * Math.PI * 2 * (params.turns ?? 1);
+        orbit(angle, share, bit.position);
+        if (stars) {
+          bit.scale.setScalar(size * (0.58 + 0.15 * Math.sin(age * 13 + index * 2.4)));
+          if (wakes[index]) {
+            orbit(angle - 0.32, share, wakes[index].position);
+            wakes[index].rotation.y = -angle + Math.PI / 2 + 0.32;
+            wakes[index].scale.set(size * 0.52, 1, size * 0.62);
+          }
+        } else if (!bit.isSprite) bit.rotation.set(Math.PI / 2, angle, 0);
       });
     } else if (primitive === 'ring') {
-      const rings = many('ring', params.pulses ?? 1, 1);
+      const ink = luminous('runes', tone, 0.75);
+      const rings = Array.from({ length: params.pulses ?? 1 }, () => add('seal', ink));
       animate = progress => rings.forEach((ring, index) => {
         const phase = (progress + index / rings.length) % 1;
         ring.scale.setScalar(size * (0.25 + phase * 0.75));
         ring.position.set(to.x, 0.05 + (params.height ?? 0) + (params.rise ?? 0) * phase, to.z);
       });
     } else if (primitive === 'sigil') {
-      const outer = add('ring', main, size);
+      const outer = add('seal', luminous('runes', colors.glow, 0.83), size);
       const inner = add('sigil', accent, size * 0.75);
       animate = (progress, age) => {
         outer.position.set(to.x, 0.045, to.z);
@@ -125,7 +168,8 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
         shell.rotation.y = age * 0.8;
       };
     } else if (primitive === 'slash') {
-      const arcs = many('arc', count, size);
+      const ink = luminous('slash', colors.glow, 0.93);
+      const arcs = Array.from({ length: count }, () => add('card', ink, size));
       animate = progress => arcs.forEach((arc, index) => {
         arc.position.set(to.x, to.y + (index - (count - 1) / 2) * 0.12, to.z + 0.15);
         arc.rotation.set(0.15, 0.4, 2 - progress * 3.6 - index * 0.15);
@@ -140,8 +184,8 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
         spike.scale.set(size * 0.35, size, size * 0.35);
       };
     } else if (primitive === 'beam') {
-      const core = add('rod', accent);
-      const halo = add('rod', paint(tone, 0.45));
+      const core = add('rod', paint(colors.glow, 0.97, { toneMapped: false }));
+      const halo = add('rod', paint(tone, 0.55, { blending: THREE.AdditiveBlending, toneMapped: false }));
       animate = progress => {
         point.lerpVectors(from, to, Math.min(1, progress * 3));
         between(core, from, point, size);
@@ -168,8 +212,9 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
         }
       });
     } else if (primitive === 'projectile') {
-      const shots = Array.from({ length: count }, () => add(params.shape ?? 'orb', accent, size));
-      const tails = Array.from({ length: params.trail ?? 0 }, () => add('orb', main, size * 0.7));
+      const shots = many(params.shape ?? 'orb', count, size);
+      const tails = Array.from({ length: reduced ? 0 : (params.trail ?? 0) }, () =>
+        sprite(texture ?? 'spark', tone, size, 0.57));
       const path = (progress, lane, target) => {
         const bounces = params.bounces ?? 0;
         target.lerpVectors(from, to, progress);
@@ -182,17 +227,19 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
       animate = progress => {
         shots.forEach((shot, index) => {
           path(progress, index - (count - 1) / 2, shot.position);
-          shot.lookAt(to);
-          if (params.spin) shot.rotateY(progress * params.spin);
+          if (!shot.isSprite) {
+            shot.lookAt(to);
+            if (params.spin) shot.rotateY(progress * params.spin);
+          }
         });
         tails.forEach((tail, index) => {
           path(Math.max(0, progress - (index + 1) * 0.05), 0, tail.position);
-          tail.scale.setScalar(size * 0.7 * (1 - index / tails.length));
+          tail.scale.setScalar(size * 1.8 * (1 - index / tails.length));
         });
       };
     } else if (primitive === 'portal') {
-      const rim = add('ring', accent, size);
-      const core = add('disk', dark, size * 0.8);
+      const rim = add('seal', luminous('runes', colors.glow, 0.97), size);
+      const core = add('seal', luminous('shadow', tone, 0.7), size * 0.8);
       animate = progress => {
         const open = Math.sin(Math.min(1, progress) * Math.PI);
         for (const mesh of [rim, core]) {
@@ -200,14 +247,19 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
           mesh.rotation.x = params.flat ? 0 : Math.PI / 2;
           mesh.scale.setScalar(size * open * (mesh === core ? 0.8 : 1));
         }
+        rim.rotation.set(params.flat ? 0 : Math.PI / 2, 0, 0);
+        rim.rotateOnAxis(UP, progress * 2.1);
       };
     } else if (primitive === 'column') {
-      const beam = add('rod', paint(tone, 0.4));
-      const base = add('ring', accent, size);
+      const beam = sprite('flash', colors.glow, 1);
+      const filament = sprite('flash', '#ffffff', 1, 0.92);
+      const base = add('seal', luminous('runes', tone, 0.88), size);
       animate = progress => {
         const width = size * Math.sin(progress * Math.PI);
-        beam.scale.set(width, 2.4, width);
-        beam.position.set(to.x, 1.2, to.z);
+        beam.scale.set(width * 3, 2.8, 1);
+        beam.position.set(to.x, 1.08, to.z);
+        filament.position.copy(beam.position);
+        filament.scale.set(width * 0.72, 2.5, 1);
         base.position.set(to.x, 0.05, to.z);
       };
     } else if (primitive === 'cross') {
@@ -299,6 +351,7 @@ export function createPrimitiveFactory({ scene, locate, random = createVisualRan
     create,
     dispose() {
       for (const geometry of Object.values(shared)) geometry.dispose();
+      textures.dispose();
     }
   };
 }
