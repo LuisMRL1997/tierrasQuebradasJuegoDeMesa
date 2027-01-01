@@ -103,6 +103,8 @@ El humanoide tiene una raíz y 19 huesos anatómicos con una pose de enlace com�
 
 `createCharacterAssembler()` expone el mapa `sockets` y `getSocket(name)`. Después de `apply(ficha)`, actualiza una pieza con `await equip(slot, id, opciones)`, por ejemplo `equip("weapon", "pistola", { weaponFinish: "satin" })`. `await unequip(slot)` vacía la ranura. `setEquipmentVisible(slot, false)` la oculta sin desequiparla ni cambiar la ficha; si cubría una malla base, esta reaparece salvo que la cubra otra pieza. Las piezas que no cambian y el esqueleto conservan sus instancias. El resultado de estas operaciones incluye `offhandSuppressed` cuando la combinación oculta el equipo auxiliar.
 
+El ensamblador abre cada mano vacía y selecciona dedos curvados alrededor de las empuñaduras horizontales o verticales de las piezas visibles. Los dedos y el anclaje siguen el mismo hueso de muñeca, sin pistas adicionales en los clips. Los objetos que van en el antebrazo o en la cadera no cierran la mano.
+
 ### Crear o sustituir los GLB
 
 Ejecuta `node scripts/characters3d/build-equipment-assets.mjs` desde la raíz para generar los 76 GLB con UV en `assets/characters3d/equipment/{weapons,offhands,armor}/`, sin instalar npm. Las geometrías se registran en `scripts/characters3d/equipment-weapons.mjs`, `equipment-offhands.mjs`, `equipment-armor.mjs` o `equipment-garments.mjs`. Conserva o registra su identificador, ruta relativa y nombres de material en el catálogo. Un arma o auxiliar usa el origen local de su anclaje; una armadura usa la pose de enlace del cuerpo y el orden y matrices inversas de `writeHumanoidRig`. Regenera los binarios tras el cambio; no edites los GLB generados por separado.

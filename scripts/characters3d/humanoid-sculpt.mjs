@@ -1,4 +1,4 @@
-import { handShape, digits } from "./humanoid-hands.mjs";
+import { handShape, digitPoses } from "./humanoid-hands.mjs";
 import { bareFoot, footSection } from "./humanoid-footwear.mjs";
 import { legProfiles } from "./humanoid-legs.mjs";
 import { softenFace, faceFeatures, faceRings, faceSection } from "./humanoid-face.mjs";
@@ -104,7 +104,8 @@ function arm(female, side, m, body, torso, opening) {
   stitchShoulder(torso, humerus, opening, side);
   body[`body_upper_arm_${side}`] = [humerus];
   body[`body_forearm_${side}`] = [radius];
-  body[`body_hand_${side}`] = combineSurfaces([palm, ...digits(m.skin,shape)]);
+  body[`body_hand_${side}`] = [palm];
+  Object.assign(body, digitPoses(`body_hand_${side}`, m.skin, side, female));
 }
 
 function leg(female, side, m, body) {

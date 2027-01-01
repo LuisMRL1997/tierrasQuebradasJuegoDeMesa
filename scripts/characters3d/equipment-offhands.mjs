@@ -40,7 +40,7 @@ function portableFocus(m) {
 
 function manual(m) {
   return [
-    block(m.grip, [0, 0, 0.060], [0.079, 0.045, 0.137]),
+    rod(m.grip, [0, 0, -0.047], [0, 0, 0.095], 0.026),
     block(m.metal_dark, [-0.078, 0.042, 0.092], [0.029, 0.071, 0.214]),
     block(m.primary, [0, 0.069, 0.093], [0.178, 0.022, 0.218]),
     block(m.primary, [0, 0.012, 0.093], [0.178, 0.022, 0.218]),

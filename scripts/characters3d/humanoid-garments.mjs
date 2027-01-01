@@ -1,6 +1,6 @@
 import { stitchShoulder } from "./humanoid-shoulders.mjs";
 import { smoothNormals, loft as plainLoft } from "./mesh-builder.mjs";
-import { handShape, digits } from "./humanoid-hands.mjs";
+import { handShape, digitPoses } from "./humanoid-hands.mjs";
 import { footwear } from "./humanoid-footwear.mjs";
 import { trousers as pants } from "./humanoid-legs.mjs";
 import { baldric, satchel, wraps } from "./humanoid-leatherwork.mjs";
@@ -192,11 +192,14 @@ function gloves(id, m) {
     const rows = [...hand,limbRings("hand",side,false,.006).at(-1)];
     const top = rows.at(-1);
     return [
-      ...(full ? digits(m.leather,shape) : []),
       tailoredLoft(m.leather, rows, 10),
       tailoredLoft(m.trim, [[top[0] - 0.016, ...top.slice(1)], [top[0] + 0.005, ...top.slice(1)]], 10),
     ];
   });
+}
+
+export function fullGloveDigits(m) {
+  return Object.assign({}, ...sides.map(side => digitPoses(`glove_hand_${side}`, m.leather, side, false, .0015)));
 }
 
 function belt(m) {

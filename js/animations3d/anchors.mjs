@@ -1,4 +1,5 @@
 import { weapons } from "../characters3d/equipment-catalog.mjs";
+import { equipmentOffset } from "../characters3d/hand-grip.mjs";
 
 const humanoid = {
   hand_r: "socket_hand_r", hand_l: "socket_hand_l", back: "socket_back", chest: "socket_torso",
@@ -54,7 +55,8 @@ export function getAnchor(name, { anatomy = "humanoid", grip, weapon, weaponAnch
   if (name === "weapon_tip" || name === "weapon_muzzle") {
     if (anatomy !== "humanoid") return null;
     const fallback = name === "weapon_tip" ? weaponAnchors.one_hand : weaponAnchors.pistol;
-    const model = Object.hasOwn(modelOrigins, weapon) ? [weapons[weapon].socket, modelOrigins[weapon]] : null;
+    const model = Object.hasOwn(modelOrigins, weapon)
+      ? [weapons[weapon].socket, modelOrigins[weapon].map((value, axis) => value + equipmentOffset(weapon)[axis])] : null;
     const [socket, offset] = overrides?.[name] ?? model ?? (Object.hasOwn(weaponAnchors, grip) ? weaponAnchors[grip] : fallback);
     return { name, type: "socket", socket, offset: [...offset] };
   }

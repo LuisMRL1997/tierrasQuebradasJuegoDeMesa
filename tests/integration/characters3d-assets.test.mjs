@@ -182,7 +182,15 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
     const materialNames = json.materials.map(item => item.name);
     for (const material of Object.keys(materials)) assert.ok(materialNames.includes(material), `${id}: ${material}`);
     assert.equal(json.meshes[0].name, id);
-    assert.equal(json.meshes.length, 1);
+    const posedGlove = id.startsWith("gloves_") && id !== "gloves_ligero";
+    assert.equal(json.meshes.length, posedGlove ? 7 : 1);
+    if (posedGlove) {
+      for (const side of ["l", "r"]) {
+        for (const pose of ["open", "axial", "vertical"]) {
+          assert.ok(json.meshes.some(mesh => mesh.name === `armor_hand_${side}_${pose}`), asset);
+        }
+      }
+    }
     assert.ok(json.meshes[0].primitives.length > 2);
     if (skinned) {
       const skin = json.skins[0];
@@ -200,7 +208,7 @@ test("el equipamiento GLB es reproducible, con utilería rígida y armadura de l
         assert.ok(json.materials.find(({ name }) => name === "ember").emissiveFactor[0] > 0);
       }
     }
-    for (const { attributes, indices } of json.meshes[0].primitives) {
+    for (const { attributes, indices } of json.meshes.flatMap(mesh => mesh.primitives)) {
       const { count } = json.accessors[attributes.POSITION];
       assert.equal(json.accessors[attributes.TEXCOORD_0].count, count, asset);
       assert.ok(unpack(attributes.TEXCOORD_0).every(Number.isFinite), asset);

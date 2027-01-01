@@ -11,7 +11,7 @@ const makeRing = (material, center, axisX, axisY, thickness, count = 16) => {
 
 function censer(m) {
   return [
-    ...grip(m, 0.016, -0.036, 0.036),
+    ...grip(m, 0.023, -0.052, 0.036),
     ...Array.from({ length: 5 }, (_, i) => makeRing(m.metal_dark, [0, -0.054 - i * 0.022, 0],
       i % 2 ? [0, 0, 0.010] : [0.010, 0, 0], [0, 0.015, 0], 0.003, 8)).flat(),
     profile(m.primary, [[-0.325, 0.022, 0.022], [-0.310, 0.050, 0.050], [-0.283, 0.067, 0.067],
@@ -32,7 +32,7 @@ function censer(m) {
 function medallion(m) {
   const center = [0, -0.136, 0.025];
   return [
-    ...grip(m, 0.013, -0.024, 0.031),
+    ...grip(m, 0.023, -0.042, 0.031),
     ...makeRing(m.metal_dark, [0, -0.045, 0.016], [0.009, 0, 0], [0, 0.029, 0], 0.003, 12),
     rod(m.primary, [0, center[1], 0.008], [0, center[1], 0.028], 0.066, { sides: 20 }),
     ...makeRing(m.accent, center, [0.060, 0, 0], [0, 0.060, 0], 0.005),

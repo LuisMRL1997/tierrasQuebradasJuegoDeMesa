@@ -6,6 +6,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { builds, components, skeletonFamilies } from "./catalog.mjs";
 import { armorSlots, isOffhandCompatible, materialFinishes, offhands, weapons } from "./equipment-catalog.mjs";
 import { createEquipmentCanvases, createEquipmentTextureCache, equipmentSurface } from "./equipment-textures.mjs";
+import { equipmentOffset, handMount, handVisibility, heldGrip } from "./hand-grip.mjs";
 import { normalizeCharacterConfig } from "./schema.mjs";
 
 const equipment = { weapon: weapons, offhand: offhands, ...armorSlots };
@@ -48,6 +49,9 @@ function makeRig(source, jointNames) {
     const joint = socket ? new Object3D() : new Bone();
     joint.name = node.name;
     joint.position.copy(node.position);
+    if (node.name === "socket_hand_l" || node.name === "socket_hand_r") {
+      joint.position.fromArray(handMount(node.name.at(-1)));
+    }
     joint.quaternion.copy(node.quaternion);
     joint.scale.copy(node.scale);
     (socket ? sockets : bones).set(node.name, joint);
@@ -165,6 +169,7 @@ function copyPart(source, skeleton, component, config, finish, fit, textures) {
 function copyRigidPart(source, component, config, finish, textures) {
   const group = source.clone(true);
   group.name = component.id;
+  group.position.fromArray(equipmentOffset(component.id));
   const materials = partMaterials(component, config, finish, textures);
   let meshes = 0;
   group.traverse(mesh => {
@@ -237,6 +242,12 @@ export async function createCharacterAssembler({
     const covered = new Set();
     const coveredSlots = new Set([...parts].flatMap(([slot, { component }]) =>
       !hidden.has(slot) && component.coversSlot ? [component.coversSlot] : []));
+    const visible = slot => !hidden.has(slot) && !coveredSlots.has(slot) && (slot !== "offhand" || !offhandSuppressed);
+    const poses = new Map();
+    for (const [slot, { component }] of parts) {
+      const grip = visible(slot) && heldGrip(component);
+      if (grip) poses.set(grip.side, grip.pose);
+    }
     const chest = hidden.has("armorChest") ? undefined : parts.get("armorChest")?.component;
     for (const [slot, { component }] of parts) {
       if (hidden.has(slot) || coveredSlots.has(slot)) continue;
@@ -245,10 +256,10 @@ export async function createCharacterAssembler({
     let meshes = 0;
     let totalMeshes = 0;
     for (const [slot, { group, meshesByPart }] of parts) {
-      group.visible = !hidden.has(slot) && !coveredSlots.has(slot) && (slot !== "offhand" || !offhandSuppressed);
+      group.visible = visible(slot);
       for (const [part, count] of meshesByPart) {
         if (slot === "body") fitHem(part, chest, coveredSlots);
-        if (part !== group) part.visible = slot !== "body" || !covered.has(part.name);
+        if (part !== group) part.visible = handVisibility(part.name, covered, poses);
         if (group.visible && part.visible) meshes += count;
         totalMeshes += count;
       }

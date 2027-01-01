@@ -9,6 +9,8 @@ import { withEquipmentUV } from "./equipment-uv.mjs";
 import { offhandMeshes } from "./equipment-offhands.mjs";
 import { weaponMeshes } from "./equipment-weapons.mjs";
 import { GltfWriter } from "./gltf-writer.mjs";
+import { digitPoses } from "./humanoid-hands.mjs";
+import { combineSurfaces } from "./mesh-builder.mjs";
 import { writeHumanoidRig } from "./skeleton-humanoid.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -23,7 +25,7 @@ const styles = {
   armor_accent: { color: [0.69, 0.35, 0.12, 1], metallic: 0.25, roughness: 0.52 },
 };
 
-function makeAsset(id, makeMesh, skinned = false) {
+function makeAsset(id, makeMesh, skinned = false, gloveDigits = false) {
   const writer = new GltfWriter("Tierras Quebradas · Equipamiento modular");
   const used = new Map();
   const materials = {};
@@ -36,8 +38,16 @@ function makeAsset(id, makeMesh, skinned = false) {
     });
   }
   const skin = skinned ? writeHumanoidRig(writer) : undefined;
-  const mesh = writer.addMesh(id, makeMesh(materials).map(part => withEquipmentUV(part, skinned)), { skinned });
-  writer.addNode(id, { mesh, skin });
+  const parts = { [id]: makeMesh(materials) };
+  if (gloveDigits) {
+    const material = id === "gloves_cocodrilo" ? materials.armor_primary : materials.armor_secondary;
+    for (const side of ["l", "r"]) Object.assign(parts, digitPoses(`armor_hand_${side}`, material, side, false, .002));
+  }
+  for (const [name, surfaces] of Object.entries(parts)) {
+    const primitives = name === id ? surfaces : combineSurfaces(surfaces);
+    const mesh = writer.addMesh(name, primitives.map(part => withEquipmentUV(part, skinned)), { skinned });
+    writer.addNode(name, { mesh, skin });
+  }
   return writer.toBuffer();
 }
 
@@ -51,7 +61,7 @@ export function buildEquipmentAssets() {
   for (const [slot, pieces] of Object.entries(armorSlots)) {
     for (const { id, asset, tier } of Object.values(pieces)) {
       const geometry = garmentArmorMeshes[id] ?? (materials => armorMesh(slot, tier, materials));
-      assets.set(asset, makeAsset(id, geometry, true));
+      assets.set(asset, makeAsset(id, geometry, true, slot === "armorGloves" && tier !== "ligero"));
     }
   }
   return assets;

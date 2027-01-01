@@ -1,4 +1,5 @@
 import { block, rod } from "./equipment-shapes.mjs";
+import { handShape } from "./humanoid-hands.mjs";
 import { shirt } from "./humanoid-garments.mjs";
 import { limbRings, sides, tailored, torsoRings } from "./humanoid-meshes.mjs";
 import { combineSurfaces, loft } from "./mesh-builder.mjs";
@@ -52,7 +53,7 @@ function cuirass(m) {
 function crocodileGloves(m) {
   return sides.flatMap(side => {
     const joint = `hand_${side}`;
-    const rows = limbRings("hand", side, false, 0.012).slice(0, 4);
+    const rows = handShape(side, false, 4).palm;
     const [y, x, z, w, d] = rows.at(-2);
     return [
       loft(m.armor_primary, rows, { sides: 12, shape: tailored }),
