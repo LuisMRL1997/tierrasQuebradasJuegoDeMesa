@@ -1,4 +1,5 @@
 import { isRegionBoss } from '../data/region-foes.mjs';
+import { isCrownRat } from './rat-summons.mjs';
 // Reglas de Barión: Disformidad y mutaciones.
 export function createBaryonDistortion(context) {
   function distRank(p,k){
@@ -26,7 +27,7 @@ export function createBaryonDistortion(context) {
     return t.id?.startsWith('e')&&(t.aberration===false||isRegionBoss(t))
   }
   function distOwn(p,t){
-    return !!t&&(0,context.alive)(t)&&t.id.startsWith('f')&&t.owner===p.id&&!t.herbal&&!t.spider
+    return !!t&&(0,context.alive)(t)&&t.id.startsWith('f')&&t.owner===p.id&&!t.herbal&&!t.spider&&!isCrownRat(t)
   }
   function distExtra(p){
     return context.state.fam.filter(f=>f.owner===p.id&&f.distExtra&&(0,context.alive)(f))

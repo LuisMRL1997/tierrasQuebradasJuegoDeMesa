@@ -1,4 +1,5 @@
 import { ULTIMATE_LEVEL } from '../data/player-progression.mjs';
+import { isCrownRat } from './rat-summons.mjs';
 // Reglas de Barión: familiares, dragón y mantenimiento.
 export function createBaryonFamiliars(context) {
   function familiarDestination(f,targets){
@@ -72,7 +73,7 @@ export function createBaryonFamiliars(context) {
   function conjMaintenanceUnits(p,game=context.state){
     if(!p||p.cls!=='conjurador'||!game)return [];
    // Preserve the main familiar before heads; stable array order preserves oldest heads.
-    return (game.fam||[]).filter(f=>f.owner===p.id&&!f.herbal&&!f.spider&&(0,context.alive)(f)).sort((a,b)=>Number(!!(a.hydraHead||a.distExtra))-Number(!!(b.hydraHead||b.distExtra)));
+    return (game.fam||[]).filter(f=>f.owner===p.id&&!f.herbal&&!f.spider&&!isCrownRat(f)&&(0,context.alive)(f)).sort((a,b)=>Number(!!(a.hydraHead||a.distExtra))-Number(!!(b.hydraHead||b.distExtra)));
   }
   function maintainConjurations(p,game=context.state){
     if(!(0,context.alive)(p)||p.cls!=='conjurador'||game?.phase!=='battle')return 0;

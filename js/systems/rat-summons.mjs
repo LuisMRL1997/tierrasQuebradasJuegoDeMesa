@@ -1,6 +1,8 @@
 import { REGION_FOES } from '../data/region-foes.mjs';
 import { hasRelic } from './relics.mjs';
 
+export const isCrownRat = unit => unit.foeKind === 'rat' && unit.id === `fRat-${unit.owner}`;
+
 function adjacentCell(unit, free) {
   for (let x = unit.x - 1; x <= unit.x + 1; x++) {
     for (let y = unit.y - 1; y <= unit.y + 1; y++) {

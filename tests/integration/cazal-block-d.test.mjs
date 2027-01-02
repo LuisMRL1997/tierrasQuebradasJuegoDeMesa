@@ -12,6 +12,8 @@ import { revealNearby } from '../../js/exploration/spatial-discovery.mjs';
 import { createState, parseState } from '../../js/exploration/state.mjs';
 import { discover, nearest, open, pass, visible } from '../../js/exploration/story.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
+import { createBaryonFamiliars } from '../../js/systems/baryon-familiars.mjs';
+import { createBaryonRules } from '../../js/systems/baryon-rules.mjs';
 import { grantEncounterLoot } from '../../js/systems/encounter-loot.mjs';
 import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
 import { callBurrowRat, summonCrownRats } from '../../js/systems/rat-summons.mjs';
@@ -114,6 +116,32 @@ test('la corona invoca solo una rata junto al portador por combate', () => {
   assert.deepEqual(restored.fam, []);
   summonCrownRats(restored, free, () => {});
   assert.deepEqual(restored.fam, []);
+});
+
+test('la rata de la Corona no se reemplaza al invocar ni consume Voluntad del Conjurador', () => {
+  const player = { id: 'p0', cls: 'conjurador', x: 0, y: 0, hp: 3, fv: 1, gear: { relics: ['r1'] } };
+  const state = {
+    phase: 'battle', encounterId: 1, party: [player], fam: [],
+    relicInventory: [{ id: 'r1', key: 'ratPrinceCrown' }]
+  };
+  const context = {
+    state, alive: unit => unit.hp > 0, log() {}, rank: () => 1, conjMastery: () => 0,
+    CJ_ITEMS: {}, CJ_SPEC: { earth: { familiar: 'Guardían', hp: 4, dmg: 1, move: 2, range: 1 } }
+  };
+  summonCrownRats(state, (x, y) => x === 1 && y === 0, context.log);
+  const [rat] = state.fam;
+  const { prevAdvancedCJLayer } = createBaryonRules(context);
+  prevAdvancedCJLayer(assert.fail)(player, 'familiar_earth', null, 0, 1);
+  assert.equal(state.fam[0], rat);
+  const familiar = state.fam[1];
+  const rules = createBaryonFamiliars(context);
+  assert.deepEqual(rules.conjMaintenanceUnits(player), [familiar]);
+  assert.equal(rules.stormMaintainLayer(assert.fail)(player), 0);
+  assert.equal(rules.maintainConjurations(player), 0);
+  player.fv = 0;
+  assert.equal(rules.maintainConjurations(player), 1);
+  assert.equal(familiar.hp, 0);
+  assert.equal(rat.hp, 3);
 });
 
 test('una victoria del Príncipe garantiza una pieza y el cofre entrega un solo manual personal', () => {
