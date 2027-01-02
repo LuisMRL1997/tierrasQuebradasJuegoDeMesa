@@ -751,3 +751,43 @@ button.bp-target-alert.is-in-range:hover {
   #app :is(.bp-panel__foot, .bp-confirm-card__keys) button, #app .am-cancel { min-height: 44px; }
   #app .am-cancel { min-width: 44px; }
 }
+
+/* Mensajes del resultado confirmado: sin foco, sin bloquear el tablero y sin desplazar el HUD. */
+.combat-notices {
+  position: absolute;
+  inset: 8px auto auto 8px;
+  z-index: 7;
+  display: grid;
+  gap: 5px;
+  width: min(250px, 60%);
+  pointer-events: none;
+}
+.combat-notice {
+  padding: 6px 9px;
+  border: 1px solid #a88853;
+  border-inline-start: 3px solid #e9be73;
+  border-radius: 5px;
+  background: #17202bf2;
+  color: #fff4e0;
+  box-shadow: 0 2px 8px #0006;
+  font-size: .78rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.combat-notice--danger {
+  border-inline-start-color: #ff7777;
+}
+.combat-notice--success {
+  border-inline-start-color: #83dca1;
+}
+@media (max-width: 640px), (max-height: 519px) {
+  .combat-notices {
+    inset: 5px auto auto 5px;
+    gap: 3px;
+    width: min(220px, 65%);
+  }
+  .combat-notice {
+    padding: 4px 6px;
+    font-size: .72rem;
+  }
+}
