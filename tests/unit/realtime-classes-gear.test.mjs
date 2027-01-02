@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createClassCombat } from '../../js/realtime/class-combat.mjs';
 import { KITS } from '../../js/realtime/kits.mjs';
 import { SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
@@ -8,6 +9,18 @@ import { createRealtimeStore, SAVE_KEY } from '../../js/realtime/store.mjs';
 const advance = (game, frames) => {
   for (let index = 0; index < frames; index++) game.advance(1 / 60);
 };
+
+test('Grito de guerra no cancela el Aura de protección y sus duraciones son independientes', () => {
+  const combat = createClassCombat('barbaro');
+  const { guardAura, cry } = KITS.barbaro.skills;
+  assert.equal(combat.guard(0), 0);
+  combat.cast(guardAura, 0);
+  combat.cast(cry, 2);
+  assert.equal(combat.guard(4.99), guardAura.guard);
+  assert.equal(combat.guard(5), 0);
+  assert.equal(combat.empowered(5), cry.empower);
+  assert.equal(combat.empowered(5), 0);
+});
 function start(cls = 'arcanista', { x, attributes = SESSION_ATTRIBUTES, ...options } = {}) {
   const kit = KITS[cls];
   const game = createSimulation({

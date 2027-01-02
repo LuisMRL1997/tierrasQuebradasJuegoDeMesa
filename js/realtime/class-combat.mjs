@@ -12,9 +12,12 @@ export function createClassCombat(cls) {
   const definition = resources[cls] ?? resources.arcanista;
   let charges = 0;
   let imprint;
-  let boost;
+  const boosts = new Map();
   const gain = (value = 1) => { charges = Math.min(definition.cap, charges + value); };
-  const active = time => boost?.until > time ? boost : {};
+  const active = (kind, time) => {
+    const boost = boosts.get(kind);
+    return boost?.until > time ? boost.value : 0;
+  };
   return {
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
     prepare(skill) {
@@ -33,7 +36,11 @@ export function createClassCombat(cls) {
     },
     cast(skill, time) {
       charges -= skill.resource ?? 0;
-      if (skill.type === 'boost') boost = { ...skill, until: time + skill.duration };
+      if (skill.type === 'boost') {
+        for (const kind of ['guard', 'reflect', 'speed', 'empower']) {
+          if (skill[kind]) boosts.set(kind, { value: skill[kind], until: time + skill.duration });
+        }
+      }
       if (cls === 'aruspice' && skill.type === 'heal') gain();
       if (cls === 'evocador' && ['barrier', 'boost'].includes(skill.type)) gain();
     },
@@ -54,13 +61,12 @@ export function createClassCombat(cls) {
       charges -= bonus * 2;
       return bonus;
     },
-    guard: time => active(time).guard ?? 0,
-    reflect: time => active(time).reflect ?? 0,
-    speed: time => active(time).speed ?? 0,
+    guard: time => active('guard', time),
+    reflect: time => active('reflect', time),
+    speed: time => active('speed', time),
     empowered(time) {
-      const effect = active(time);
-      const bonus = effect.empower ?? 0;
-      if (bonus) effect.empower = 0;
+      const bonus = active('empower', time);
+      boosts.delete('empower');
       return bonus;
     }
   };
