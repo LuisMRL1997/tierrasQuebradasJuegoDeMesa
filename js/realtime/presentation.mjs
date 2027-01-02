@@ -11,16 +11,19 @@ const COLORS = {
 };
 const position = ({ x, y = 0, z }, lift = 0) => new THREE.Vector3(x, y + lift, z);
 
-export function realtimePresentation(view, reduced) {
+export function realtimePresentation(view, reduced, weapon) {
   const loader = createAssetCache();
   const group = new THREE.Group();
   view.scene.add(group);
   const actors = new Map();
   const cues = new Map();
   const shots = new Map();
+  const walls = new Map();
   const fading = [];
   const shotGeo = new THREE.SphereGeometry(0.08, 8, 6);
   const shotMaterials = ['#c9a7ff', '#ffc281'].map(color => new THREE.MeshBasicMaterial({ color }));
+  const wallGeometry = new THREE.BoxGeometry(0.64, 0.95, 0.64);
+  const wallMaterial = new THREE.MeshStandardMaterial({ color: '#83bcf0', emissive: '#182f65', roughness: 0.35 });
   const reticle = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0.93, 0xffce93, 0.23, 0.17);
   group.add(reticle);
   const catalog = createGameEffects();
@@ -36,7 +39,8 @@ export function realtimePresentation(view, reduced) {
     const hero = unit.id === 'hero';
     actors.set(unit.id, null);
     try {
-      const model = hero ? { ...characterPresets.explorador_ligero, weapon: 'machete_industrial', offhand: 'none' } : unit.model;
+      const heroWeapon = { axe: 'hacha_mano', ranged: 'pistola' }[weapon] ?? 'machete_industrial';
+      const model = hero ? { ...characterPresets.explorador_ligero, weapon: heroWeapon, offhand: 'none' } : unit.model;
       const actor = await createActor(model, loader, { hero });
       if (disposed || !actors.has(unit.id)) return actor.dispose();
       place(unit, actor);
@@ -82,7 +86,8 @@ export function realtimePresentation(view, reduced) {
       } else if (kind === 'cast') {
         const color = COLORS[skill] ?? COLORS.basic;
         const enemy = skill === 'enemy';
-        const name = enemy && type === 'projectile' ? 'ranged_pistol_shoot' : enemy || skill === 'basic' ? 'melee_1h_slash_h' : 'cast_one_hand';
+        const physical = enemy || skill === 'basic';
+        const name = physical && type === 'projectile' ? 'ranged_pistol_shoot' : physical ? 'melee_1h_slash_h' : 'cast_one_hand';
         cues.set(actor, { name, end: time + 0.38 });
         if (type !== 'projectile') trace(event, color, 0.27, type === 'beam' ? 0.55 : 0.23);
         if (type === 'arc' || type === 'dash') flash(type === 'dash' ? to : from, color, 0.82, 0.36);
@@ -131,6 +136,18 @@ export function realtimePresentation(view, reduced) {
         mesh.removeFromParent();
         shots.delete(id);
       }
+      const barriers = new Set(game.barriers.map(wall => wall.id));
+      for (const wall of game.barriers) {
+        if (walls.has(wall.id)) continue;
+        const mesh = new THREE.Mesh(wallGeometry, wallMaterial);
+        mesh.position.copy(position(wall, 0.475));
+        walls.set(wall.id, mesh);
+        group.add(mesh);
+      }
+      for (const [id, mesh] of walls) if (!barriers.has(id)) {
+        mesh.removeFromParent();
+        walls.delete(id);
+      }
       for (let index = fading.length - 1; index >= 0; index--) {
         const effect = fading[index];
         effect.age += dt;
@@ -148,6 +165,8 @@ export function realtimePresentation(view, reduced) {
       reticle.dispose();
       shotGeo.dispose();
       for (const material of shotMaterials) material.dispose();
+      wallGeometry.dispose();
+      wallMaterial.dispose();
       fx.dispose();
       group.removeFromParent();
       loader.dispose();

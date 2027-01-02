@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { KITS } from '../../js/realtime/kits.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
+import { createRealtimeStore, SAVE_KEY } from '../../js/realtime/store.mjs';
+import { LEGACY_SAVE_KEY, SaveRepository } from '../../js/storage/saves.mjs';
 
 const walls = [{ x: 2, z: 0, width: 0.1, depth: 4 }];
 const map = (colliders = []) => ({ size: { width: 30, depth: 30 }, terrain: [], objects: [], npcs: [], colliders });
@@ -15,6 +18,8 @@ const setup = (enemies = [], options = {}) => {
   game.setIntent(forward);
   return game;
 };
+
+const kitOptions = cls => ({ skills: KITS[cls].skills, initialBars: KITS[cls].bars });
 
 test('movimiento independiente de FPS, dirección de ataque y suspensión', () => {
   const a = setup();
@@ -118,4 +123,94 @@ test('reparar requiere tiempo; cancelar no duplica ni gasta la reserva', () => {
   advance(game, 180);
   assert.equal(game.hero.durability, game.hero.maxDurability);
   assert.equal(game.inventory.repair, 1);
+});
+
+test('la Pericia activa dos salvamentos independientes sin detener al héroe', () => {
+  const game = setup([enemy('rival', 0.7)], { attributes: { pericia: 20 } });
+  game.setIntent({ z: 0, ...forward });
+  advance(game, 160);
+  assert.ok(game.hero.savedAt.every(at => at > game.time));
+  assert.notEqual(game.hero.savedAt[0], game.hero.savedAt[1]);
+  assert.equal(game.hero.hp, game.hero.maxHp);
+  game.setIntent({ x: -1, ...forward });
+  advance(game, 100);
+  assert.ok(game.hero.x < -3);
+});
+
+test('el crítico acumulativo cuenta una vez para un arco con varios impactos', () => {
+  const game = setup([enemy('one', 1, 0.3), enemy('two', 1, -0.3)], { attributes: { suerte: 10 } });
+  game.hero.meter = 0.65;
+  assert.ok(game.cast('basic'));
+  assert.deepEqual(game.units.slice(1).map(unit => unit.hp), [1, 1]);
+  assert.ok(Math.abs(game.hero.meter - 0.04) < 1e-7);
+  assert.equal(game.cast('basic'), false);
+});
+
+test('la armadura absorbe hasta romperse, y el golpe siguiente ya no se reduce', () => {
+  const game = setup([enemy('rival', 0.7)]);
+  game.hero.durability = 1;
+  advance(game, 27);
+  assert.equal(game.hero.durability, 0);
+  assert.ok(game.hero.hp > game.hero.maxHp - 1.1);
+  advance(game, 90);
+  assert.ok(game.hero.hp < game.hero.maxHp - 2.5);
+});
+
+test('Sanación elige al aliado más herido y Espiral solo cura tras un impacto', () => {
+  const game = setup([enemy('rival', 3)], kitOptions('aruspice'));
+  game.hero.hp = 8;
+  game.units.push({ id: 'ally', team: 'hero', x: 0, y: 0, z: 1, hp: 1, maxHp: 10, aim: forward });
+  assert.equal(game.cast('acDis'), false);
+  assert.ok(game.cast('heal'));
+  assert.equal(game.units.at(-1).hp, 7);
+  assert.equal(game.hero.hp, 8);
+  assert.ok(game.cast('spiral'));
+  assert.equal(game.hero.hp, 8);
+  advance(game, 12);
+  assert.ok(game.hero.hp > 10.9);
+  const empty = setup([], kitOptions('aruspice'));
+  empty.hero.hp = 8;
+  assert.ok(empty.cast('spiral'));
+  advance(empty, 12);
+  assert.ok(empty.hero.hp < 8.1);
+});
+
+test('el proyectil penetrante llega a dos objetivos y la barrera bloquea una línea', () => {
+  const game = setup([enemy('near', 2), enemy('far', 3)], kitOptions('evocador'));
+  assert.ok(game.cast('viridian'));
+  advance(game, 10);
+  assert.deepEqual(game.units.slice(1).map(unit => unit.hp), [3, 3]);
+  const blocked = setup([enemy('behind', 3.5)], kitOptions('evocador'));
+  assert.ok(blocked.cast('barrier'));
+  assert.equal(blocked.barriers.length, 1);
+  assert.ok(blocked.cast('viridian'));
+  advance(blocked, 12);
+  assert.equal(blocked.units[1].hp, 7);
+});
+
+test('guardar RT preserva byte por byte tanto una campaña por turnos como el guardado antiguo', () => {
+  const records = new Map();
+  const storage = {
+    getItem: key => records.get(key) ?? null,
+    setItem: (key, value) => records.set(key, value),
+    removeItem: key => records.delete(key)
+  };
+  const library = new SaveRepository(storage);
+  const previous = { phase: 'battle', stage: 3, party: [{ name: 'Ada' }] };
+  library.write('ada', previous, 'Cazal');
+  library.writeLegacy(previous);
+  const snapshot = [...records];
+  const store = createRealtimeStore(storage);
+  assert.deepEqual(store.load(), {});
+  const realTime = setup().save();
+  store.save(realTime);
+  assert.deepEqual(store.load(), realTime);
+  assert.deepEqual(createRealtimeStore(storage, 'evocador').load(), {});
+  store.reset();
+  assert.deepEqual([...records], snapshot);
+  records.set(SAVE_KEY, '{}');
+  assert.throws(() => store.load(), /no válida/);
+  assert.equal(records.get(SAVE_KEY), '{}');
+  assert.deepEqual(library.read('ada'), previous);
+  assert.equal(records.get(LEGACY_SAVE_KEY), snapshot[1][1]);
 });

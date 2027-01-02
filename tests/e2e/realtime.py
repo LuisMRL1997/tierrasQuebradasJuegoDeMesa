@@ -23,7 +23,7 @@ def run(browser, origin, name, viewport, mobile=False):
     page.wait_for_url("**/realtime.html")
     page.wait_for_function("""() => !document.querySelector('footer').inert ||
         document.querySelector('#callout').textContent.startsWith('No se pudo')""", timeout=90000)
-    assert not page.locator("footer").get_attribute("inert") == "", page.locator("#status").inner_text()
+    assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
     expect(page.locator("canvas")).to_be_visible()
     if mobile:
         expect(page.locator("#stick")).to_be_visible()
@@ -32,6 +32,7 @@ def run(browser, origin, name, viewport, mobile=False):
         page.get_by_role("button", name="Repulsión", exact=False).tap()
     else:
         page.keyboard.press("Digit1")
+        expect(page.locator("#coins")).to_contain_text("2 monedas")
     page.wait_for_function("() => document.querySelector('#fv').value < document.querySelector('#fv').max - 0.5")
     if not mobile:
         page.keyboard.down("KeyS")

@@ -3,7 +3,7 @@ import { COMBAT_BARKS } from '../data/combat-barks.mjs';
 import { renderBark } from '../combat/combat-barks.mjs';
 
 const rivals = [
-  ['rat-a', 'rat', 'rata_parda', -1, 3],
+  ['rat-a', 'rat', 'rata_parda', -2, 3],
   ['rat-b', 'rat', 'rata_negra', 0.2, 3.4],
   ['serpent', 'serpent', 'serpiente_verde', 3, 4],
   ['cutpurse', 'knifer', 'cuchillera', 5, 7, 'female'],

@@ -4,9 +4,9 @@ import { terrainAt, segmentHitsBox } from '../scenarios3d/collision.mjs';
 import { explorationPresentation } from '../scenarios3d/exploration-presentation.mjs';
 import { loadMap } from '../scenarios3d/registry.mjs';
 import { createView } from '../scenarios3d/view.mjs';
-import { SKILLS } from './balance.mjs';
 import { cazalCombatants } from './cazal.mjs';
 import { bindInput } from './input.mjs';
+import { KITS } from './kits.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
 import { createRealtimeStore } from './store.mjs';
@@ -30,7 +30,18 @@ async function start() {
   const footer = document.querySelector('footer');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const audio = installAudio(window, { button: true });
-  const store = createRealtimeStore(localStorage);
+  const requested = new URLSearchParams(location.search).get('clase');
+  const cls = Object.hasOwn(KITS, requested) ? requested : 'arcanista';
+  const kit = KITS[cls];
+  const store = createRealtimeStore(localStorage, cls);
+  $('class-name').textContent = kit.name;
+  for (const [id, item] of Object.entries(KITS)) $('kit').add(new Option(item.name, id));
+  $('kit').value = cls;
+  $('kit').onchange = () => {
+    const url = new URL(location.href);
+    url.searchParams.set('clase', $('kit').value);
+    location.assign(url);
+  };
   let saved;
   let invalidSave = false;
   try {
@@ -41,7 +52,7 @@ async function start() {
   }
   const map = await loadMap('cazal-streets');
   const view = createView(viewport, { presentationFor: explorationPresentation });
-  const visual = realtimePresentation(view, reduced);
+  const visual = realtimePresentation(view, reduced, kit.weapon);
   if (reduced) view.setEffects('reduced');
   let frame;
   let stopped = false;
@@ -55,7 +66,8 @@ async function start() {
     }
   };
   const game = createSimulation({
-    map, spawn: map.spawns.find(point => point.id === 'plaza'), enemies: cazalCombatants(map), save: saved,
+    map, spawn: map.spawns.find(point => point.id === 'plaza'), enemies: cazalCombatants(map, cls), save: saved,
+    weapon: kit.weapon, skills: kit.skills, initialBars: kit.bars,
     attributes: { aguante: 3, espiritu: 3, pericia: 10, agilidad: 3, suerte: 3 },
     onEvent(event) {
       visual.event(event, game.time);
@@ -102,7 +114,7 @@ async function start() {
     const label = document.createElement('label');
     label.textContent = `Ranura ${slot + 1}`;
     const select = document.createElement('select');
-    for (const [id, skill] of Object.entries(SKILLS)) select.add(new Option(skill.name, id));
+    for (const [id, skill] of Object.entries(kit.skills)) select.add(new Option(skill.name, id));
     select.onchange = () => { if (game.assign(game.bar, slot, select.value)) persist(); };
     const input = document.createElement('input');
     input.value = String(slot + 1);
@@ -165,7 +177,7 @@ async function start() {
     $('progress').hidden = !recovery;
     if (recovery) $('progress').value = (game.time - recovery.start) / (recovery.end - recovery.start);
     game.bars[game.bar].forEach((id, index) => {
-      const skill = SKILLS[id];
+      const skill = kit.skills[id];
       const wait = Math.max(0, (hero.cooldowns[id] ?? 0) - game.time);
       const text = `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : skill.fv + ' FV'}`;
       if (skills[index].textContent !== text) skills[index].textContent = text;
@@ -200,7 +212,7 @@ async function start() {
       const active = game.units.some(unit => unit.windup);
       if (active !== fighting) {
         fighting = active;
-        audio.music.set('combat', active ? { cls: 'arcanista', intensity: 0.5 } : null);
+        audio.music.set('combat', active ? { cls, intensity: 0.5 } : null);
       }
       if (now - lastHud >= 90) {
         readout();

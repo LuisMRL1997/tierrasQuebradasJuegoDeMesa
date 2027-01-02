@@ -6,13 +6,14 @@ import { along, circleImpact, createSpace, direction, distance } from './space.m
 const EPS = 1e-7;
 const FRONT = { x: 0, z: 1 };
 
-export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, weapon = 'sword', onEvent = () => {} }) {
+export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, weapon = 'sword',
+  skills = SKILLS, initialBars = DEFAULT_BARS, onEvent = () => {} }) {
   const space = createSpace(map);
   const stats = unitStats(attributes);
   const defeated = new Set(save.defeated ?? []);
-  const bars = DEFAULT_BARS.map((bar, index) => bar.map((skill, slot) => {
+  const bars = initialBars.map((bar, index) => bar.map((skill, slot) => {
     const assigned = save.bars?.[index]?.[slot];
-    return Object.hasOwn(SKILLS, assigned) ? assigned : skill;
+    return Object.hasOwn(skills, assigned) ? assigned : skill;
   }));
   const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
   const hero = {
@@ -42,14 +43,14 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   const point = ({ x, y, z }) => ({ x, y, z });
 
   function hurt(owner, target, attack) {
-    if (target.hp <= 0 || !attack.damage) return;
+    if (target.hp <= 0 || !attack.damage) return false;
     const saveSlot = target.savedAt.findIndex(ready => ready <= time);
     if (saveSlot >= 0) {
       target.savedAt[saveSlot] = time + BALANCE.saveCooldown;
       emit('dodge', { target: target.id, at: point(target) });
-      return;
+      return false;
     }
-    if (!attack.counted && owner === hero) {
+    if (!attack.counted && owner === hero && !attack.periodic) {
       owner.meter += owner.crit;
       attack.critical = owner.meter + EPS >= 1;
       if (attack.critical) owner.meter = Math.max(0, owner.meter - 1);
@@ -61,13 +62,14 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     target.hp = Math.max(0, target.hp - damage);
     emit('hit', { target: target.id, damage, critical: attack.critical, at: point(target) });
     if (target === hero) recovery = null;
-    if (target.hp !== 0) return;
+    if (target.hp !== 0) return true;
     if (target !== hero && !target.summoned && !defeated.has(target.id)) {
       defeated.add(target.id);
       coins += target.reward ?? 2;
       emit('reward', { target: target.id, coins });
     }
     emit('death', { target: target.id, at: point(target) });
+    return true;
   }
 
   function impacts(owner, from, aim, range, radius = 0) {
@@ -106,15 +108,17 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       const { wall, hits } = impacts(owner, from, aim, skill.range);
       const hit = hits[0];
       to = along(from, aim, Math.min(wall, hit?.at ?? skill.range));
-      if (hit) hurt(owner, hit.target, attack);
+      if (hit && hurt(owner, hit.target, attack) && skill.burn && hit.target.hp > 0) {
+        hit.target.burn = { owner, next: time + 1, remaining: skill.burn };
+      }
     } else if (skill.type === 'arc' || skill.type === 'area') {
       for (const target of opponents(owner)) {
         const ray = direction(target.x - from.x, target.z - from.z);
         const range = distance(from, target);
         if (!ray || range > skill.range + target.radius || space.walls(from, ray, range, 0, barriers) < range) continue;
         if (skill.type === 'arc' && ray.x * aim.x + ray.z * aim.z < Math.cos(skill.angle)) continue;
-        hurt(owner, target, attack);
-        if (skill.root) target.rooted = time + skill.root;
+        const landed = hurt(owner, target, attack);
+        if (skill.root && landed) target.rooted = time + skill.root;
         if (skill.force && target.hp > 0) {
           const sign = Math.sign(skill.force);
           space.dash(target, { x: ray.x * sign, z: ray.z * sign }, Math.abs(skill.force), units, barriers);
@@ -123,19 +127,23 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     } else if (skill.type === 'dash') {
       space.dash(owner, aim, skill.range, units, barriers);
       to = point(owner);
+      if (skill.damage) {
+        const { hits } = impacts(owner, to, aim, 0.5);
+        if (hits[0]) hurt(owner, hits[0].target, attack);
+      }
     } else if (skill.type === 'heal') {
       heal(owner, skill.range, skill.heal);
     } else if (skill.type === 'barrier') {
       if (distance(owner, to) > 0.65 && space.walls(from, aim, skill.range, 0.24, barriers) === Infinity
         && units.every(unit => unit.hp <= 0 || distance(unit, to) > unit.radius + 0.34)) {
-        barriers.push({ ...to, id: ++sequence, halfW: 0.32, halfD: 0.32, angle: 0, due: time + skill.duration });
+        barriers.push({ ...to, y: space.ground(to), id: ++sequence, halfW: 0.32, halfD: 0.32, angle: 0, due: time + skill.duration });
       }
     } else if (skill.type === 'summon') {
       if (space.walls(from, aim, skill.range, 0.25, barriers) === Infinity
         && units.every(unit => unit.hp <= 0 || distance(unit, to) > unit.radius + 0.25)) {
         units.push({
           ...to, y: space.ground(to), id: `summon-${++sequence}`, team: owner.team, summoned: true,
-          name: skill.summon, model: 'rata_parda', hp: 4, maxHp: 4, radius: 0.2, speed: 2, aim,
+          name: skill.summon, model: skill.model, hp: 4, maxHp: 4, radius: 0.2, speed: 2, aim,
           damage: 1, ready: time + 0.5, savedAt: [], due: time + skill.duration
         });
       }
@@ -145,7 +153,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
 
   function cast(id) {
     if (hero.hp <= 0 || recovery) return false;
-    const skill = id === 'basic' ? WEAPONS[weapon] : Object.hasOwn(SKILLS, id) && SKILLS[id];
+    const skill = id === 'basic' ? WEAPONS[weapon] : Object.hasOwn(skills, id) && skills[id];
     if (!skill || (hero.cooldowns[id] ?? 0) > time + EPS || hero.fv + EPS < (skill.fv ?? 0)
         || (skill.ammo && !inventory[skill.ammo])) return false;
     hero.fv = Math.max(0, hero.fv - (skill.fv ?? 0));
@@ -223,9 +231,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       for (const { target } of hits) {
         if (shot.struck.has(target.id)) continue;
         shot.struck.add(target.id);
-        hurt(shot.owner, target, shot.attack);
-        if (shot.skill.root && target.hp > 0) target.rooted = time + shot.skill.root;
-        if (shot.skill.heal) heal(shot.owner, 4, shot.skill.heal);
+        const hit = hurt(shot.owner, target, shot.attack);
+        if (hit && shot.skill.root && target.hp > 0) target.rooted = time + shot.skill.root;
+        if (hit && shot.skill.heal) heal(shot.owner, 4, shot.skill.heal);
         if (!shot.skill.piercing) {
           landed = true;
           break;
@@ -243,7 +251,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     if (hero.hp <= 0) return;
     time += dt;
     if (recovery && recovery.end <= time + EPS) finishRecovery();
-    const heading = direction(intent.x, intent.z);
+    const heading = direction(intent.x ?? 0, intent.z ?? 0);
     hero.aim = direction(intent.aimX, intent.aimZ) ?? hero.aim;
     hero.running = Boolean(heading && intent.sprint && !recovery && hero.stamina + EPS >= dt * BALANCE.sprintCost);
     hero.stamina = Math.max(0, Math.min(hero.maxStamina, hero.stamina
@@ -255,6 +263,12 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     if (intent.attack) cast('basic');
     for (let index = units.length - 1; index > 0; index--) {
       const unit = units[index];
+      const burn = unit.burn;
+      if (burn?.next <= time && burn.remaining > 0) {
+        hurt(burn.owner, unit, { damage: 1, periodic: true });
+        burn.remaining--;
+        burn.next++;
+      }
       if (unit.due <= time) units.splice(index, 1);
       else think(unit, dt);
     }
@@ -280,7 +294,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     },
     setBar(index) { if (Number.isInteger(index) && bars[index]) bar = index; },
     assign(index, slot, id) {
-      if (!bars[index] || !Number.isInteger(slot) || slot < 0 || slot >= 4 || !Object.hasOwn(SKILLS, id)) return false;
+      if (!bars[index] || !Number.isInteger(slot) || slot < 0 || slot >= 4 || !Object.hasOwn(skills, id)) return false;
       bars[index][slot] = id;
       return true;
     },
