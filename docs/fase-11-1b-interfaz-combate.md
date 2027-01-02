@@ -9,8 +9,12 @@ En «Objetivo y detalles del turno» se consultan la protección, la durabilidad
 los estados y los recursos de clase sin cubrir permanentemente la arena.
 
 Los atajos muestran hasta tres habilidades en escritorio, dos en pantallas
-intermedias y una en pantallas estrechas. Se priorizan las favoritas elegidas por
-el jugador y, si no las hay, las habilidades habituales. El botón de información
+intermedias y una en pantallas estrechas. Se priorizan las habilidades disponibles: primero las favoritas en su orden elegido,
+y después las habituales (frecuencia de uso y orden aprendido como desempate).
+Las favoritas bloqueadas siguen en el repertorio con su motivo; solo ocupan un
+atajo si no quedan suficientes opciones disponibles. Esto evita que la primera
+favorita inutilizable consuma el único atajo visible en pantallas estrechas.
+No se altera la lista de favoritas guardada ni se ejecutan acciones automáticamente. El botón de información
 de cada atajo no ejecuta la habilidad.
 
 `js/systems/combat-preview.mjs` usa las consultas de validez y ocupación del

@@ -56,10 +56,14 @@ function learnedSkills(p, buttons, skillDef, categories = () => []) {
     }));
 }
 
-export function quickSkills(catalog) {
-  const entries = menuEntries('skills/favorites', catalog);
-  if (entries.some(entry => entry.favorite)) return entries.slice(0, 3);
-  return [...entries].sort((a, b) => Number(a.disabled) - Number(b.disabled)).slice(0, 3);
+export function quickSkills({ actor, buttons, skillDef, skillCategories }) {
+  const skills = learnedSkills(actor, buttons, skillDef, skillCategories);
+  const prefs = actor.combatPrefs;
+  const preferred = favoriteSkills(skills, prefs);
+  const habitual = favoriteSkills(skills, { uses: prefs?.uses });
+  const ordered = [...preferred, ...habitual.filter(skill => !preferred.includes(skill))];
+  // En móvil solo se ve el primer atajo: no desperdiciarlo si hay otra acción legal.
+  return ordered.sort((a, b) => Number(a.disabled) - Number(b.disabled)).slice(0, 3);
 }
 
 function consumables(p, keys, { items, conjured, itemAllowed, itemEffect }) {

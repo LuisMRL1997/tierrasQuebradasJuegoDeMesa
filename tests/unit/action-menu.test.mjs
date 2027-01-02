@@ -41,15 +41,35 @@ test('favoritas: las marcadas mandan; sin ellas, las más usadas y luego el orde
   assert.deepEqual(keys(favoriteSkills(skills, { favorites: ['heal', 'perdida'], uses: { stars: 3 } })), ['heal']);
 });
 
-test('el acceso rápido mantiene las favoritas bloqueadas y admite un repertorio vacío', () => {
-  const model = catalog({ actions: 1, combatPrefs: { favorites: ['heal', 'charge'] } });
+test('las acciones disponibles ocupan primero el acceso rápido, incluso con favoritas bloqueadas', () => {
+  const model = catalog({ actions: 1, combatPrefs: { favorites: ['heal', 'charge'], uses: { stars: 3 } } });
   Object.assign(model.buttons.find(entry => entry.skillKey === 'heal'), {
     disabled: true, cost: '1 FV', reason: 'FV insuficiente'
   });
-  const [first, second] = quickSkills(model);
-  assert.deepEqual([first.key, first.cost, first.reason, first.disabled], ['heal', '1 FV', 'FV insuficiente', true]);
-  assert.equal(second.key, 'charge');
+  assert.deepEqual(keys(quickSkills(model)), ['charge', 'stars', 'cry']);
+  const favorite = menuEntries('skills/favorites', model)[0];
+  assert.deepEqual([favorite.key, favorite.cost, favorite.reason, favorite.disabled], ['heal', '1 FV', 'FV insuficiente', true]);
   assert.deepEqual(quickSkills(catalog({ actions: 1 }, [])), []);
+});
+
+test('el acceso rápido completa espacios libres por frecuencia de uso sin duplicar favoritas', () => {
+  const model = catalog({ actions: 1, combatPrefs: { favorites: ['heal', 'charge'], uses: { cry: 8, heal: 2 } } });
+  assert.deepEqual(keys(quickSkills(model)), ['heal', 'charge', 'cry']);
+  assert.deepEqual(model.actor.combatPrefs, { favorites: ['heal', 'charge'], uses: { cry: 8, heal: 2 } });
+});
+
+test('cuando no hay habilidades disponibles, conserva el orden preferido y los motivos', () => {
+  const model = catalog({ actions: 0, combatPrefs: { favorites: ['heal', 'charge'], uses: { stars: 4 } } });
+  for (const entry of model.buttons) entry.disabled = true;
+  const quick = quickSkills(model);
+  assert.deepEqual(keys(quick), ['heal', 'charge', 'stars']);
+  assert.ok(quick.every(entry => entry.disabled && entry.reason === 'Sin acciones disponibles'));
+});
+
+test('sin favoritas válidas, mantiene la prioridad por disponibilidad y usos', () => {
+  const model = catalog({ actions: 1, combatPrefs: { favorites: ['inexistente'], uses: { stars: 4, heal: 2 } } });
+  model.buttons.find(entry => entry.skillKey === 'stars').disabled = true;
+  assert.deepEqual(keys(quickSkills(model)), ['heal', 'charge', 'cry']);
 });
 
 test('consumibles separados y arrojadizas con la siguiente munición según la prioridad', () => {
