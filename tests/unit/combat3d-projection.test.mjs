@@ -197,3 +197,50 @@ test('si el 3D no se descarga, reintentar recarga la página en vez de repetir e
     globalThis.MutationObserver = observer;
   }
 });
+
+test('el botón Omitir conserva su identidad mientras avanza la reproducción', () => {
+  let skipCalls = 0;
+  let doneCalls = 0;
+  let controls;
+  const bar = {
+    classList: { toggle() {} }, setAttribute() {}, remove() {},
+    set innerHTML(_markup) {
+      controls = new Map(['strong', '.bp-live-card__copy', '.battle-playback-bar__step', '[data-pb-pause]',
+        '[data-pb-next]', '[data-pb-skip]'].map(selector => [selector, {}]));
+    },
+    querySelector: selector => controls.get(selector)
+  };
+  const board = { isConnected: true, querySelectorAll: () => [], querySelector: () => null };
+  const center = { prepend() {} };
+  const root = { querySelector: selector => ({ '.board': board, '.center': center }[selector] ?? null) };
+  const view = {
+    shell: { root },
+    notices: { mount() {} },
+    representation: { speed: 1, play() {}, sync() {}, skip() { skipCalls++; } }
+  };
+  const originalDocument = Object.getOwnPropertyDescriptor(globalThis, 'document');
+  const originalMatchMedia = Object.getOwnPropertyDescriptor(globalThis, 'matchMedia');
+  try {
+    globalThis.document = { createElement: () => bar };
+    globalThis.matchMedia = () => ({ matches: true });
+    BattleView.prototype.play.call(view, [
+      { action: 'Primer golpe', side: 'Aliado', source: 'Ada' },
+      { action: 'Segundo golpe', side: 'Aliado', source: 'Ada' }
+    ], { enemies: [] }, () => { doneCalls++; });
+    const skip = bar.querySelector('[data-pb-skip]');
+    const pause = bar.querySelector('[data-pb-pause]');
+    bar.querySelector('[data-pb-next]').onclick();
+    assert.equal(bar.querySelector('[data-pb-skip]'), skip, 'no se debe retirar un botón mientras se intenta pulsar');
+    assert.equal(bar.querySelector('[data-pb-pause]'), pause);
+    assert.equal(bar.querySelector('.battle-playback-bar__step').textContent, '2/2');
+    assert.equal(bar.querySelector('.bp-live-card__copy').textContent, 'Segundo golpe');
+    skip.onclick();
+    assert.equal(skipCalls, 1);
+    assert.equal(doneCalls, 1);
+  } finally {
+    if (originalDocument) Object.defineProperty(globalThis, 'document', originalDocument);
+    else delete globalThis.document;
+    if (originalMatchMedia) Object.defineProperty(globalThis, 'matchMedia', originalMatchMedia);
+    else delete globalThis.matchMedia;
+  }
+});
