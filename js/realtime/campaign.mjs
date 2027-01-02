@@ -6,6 +6,7 @@ import { triggerOf } from '../exploration/region-encounters.mjs';
 import { revealNearby } from '../exploration/spatial-discovery.mjs';
 
 export const CAZAL_START = 'cazal-streets';
+export const CAZAL_PROLOGUE = 'alveric-office';
 const maps = new Set([...Object.values(CAZAL_REGION.subzones), 'alveric-office']);
 
 export function validCampaign(state) {
@@ -23,7 +24,7 @@ export function validCampaign(state) {
 }
 
 export function createCampaign(name) {
-  return createState(CAZAL_START, [{ id: 'hero', name }]);
+  return createState(CAZAL_PROLOGUE, [{ id: 'hero', name }]);
 }
 
 export function surveyCampaign(state, map, position) {

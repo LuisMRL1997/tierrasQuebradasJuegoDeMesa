@@ -22,11 +22,13 @@ def ready(page):
     assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
 
 
-def create_hero(page, name, screenshot=False):
+def create_hero(page, name, screenshot=False, weapon=None):
     panel = page.get_by_role("dialog", name="Crea tu personaje")
     expect(panel).to_be_visible()
     panel.get_by_label("Nombre").fill(name)
     panel.get_by_label("Color de la camisa").fill("#663399")
+    if weapon is not None:
+        panel.get_by_label("Arma inicial").select_option(weapon)
     if screenshot and SHOTS:
         page.screenshot(path=str(Path(SHOTS) / "rt4-creador.png"), timeout=60000)
     panel.get_by_role("button", name="Entrar en Cazal").click()
@@ -102,7 +104,9 @@ def run(browser, origin, name, viewport, mobile=False):
     page.get_by_role("button", name="En solitario").click()
     page.locator('[data-home="realtime"]').click()
     page.wait_for_url("**/realtime.html")
-    create_hero(page, "Alba", screenshot=not mobile)
+    create_hero(page, "Alba", screenshot=not mobile, weapon="3")
+    expect(page.locator("#scenario-title")).to_have_text("Oficina de Alveric")
+    checkpoint(page, origin, "cazal-streets", -2, 0)
     expect(page.locator("canvas")).to_be_visible()
     expect(page.get_by_label("Clase", exact=True)).to_have_count(0)
     if mobile:

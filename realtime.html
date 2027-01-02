@@ -55,6 +55,7 @@
     <button id="world-action" type="button" hidden></button>
     <button id="journal" type="button">Diario</button>
     <button id="map-button" type="button">Mapa</button>
+    <a href="?partidas=1">Partidas RT</a>
     <button id="restart" type="button" hidden>Volver al inicio de Cazal</button>
   </footer>
   <dialog id="story-dialog" aria-labelledby="story-title">
@@ -62,6 +63,12 @@
     <p id="story-text"></p>
     <div id="story-options"></div>
     <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="rt-library" aria-labelledby="rt-library-title">
+    <h2 id="rt-library-title">Partidas en tiempo real</h2>
+    <div class="loadout-choices" data-rt-slots></div>
+    <button type="button" data-rt-new>Nueva partida</button>
+    <a href="index.html">Volver al menú</a>
   </dialog>
   <dialog id="creator" aria-labelledby="creator-title">
     <form>

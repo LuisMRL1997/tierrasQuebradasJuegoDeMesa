@@ -28,7 +28,8 @@ import { defaultLoadout, ownsLoadout, startingEquipment } from './loadout.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
 import { THROW_ACTIONS } from './throwables.mjs';
-import { createRealtimeStore, RealtimeSaveConflict } from './store.mjs';
+import { RealtimeSaveConflict } from './store.mjs';
+import { realtimeLibrary, showRealtimeLibrary } from './library.mjs';
 
 const $ = id => document.getElementById(id);
 const ITEM_NAMES = { potion: 'Poción', bread: 'Pan', water: 'Agua', rest: 'Descansar', repair: 'Reparar' };
@@ -52,13 +53,23 @@ async function start() {
   const footer = document.querySelector('footer');
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const audio = installAudio(window, { button: true });
-  const requested = new URLSearchParams(location.search).get('clase');
-  const store = createRealtimeStore(localStorage, undefined, navigator.locks, { campaign: true });
+  const query = new URLSearchParams(location.search);
+  const requested = query.get('clase');
+  const library = realtimeLibrary(localStorage, navigator.locks);
+  if (query.has('partidas')) {
+    showRealtimeLibrary($('rt-library'), library, path => location.assign(path), text => window.confirm(text));
+    return;
+  }
+  const fresh = query.has('nueva');
+  const slot = fresh ? crypto.randomUUID() : query.get('partida') ?? library.last;
+  const store = library.open(slot);
   const saved = store.load();
   let invalidSave = false;
   const character = saved.character ?? await chooseCharacter($('creator'), requested, async hero => {
-    await store.save({ character: hero, defeated: [], coins: 0 });
+    await store.save({ character: hero, defeated: [], coins: 0, campaign: createCampaign(hero.name) });
   });
+  library.select(slot);
+  if (slot !== 'anterior') history.replaceState(null, '', `?partida=${slot}`);
   const { cls, name, appearance } = character;
   const progress = saved.progress ?? newProgress();
   const attributes = effectiveAttributes(character, progress);

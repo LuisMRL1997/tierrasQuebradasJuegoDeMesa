@@ -12,6 +12,7 @@ import { cazalCombatants } from '../../js/realtime/cazal.mjs';
 import { createCharacter } from '../../js/realtime/character.mjs';
 import { loadoutProfile, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
 import { KITS } from '../../js/realtime/kits.mjs';
+import { realtimeLibrary } from '../../js/realtime/library.mjs';
 import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
 import { RAT_PRINCE_SUMMON_COOLDOWN } from '../../js/realtime/timing.mjs';
@@ -22,7 +23,10 @@ const hero = () => createCharacter({ name: '  Alba ', cls: 'mistico',
   attributes: { ...SESSION_ATTRIBUTES, aguante: 4, suerte: 2 }, appearance: { body: 'humanoid_female', shirtColor: '#4321FE' } });
 const memory = (records = new Map()) => ({
   getItem: key => records.get(key) ?? null,
-  setItem: (key, value) => records.set(key, value)
+  setItem: (key, value) => records.set(key, value),
+  removeItem: key => records.delete(key),
+  key: index => [...records.keys()][index] ?? null,
+  get length() { return records.size; }
 });
 const campaignStore = storage => createRealtimeStore(storage, undefined, undefined, { campaign: true });
 const snapshot = () => ({ character: hero(), coins: 0, defeated: [], campaign: createCampaign('Alba'), progress: newProgress() });
@@ -47,10 +51,31 @@ test('el creador guarda un solo héroe personalizado sin tocar el archivo por tu
   assert.throws(() => campaignStore(storage).load(), /no válida/);
 });
 
+test('el archivo RT conserva la partida anterior y abre un segundo héroe en la oficina', async () => {
+  const first = snapshot();
+  first.campaign.scenario = 'cazal-streets';
+  const legacy = JSON.stringify(first);
+  const storage = memory(new Map([[CAMPAIGN_SAVE_KEY, legacy], ['tq:campaign:1', 'por-turnos']]));
+  const library = realtimeLibrary(storage);
+  const slot = '7ddc33bb-4021-4f09-846f-01a8247fe68b';
+  const newHero = createCharacter({ ...hero(), name: 'Iria', cls: 'barbaro' });
+  const second = { ...snapshot(), character: newHero, campaign: createCampaign(newHero.name) };
+  await library.open(slot).save(second);
+  library.select(slot);
+  assert.equal(library.last, slot);
+  assert.deepEqual(library.list().map(item => item.character.name), ['Alba', 'Iria']);
+  assert.equal(library.open(slot).load().campaign.scenario, 'alveric-office');
+  assert.equal(library.open('anterior').load().campaign.scenario, 'cazal-streets');
+  assert.equal(storage.getItem(CAMPAIGN_SAVE_KEY), legacy);
+  library.remove(slot);
+  assert.equal(library.last, 'anterior');
+  assert.equal(storage.getItem('tq:campaign:1'), 'por-turnos');
+});
+
 test('puertas y atajos usan sus entradas canónicas y conservan la niebla explorada', async () => {
   const save = snapshot();
   let scene = await map('cazal-streets');
-  let state = save.campaign;
+  let state = { ...save.campaign, scenario: scene.id };
   async function cross(id) {
     const portal = scene.transitions.find(item => item.id === id);
     const next = await crossPortal(state, scene, portal, map);

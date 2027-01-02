@@ -6,6 +6,8 @@ import { validCombat, validInventory } from './combat-save.mjs';
 
 export const SAVE_KEY = 'tq:realtime:cazal:1';
 export const CAMPAIGN_SAVE_KEY = 'tq:realtime:cazal:2';
+export const CAMPAIGN_SLOT_PREFIX = `${CAMPAIGN_SAVE_KEY}:partida:`;
+export const validSlot = slot => slot === 'anterior' || /^[a-f\d-]{36}$/.test(slot);
 
 export class RealtimeSaveConflict extends Error {}
 
@@ -22,8 +24,10 @@ function validArmorDurability(values) {
       && Number.isSafeInteger(value) && value >= 0);
 }
 
-export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaign = false } = {}) {
-  const key = campaign ? CAMPAIGN_SAVE_KEY : cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
+export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaign = false, slot = 'anterior' } = {}) {
+  if (campaign && !validSlot(slot)) throw new Error('La ranura de partida no es válida.');
+  const key = campaign ? (slot === 'anterior' ? CAMPAIGN_SAVE_KEY : CAMPAIGN_SLOT_PREFIX + slot)
+    : cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
   let revision = null;
   return {
     load() {
