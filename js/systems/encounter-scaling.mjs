@@ -29,7 +29,9 @@ function composition(definition, partySize) {
     return Object.entries(definition.perHero).flatMap(([key, count]) => Array(count * partySize).fill(key));
   }
   const reinforcements = definition.reinforcements ?? [];
-  return [...definition.base, ...reinforcements.slice(0, partySize - 1)];
+  const extra = Object.entries(definition.perExtraHero ?? {})
+    .flatMap(([key, count]) => Array(count * Math.max(0, partySize - 1)).fill(key));
+  return [...definition.base, ...reinforcements.slice(0, partySize - 1), ...extra];
 }
 
 export function buildEncounter(id, party) {
@@ -38,8 +40,8 @@ export function buildEncounter(id, party) {
   const size = { partySize: party.length, level: averageLevel(party) };
   const roster = composition(definition, party.length).map((key, index) => {
     const unit = scaleFoe(key, definition.profile, size);
-    return { ...unit, name: definition.profile === 'boss' ? unit.name : unit.name + ' ' + (index + 1) };
+    return { ...unit, name: REGION_FOES[key].boss ? unit.name : unit.name + ' ' + (index + 1) };
   });
   const coins = definition.coinsPerHero ? definition.coinsPerHero * party.length : definition.coinsPerFoe * roster.length;
-  return { roster, reward: { coins: coins + size.level - 1, loot: definition.loot ?? null } };
+  return { roster, reward: { coins: coins + size.level - 1, loot: definition.loot ?? null, xp: definition.xp } };
 }

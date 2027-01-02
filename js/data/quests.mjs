@@ -44,5 +44,11 @@ export const QUESTS = Object.freeze({
     summary: 'Preguntar a la obrera por el préstamo y comprobar dónde se dejó el estuche de calibración.',
     objective: { kind: 'flags', ids: ['prestamo-herramientas', 'estuche-calibracion'], unit: 'pasos comprobados' },
     reward: { kind: 'book', book: 'strength' }
+  },
+  'precio-del-silencio': {
+    title: 'El precio del silencio', kind: 'side', giver: { map: 'cazal-streets', npc: 'centinela-retirado' },
+    summary: 'Localizar el edificio del callejón, examinar las cuentas de la banda, derrotar al mafioso y volver con el guardia retirado.',
+    objective: { kind: 'flags', ids: ['cuentas-extorsion'], encounters: ['mafioso'], unit: 'objetivos cumplidos' },
+    reward: { kind: 'coins', coins: 14 }
   }
 });

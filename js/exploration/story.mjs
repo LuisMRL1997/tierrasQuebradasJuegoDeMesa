@@ -56,6 +56,9 @@ export function open(state, map, item) {
   const key = usedKey(state, map, item);
   const first = !state.used.includes(key);
   let next = first ? { ...applyEffects(state, item.effects), used: [...state.used, key] } : state;
+  if (!first && item.kind === 'clue') {
+    next = applyEffects(next, item.effects?.filter(effect => effect.startsWith('set:')));
+  }
   if (first && item.kind === 'pickup') next = applyEffects(next, [`give:${item.id}`]);
   return { state: next, page: page(next, item, item.nodes?.[0]) };
 }
@@ -73,6 +76,6 @@ export function pass(state, map, transition) {
   const passable = state.unlocked.includes(key) || state.unlocked.includes(transition.id)
     || meets(state, transition.requires);
   if (!passable) return { state, allowed: false };
-  const remember = transition.requires?.length && !state.unlocked.includes(key);
+  const remember = (transition.hidden || transition.requires?.length) && !state.unlocked.includes(key);
   return { state: remember ? { ...state, unlocked: [...state.unlocked, key] } : state, allowed: true };
 }

@@ -983,9 +983,13 @@
     3.4,
     1.6
    ]
-  }
+  },
+  {"id":"caseron-abandonado","type":"casa_ladrillo","x":27.8,"z":-22.3,"size":[4,3.6,2.8],"options":{"condition":"ruinosa"}},
+  {"id":"boca-derrumbe","type":"boca_cueva","x":28.3,"z":-20.3,"size":[2.5,1.8,0.8]},
+  {"id":"ladrillos-derrumbe","type":"roca_suelta","x":29.2,"z":-19.6,"solid":false,"options":{"shape":"guijarros"}}
  ],
  "spawns": [
+  {"id":"derrumbe-cuevas","x":28.2,"z":-19.5,"rotation":0},
   {
    "id": "plaza",
    "x": -2,
@@ -1784,6 +1788,8 @@
      "options": [
       {"text":"¿Reconocéis las marcas de los fardos? — «Cotejadlas en el mercado, el almacén y el canal. Buscad tres ondas.»","requires":["!quest:contrabando-cazal:accepted","!quest:contrabando-cazal:done"],"effects":["quest:contrabando-cazal:accepted"]},
       {"text":"Las tres ondas enlazan el mercado, el almacén y el canal. — «Quedaos el sello. Yo llevaré el informe.»","requires":["ready:contrabando-cazal"],"effects":["quest:contrabando-cazal:done"]},
+      {"text":"¿Quién cobra por el silencio? — «Entrad en el edificio del callejón. Encontrad las cuentas y poned fin a las amenazas.»","requires":["!quest:precio-del-silencio:accepted","!quest:precio-del-silencio:done"],"effects":["quest:precio-del-silencio:accepted"]},
+      {"text":"Tenemos las cuentas y el jefe ha caído. — «Los comerciantes han reunido una paga. Os la habéis ganado.»","requires":["ready:precio-del-silencio"],"effects":["quest:precio-del-silencio:done"]},
       {
        "text": "Hasta luego."
       }
@@ -2085,6 +2091,16 @@
    "prompt": "Entrar en el edificio",
    "target": "cazal-mafia-house",
    "spawn": "entrada"
+  },
+  {
+   "id":"derrumbe-cuevas",
+   "x":28.3,
+   "z":-20,
+   "radius":0.85,
+   "prompt":"Colarse por el derrumbe",
+   "target":"cazal-rat-caves",
+   "spawn":"entrada",
+   "hidden":true
   },
   {
    "id": "salida-region",

@@ -28,7 +28,8 @@ export const MAPS = [
     "count": 3,
     "hp": 7,
     "dmg": 2,
-    "reward": 18
+    "reward": 18,
+    "xp": 50
   },
   {
     "title": "II · El túnel de las fábricas",
@@ -67,7 +68,8 @@ export const MAPS = [
     "count": 4,
     "hp": 10,
     "dmg": 2,
-    "reward": 24
+    "reward": 24,
+    "xp": 60
   },
   {
     "title": "III · La cámara subterránea",
@@ -94,7 +96,8 @@ export const MAPS = [
     "count": 4,
     "hp": 13,
     "dmg": 3,
-    "reward": 30
+    "reward": 30,
+    "xp": 60
   },
   {
     "title": "IV · La fundición",
@@ -133,7 +136,8 @@ export const MAPS = [
     "count": 4,
     "hp": 17,
     "dmg": 4,
-    "reward": 38
+    "reward": 38,
+    "xp": 60
   },
   {
     "title": "V · El pozo de las voces",
@@ -168,6 +172,7 @@ export const MAPS = [
     "count": 4,
     "hp": 21,
     "dmg": 5,
-    "reward": 48
+    "reward": 48,
+    "xp": 60
   }
 ];

@@ -1,4 +1,8 @@
 // Resolución de encuentros: el orden de limpieza precede al resultado jugable.
+import { awardExperience } from '../campaign/experience.mjs';
+import { ENCOUNTERS } from '../data/encounter-scaling.mjs';
+import { regionZone } from '../exploration/region-encounters.mjs';
+
 export function createCombatOutcome(context, {
   MAPS, alive, log, spawn63, enforceHerbalLinks, advancePartyLevel, radiationDeaths=()=>{},
   syncPartyAura, reconcileEcho, clearEchoAfterResult, cleanupEther,
@@ -27,12 +31,12 @@ export function createCombatOutcome(context, {
     for (const e of state.enemies) {
       if (e.owner57 && alive(e) && !livingOwner(e.owner57)) {
         e.hp = 0;
-        log(e.name + ' desaparece al caer su zahorí.');
+        log(e.foeKind === 'rat' ? e.name + ' huye a la madriguera.' : e.name + ' desaparece al caer su zahorí.');
       }
     }
   }
 
-  function decideOutcome() {
+  function decideOutcome(id) {
     releaseOrphanedUnits();
     radiationDeaths();
     enforceHerbalLinks();
@@ -44,10 +48,20 @@ export function createCombatOutcome(context, {
     }
     if (state.enemies.some(alive)) return false;
     state.phase = state.stage === MAPS.length - 1 ? 'won' : 'victory';
-    advancePartyLevel(state.party);
+    const combat = state.exploration?.combat;
+    const zone = combat && regionZone(combat.scenario, combat.encounter);
+    const experience = state.exploration
+      ? awardExperience(state, id, state.encounterReward?.xp ?? (zone ? ENCOUNTERS[zone.encounter].xp : MAPS[state.stage].xp ?? 0))
+      : null;
+    const levels = state.exploration ? experience?.levels ?? 0 : 1;
+    if (!state.exploration) advancePartyLevel(state.party);
     const reward = state.encounterReward?.coins ?? MAPS[state.stage].reward;
     state.gold += reward;
-    log('Encuentro superado. El grupo sube de nivel y recibe ' + reward + ' monedas.');
+    if (!state.exploration) log('Encuentro superado. El grupo sube de nivel y recibe ' + reward + ' monedas.');
+    else {
+      log(`Encuentro superado. El grupo recibe ${experience?.xp ?? 0} XP y ${reward} monedas.`);
+      if (levels) log(`El grupo sube de nivel: +${levels}.`);
+    }
     return true;
   }
 
@@ -83,7 +97,7 @@ export function createCombatOutcome(context, {
     cleanupTempest();
     cleanupDistortion();
     cleanupWild();
-    const done = decideOutcome();
+    const done = decideOutcome(id);
     restoreDistortionAfterResult(done);
     clearEchoAfterResult();
 

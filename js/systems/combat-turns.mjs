@@ -159,8 +159,10 @@ syncPartyAura();
     onActor(f,'Turno del familiar');
     let t=state.enemies.filter(alive).sort((a,b)=>distance(a,f)-distance(b,f))[0];
     if(!t)break;
-    if(distance(f,t)>2&&!f.stationary){let r=reachable(f,2).sort((a,b)=>distance(a,t)-distance(b,t))[0];
+    const rat = f.foeKind === 'rat';
+    const range = rat ? f.range : 2;
+    if(distance(f,t)>range&&!f.stationary){let r=reachable(f,rat ? f.mobility50 : 2).sort((a,b)=>distance(a,t)-distance(b,t))[0];
     if(r&&distance(r,t)<distance(f,t)){f.x=r.x;
     f.y=r.y}}
-    if(distance(f,t)<=2){let v=damage(t,f.dmg);
+    if(distance(f,t)<=range){let v=damage(t,f.dmg);
     log(f.name+' inflige '+v+' a '+t.name+'.');if(f.venomous&&v>0)applySnakeVenom(t,{alive,log})}}}

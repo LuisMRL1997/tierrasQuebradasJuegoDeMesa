@@ -4,6 +4,7 @@ import * as enemyGeneration from './enemy-generation.mjs';
 import * as enemyStats from './enemy-stats.mjs';
 import * as enemyRepertoires from './enemy-repertoires.mjs';
 import {order51 as buildInitiative} from './combat-turns.mjs';
+import { summonCrownRats } from './rat-summons.mjs';
 
 // Preparación enemiga compartida por los encuentros, las invocaciones y las migraciones.
 export function createEncounterEnemies(context, {C, enemyRules, isUlt, specs57, labels57, random = () => Math.random()}) {
@@ -247,6 +248,7 @@ export function createEncounterSystem(context,{
         Object.assign(pet,petCell(context,state.enemies.find(e=>e.id===pet.owner57)));
       }
     }
+    summonCrownRats(state, (x, y) => (0, context.free)(x, y), message => (0, context.log)(message));
     order51();
     state.active=0;
     context.selected='move';

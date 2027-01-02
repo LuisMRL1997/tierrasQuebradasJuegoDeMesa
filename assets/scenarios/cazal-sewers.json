@@ -2301,7 +2301,14 @@
    "x": -11,
    "z": -17,
    "id": "barrel-b2-3"
-  }
+  },
+  {"id":"colector-paso-sur","type":"rejilla_paso","x":1,"z":8.7,"size":[1.5,0.07,2.4]},
+  {"id":"colector-tuberia-sur","type":"tuberia","x":3.4,"z":10,"size":[3.6,2,0.4],"solid":false},
+  {"id":"colector-tuberia-oeste","type":"tuberia","x":-17.3,"z":9,"size":[3,2,0.4],"rotation":90,"solid":false},
+  {"id":"distribuidor-compuerta","type":"reja","x":8.4,"z":-16,"size":[2.4,2.2,0.1],"solid":false},
+  {"id":"distribuidor-paso","type":"rejilla_paso","x":9,"z":-14,"size":[1.4,0.07,2.2]},
+  {"id":"poza-depredador","type":"charco","x":14.3,"z":-19,"size":[3.3,0.04,2.6]},
+  {"id":"restos-depredador","type":"roca_suelta","x":15,"z":-18.5,"options":{"shape":"guijarros"},"solid":false}
  ],
  "spawns": [
   {
@@ -2320,11 +2327,15 @@
    "prompt": "Subir a la calle",
    "target": "cazal-streets",
    "spawn": "desde-alcantarillas"
-  }
+  },
+  {"id":"paso-mantenimiento","x":16,"z":-19,"radius":1,"prompt":"Subir por el registro de mantenimiento","target":"cazal-streets","spawn":"desde-alcantarillas","hidden":true,"requires":["flag:registrado-registro-compuerta"]}
  ],
  "interactions": [
   {"id":"sello-canal","x":-12,"z":0,"radius":1.15,"prompt":"Examinar: Sello de tres ondas","title":"Sello de tres ondas","text":"Tres ondas idénticas a las del mercado marcan un listón junto al quiebro del muro.","kind":"clue","hidden":true,"effects":["set:sello-canal"]},
   {"id":"alijo-canaleros","x":-10,"z":1,"radius":1.05,"prompt":"Registrar: Alijo del canal","title":"Alijo del canal","text":"En el hueco del listón hay una paga envuelta en papel encerado.","kind":"chest","hidden":true,"requires":["flag:sello-canal"]},
+  {"id":"ratas-colector","x":1,"z":8,"radius":1.35,"prompt":"Acercarse al colector","title":"Ratas del colector","text":"Unas ratas saltan entre los peldaños de la pasarela.","kind":"encounter"},
+  {"id":"serpientes-compuerta","x":9,"z":-14,"radius":1.35,"prompt":"Acercarse al distribuidor","title":"Serpientes del distribuidor","text":"Varias serpientes se enroscan detrás de la compuerta.","kind":"encounter"},
+  {"id":"registro-compuerta","x":16,"z":-17,"radius":1.15,"prompt":"Registrar el compartimento","title":"Registro de mantenimiento","text":"La lata del pocero contiene un frasco sellado y la manivela del registro superior.","kind":"chest","hidden":true},
   {
    "id": "serpientes",
    "x": -14,
@@ -2342,7 +2353,7 @@
    "radius": 1.3,
    "prompt": "Acercarse al agua",
    "title": "Guarida inundada",
-   "text": "Marcas de garras en el ladrillo. Algo muy grande duerme aquí.",
+   "text": "La corriente dibuja ondas alrededor de un costillar. El ladrillo tiene marcas de dientes.",
    "kind": "encounter",
    "hidden": true
   },
@@ -2381,6 +2392,8 @@
    },
    "obstacleKind": "crate",
    "keepScenery": true
-  }
+  },
+  {"id":"colector-sur","name":"Pasarela del colector","region":{"x":-4,"z":3,"columns":10,"rows":10},"obstacleKind":"barrel","keepScenery":true},
+  {"id":"distribuidor","name":"Distribuidor inundado","region":{"x":4,"z":-20,"columns":10,"rows":10},"obstacleKind":"crate","keepScenery":true}
  ]
 }

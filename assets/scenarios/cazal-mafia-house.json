@@ -999,7 +999,12 @@
    "x": 6.8,
    "z": -13,
    "id": "desk-b2-1"
-  }
+  },
+  {"id":"cajas-ondas","type":"crate","x":11.8,"z":1,"scale":0.9},
+  {"id":"fardos-retenidos","type":"crate","x":11.8,"z":2.05,"scale":0.75},
+  {"id":"mesa-vigilancia","type":"table","x":-11.4,"z":5.4},
+  {"id":"registro-despacho","type":"bookshelf","x":3.6,"z":-13.8,"rotation":180},
+  {"id":"reserva-revestimiento","type":"crate","x":-1.6,"z":-13.5,"scale":0.65}
  ],
  "spawns": [
   {
@@ -1028,8 +1033,9 @@
    "radius": 1.3,
    "prompt": "Leer el libro",
    "title": "Libro de cuentas",
-   "text": "Deudas, amenazas y una lista de la compra muy detallada.",
-   "kind": "clue"
+   "text": "Cuotas de silencio, amenazas y fechas de cobro. Las remesas del canal llevan las mismas tres ondas que los fardos.",
+   "kind": "clue",
+   "effects": ["set:cuentas-extorsion"]
   },
   {
    "id": "almacen-botin",
@@ -1038,7 +1044,7 @@
    "radius": 1.3,
    "prompt": "Examinar",
    "title": "Almacén de la banda",
-   "text": "Cajas sin etiqueta y olor a tabaco.",
+   "text": "Debajo de la lona asoman herramientas, tabaco y fardos marcados con tres ondas.",
    "kind": "examine"
   },
   {
@@ -1049,8 +1055,12 @@
    "prompt": "Presentarse ante el mafioso",
    "title": "Despacho del jefe",
    "text": "Un sillón se gira despacio. «Qué maleducados. No habéis llamado.»",
-   "kind": "encounter"
-  }
+   "kind": "encounter",
+   "hidden": true
+  },
+  {"id":"vigilantes","x":-9,"z":5,"radius":1.45,"prompt":"Acercarse al puesto","title":"Puesto de vigilancia","text":"Un vigilante aparta la silla. «¿Quién demonios os ha dejado entrar?»","kind":"encounter"},
+  {"id":"cobradores","x":10,"z":0,"radius":1.45,"prompt":"Acercarse a los fardos","title":"Cobradores de la banda","text":"«¡Tenemos intrusos! Proteged las cajas.»","kind":"encounter"},
+  {"id":"reserva-banda","x":0,"z":-13,"radius":1.05,"prompt":"Registrar el doble fondo","title":"Reserva de la banda","text":"La madera hueca del revestimiento guarda una pequeña reserva para los sobornos.","kind":"chest","hidden":true,"requires":["encounter:mafioso"]}
  ],
  "combatRegions": [
   {
@@ -1064,6 +1074,8 @@
    },
    "obstacleKind": "crate",
    "keepScenery": true
-  }
+  },
+  {"id":"puesto-oeste","name":"Puesto de vigilancia","region":{"x":-13,"z":0,"columns":10,"rows":10},"obstacleKind":"crate","keepScenery":true},
+  {"id":"mercancia-robada","name":"Mercancía robada","region":{"x":5,"z":-5,"columns":10,"rows":10},"obstacleKind":"crate","keepScenery":true}
  ]
 }

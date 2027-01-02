@@ -1,5 +1,6 @@
 // Panel de personajes y tienda al explorar. Reutiliza las vistas del refugio; no calcula reglas.
 import { itemSaleValue, sellItem, sellLoot } from '../campaign/rewards.mjs';
+import { groupExperience, partialExperience, XP_PER_LEVEL } from '../campaign/experience.mjs';
 import { ITEMS } from '../data/items.mjs';
 import { assignLoot, giveItem, giveRelic, unassignedLoot } from '../campaign/spoils.mjs';
 import { sellGear, toggleAccessory } from '../campaign/unique-gear-actions.mjs';
@@ -64,8 +65,11 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
     }).join('');
   }
 
-  function stats(unit) {
-    return `<section class="panel"><p>Nivel ${unit.level} · ${unit.upgrade || 0} punto(s) por asignar</p>${ATTR.map((name, i) =>
+  function stats(unit, state) {
+    const partial = partialExperience(state);
+    return `<section class="panel"><p>Nivel ${unit.level} · ${unit.upgrade || 0} punto(s) por asignar</p>
+      <p>${groupExperience(state)} XP acumulados · Faltan ${XP_PER_LEVEL - partial} XP para el siguiente nivel.</p>
+      <progress aria-label="Experiencia para el siguiente nivel" max="${XP_PER_LEVEL}" value="${partial}"></progress>${ATTR.map((name, i) =>
       `<div class="alloc-row"><div><strong>${esc(name)}</strong></div><b>${views.attrLabel(unit, i)}</b><button type="button" data-up="${unit.id},${i}" aria-label="Aumentar ${esc(name)}" ${unit.upgrade ? '' : 'disabled'}>+</button></div>`
     ).join('')}${views.previewStats(unit)}</section>`;
   }
@@ -155,7 +159,7 @@ export function createManagePanel({document, views, domain, catalogs, mode, init
       select.onchange = event => { selected = event.target.value; own(event); render(); };
       return lock(unit);
     }
-    $('#campbody').innerHTML = bodies[tab](unit);
+    $('#campbody').innerHTML = bodies[tab](unit, state);
     bind(unit);
     lock(unit);
   }

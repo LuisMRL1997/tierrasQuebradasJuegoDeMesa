@@ -30,6 +30,9 @@ export function validateRegion(data) {
   }
   for (const [id, quest] of Object.entries(quests)) {
     require(inMap(quest.giver.map, 'npcs', quest.giver.npc), 'quest.' + id + '.giver', quest.giver.npc);
+    for (const target of quest.objective?.encounters ?? []) {
+      require(region.encounters.some(zone => zone.interaction === target), 'quest.' + id + '.objective', target);
+    }
     for (const target of quest.objective?.ids ?? []) {
       const exists = quest.objective.kind === 'encounters'
         ? region.encounters.some(zone => zone.interaction === target)
@@ -58,10 +61,11 @@ export function validateRegion(data) {
   for (const [key, entry] of Object.entries(encounters)) {
     require(has(profiles, entry.profile), 'encounter.' + key + '.profile', entry.profile);
     if (entry.loot) require(has(lootTables, entry.loot), 'encounter.' + key + '.loot', entry.loot);
-    for (const foe of [...(entry.base ?? []), ...(entry.reinforcements ?? []), ...Object.keys(entry.perHero ?? {})]) {
+    const counts = [...Object.entries(entry.perHero ?? {}), ...Object.entries(entry.perExtraHero ?? {})];
+    for (const foe of [...(entry.base ?? []), ...(entry.reinforcements ?? []), ...counts.map(([foe]) => foe)]) {
       require(has(foes, foe), 'encounter.' + key + '.foe', foe);
     }
-    for (const [foe, count] of Object.entries(entry.perHero ?? {})) {
+    for (const [foe, count] of counts) {
       require(Number.isInteger(count) && count > 0, 'encounter.' + key + '.count', foe);
     }
     require(Boolean(entry.perHero || entry.base?.length), 'encounter.' + key + '.composition', key);

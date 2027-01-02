@@ -1,4 +1,5 @@
 import { BARYON_SPECIALIZATION_LEVELS, TEMPEST_LEVEL } from '../data/player-progression.mjs';
+import { isCrownRat } from './rat-summons.mjs';
 // Reglas de Barión: especializaciones, creaciones y riesgo caótico.
 export function createBaryonRules(context, random = () => Math.random()) {
   function chaosCount(p){
@@ -214,7 +215,7 @@ export function createBaryonRules(context, random = () => Math.random()) {
     }
     if(k.startsWith('familiar_')){
       const element=k.slice(9),v=context.CJ_SPEC[element];
-      context.state.fam=context.state.fam.filter(f=>f.owner!==p.id||f.herbal||f.hydraHead||f.spider||f.distExtra);
+      context.state.fam=context.state.fam.filter(f=>f.owner!==p.id||f.herbal||f.hydraHead||f.spider||f.distExtra||isCrownRat(f));
       context.state.fam.push({id:'f'+p.id,owner:p.id,name:v.familiar,element,icon:v.icon,x,y,hp:v.hp+n-1+(0,context.conjMastery)(p),max:v.hp+n-1+(0,context.conjMastery)(p),dmg:v.dmg+n-1+(0,context.conjMastery)(p),move:v.move,range:v.range,armor:element==='earth'?1:0,taunt:element==='earth'?1:0,manual:true,moved:false,acted:false});
       (0,context.log)(p.name+' invoca a '+v.familiar+'.');
       return

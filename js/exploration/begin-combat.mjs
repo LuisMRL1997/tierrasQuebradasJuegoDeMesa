@@ -13,8 +13,7 @@ export function beginEncounterCombat(request, state, domain) {
   const block = side ? sideBlock(state) : encounterBlock(state, stage);
   if (block) throw new Error(block);
   // Tras una victoria se llega con lo que quedó. Antes de la primera victoria no hay desgaste que heredar.
-  // Cada victoria sube de nivel al grupo.
-  const fought = state.phase === 'victory' || state.party.some(unit => unit.level > 1);
+  const fought = state.phase === 'victory' || !!state.campaignExperience || state.party.some(unit => unit.level > 1);
   const vitals = fought && (side || state.phase === 'victory') ? state.party.map(({ fv, armorDur }) => ({ fv, armorDur })) : null;
   if (!side && domain.campOperations.advanceMission(state, { allowPending: true }) !== 'encounter') {
     throw new Error('La campaña no puede avanzar.');
@@ -22,6 +21,7 @@ export function beginEncounterCombat(request, state, domain) {
   if (side) state.side = side;
   const plan = planDeployment(map, participants, encounter?.roster.length ?? enemyCount(MAPS[state.stage], participants.length));
   const goldBefore = state.gold;
+  state.exploration = exploration;
   domain.newEncounter({
     walls: plan.obstacles,
     party: plan.participants.map(item => item.cell),

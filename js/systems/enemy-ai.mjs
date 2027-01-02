@@ -10,6 +10,7 @@ import {
 } from '../data/throwables.mjs';
 import { prepareFoeStrike, resolveFoeStrike } from './region-foe-strikes.mjs';
 import { approachCell, beginEnemyTargeting, endEnemyTargeting, interceptedTarget } from './enemy-turn-targets.mjs';
+import { callBurrowRat } from './rat-summons.mjs';
 
 const BOARD_SIZE = 10;
 const MAX_ENEMY_COUNT = 80;
@@ -825,6 +826,7 @@ export function createEnemyAI(context, deps) {
     const state = context.state;
     if (!alive(e) || e.plant61 || e.stationary62) return;
     onCombatActor?.(state, e, 'Turno enemigo');
+    callBurrowRat(state, e, free, log);
     if (e.sleep62) delete e.sleep62;
     let budget33 = enemyBudget33(e) + (e.haste62 || 0);
     if (e.acSleepActions) {

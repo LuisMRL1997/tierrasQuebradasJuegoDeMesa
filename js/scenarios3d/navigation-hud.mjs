@@ -89,7 +89,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
   const markersFor = (data, map) => {
     const goals = [...data.targets.values()].flat().filter(point => point.map === map.id
       && (data.journal.find(entry => entry.id === point.quest).status === 'active' || point.quest === data.followed?.id));
-    const route = data.followed && routeDoor(data.known, map.id, data.targets.get(data.followed.id));
+    const route = data.followed && routeDoor(data.known, map.id, data.targets.get(data.followed.id), data.state);
     return [
       ...mapPlaces(data.state, map),
       ...goals.map(point => ({

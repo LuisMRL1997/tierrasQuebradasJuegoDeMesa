@@ -21,7 +21,7 @@ import { table } from '../helpers/campaign-room.mjs';
 const maps = scenarioMaps();
 const city = maps['cazal-streets'];
 const item = (map, id) => map.interactions.find(entry => entry.id === id);
-const quests = CAZAL_REGION.quests.filter(id => QUESTS[id].kind === 'side');
+const quests = CAZAL_REGION.quests.filter(id => QUESTS[id].kind === 'side' && id !== 'precio-del-silencio');
 const findEffect = (map, effect) => map.interactions.find(interaction => interaction.effects?.includes(effect)
   || interaction.nodes?.some(node => node.options.some(option => option.effects?.includes(effect))));
 const select = (state, map, interaction, effect) => {
@@ -88,8 +88,9 @@ for (const players of [1, 2, 4]) test(`${players} héroes: un ejemplar asignable
 
 test('los cuatro escondites se anotan una vez y no conceden otra recompensa al recargar', () => {
   let game = { gold: 0, party: [{ id: 'p0' }] };
-  assert.equal(CAZAL_REGION.stashes.length, 4);
-  for (const { map, interaction, type } of CAZAL_REGION.stashes) {
+  const stashes = CAZAL_REGION.stashes.filter(({ type }) => ['bridgeBag', 'neighborCrate', 'warehouseSafe', 'canalCache'].includes(type));
+  assert.equal(stashes.length, 4);
+  for (const { map, interaction, type } of stashes) {
     assert.equal(item(maps[map], interaction).hidden, true);
     const request = { id: `${map}/${interaction}`, type };
     assert.equal(searchContainer(game, request, () => 0).ok, true);

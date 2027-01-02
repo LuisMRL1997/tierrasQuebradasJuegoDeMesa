@@ -17,6 +17,7 @@ const foe = entry => Object.freeze({
 export const REGION_FOES = Object.freeze({
   serpent: foe({ name: 'Serpiente', hp: 3, dmg: 1, venomous: true, agility: 3 }),
   rat: foe({ name: 'Rata', hp: 3, dmg: 1, agility: 4 }),
+  ratPrince: foe({ name: 'Príncipe Rata', boss: true, hp: 5, dmg: 3, armor: 1, armorDur: 3, agility: 3, actions: 2 }),
   sewerCrocodile: foe({ name: 'Cocodrilo de las alcantarillas', boss: true, hp: 22, dmg: 3, armor: 1, armorDur: 3, actions: 2, skills: ['deathRoll', 'crushingJaws'] }),
   thug: foe({ name: 'Malandro', hp: 7, dmg: 2, skills: ['lowBlow'] }),
   knifer: foe({ name: 'Navajero', hp: 5, dmg: 2, mobility: 3, agility: 4, skills: ['slash'] }),

@@ -206,7 +206,7 @@ const mapShape = shape({
   }), LIMITS.list),
   'transitions?': list(shape({
     ...point, radius: number(0.3, 6), prompt: text(80), 'target?': id, 'spawn?': id,
-    'requires?': conditions, 'lockedText?': text(200)
+    'requires?': conditions, 'lockedText?': text(200), 'hidden?': boolean
   }), LIMITS.list),
   'combatZones?': list(shape({ id, ...rect }), LIMITS.list),
   'encounters?': list(shape({

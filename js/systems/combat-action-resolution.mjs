@@ -1,4 +1,5 @@
 import { isRegionBoss } from '../data/region-foes.mjs';
+import { isCrownRat } from './rat-summons.mjs';
 // Reglas extraídas del motor histórico. Las dependencias se reciben de la sesión vigente.
 
 export function resolveBase(context, x, y){
@@ -328,7 +329,7 @@ function dispatchAction(context,p,k,t,x,y,st,dragging38){
       t.armor=Math.max(0,t.armor-1);
       break;
     case 'beetle':
-      context.state.fam=context.state.fam.filter(f=>f.owner!==p.id||f.turret32);
+      context.state.fam=context.state.fam.filter(f=>f.owner!==p.id||f.turret32||isCrownRat(f));
       context.state.fam.push({id:'f'+p.id,owner:p.id,name:'Escarabajo',x,y,hp:6+(hasTalent(p,'signature')?3:0),max:6+(hasTalent(p,'signature')?3:0),dmg:3+Math.floor(effectiveAttr(p,8)/3)+(hasTalent(p,'signature')?2:0),armor:0,taunt:1});
       log(p.name+' despliega su familiar.');
       break;
