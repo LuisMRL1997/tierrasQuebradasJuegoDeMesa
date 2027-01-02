@@ -112,7 +112,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
 
   function placement(owner, aim, skill, margin) {
     const to = along(owner, aim, skill.range);
-    if (!space.free(to.x, to.z, owner.y, margin) || space.walls(owner, aim, skill.range, margin, barriers) !== Infinity
+    if (!space.free(to.x, to.z, owner.y, margin) || space.walls(to, aim, 0, margin, barriers) !== Infinity
+        || space.walls(owner, aim, skill.range, 0, barriers) !== Infinity
         || units.some(unit => unit.hp > 0 && distance(unit, to) <= unit.radius + margin)) return;
     return { ...to, y: space.ground(to) };
   }

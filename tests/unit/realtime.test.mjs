@@ -195,6 +195,29 @@ test('Sanación sin heridos y barrera contra un muro no gastan FV ni activan enf
   assert.equal(mage.barriers.length, 1);
 });
 
+test('Barrera de Éter aplica el margen al destino, no junto al lanzador', () => {
+  const blocked = game => {
+    assert.equal(game.cast('barrier'), false);
+    assert.equal(game.hero.fv, game.hero.maxFv);
+    assert.equal(game.hero.cooldowns.barrier, undefined);
+    assert.equal(game.barriers.length, 0);
+  };
+  const wall = { x: 0.35, z: 0, width: 0.1, depth: 2 };
+  const scenario = { ...kitOptions('evocador'), map: map([wall]) };
+  const mage = setup([], scenario);
+  blocked(mage);
+  mage.setIntent({ aimX: -1, aimZ: 0 });
+  assert.ok(mage.cast('barrier'));
+  assert.equal(mage.barriers[0].x, -2);
+
+  const parallel = setup([], scenario);
+  parallel.setIntent({ aimX: 0, aimZ: 1 });
+  assert.ok(parallel.cast('barrier'));
+  assert.equal(parallel.barriers[0].z, 2);
+
+  blocked(setup([], { ...scenario, map: map([{ ...wall, x: 2.35 }]) }));
+});
+
 test('los atributos originales conservan sus presupuestos, recursos y efectos de combate', () => {
   const stats = unitStats({ fuerza: 8, intelecto: 5, astucia: 6, versatilidad: 4, maestria: 3 });
   assert.deepEqual([stats.equipmentBudget, stats.relicSlots, stats.learningBudget], [8, 4, 6]);
