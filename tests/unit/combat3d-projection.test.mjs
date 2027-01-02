@@ -201,6 +201,7 @@ test('si el 3D no se descarga, reintentar recarga la página en vez de repetir e
 test('el botón Omitir conserva su identidad mientras avanza la reproducción', () => {
   let skipCalls = 0;
   let doneCalls = 0;
+  const barkBeats = [];
   let controls;
   const bar = {
     classList: { toggle() {} }, setAttribute() {}, remove() {},
@@ -225,16 +226,20 @@ test('el botón Omitir conserva su identidad mientras avanza la reproducción', 
     globalThis.matchMedia = () => ({ matches: true });
     BattleView.prototype.play.call(view, [
       { action: 'Primer golpe', side: 'Aliado', source: 'Ada' },
-      { action: 'Segundo golpe', side: 'Aliado', source: 'Ada' }
-    ], { enemies: [] }, () => { doneCalls++; });
+      { action: 'Segundo golpe', side: 'Aliado', source: 'Ada' },
+      { action: 'Tercer golpe omitido', side: 'Aliado', source: 'Ada' }
+    ], { enemies: [] }, () => { doneCalls++; }, { onBarkBeat: beat => barkBeats.push(beat[0].action) });
     const skip = bar.querySelector('[data-pb-skip]');
     const pause = bar.querySelector('[data-pb-pause]');
     bar.querySelector('[data-pb-next]').onclick();
     assert.equal(bar.querySelector('[data-pb-skip]'), skip, 'no se debe retirar un botón mientras se intenta pulsar');
     assert.equal(bar.querySelector('[data-pb-pause]'), pause);
-    assert.equal(bar.querySelector('.battle-playback-bar__step').textContent, '2/2');
+    assert.equal(bar.querySelector('.battle-playback-bar__step').textContent, '2/3');
     assert.equal(bar.querySelector('.bp-live-card__copy').textContent, 'Segundo golpe');
+    pause.onclick();
+    pause.onclick();
     skip.onclick();
+    assert.deepEqual(barkBeats, ['Primer golpe', 'Segundo golpe'], 'ni pausa ni omisión recuperan diálogos');
     assert.equal(skipCalls, 1);
     assert.equal(doneCalls, 1);
   } finally {

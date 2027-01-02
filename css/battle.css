@@ -791,3 +791,15 @@ button.bp-target-alert.is-in-range:hover {
     font-size: .72rem;
   }
 }
+
+
+.combat-notice--speech {
+  border-inline-start-color: #bc9edb;
+  background: #211b2bf2;
+}
+.combat-notice--speech strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #dec4f1;
+}
+.combat-notice--speech span { display: block; }
