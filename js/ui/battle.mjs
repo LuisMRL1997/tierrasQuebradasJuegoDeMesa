@@ -150,6 +150,21 @@ export class BattleView {
     bar.id = 'battlePlayback';
     bar.className = host === panelBody ? 'bp-live-card' : 'battle-playback-bar';
     bar.setAttribute('role', 'status');
+    // Los controles deben conservar su nodo DOM aunque pase al siguiente golpe.
+    bar.innerHTML = `<div class="bp-live-card__head">
+      <span class="battle-playback-bar__step"></span>
+      <strong></strong>
+    </div>
+    <p class="bp-live-card__copy"></p>
+    <div class="battle-playback-bar__keys">
+      <button type="button" data-pb-pause></button>
+      <button type="button" data-pb-next>Siguiente</button>
+      <button type="button" data-pb-skip>Omitir</button>
+    </div>`;
+    const stepLabel = bar.querySelector('.battle-playback-bar__step');
+    const sourceLabel = bar.querySelector('strong');
+    const copy = bar.querySelector('.bp-live-card__copy');
+    const pauseBtn = bar.querySelector('[data-pb-pause]');
     host.prepend(bar);
     const inertBranches = [];
     const disabledControls = [];
@@ -279,33 +294,23 @@ export class BattleView {
 
       const detail = describe(e);
       const resolution = detail === e.action ? detail : `${e.action} · ${detail}`;
-      bar.innerHTML = `<div class="bp-live-card__head">
-          <span class="battle-playback-bar__step">${index + 1}/${beats.length}</span>
-          <strong></strong>
-        </div>
-        <p class="bp-live-card__copy"></p>
-        <div class="battle-playback-bar__keys">
-          <button type="button" data-pb-pause></button>
-          <button type="button" data-pb-next>Siguiente</button>
-          <button type="button" data-pb-skip>Omitir</button>
-        </div>`;
-      bar.querySelector('strong').textContent = `${e.side} · ${e.source}`;
-      bar.querySelector('.bp-live-card__copy').textContent = [resolution, ...beat.slice(1).map(describe)].join(' · ');
-      const pauseBtn = bar.querySelector('[data-pb-pause]');
+      stepLabel.textContent = `${index + 1}/${beats.length}`;
+      sourceLabel.textContent = `${e.side} · ${e.source}`;
+      copy.textContent = [resolution, ...beat.slice(1).map(describe)].join(' · ');
       pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
-      pauseBtn.onclick = () => {
-        paused = !paused;
-        draw(false);
-      };
-      bar.querySelector('[data-pb-next]').onclick = next;
-      bar.querySelector('[data-pb-skip]').onclick = () => {
-        this.representation.skip();
-        stop();
-      };
 
       if (!paused) {
         timer = setTimeout(next, durations[index] / this.representation.speed);
       }
+    };
+    pauseBtn.onclick = () => {
+      paused = !paused;
+      draw(false);
+    };
+    bar.querySelector('[data-pb-next]').onclick = next;
+    bar.querySelector('[data-pb-skip]').onclick = () => {
+      this.representation.skip();
+      stop();
     };
     draw();
   }

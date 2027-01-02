@@ -594,24 +594,27 @@ def run(page, url):
     page.click("#resume")
     assert page.locator(".board").count()==1
     timed("equivalencia de reproducción", compare_playback, page, battle_fixture)
-    for phase, action in [("lost","Reintentar"),("victory","Siguiente encuentro"),("won","Volver al inicio")]:
-        return_to_archive(page)
-        fixture={**game,"phase":phase}
-        page.locator('input[type=file]').set_input_files({"name":phase+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
-        page.wait_for_selector("#go")
-        assert action in page.locator("#go").inner_text()
-        reach(page,"#go").click()
-        if phase=="won":
-            if not page.locator("#newGame").count():
-                enter_archive(page)
-            assert page.locator("#newGame").is_visible()
-        else:
-            if page.locator("#battlePlayback").is_visible():
-                page.get_by_text("Omitir",exact=True).click()
-            assert page.locator(".board").count()==1
-    assert free_fixture is not None, "La prueba necesita una casilla libre junto al héroe"
+    # El control «Omitir» no debe desaparecer por el reloj de reproducción mientras se pulsa.
+    # La reproducción automática ya se comprueba por separado en compare_playback.
     page.emulate_media(reduced_motion="reduce")
     try:
+        for phase, action in [("lost","Reintentar"),("victory","Siguiente encuentro"),("won","Volver al inicio")]:
+            return_to_archive(page)
+            fixture={**game,"phase":phase}
+            page.locator('input[type=file]').set_input_files({"name":phase+".json","mimeType":"application/json","buffer":json.dumps(fixture).encode()})
+            page.wait_for_selector("#go")
+            assert action in page.locator("#go").inner_text()
+            reach(page,"#go").click()
+            if phase=="won":
+                if not page.locator("#newGame").count():
+                    enter_archive(page)
+                assert page.locator("#newGame").is_visible()
+            else:
+                if page.locator("#battlePlayback").is_visible():
+                    page.get_by_text("Omitir",exact=True).click()
+                assert not page.locator("#battlePlayback").is_visible()
+                assert page.locator(".board").count()==1
+        assert free_fixture is not None, "La prueba necesita una casilla libre junto al héroe"
         for hero in free_fixture["party"]:
             hero["inventory"].update(shuriken=1, disc=1, tomahawk=1)
         timed("combate libre", check_free_combat, page, free_fixture)
