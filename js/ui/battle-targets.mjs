@@ -1,6 +1,19 @@
 // Selección de objetivos y confirmación; la acción original sigue en el motor.
 import { isTouchSelection } from '../combat3d/tile-highlights.mjs';
 
+
+export function previewDetails(result = {}) {
+  const area = result.area?.length;
+  const steps = result.path?.length;
+  return [
+    result.baseDamage != null && `Daño base: ${result.baseDamage} PS (antes de modificadores)`,
+    result.healing != null && `Curación estimada: ${result.healing} PS`,
+    result.destination && `Destino: ${result.destination.x + 1}, ${result.destination.y + 1}`,
+    steps && `${steps} ${steps === 1 ? 'paso' : 'pasos'}`,
+    area && `${area} ${area === 1 ? 'objetivo previsto' : 'objetivos previstos'}`
+  ].filter(Boolean);
+}
+
 export function createInlineConfirmation({ root, board, center, document }) {
   return ({ title, copy, tile, onConfirm, onCancel }) => {
     root.querySelector('#battleConfirm')?.remove();
@@ -40,7 +53,7 @@ export function createInlineConfirmation({ root, board, center, document }) {
   };
 }
 
-export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,showInlineConfirm,refresh,run,skillDef,cancel}) {
+export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,showInlineConfirm,refresh,run,skillDef,cancel,previewTile}) {
   for (const b of board.children) {
     const original = b.onclick;
     b.onclick = ev => {
@@ -57,9 +70,11 @@ export function bindTargetConfirmation({board,p,skill,currentSkill,valid,at,show
       const execute = () => run(used[0], () => original?.call(b, ev), attack || currentSkill, { x, y });
       const coarse = b.ownerDocument?.defaultView?.matchMedia('(pointer: coarse)').matches;
       if (attack && !isTouchSelection(ev, coarse)) return execute();
+      const prediction = previewDetails(previewTile?.(attack || currentSkill, x, y) ?? {});
+      const copy = `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${used[3] || 0} FV base. ${used[4] || ''}`.trim();
       showInlineConfirm({
         title: used[0],
-        copy: `${p.name} → ${target ? target.name + ' · ' + target.hp + ' PS' : `Casilla ${x + 1}, ${y + 1}`} · ${used[3] || 0} FV base. ${used[4] || ''}`,
+        copy: [copy, ...prediction].join(' · '),
         tile: b,
         onCancel: () => refresh(),
         onConfirm: execute

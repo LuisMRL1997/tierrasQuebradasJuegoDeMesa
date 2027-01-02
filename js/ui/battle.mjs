@@ -1,4 +1,4 @@
-import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
+import { createInlineConfirmation, bindTargetConfirmation, previewDetails } from './battle-targets.mjs';
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
@@ -369,7 +369,8 @@ export class BattleView {
 
     bindTargetConfirmation({
       board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run,
-      skillDef: actions.skillDef, cancel: () => this.menu.cancel()
+      skillDef: actions.skillDef, cancel: () => this.menu.cancel(),
+      previewTile: confirm ? (key, x, y) => actions.preview?.tile(key, x, y) : undefined
     });
     center.oncontextmenu = event => {
       if (!event.target.closest('.board, .combat3d-viewport canvas')) return;
@@ -412,10 +413,7 @@ export class BattleView {
         tile.classList.contains('wall') ? 'Obstáculo' : target ?
           `${state.enemies.includes(target) ? 'Enemigo' : 'Aliado'} · ${target.name}` : `Casilla ${x + 1}, ${y + 1}`,
         ability?.[2] != null && `Alcance: ${ability[2]} cas.`, result.reason,
-        result.baseDamage != null && `Daño base: ${result.baseDamage} PS (antes de modificadores)`,
-        result.healing != null && `Curación estimada: ${result.healing} PS`,
-        result.destination && `Destino: ${result.destination.x + 1}, ${result.destination.y + 1}`,
-        result.path?.length && `${result.path.length} pasos`
+        ...previewDetails(result)
       ].filter(Boolean).join(' · ');
     };
 

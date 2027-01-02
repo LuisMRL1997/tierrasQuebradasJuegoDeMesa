@@ -296,3 +296,55 @@ test('la tarjeta de confirmación marca el objetivo y limpia al cancelar o confi
   assert.deepEqual(calls,['cancel','confirm']);
   assert.equal(marks.size,0);
 });
+
+test('la confirmación táctil usa la previsión del ataque contextual y no ejecuta hasta aceptar', () => {
+  const { hero, api } = fixture();
+  const target = tile(2, 1, true);
+  target.dataset.attack = 'hit';
+  const calls = [];
+  let confirmation;
+  target.onclick = () => calls.push('acción');
+  bindTargetConfirmation({
+    board: { children: [target] }, p: hero, skill: ['Mover'], currentSkill: 'move',
+    valid: api.valid, at: api.at, skillDef: () => ['Golpe', 'enemy', 1, 0, 'Ataque básico'],
+    previewTile: (key, x, y) => {
+      calls.push([key, x, y]);
+      return { baseDamage: 3 };
+    },
+    showInlineConfirm: options => { confirmation = options; },
+    refresh: () => calls.push('cancelar'),
+    run: (_name, execute) => execute()
+  });
+  target.onclick({ pointerType: 'touch' });
+  assert.deepEqual(calls, [['hit', 2, 1]]);
+  assert.match(confirmation.copy, /Daño base: 3 PS \(antes de modificadores\)/);
+  confirmation.onCancel();
+  assert.deepEqual(calls, [['hit', 2, 1], 'cancelar']);
+  target.onclick({ pointerType: 'mouse' });
+  assert.deepEqual(calls, [['hit', 2, 1], 'cancelar', 'acción']);
+});
+
+test('la confirmación muestra el camino, destino, área o curación solo cuando la consulta los conoce', () => {
+  const { hero, api } = fixture();
+  const target = tile(2, 1, true);
+  const cases = [
+    ['move', { path: [{x: 1, y: 0}, {x: 2, y: 1}] }, /2 pasos/],
+    ['separate', { destination: {x: 0, y: 2} }, /Destino: 1, 3/],
+    ['shout', { area: [{id: 'e1'}, {id: 'e2'}] }, /2 objetivos previstos/],
+    ['heal', { healing: 0 }, /Curación estimada: 0 PS/],
+    ['unknown', {}, null]
+  ];
+  for (const [key, result, expected] of cases) {
+    let confirmation;
+    target.onclick = () => assert.fail('la previsión no ejecuta la orden');
+    bindTargetConfirmation({
+      board: { children: [target] }, p: hero, skill: ['Técnica', 'area', 3, 1],
+      currentSkill: key, valid: api.valid, at: api.at,
+      previewTile: () => result, showInlineConfirm: options => { confirmation = options; },
+      run: () => assert.fail('la previsión no ejecuta la orden')
+    });
+    target.onclick({ pointerType: 'touch' });
+    if (expected) assert.match(confirmation.copy, expected);
+    else assert.doesNotMatch(confirmation.copy, /Daño base|Curación estimada|Destino|pasos|objetivos previstos/);
+  }
+});
