@@ -56,6 +56,9 @@ export function open(state, map, item) {
   const key = usedKey(state, map, item);
   const first = !state.used.includes(key);
   let next = first ? { ...applyEffects(state, item.effects), used: [...state.used, key] } : state;
+  if (!first && item.kind === 'clue') {
+    next = applyEffects(next, item.effects?.filter(effect => effect.startsWith('set:')));
+  }
   if (first && item.kind === 'pickup') next = applyEffects(next, [`give:${item.id}`]);
   return { state: next, page: page(next, item, item.nodes?.[0]) };
 }

@@ -10,7 +10,7 @@ import { findPath } from '../../js/exploration/path.mjs';
 import { questReady } from '../../js/exploration/quest-progress.mjs';
 import { revealNearby } from '../../js/exploration/spatial-discovery.mjs';
 import { createState, parseState } from '../../js/exploration/state.mjs';
-import { discover, pass, visible } from '../../js/exploration/story.mjs';
+import { discover, open, pass, visible } from '../../js/exploration/story.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
 import { grantEncounterLoot } from '../../js/systems/encounter-loot.mjs';
 import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
@@ -156,4 +156,17 @@ test('El precio del silencio reconoce al jefe derrotado antes del encargo y paga
   assert.equal(game.gold, 14);
   assert.deepEqual(game.spoils['quest:' + id].loot, []);
   assert.equal(buildEncounter('mobsterBoss', heroes(2)).reward.loot, 'mobsterLedger');
+});
+
+test('releer el libro de cuentas recupera la pista en una partida anterior al encargo', () => {
+  const map = maps['cazal-mafia-house'];
+  const ledger = interaction(map, 'libro-de-cuentas');
+  const state = parseState(JSON.stringify({
+    ...createState(map.id), used: [`${map.id}/${ledger.id}`],
+    quests: { 'precio-del-silencio': 'accepted' }, encounters: ['mafioso']
+  }));
+  assert.equal(questReady(state, 'precio-del-silencio'), false);
+  const reread = open(state, map, ledger).state;
+  assert.equal(questReady(reread, 'precio-del-silencio'), true);
+  assert.deepEqual(open(reread, map, ledger).state, reread);
 });
