@@ -102,7 +102,7 @@ export function loadoutProfile(state, cls, attributes) {
   const distanceScale = shape.type === 'arc' ? 0.65 : 1.2;
   const basic = {
     ...shape, range: shape.range + Math.max(0, reach - 1) * distanceScale,
-    damage: damage + relicBonus('weaponDamage') + (offhand.knifeBonus ?? 0)
+    damage: damage + relicBonus('weaponDamage')
       + Math.floor((effective.pericia ?? 0) / (shape.type === 'arc' ? 2 : 4)),
     criticalDamage: [5, 427, 470, 556].includes(family) ? 2 : 0,
     penetration: family === 6 ? 1 : 0,

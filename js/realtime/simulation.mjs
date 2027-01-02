@@ -168,7 +168,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const attack = { id, damage: skill.damage, impactAim: aim, criticalDamage: skill.criticalDamage, penetration: skill.penetration };
     if (owner === hero && skill.damage) {
       const area = skill.type === 'area' || skill.type === 'arc';
-      attack.damage += hero.general + classCombat.empowered(time);
+      attack.damage += hero.general + classCombat.empowered(time) + (gear?.knifeBonus ?? 0);
       if (id !== 'basic') {
         attack.damage += (area ? hero.area : hero.single) + (gear?.focusDamage ?? 0);
         attack.penetration = hero.penetration;

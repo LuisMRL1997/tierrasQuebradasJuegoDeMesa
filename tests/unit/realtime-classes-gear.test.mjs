@@ -143,6 +143,19 @@ test('reliquia, equipo auxiliar y talento alteran combate; Fuerza e Intelecto re
   assert.equal(game.cast('acDis'), false);
 });
 
+test('el cuchillo auxiliar añade su daño una sola vez al ataque básico y a Corte de vacío', () => {
+  for (const skill of ['basic', 'acVoid']) {
+    const damage = offhand => {
+      const game = start('arcanista', { x: 0.85 });
+      assert.equal(game.equip({ ...game.loadout, talent: 'acVoidEdge', offhand }), '');
+      game.units[1].hp = 50;
+      assert.ok(game.cast(skill));
+      return 50 - game.units[1].hp;
+    };
+    assert.equal(damage('knife') - damage('none'), 1, skill);
+  }
+});
+
 test('el guardado RT antiguo se abre, el equipo se restaura y nunca escribe en el Archivo', async () => {
   const original = '{ "legacy":true }';
   const records = new Map([['tq:campaign:fixture', original], ['tq-cazal-v5', original],
