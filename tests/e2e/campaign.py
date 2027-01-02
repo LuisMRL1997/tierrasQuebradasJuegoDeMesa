@@ -33,7 +33,7 @@ def saved(page):
 def open_campaigns(page):
     page.goto(f"{BASE}/index.html")
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña").click()
+    page.get_by_role("button", name="Archivo por turnos").click()
     page.wait_for_selector("#newGame")
 
 
@@ -143,7 +143,7 @@ def defeat(page):
     over.get_by_role("button", name="Menú principal").click()
     page.wait_for_url("**/index.html")
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña").click()
+    page.get_by_role("button", name="Archivo por turnos").click()
     expect(page.locator(".save-card")).to_contain_text("Perdida", ignore_case=True)
     assert not page.locator("#resume").count()
     shot(page, "05-archivo-perdida")

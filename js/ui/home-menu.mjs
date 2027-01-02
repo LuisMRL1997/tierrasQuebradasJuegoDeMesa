@@ -15,7 +15,8 @@ const modes = {
     title: 'En solitario',
     copy: 'Tus campañas se guardan localmente en este navegador.',
     options: [
-      ['archive', 'Campaña', 'Crea una campaña nueva o continúa una guardada.'],
+      ['realtime', 'Campaña', 'Explora Cazal y combate en tiempo real con el Arcanista.'],
+      ['archive', 'Archivo por turnos', 'Conserva y consulta tus partidas de la versión anterior.'],
       ['solo-infinite', 'Juego infinito', 'Próximamente']
     ]
   },
@@ -113,6 +114,10 @@ export class HomeMenu {
     root.innerHTML = `<section class="home-menu" aria-labelledby="homeTitle">${content}</section>`;
     for (const button of root.querySelectorAll('[data-home]')) {
       const target = button.dataset.home;
+      if (target === 'realtime') {
+        button.onclick = () => globalThis.location.assign('./realtime.html');
+        continue;
+      }
       button.onclick = actions[target] || (['online-playtest', 'online-campaign'].includes(target) ? this.openOnline : () => this.show(target, actions, true));
     }
     this.shell.report('');

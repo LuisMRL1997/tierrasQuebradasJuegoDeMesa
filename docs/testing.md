@@ -20,6 +20,7 @@ Guía central de comandos, suites y criterios de comprobación. Las reglas de tr
 | Ejecutar selección local con diagnóstico resumido | `node scripts/ci/test-changed.mjs` |
 | Suite completa de módulos con diagnóstico resumido | `node scripts/ci/test-changed.mjs --all` |
 | Recorrido E2E en navegador | `python tests/e2e/expedition.py` |
+| Campaña experimental en tiempo real, escritorio y táctil | `python tests/e2e/realtime.py`; `TQ_RT_SCREENSHOTS=<carpeta>` guarda capturas. [Guía](fase-rt-1-combate-tiempo-real.md) |
 | Tutorial interactivo en escritorio y móvil | `python tests/e2e/tutorial.py`; `TQ_TUTORIAL_SCREENSHOTS=<carpeta>` guarda capturas. [Guía](tutorial.md) |
 | Creador y retratos 3D, atajos y fallo de 3D | `python tests/e2e/creator_3d.py` |
 | Combate 3D en Chromium (arranca `servir.py`) | `python tests/e2e/combat_3d.py`; [pruebas y capturas](combat-3d.md#verificación) |

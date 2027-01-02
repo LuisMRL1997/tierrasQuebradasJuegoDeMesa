@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cazal en tiempo real · Tierras Quebradas</title>
+  <link rel="stylesheet" href="css/realtime.css">
+  <link rel="stylesheet" href="css/audio.css">
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="js/realtime/app.mjs"></script>
+</head>
+<body>
+  <header>
+    <div><small>TIERRAS QUEBRADAS · RT-1</small><h1>Calles de Cazal</h1></div>
+    <div><label for="kit">Clase</label> <select id="kit"></select> <a href="index.html">Menú</a></div>
+  </header>
+  <main>
+    <div id="viewport" tabindex="0" aria-label="Escenario: WASD para moverse, ratón para apuntar"></div>
+    <div id="readout">
+      <strong id="class-name">Arcanista</strong><span id="coins"></span>
+      <label>Salud <meter id="hp" min="0" max="1"></meter></label>
+      <label>Voluntad <meter id="fv" min="0" max="1"></meter></label>
+      <label>Resistencia <meter id="stamina" min="0" max="1"></meter></label>
+      <small id="armor"></small>
+      <progress id="progress" max="1" value="0" aria-label="Recuperación" hidden></progress>
+    </div>
+    <p id="callout" role="status">Cargando las calles…</p>
+    <div id="stick" aria-label="Palanca táctil de movimiento"><span></span></div>
+    <div id="status" role="status"></div>
+  </main>
+  <footer inert>
+    <nav aria-label="Ataques">
+      <button id="basic" type="button">Ataque</button>
+      <div id="skills"></div>
+      <button id="bar" type="button">Barra 1/3</button>
+      <button id="sprint" type="button" aria-pressed="false">Correr</button>
+    </nav>
+    <details id="supplies">
+      <summary>Suministros</summary>
+      <div id="items"></div>
+    </details>
+    <details id="settings">
+      <summary>Controles y barras</summary>
+      <p>WASD · ratón · clic para atacar · Mayús para correr · Q para cambiar de barra.</p>
+      <p>En táctil, usa la palanca izquierda. Arrastra una habilidad hacia el objetivo y suelta para lanzarla. En mando: dos palancas, gatillo derecho para atacar, LB para cambiar de barra.</p>
+      <div id="assignments"></div>
+    </details>
+    <button id="restart" type="button" hidden>Volver al inicio de Cazal</button>
+  </footer>
+</body>
+</html>

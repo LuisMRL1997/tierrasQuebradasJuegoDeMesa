@@ -309,7 +309,7 @@ def continuation(page, first):
     # «Campaña» vuelve al escenario guardado sin perder la exploración.
     stored = campaign(page)["exploration"]
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña").click()
+    page.get_by_role("button", name="Archivo por turnos").click()
     page.get_by_role("button", name="Continuar última expedición").click()
     page.wait_for_url("**/explore.html?group=*")
     page.wait_for_timeout(1000)
