@@ -79,7 +79,7 @@ test('armadura equipada absorbe daño, se desgasta y se puede reparar', () => {
   const armored = start('arcanista', { x: 0.7, attributes });
   assert.equal(armored.equip({ ...armored.loadout, armor: 2 }), '');
   assert.ok(armored.hero.armor > bare.hero.armor);
-  assert.ok(armored.hero.maxDurability > armored.hero.durability);
+  assert.ok(armored.hero.maxDurability > bare.hero.maxDurability);
   const before = armored.hero.durability;
   advance(bare, 29);
   advance(armored, 29);
@@ -89,6 +89,25 @@ test('armadura equipada absorbe daño, se desgasta y se puede reparar', () => {
   assert.ok(armored.recover('repair'));
   advance(armored, 180);
   assert.equal(armored.hero.durability, armored.hero.maxDurability);
+});
+
+test('cada armadura conserva su propio desgaste incluso al recargar con ropa', async () => {
+  const records = new Map();
+  const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const store = createRealtimeStore(storage);
+  const game = start();
+  const original = game.loadout;
+  game.hero.durability = 2;
+  assert.equal(game.equip({ ...original, armor: 2 }), '');
+  game.hero.durability = 0;
+  assert.equal(game.equip({ ...original, armor: 0 }), '');
+  assert.equal(game.hero.durability, 0);
+  await store.save(game.save());
+  const restored = start('arcanista', { save: createRealtimeStore(storage).load() });
+  assert.equal(restored.equip(original), '');
+  assert.equal(restored.hero.durability, 2);
+  assert.equal(restored.equip({ ...original, armor: 2 }), '');
+  assert.equal(restored.hero.durability, 0);
 });
 
 test('reliquia, equipo auxiliar y talento alteran combate; Fuerza e Intelecto rechazan excesos', () => {

@@ -36,6 +36,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   }));
   const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
   const savedHero = save.hero;
+  const armorDurability = { ...save.armorDurability };
   const position = savedHero && space.free(savedHero.x, savedHero.z) ? savedHero : spawn;
   const hero = {
     id: 'hero', team: 'hero', x: position.x, z: position.z, y: space.ground(position), radius: 0.24, aim: FRONT, moving: false,
@@ -295,13 +296,16 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     if (!loadout || hero.hp <= 0) return 'El equipo no está disponible.';
     const problem = validateLoadout(next, cls, attributes, skills);
     if (problem) return problem;
+    const previousArmor = loadout.armor;
+    armorDurability[previousArmor] = hero.durability;
     loadout = structuredClone(next);
     gear = loadoutProfile(loadout, cls, attributes);
     Object.assign(hero, baseStats());
     hero.hp = Math.min(hero.hp, hero.maxHp);
     hero.fv = Math.min(hero.fv, hero.maxFv);
     hero.stamina = Math.min(hero.stamina, hero.maxStamina);
-    hero.durability = Math.min(hero.durability, hero.maxDurability);
+    hero.durability = Math.min(armorDurability[loadout.armor] ?? hero.maxDurability, hero.maxDurability);
+    if (previousArmor !== loadout.armor && recovery?.id === 'repair') recovery = null;
     hero.savedAt = Array.from({ length: hero.saves }, (_, index) => hero.savedAt[index] ?? time + BALANCE.saveCooldown);
     for (const row of bars) {
       row.forEach((id, index) => {
@@ -486,7 +490,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     },
     save: () => ({
       defeated: [...defeated], coins, bars: bars.map(row => [...row]), inventory: { ...inventory },
-      ...(loadout ? { loadout: structuredClone(loadout), stagnantUsed } : {}),
+      ...(loadout ? { loadout: structuredClone(loadout), stagnantUsed,
+        armorDurability: { ...armorDurability, [loadout.armor]: hero.durability } } : {}),
       hero: { x: hero.x, z: hero.z, hp: hero.hp, fv: hero.fv, durability: hero.durability }
     })
   };

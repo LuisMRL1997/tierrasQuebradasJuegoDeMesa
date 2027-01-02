@@ -11,6 +11,12 @@ function validHero(hero) {
     && Number.isSafeInteger(hero.durability) && hero.durability >= 0;
 }
 
+function validArmorDurability(values) {
+  return values && typeof values === 'object' && !Array.isArray(values)
+    && Object.entries(values).every(([id, value]) => /^(0|[1-9]\d*)$/.test(id)
+      && Number.isSafeInteger(value) && value >= 0);
+}
+
 export function createRealtimeStore(storage, cls = 'arcanista', locks) {
   const key = cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
   let revision = null;
@@ -26,6 +32,7 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks) {
         || !Number.isSafeInteger(state.coins) || state.coins < 0
         || (Object.hasOwn(state, 'hero') && !validHero(state.hero))
         || (Object.hasOwn(state, 'loadout') && !validLoadout(state.loadout))
+        || (Object.hasOwn(state, 'armorDurability') && !validArmorDurability(state.armorDurability))
         || (Object.hasOwn(state, 'stagnantUsed') && typeof state.stagnantUsed !== 'boolean')) {
         throw new Error('Partida experimental no válida.');
       }
