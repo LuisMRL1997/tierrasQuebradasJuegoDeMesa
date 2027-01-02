@@ -370,6 +370,16 @@ export const REL = {
       "7": 1
     }
   },
+  "crocodileJaw": {
+    "name": "Mandíbula de cocodrilo",
+    "icon": "🐊",
+    "category": "Reliquia de las alcantarillas",
+    "desc": "+1 Maestría. Una vez por combate, el primer ataque que inflija daño a un enemigo que sobreviva lo inmoviliza durante su siguiente turno. Puede atacar desde su posición.",
+    "attrs": {
+      "8": 1
+    },
+    "effect": "crocodileJaw"
+  },
   "scurryingPaw": {
     "name": "Pata escurridiza",
     "icon": "🐾",
@@ -379,6 +389,21 @@ export const REL = {
     "attrs": {
       "1": 1
     }
+  },
+  "contrabandSeal": {
+    "name": "Sello del canal",
+    "icon": "🧭",
+    "category": "Reliquia de Cazal",
+    "desc": "+1 Astucia y +1 alcance de habilidades a distancia.",
+    "attrs": { "3": 1 },
+    "abilityRange": 1
+  },
+  "ratPrinceCrown": {
+    "name": "Corona del Príncipe Rata",
+    "icon": "👑",
+    "category": "Reliquia de Cazal",
+    "desc": "+1 Agilidad. Al empezar cada combate invoca junto a ti una rata aliada (1 daño, 3 PS, 2 movimiento).",
+    "attrs": { "1": 1 }
   }
 };
 
@@ -744,6 +769,9 @@ export const RELIC_EVENTS = Object.freeze([
 ]);
 
 export const RELIC_EVENT_EFFECTS = {
+  "crocodileJaw": [
+    "attack"
+  ],
   "penumbra": [
     "damage_received"
   ],

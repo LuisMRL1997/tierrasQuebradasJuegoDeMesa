@@ -12,6 +12,7 @@ import { createSharedFight } from '../exploration/shared-fight.mjs';
 import { createExploration } from './exploration.mjs';
 import { containerType, merchantStock } from '../exploration/region-encounters.mjs';
 import { questProgress } from '../exploration/quest-progress.mjs';
+import { surveyTile, usesFog } from '../exploration/spatial-discovery.mjs';
 import { scenarioOf } from '../exploration/state.mjs';
 import { loadMap } from './registry.mjs';
 import { createNavigationHud } from './navigation-hud.mjs';
@@ -47,6 +48,7 @@ function start(api) {
     let talking = null;
     let lastPose = 0;
     let resting = null;
+    let surveying = false;
     const rules = createCampaignRules();
     const results = createOnlineResults({ dialog: $('results'), api });
 
@@ -98,6 +100,12 @@ function start(api) {
           if (now - lastPose < POSE_INTERVAL) return;
           lastPose = now;
           api.presence({ ...at(pose), moving, scenario });
+          const saved = game()?.exploration.participants.find(item => item.id === own);
+          if (!surveying && saved && usesFog(exploration.map)
+            && surveyTile(saved) !== surveyTile(pose) && api.view().connection === 'live') {
+            surveying = true;
+            send({ kind: 'move', ...at(pose) }).finally(() => { surveying = false; });
+          }
         } else if (!resting || Math.hypot(resting.x - pose.x, resting.z - pose.z) > 0.05) {
           // Al detenerse se confirma dónde queda: es lo que se guarda.
           resting = pose;

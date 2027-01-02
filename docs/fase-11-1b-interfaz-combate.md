@@ -9,8 +9,12 @@ En «Objetivo y detalles del turno» se consultan la protección, la durabilidad
 los estados y los recursos de clase sin cubrir permanentemente la arena.
 
 Los atajos muestran hasta tres habilidades en escritorio, dos en pantallas
-intermedias y una en pantallas estrechas. Se priorizan las favoritas elegidas por
-el jugador y, si no las hay, las habilidades habituales. El botón de información
+intermedias y una en pantallas estrechas. Se priorizan las habilidades disponibles: primero las favoritas en su orden elegido,
+y después las habituales (frecuencia de uso y orden aprendido como desempate).
+Las favoritas bloqueadas siguen en el repertorio con su motivo; solo ocupan un
+atajo si no quedan suficientes opciones disponibles. Esto evita que la primera
+favorita inutilizable consuma el único atajo visible en pantallas estrechas.
+No se altera la lista de favoritas guardada ni se ejecutan acciones automáticamente. El botón de información
 de cada atajo no ejecuta la habilidad.
 
 `js/systems/combat-preview.mjs` usa las consultas de validez y ocupación del
@@ -18,7 +22,11 @@ motor y comparte la búsqueda de caminos y el cálculo base de curación. La
 previsualización identifica obstáculos, lado del objetivo, alcance y, cuando
 existe una consulta aplicable, áreas, trayectorias y destinos. El golpe normal
 muestra daño base, no daño final; las técnicas sin estimación fiable no muestran
-una cifra. La vista no resuelve órdenes ni consume azar. Los indicadores de
+una cifra. La tarjeta de confirmación, especialmente útil en pantalla táctil,
+utiliza la misma consulta de la casilla para mostrar daño base, curación estimada,
+camino, destino y cantidad de objetivos previstos cuando están disponibles.
+Los ataques contextuales directos y la opción sin confirmación no ganan pasos
+ni consultas adicionales. La vista no resuelve órdenes ni consume azar. Los indicadores de
 Arcanista, Hechicero, Teúrgo, Zahorí, Bárbaro, Encantador y Místico leen los
 recursos vigentes; no agregan recursos ni cambian sus reglas.
 

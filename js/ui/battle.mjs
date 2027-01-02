@@ -1,8 +1,10 @@
-import { createInlineConfirmation, bindTargetConfirmation } from './battle-targets.mjs';
+import { createInlineConfirmation, bindTargetConfirmation, previewDetails } from './battle-targets.mjs';
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
-import { beatDuration, blocksPlaybackInput, playbackBeats } from '../combat/playback-timing.mjs';
+import { captureNoticeState, resourceNotices, defeatNotices } from '../combat/combat-notices.mjs';
+import { CombatNoticeView } from './combat-notice-view.mjs';
+import { blocksPlaybackInput, playbackBeats, soloBeatDurations } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
 import { quickSkills } from './action-menu-model.mjs';
@@ -43,6 +45,7 @@ export class BattleView {
     this.recorder = recorder;
     this.menu = new ActionMenu(shell.root.ownerDocument || shell.root);
     this.representation = new BattleRepresentation(shell.root);
+    this.notices = new CombatNoticeView(shell.root.ownerDocument ?? globalThis.document);
     this.reset();
   }
 
@@ -51,6 +54,8 @@ export class BattleView {
     this.terminalPlayback = false;
     this.deferOnlinePlayback = false;
     this.representation.reset();
+    this.notices.clear();
+    this.noticeStats = null;
     this.tab = 'Tablero';
     this.lastSkill = null;
     this.layout = null;
@@ -71,6 +76,7 @@ export class BattleView {
     const events = this.turnEvents;
     const root = this.shell.root;
     const previousView = this.representation.scene ? [...root.childNodes] : null;
+    const beforeNotices = state.phase === 'battle' ? captureNoticeState(state, this.noticeStats) : null;
     this.recorder.begin(state, p, action, skillId);
     const resources = () => JSON.stringify([p?.fv, p?.actions, p?.attacks, p?.used]);
     const before = resources();
@@ -80,6 +86,10 @@ export class BattleView {
     } finally {
       batch = this.recorder.finish(state);
     }
+    const afterNotices = beforeNotices && captureNoticeState(state, state.phase === 'battle' ? this.noticeStats : null);
+    if (state.phase === 'battle') this.notices.add(resourceNotices(beforeNotices, afterNotices, p?.id));
+    const seenDefeats = new Set();
+    const announceDefeats = beat => this.notices.add(defeatNotices(beat, beforeNotices, afterNotices, p?.id, seenDefeats));
     if (batch.length) {
       const own = batch.filter(ev => p && ev.side === 'Aliado' && ev.source === p.name);
       own.forEach(ev => {
@@ -97,10 +107,11 @@ export class BattleView {
       this.play(batch, state, () => {
         this.terminalPlayback = false;
         root.replaceChildren(...outcome);
+        this.notices.clear();
         done(actorKey);
-      }, { terminal: true });
+      }, { terminal: true, onBeat: announceDefeats });
     } else {
-      this.play(batch, state, () => done(actorKey));
+      this.play(batch, state, () => done(actorKey), { onBeat: announceDefeats });
     }
     // Las técnicas que no cambian PS ni casillas no dejan acontecimientos representables.
     const represented = batch.some(ev => ev.from !== undefined);
@@ -109,7 +120,7 @@ export class BattleView {
     }
   }
 
-  play(batch, state, done, { terminal = false } = {}) {
+  play(batch, state, done, { terminal = false, onBeat = () => {} } = {}) {
     if (!batch.length) {
       this.representation.sync({ resume: true });
       done();
@@ -121,11 +132,14 @@ export class BattleView {
     const header = this.shell.root.querySelector('.battle-turn-wrap');
     const panelBody = this.shell.root.querySelector('.bp-panel__body');
     if (!board || !center) {
+      onBeat(batch);
       done();
       return;
     }
+    this.notices.mount(center);
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
     const beats = playbackBeats(batch);
+    const durations = soloBeatDurations(beats);
     const blocking = terminal || blocksPlaybackInput(batch);
     this.blockingPlayback = blocking;
     let index = 0;
@@ -136,6 +150,21 @@ export class BattleView {
     bar.id = 'battlePlayback';
     bar.className = host === panelBody ? 'bp-live-card' : 'battle-playback-bar';
     bar.setAttribute('role', 'status');
+    // Los controles deben conservar su nodo DOM aunque pase al siguiente golpe.
+    bar.innerHTML = `<div class="bp-live-card__head">
+      <span class="battle-playback-bar__step"></span>
+      <strong></strong>
+    </div>
+    <p class="bp-live-card__copy"></p>
+    <div class="battle-playback-bar__keys">
+      <button type="button" data-pb-pause></button>
+      <button type="button" data-pb-next>Siguiente</button>
+      <button type="button" data-pb-skip>Omitir</button>
+    </div>`;
+    const stepLabel = bar.querySelector('.battle-playback-bar__step');
+    const sourceLabel = bar.querySelector('strong');
+    const copy = bar.querySelector('.bp-live-card__copy');
+    const pauseBtn = bar.querySelector('[data-pb-pause]');
     host.prepend(bar);
     const inertBranches = [];
     const disabledControls = [];
@@ -187,6 +216,7 @@ export class BattleView {
       bar.remove();
       this.stopPlayback = null;
       this.blockingPlayback = false;
+      if (refresh) onBeat(batch);
       if (refresh && !terminal) this.representation.sync({ resume: true });
       if (refresh && terminal) this.representation.close();
       if (refresh && board.isConnected) done();
@@ -224,6 +254,7 @@ export class BattleView {
       clearMarks();
       const beat = beats[index];
       const [e] = beat;
+      if (advanceScene) onBeat(beat);
       beat.forEach((event, step) => this.representation.play(event, {
         paused, advanceScene, blocking, parallel: step > 0,
         onPick: terminal ? undefined : () => {
@@ -263,38 +294,29 @@ export class BattleView {
 
       const detail = describe(e);
       const resolution = detail === e.action ? detail : `${e.action} · ${detail}`;
-      bar.innerHTML = `<div class="bp-live-card__head">
-          <span class="battle-playback-bar__step">${index + 1}/${beats.length}</span>
-          <strong></strong>
-        </div>
-        <p class="bp-live-card__copy"></p>
-        <div class="battle-playback-bar__keys">
-          <button type="button" data-pb-pause></button>
-          <button type="button" data-pb-next>Siguiente</button>
-          <button type="button" data-pb-skip>Omitir</button>
-        </div>`;
-      bar.querySelector('strong').textContent = `${e.side} · ${e.source}`;
-      bar.querySelector('.bp-live-card__copy').textContent = [resolution, ...beat.slice(1).map(describe)].join(' · ');
-      const pauseBtn = bar.querySelector('[data-pb-pause]');
+      stepLabel.textContent = `${index + 1}/${beats.length}`;
+      sourceLabel.textContent = `${e.side} · ${e.source}`;
+      copy.textContent = [resolution, ...beat.slice(1).map(describe)].join(' · ');
       pauseBtn.textContent = paused ? 'Reanudar' : 'Pausar';
-      pauseBtn.onclick = () => {
-        paused = !paused;
-        draw(false);
-      };
-      bar.querySelector('[data-pb-next]').onclick = next;
-      bar.querySelector('[data-pb-skip]').onclick = () => {
-        this.representation.skip();
-        stop();
-      };
 
       if (!paused) {
-        timer = setTimeout(next, beatDuration(beat, 1100) / this.representation.speed);
+        timer = setTimeout(next, durations[index] / this.representation.speed);
       }
+    };
+    pauseBtn.onclick = () => {
+      paused = !paused;
+      draw(false);
+    };
+    bar.querySelector('[data-pb-next]').onclick = next;
+    bar.querySelector('[data-pb-skip]').onclick = () => {
+      this.representation.skip();
+      stop();
     };
     draw();
   }
 
   show({ state, p, stats, getStats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
+    this.noticeStats = getStats;
     const root = this.shell.root;
     const $ = s => root.querySelector(s);
     const board = $('.board');
@@ -368,7 +390,8 @@ export class BattleView {
 
     bindTargetConfirmation({
       board, p, skill, currentSkill, valid, at, showInlineConfirm, refresh, run,
-      skillDef: actions.skillDef, cancel: () => this.menu.cancel()
+      skillDef: actions.skillDef, cancel: () => this.menu.cancel(),
+      previewTile: confirm ? (key, x, y) => actions.preview?.tile(key, x, y) : undefined
     });
     center.oncontextmenu = event => {
       if (!event.target.closest('.board, .combat3d-viewport canvas')) return;
@@ -411,10 +434,7 @@ export class BattleView {
         tile.classList.contains('wall') ? 'Obstáculo' : target ?
           `${state.enemies.includes(target) ? 'Enemigo' : 'Aliado'} · ${target.name}` : `Casilla ${x + 1}, ${y + 1}`,
         ability?.[2] != null && `Alcance: ${ability[2]} cas.`, result.reason,
-        result.baseDamage != null && `Daño base: ${result.baseDamage} PS (antes de modificadores)`,
-        result.healing != null && `Curación estimada: ${result.healing} PS`,
-        result.destination && `Destino: ${result.destination.x + 1}, ${result.destination.y + 1}`,
-        result.path?.length && `${result.path.length} pasos`
+        ...previewDetails(result)
       ].filter(Boolean).join(' · ');
     };
 
@@ -528,7 +548,7 @@ export class BattleView {
         node.hidden = tab === 'Historial' ? !node.querySelector('.log') : tab === 'Grupo' ? true : !!node.querySelector('.log');
       }
       for (const node of center.children) {
-        const isBoardContent = node === board || node.matches('.arena-banner, [data-aim-preview]');
+        const isBoardContent = node === board || node.matches('.arena-banner, [data-aim-preview], .combat-notices');
         node.hidden = tab === 'Tablero' ? !isBoardContent : isBoardContent;
       }
       header.hidden = tab !== 'Tablero';
@@ -562,6 +582,7 @@ export class BattleView {
     center.append(previewStatus);
     renderActionChrome();
     draw();
+    this.notices.mount(center);
     this.layout = draw;
   }
 }

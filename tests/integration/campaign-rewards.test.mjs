@@ -61,6 +61,28 @@ test('a victory levels everyone, records coins and loot, and is collected only o
   assert.equal(Object.keys(game.spoils).length, 1);
 });
 
+test('la campaña explorada concede la XP original al grupo y conserva el sobrante al importar', () => {
+  const { domain, game } = session('experiencia-cazal');
+  game.exploration = createState('cazal-streets');
+  for (const [xp, level, partial] of [[40, 1, 40], [60, 2, 0], [215, 4, 15]]) {
+    const goldBefore = game.gold;
+    domain.newEncounter({ reward: { coins: 1, loot: null, xp } });
+    for (const enemy of game.enemies) enemy.hp = 0;
+    domain.endTurn();
+    collectSpoils(game, { encounterId: game.encounterId, goldBefore });
+    const report = game.spoils[game.encounterId];
+    assert.equal(report.xp, xp);
+    assert.equal(report.levels, xp === 40 ? 0 : xp === 60 ? 1 : 2);
+    assert.deepEqual(game.party.map(unit => unit.level), [level, level, level]);
+    assert.equal(game.campaignExperience.partial, partial);
+    domain.endTurn();
+    assert.equal(game.campaignExperience.partial, partial);
+  }
+  const saved = JSON.parse(JSON.stringify(game));
+  assert.equal(domain.validImport(saved), true);
+  assert.equal(domain.validImport({ ...saved, campaignExperience: { ...saved.campaignExperience, partial: 100 } }), false);
+});
+
 test('the player decides who keeps each reward, only once', () => {
   const { game } = victory();
   const [item] = unassignedLoot(game);

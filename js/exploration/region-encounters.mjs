@@ -20,7 +20,8 @@ export const sideEncounter = (definition, party) => buildEncounter(definition.si
 
 export function containerType(mapId, id) {
   const { containers } = CAZAL_REGION;
-  return containers.map === mapId && containers.interactions.includes(id) ? containers.type : null;
+  if (containers.map === mapId && containers.interactions.includes(id)) return containers.type;
+  return CAZAL_REGION.stashes.find(stash => stash.map === mapId && stash.interaction === id)?.type ?? null;
 }
 
 export const containerKey = (mapId, id) => `${mapId}/${id}`;

@@ -1,4 +1,5 @@
 import { validContainers } from '../campaign/containers.mjs';
+import { validExperience } from '../campaign/experience.mjs';
 import { isGearKey, validAccessories, validUniqueGear } from './unique-gear.mjs';
 import {migrateRadianceFury,migrateBarbarianStrike,migrateMysticRanks} from './save-class-migrations.mjs';
 import {validRewindState} from './arcane-rules.mjs';
@@ -30,6 +31,7 @@ const validCounts = counts => counts === undefined || (isRecord(counts) && Objec
 // Campo opcional: las partidas anteriores no anotaban el botín.
 const validSpoils = spoils => spoils === undefined || (isRecord(spoils) && Object.values(spoils).every(entry =>
   isRecord(entry) && [entry.xp, entry.level].every(isCount) && (entry.coins === null || isCount(entry.coins)) && typeof entry.seen === 'boolean'
+  && (entry.levels === undefined || isCount(entry.levels))
   && Array.isArray(entry.loot) && entry.loot.every(item => isRecord(item) && typeof item.id === 'string'
     && ['relic', 'book', 'gear'].includes(item.category) && typeof item.key === 'string'
     && (item.category !== 'gear' || isGearKey(item.key)))));
@@ -99,6 +101,7 @@ export function createSaveValidation(context, deps) {
     if (x.gold !== undefined && !integer(x.gold)) return false;
     if (x.exploration !== undefined && !validExploration(x.exploration)) return false;
     if (!validSpoils(x.spoils) || !x.party.every(unit => validCounts(unit?.books))) return false;
+    if (!validExperience(x.campaignExperience) || (x.encounterReward?.xp !== undefined && !integer(x.encounterReward.xp))) return false;
     if (!validRosters(x.encounterRosters) || !validContainers(x.containers)) return false;
     if (x.items && Object.keys(ITEMS).some(k => !integer(x.items[k] || 0))) return false;
     if (x.stock && (!Array.isArray(x.stock.armor) ||
@@ -174,6 +177,7 @@ export function createSaveValidation(context, deps) {
         integer(u.x, 0, 9) && integer(u.y, 0, 9) && integer(u.hp) && integer(u.armor) &&
         (!u.dmg || integer(u.dmg)) && (!u.range || integer(u.range, 1, 9)) &&
         (!u.armorDur || integer(u.armorDur)))) return false;
+    if (x.enemies.some(e => e.crocodileJawRoot !== undefined && e.crocodileJawRoot !== true)) return false;
     if(x.enemies.some(e=>(e.equipmentDaze!==undefined&&!integer(e.equipmentDaze,1,5))||
       (e.equipmentBleed!==undefined&&(!isRecord(e.equipmentBleed)||!integer(e.equipmentBleed.power,1,5)||!integer(e.equipmentBleed.turns,1,2)))))return false;
     if(x.enemies.some(e=>(e.radTemptation!==undefined&&!integer(e.radTemptation,1,5))||

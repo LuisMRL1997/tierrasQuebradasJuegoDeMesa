@@ -12,7 +12,7 @@ const AUDIBLE = /esquiv|bloque|armadura|crític|fall[oa]/i;
 
 // Los cambios y avisos audibles se suceden sin controles propios; devuelve cómo interrumpirlos.
 export function playSteps({ events, cast }, {
-  scene, still, closing = false, blocking = true, onSkip, timers = globalThis
+  scene, still, closing = false, blocking = true, onSkip, onBeat = () => {}, timers = globalThis
 }, finished) {
   const steps = events.filter(event => event.occupancy || event.from !== undefined || AUDIBLE.test(event.detail ?? '') ||
     INNATE_CUE.test(event.detail ?? ''));
@@ -30,6 +30,7 @@ export function playSteps({ events, cast }, {
       return;
     }
     const beat = beats[index++];
+    onBeat(beat);
     beat.forEach((event, step) => scene.play(event, {
       paused: still, advanceScene: true, soundOnly: still, onPick: onSkip, blocking, parallel: step > 0
     }));

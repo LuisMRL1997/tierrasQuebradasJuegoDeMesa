@@ -1,6 +1,7 @@
 // Dibujo SVG del plano: el fondo se crea una vez por escenario y encima van las marcas. Sin reglas.
 const NS = 'http://www.w3.org/2000/svg';
 const GLYPHS = { merchant: '$', rest: '☾', npc: '!', access: '▲', main: '★', side: '◆' };
+let clipCount = 0;
 
 export function svg(document, name, attributes = {}) {
   const element = document.createElementNS(NS, name);
@@ -8,7 +9,7 @@ export function svg(document, name, attributes = {}) {
   return element;
 }
 
-export function drawGround(document, plan) {
+export function drawGround(document, plan, windows = null) {
   const layer = svg(document, 'g', { class: 'map-ground' });
   const rect = (className, item, extra = {}) => svg(document, 'rect', {
     class: className, x: item.x - item.width / 2, y: item.z - item.depth / 2, width: item.width, height: item.depth, ...extra
@@ -19,7 +20,14 @@ export function drawGround(document, plan) {
     ...plan.blocks.map(block => rect('map-block', block,
       block.angle ? { transform: `rotate(${-block.angle} ${block.x} ${block.z})` } : {}))
   );
-  return layer;
+  if (!windows) return layer;
+  const id = `map-survey-${++clipCount}`;
+  const clip = svg(document, 'clipPath', { id });
+  clip.append(...windows.map(bounds => svg(document, 'rect', bounds)));
+  layer.setAttribute('clip-path', `url(#${id})`);
+  const ground = svg(document, 'g');
+  ground.append(rect('map-unexplored', { x: 0, z: 0, width: plan.width, depth: plan.depth }), clip, layer);
+  return ground;
 }
 
 // Las marcas miden lo mismo en pantalla sea cual sea el tamaño del plano: `unit` son metros por marca.

@@ -10,6 +10,7 @@ import {
 } from '../data/throwables.mjs';
 import { prepareFoeStrike, resolveFoeStrike } from './region-foe-strikes.mjs';
 import { approachCell, beginEnemyTargeting, endEnemyTargeting, interceptedTarget } from './enemy-turn-targets.mjs';
+import { callBurrowRat } from './rat-summons.mjs';
 
 const BOARD_SIZE = 10;
 const MAX_ENEMY_COUNT = 80;
@@ -806,9 +807,16 @@ export function createEnemyAI(context, deps) {
   function runEnemyTurns(enemies) {
     for (const enemy of enemies) {
       beginEnemyTargeting(enemy);
+      const jawRoot = enemy.crocodileJawRoot === true;
+      const rootBefore = enemy.root || 0;
       try {
         if (runEnemyTurn(enemy) === false) break;
       } finally {
+        if (jawRoot) {
+          // El efecto dura también durante las acciones posteriores al desplazamiento inicial.
+          if (enemy.root > 0 && enemy.root >= rootBefore) enemy.root--;
+          delete enemy.crocodileJawRoot;
+        }
         endEnemyTargeting(enemy);
       }
     }
@@ -818,6 +826,7 @@ export function createEnemyAI(context, deps) {
     const state = context.state;
     if (!alive(e) || e.plant61 || e.stationary62) return;
     onCombatActor?.(state, e, 'Turno enemigo');
+    callBurrowRat(state, e, free, log);
     if (e.sleep62) delete e.sleep62;
     let budget33 = enemyBudget33(e) + (e.haste62 || 0);
     if (e.acSleepActions) {
@@ -851,7 +860,7 @@ export function createEnemyAI(context, deps) {
     }
     if (!skip) budget33 = remove38(e, budget33);
     if (!budget33) {
-      if (e.root) e.root--;
+      if (e.root && !e.crocodileJawRoot) e.root--;
       clawEnd(e);
       return;
     }
@@ -890,7 +899,7 @@ export function createEnemyAI(context, deps) {
         enemyTravel(e, r);
       }
     }
-    if (e.root) e.root--;
+    if (e.root && !e.crocodileJawRoot) e.root--;
     if (e.stun) { e.stun--; clawEnd(e); return; }
     if (!ai) b.left = budget33;
     while (alive(e) && (b.left > 0 || b.basic > 0)) {

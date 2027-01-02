@@ -93,7 +93,9 @@ export function createScenery(scene) {
           if (region?.columns !== ENGINE_BOARD.columns || region.rows !== ENGINE_BOARD.rows) {
             throw new Error('El escenario no tiene una región de 10 × 10 casillas.');
           }
-          const composed = composeBattle(map, walls);
+          const composed = composeBattle(map, walls, {
+            preserveElevation: map.id === 'cazal-rat-caves' ? ['charco'] : []
+          });
           const presentation = arenaPresentation(composed.map);
           next = await buildMap(composed.map, { presentation });
           const pickable = [...composed.tiles].map(([index, tile]) => {

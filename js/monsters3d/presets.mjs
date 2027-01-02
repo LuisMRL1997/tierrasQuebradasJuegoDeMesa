@@ -59,6 +59,10 @@ const entries = [
   fairy("hada_varon", "Hada (varón)", { hair: "short", hairColor: "#7A5BA8", shirt: "short_sleeve", pants: "shorts", shirtColor: "#8B6FB5", pantsColor: "#4E6B4A" }, "#D7B4F5"),
   ratFolk("hombre_rata", "Hombre rata", "#6E5A4A", clothed("sleeveless", "long", { belt: "belt_leather", shirtColor: "#4F4436" })),
   ratFolk("mujer_rata", "Mujer rata", "#8B8078", clothed("tunic", "long", { body: "humanoid_female", shirtColor: "#4C5A48" })),
+  humanoid("principe_rata", "humanoid_monster", { skinColor: "#51423D", pants: "shorts", pantsColor: "#372B24" }, {
+    name: "Príncipe Rata", size: 1.25, width: 1.2, proportions: { head: 1.3, hands: 1.4 },
+    parts: ["rat_head", "rat_tail", "claws"], palette: colorSet("#51423D", "#201915", "#B57C67"),
+  }),
   vagrant("indigente", "Indigente", { beard: "full", beardColor: "#6F675E", skinColor: "#B07F62" }, "#6B6255"),
   vagrant("indigente_mujer", "Indigente (mujer)", { body: "humanoid_female", hair: "long", hairColor: "#5A4A3C", shirt: "tunic", skinColor: "#C89A7A" }, "#64594F"),
 

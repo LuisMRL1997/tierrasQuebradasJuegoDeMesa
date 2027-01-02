@@ -49,3 +49,16 @@ function automaticActor(event) {
 export function beatDuration(beat, standard) {
   return beat.every(automaticActor) && !beat.some(event => event.moved) ? 500 : standard;
 }
+
+// Presupuesto orientativo, no un plazo que obligue a ocultar pasos de una horda.
+const SOLO_AUTOMATIC_BUDGET = 4000;
+const SOLO_AUTOMATIC_MIN = 180;
+
+export function soloBeatDurations(beats) {
+  const automatic = beats.map(beat => beat.every(automaticActor));
+  const durations = beats.map(beat => beatDuration(beat, 1100));
+  const total = durations.reduce((sum, duration, index) => sum + (automatic[index] ? duration : 0), 0);
+  const factor = total > SOLO_AUTOMATIC_BUDGET ? SOLO_AUTOMATIC_BUDGET / total : 1;
+  return durations.map((duration, index) => automatic[index]
+    ? Math.max(SOLO_AUTOMATIC_MIN, duration * factor) : duration);
+}

@@ -11,6 +11,8 @@ from urllib.request import urlopen
 
 from playwright.sync_api import expect, sync_playwright
 
+from exploration import SEED_CAMPAIGN
+
 ROOT = Path(__file__).resolve().parents[2]
 BASE = "http://127.0.0.1:8000"
 MODEL = "assets/characters3d/monsters/parts/acid_sacs.glb"
@@ -132,6 +134,52 @@ def explore(page):
     assert resources[-1]["geometries"] <= resources[0]["geometries"], resources
     assert resources[-1]["textures"] <= resources[0]["textures"], resources
     assert resources[-1]["textures"] < street_resources["textures"], (resources, street_resources)
+
+
+def switch_party_in_caves(page):
+    page.goto(f"{BASE}/explore.html?map=cazal-streets")
+    entered(page, "cazal-streets")
+    page.evaluate(SEED_CAMPAIGN, {})
+    page.reload()
+    entered(page, "cazal-streets")
+    place(page, 28.3, -20, "derrumbe-cuevas")
+    page.locator("#action").click()
+    entered(page, "cazal-rat-caves")
+    assert page.locator("#map-select option[value='cazal-rat-caves']").count() == 0
+    page.select_option("#party-select", "prueba")
+    entered(page, "alveric-office")
+    assert page.evaluate("() => window.scenarioExplorer.story.participants.length") == 1
+    page.select_option("#party-select", "demo")
+    entered(page, "cazal-rat-caves")
+    assert page.evaluate("() => window.scenarioExplorer.story.participants.length") == 3
+    assert page.evaluate("""async () => {
+        const [{ loadMap }, { buildMap }, { explorationPresentation }] = await Promise.all([
+            import('/js/scenarios3d/registry.mjs'), import('/js/scenarios3d/builder.mjs'),
+            import('/js/scenarios3d/exploration-presentation.mjs')
+        ]);
+        const map = await loadMap('cazal-rat-caves');
+        const plain = await buildMap(map);
+        const presentation = explorationPresentation(map);
+        const dressed = await buildMap(map, { presentation });
+        try {
+            if (plain.root.getObjectByName('cave-ground') || presentation.lighting.sky !== '#000000') return false;
+            const motes = dressed.root.getObjectByName('cave-motes');
+            presentation.update(0.1, 'full');
+            if (!motes.visible || motes.geometry.drawRange.count !== 72) return false;
+            presentation.update(0.1, 'reduced');
+            if (!motes.visible || motes.geometry.drawRange.count >= 72) return false;
+            presentation.update(0.1, 'off');
+            if (motes.visible) return false;
+            const wall = dressed.occluders[0];
+            dressed.fade(wall, true);
+            if (!wall.group.children[0].material.transparent) return false;
+            dressed.fade(wall, false);
+            return !wall.group.children[0].material.transparent;
+        } finally {
+            plain.dispose();
+            dressed.dispose();
+        }
+    }""")
 
 
 def textured_model():
@@ -348,7 +396,7 @@ def sewer_effects(page):
                 if (view.scene.background.getHex() !== 0) throw Error('El exterior no es negro');
                 if (id === 'alcantarillado') {
                     if (!grate?.isInstancedMesh || grateWater?.count !== 7) throw Error('Faltan rejillas sobre agua');
-                } else if (grate || grateWater) throw Error('Rejillas ajenas al plano');
+                } else if (!grate?.isInstancedMesh || grateWater?.count !== 2) throw Error('Faltan rejillas nuevas de Cazal');
                 const occluder = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
                 const rib = occluder.group.getObjectByName('sewer-vault-rib');
                 const tip = new Box3().setFromObject(rib);
@@ -418,7 +466,7 @@ def main():
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                  args=["--enable-unsafe-swiftshader"])
             errors = []
-            for flow in (explore, editor, sewer_effects):
+            for flow in (explore, editor, sewer_effects, switch_party_in_caves):
                 page = browser.new_page(viewport={"width": 1366, "height": 768})
                 watch(page, errors)
                 flow(page)

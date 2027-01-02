@@ -1,10 +1,16 @@
 // Contenedores de un solo uso: se registran una vez por campaña y su resultado queda guardado.
 import { ITEMS } from '../data/items.mjs';
+import { BOOKS } from '../data/books.mjs';
 import { CONTAINER_TYPES } from '../data/loot-tables.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { rollLoot } from './loot-roll.mjs';
 
-const give = (hero, key) => {
+const give = (hero, { category, key }) => {
+  if (category === 'book') {
+    hero.books ??= {};
+    hero.books[key] = (hero.books[key] ?? 0) + 1;
+    return;
+  }
   hero.inventory ??= {};
   hero.inventory[key] = (hero.inventory[key] ?? 0) + 1;
   // La bolsa rellena los arrojadizos en cada combate: los encontrados se anotan aparte.
@@ -26,7 +32,7 @@ export function searchContainer(game, { id, type, searcher = null }, random) {
     if (searcher) game.wallets = { ...game.wallets, [searcher]: (game.wallets?.[searcher] ?? 0) + loot.amount };
     else game.gold = (game.gold ?? 0) + loot.amount;
   } else if (owner) {
-    give(owner, loot.key);
+    give(owner, loot);
     record.owner = owner.id;
   }
   game.containers = { ...game.containers, [id]: record };
@@ -36,8 +42,8 @@ export function searchContainer(game, { id, type, searcher = null }, random) {
 export function claimContainerItem(game, id, heroId) {
   const record = game.containers?.[id];
   const hero = game.party.find(unit => unit.id === heroId);
-  if (!hero || record?.loot.category !== 'item' || record.owner) return false;
-  give(hero, record.loot.key);
+  if (!hero || !record || record.loot.category === 'coins' || record.owner) return false;
+  give(hero, record.loot);
   record.owner = hero.id;
   return true;
 }
@@ -48,5 +54,6 @@ export function validContainers(containers) {
   return Object.values(containers).every(record => Object.hasOwn(CONTAINER_TYPES, record?.type) &&
     (record.loot?.category === 'coins'
       ? Number.isSafeInteger(record.loot.amount) && record.loot.amount >= 0
-      : record.loot?.category === 'item' && Object.hasOwn(ITEMS, record.loot.key)));
+      : record.loot?.category === 'item' && Object.hasOwn(ITEMS, record.loot.key)
+        || record.loot?.category === 'book' && Object.hasOwn(BOOKS, record.loot.key)));
 }

@@ -40,6 +40,7 @@ def check_release(page):
     counts = page.evaluate("""async () => {
         const THREE = await import('three');
         const { createScenery } = await import('/js/combat3d/scenery.mjs');
+        const { terrainAt } = await import('/js/scenarios3d/collision.mjs');
         const renderer = new THREE.WebGLRenderer();
         const scene = new THREE.Scene();
         const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
@@ -49,19 +50,33 @@ def check_release(page):
         const counts = [];
         for (let round = 0; round < 3; round++) {
             for (const id of ['calle-cazal', 'interior', 'fundicion-cazal', 'entorno-natural',
-                'cazal-streets', 'cazal-sewers@camara-serpientes', 'cazal-warehouse', 'cazal-mafia-house@despacho']) {
+                'cazal-streets', 'cazal-sewers@camara-serpientes', 'cazal-warehouse', 'cazal-mafia-house@despacho',
+                'cazal-rat-caves@madriguera']) {
                 await scenery.update(id, 0, [{ x: 2, y: 2 }]);
                 renderer.render(scene, camera);
                 const expected = {
                     'cazal-streets': 'cazal-ground:',
                     'cazal-sewers@camara-serpientes': 'sewer-ground',
                     'cazal-warehouse': 'interior-arena-floor',
-                    'cazal-mafia-house@despacho': 'interior-arena-floor'
+                    'cazal-mafia-house@despacho': 'interior-arena-floor',
+                    'cazal-rat-caves@madriguera': 'cave-ground'
                 }[id];
                 if (expected && !scenery.root.getObjectByProperty('name', expected)) {
                     let found = false;
                     scenery.root.traverse(object => { found ||= object.name.startsWith(expected); });
                     if (!found) throw new Error(`No se encontró el suelo de ${id}`);
+                }
+                if (id === 'cazal-rat-caves@madriguera') {
+                    const pools = scenery.root.getObjectsByProperty('name', 'cave-pool');
+                    if (pools.length !== 2) throw new Error('Faltan los charcos de la arena');
+                    for (const pool of pools) {
+                        const surface = new THREE.Box3().setFromObject(pool);
+                        const { x, z } = pool.parent.position;
+                        const floor = terrainAt(scenery.current.map, x, z).elevation;
+                        if (!(surface.min.y >= floor && surface.max.y > floor && surface.max.y < floor + 0.05)) {
+                            throw new Error('El charco no está a ras del suelo de la arena');
+                        }
+                    }
                 }
             }
             counts.push([renderer.info.memory.geometries, renderer.info.memory.textures, scene.children.length]);
@@ -74,6 +89,56 @@ def check_release(page):
     }""")
     assert counts[0] == counts[1] == counts[2], counts
     assert counts[3] == [0, 0, 0], counts
+
+
+def check_cave_water_layers(page):
+    page.evaluate("""async () => {
+        const THREE = await import('three');
+        const { createScenery } = await import('/js/combat3d/scenery.mjs');
+        const { createTerrain } = await import('/js/combat3d/board-terrain.mjs');
+        const { createUnits } = await import('/js/combat3d/board-units.mjs');
+        const { terrainAt } = await import('/js/scenarios3d/collision.mjs');
+        const scenery = createScenery(new THREE.Scene());
+        const terrain = createTerrain();
+        const actors = createUnits(new THREE.Group(), document.createElement('div'));
+        const bounds = object => new THREE.Box3().setFromObject(object);
+        try {
+            const tiles = ['move', 'target'].map((kind, x) => {
+                const button = document.createElement('button');
+                button.className = kind;
+                return { x, y: 0, key: `${x},0`, button };
+            });
+            terrain.setBoard(tiles, { wallKind: 'pillar' }, { minX: -0.5, maxX: 1.5, minY: -0.5, maxY: 0.5 },
+                { themed: true });
+            terrain.update(new Map(tiles.map(tile => [tile.key, tile])));
+            await actors.sync([{ id: 'hero', name: 'Ada', kind: 'provisional', color: '#ffffff',
+                x: 0, y: 0, hp: 5, max: 5 }]);
+            const layers = [
+                bounds(terrain.grid).min.y,
+                ...terrain.group.children.map(tile => bounds(tile).max.y),
+                bounds(actors.units.get('hero').base).min.y
+            ];
+            for (const region of ['bifurcacion', 'raices']) {
+                await scenery.update(`cazal-rat-caves@${region}`, 0, []);
+                scenery.root.updateWorldMatrix(true, true);
+                const pools = scenery.root.getObjectsByProperty('name', 'cave-pool');
+                if (pools.length !== 2) throw new Error(`${region}: faltan los charcos`);
+                for (const pool of pools) {
+                    const { x, z } = pool.parent.position;
+                    const elevation = terrainAt(scenery.current.map, x, z).elevation;
+                    const floor = scenery.root.localToWorld(new THREE.Vector3(x, elevation, z)).y;
+                    const surface = bounds(pool).max.y;
+                    if (!(surface > floor && layers.every(height => surface < height))) {
+                        throw new Error(`${region}: agua ${surface}, suelo ${floor}, marcas tácticas ${layers}`);
+                    }
+                }
+            }
+        } finally {
+            scenery.dispose();
+            terrain.dispose();
+            actors.dispose();
+        }
+    }""")
 
 
 def check_fog(page):
@@ -211,6 +276,7 @@ def combat(page, errors):
     page.unroute("**/assets/scenarios/combat/calle-cazal.json")
     page.locator(SCENARIO).select_option("auto")
     check_release(page)
+    check_cave_water_layers(page)
     foggy = json.loads((ROOT / "assets/scenarios/combat/interior.json").read_text())
     foggy["combat"]["variants"]["pozo"]["atmosphere"]["effects"] = ["fog"]
     page.route("**/assets/scenarios/combat/interior.json", lambda route: route.fulfill(json=foggy))

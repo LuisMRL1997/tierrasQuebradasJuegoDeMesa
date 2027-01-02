@@ -17,7 +17,8 @@ import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { urbanAmbience } from '../exploration/urban-ambience.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
-import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
+import { choose, discover, nearbyAmbush, nearest, open, pass, visible } from '../exploration/story.mjs';
+import { revealNearby, surveyTile } from '../exploration/spatial-discovery.mjs';
 import {
   containerType, EXIT_FLAG, EXIT_TEXT, isRegionExit, searchedFlag, springs, triggerOf
 } from '../exploration/region-encounters.mjs';
@@ -28,11 +29,13 @@ import { createFootsteps, heardFrom } from '../exploration/footsteps.mjs';
 import { createControls } from './controls.mjs';
 import { createExplorationRenderClock } from './exploration-render-clock.mjs';
 import { createEncounterActors } from './encounter-actors.mjs';
+import { CAZAL_REGION } from '../data/regions/cazal.mjs';
 
 const SPEED = { walk: 1.8, run: 3.4 };
 const STRIDE = 0.55;
 const SERVICES = { merchant: 'Ver la mercancía', rest: 'Descansar y reponer fuerzas' };
 const SOLO = [{ id: 'exploradora', name: 'Exploradora', config: 'exploradora_alba' }];
+const trash = new Set(CAZAL_REGION.trash.interactions);
 
 // members: figuras del grupo. initial: estado recuperado. encounter(...): inicia el combate del mapa.
 // fallen(): quién ha caído en la campaña y no puede moverse hasta el siguiente encuentro.
@@ -55,6 +58,7 @@ export function createExploration({
   const signs = createIndicatorSprites(view.scene);
   const dialogue = createDialogueBox(ui.dialog);
   let story = initial ?? createState(null, members);
+  let lastSurvey = null;
   let map = null;
   let walker = null;
   let npcs = [];
@@ -153,10 +157,14 @@ export function createExploration({
     for (const id of connected()) if (down.has(id)) party.down(id);
   }
 
+  function ambushAt(position, closest = nearest(story, map, position)) {
+    if (remote) return nearbyAmbush(story, map, position);
+    return closest && springs(map, closest.item) ? closest.item : null;
+  }
+
   // Un acecho junto al que se aparece no salta hasta que el grupo se aleje y vuelva.
   function disarm() {
-    const near = nearest(story, map, leader().root.position);
-    ignored = near && springs(map, near.item) ? near.item.id : null;
+    ignored = ambushAt(leader().root.position)?.id ?? null;
   }
 
   // Coloca al grupo alrededor de un punto sin atravesar paredes ni subir a plataformas.
@@ -199,6 +207,7 @@ export function createExploration({
     clearActors();
     if (map) events.emit('leave', { scenario: map.id });
     map = nextMap;
+    lastSurvey = null;
     walker = createWalker(map);
     npcs = created;
     map.npcs.forEach((npc, index) => {
@@ -392,7 +401,8 @@ export function createExploration({
 
   const marked = () => [
     ...map.interactions.filter(item => visible(story, map, item)).map(item => ({ kind: 'interaction', item })),
-    ...map.transitions.map(item => ({ kind: 'transition', item }))
+    ...map.transitions.filter(item => !item.hidden || item === trigger?.item
+      || story.unlocked.includes(`${map.id}/${item.id}`)).map(item => ({ kind: 'transition', item }))
   ];
 
   // Pulsar el suelo traza una ruta; pulsar un objeto o una puerta, además, lo usa al llegar.
@@ -530,14 +540,23 @@ export function createExploration({
 
   function sense() {
     const position = leader().root.position;
-    const found = discover(story, map, position);
-    commit(found.state);
-    if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
+    if (!remote) {
+      const tile = surveyTile(position);
+      const next = tile === lastSurvey ? story : revealNearby(story, map, position);
+      lastSurvey = tile;
+      const found = discover(next, map, position);
+      if (found.state !== story) {
+        const placed = move(found.state, story.controlled, party.pose(story.controlled));
+        commit(placed);
+      }
+      if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
+    }
     trigger = nearest(story, map, position);
-    overlay.mark(map, marked().filter(({ item }) => !hostiles.hasFigure(item)));
+    overlay.mark(map, marked().filter(({ item }) => !hostiles.hasFigure(item)
+      && ((!item.hidden && !trash.has(item.id)) || item === trigger?.item)));
     signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
-    const ambush = trigger && springs(map, trigger.item) ? trigger.item : null;
+    const ambush = ambushAt(position, trigger);
     if (!ambush) ignored = null;
     else if (ignored !== ambush.id && !dialogue.open && spring && able) {
       ignored = ambush.id;
@@ -628,6 +647,7 @@ export function createExploration({
     // Sustituye el estado lógico, por ejemplo al reiniciar la aventura.
     restore(next) {
       story = next;
+      lastSurvey = null;
       refreshHostiles(true);
     },
     start() {

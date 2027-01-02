@@ -29,15 +29,25 @@ export function validateBase(context, p, k, x, y){
   return s[1]==='self'&&t===p;
 }
 
+// El mismo bloqueo incondicional se utiliza al validar y al explicar una acción.
+export function enemyActionRestriction(actor, key, normalThrow) {
+  if (!actor || actor.stunned62) return 'Aturdido: no puedes actuar';
+  if (actor.disarm62 || actor.mute62) {
+    const basic = key === 'hit' || normalThrow(key);
+    if (actor.disarm62 && basic) return 'Desarmado: no puedes usar ataques básicos';
+    if (actor.mute62 && !basic && !['move', 'rest', 'repair'].includes(key))
+      return 'Silenciado: no puedes usar esta habilidad';
+  }
+  if (key === 'move' && actor.prison62) return 'Aprisionado: no puedes moverte';
+  return '';
+}
+
 export function validateEnemyRestrictions(context, delegate, p, k, x, y, ...args){
   const {
     normalThrow, alive, near62, at
   } = context;
-  if(!p||p.stunned62)return false;
-  const basic=k==='hit'||normalThrow(k);
-  if(p.disarm62&&basic||p.mute62&&!basic&&!['move','rest','repair'].includes(k))return false;
+  if(enemyActionRestriction(p,k,normalThrow))return false;
   if(k==='move'){
-    if(p.prison62)return false;
     const owner=context.state.enemies.find(a=>a.id===p.lock62&&alive(a));
     if(owner&&!near62(owner,{x,y},1))return false
   }

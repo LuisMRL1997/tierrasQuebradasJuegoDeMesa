@@ -6,6 +6,7 @@ import { loadMap } from '../scenarios3d/registry.mjs';
 import { createCombatReplay, playSteps } from './combat-replay.mjs';
 import { createOnlineCombatOrders } from './online-combat-orders.mjs';
 import { blocksPlaybackInput } from '../combat/playback-timing.mjs';
+import { CombatNoticeTracker } from '../combat/combat-notices.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { findEncounter } from './region-encounters.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
@@ -77,6 +78,8 @@ async function start(api) {
   document.body.append(bar);
   let done = null;
   const heard = audio.observer({ heroId: hero });
+  const notices = new CombatNoticeTracker(hero);
+  const announceDefeats = (snapshot, events) => battle.notices.add(notices.defeats(snapshot, events));
 
   // Muestra el estado confirmado; con «presented» los golpes ya han sonado al reproducirse.
   function show(snapshot, presented) {
@@ -84,7 +87,11 @@ async function start(api) {
       battle.deferOnlinePlayback = false;
       battle.representation.sync({ resume: true });
     }
+    announceDefeats(snapshot, snapshot.presentation?.events ?? []);
     showSnapshot(snapshot, presented);
+    if (snapshot.game.phase === 'battle') {
+      battle.notices.add(notices.confirm({ ...snapshot, game: context.state }, context.getStats));
+    }
   }
 
   function showSnapshot(snapshot, presented) {
@@ -128,7 +135,8 @@ async function start(api) {
         status('Resolviendo la acción…');
       }
       return playSteps(steps, {
-        scene: battle.representation, still, closing, blocking: !interactive, onSkip: () => replay.skip()
+        scene: battle.representation, still, closing, blocking: !interactive, onSkip: () => replay.skip(),
+        onBeat: beat => announceDefeats(snapshot, beat)
       }, finished);
     }
   });
@@ -146,6 +154,8 @@ async function start(api) {
   function apply(view, force = false) {
     if (view.connection && view.connection !== 'live') {
       heard.reset();
+      notices.reset();
+      battle.notices.clear();
       battle.deferOnlinePlayback = false;
       seq = -1;
       return replay.reset();
@@ -165,6 +175,7 @@ async function start(api) {
       done = null;
       unsubscribe();
       battle.representation.close();
+      battle.notices.clear();
       resolve();
     };
     unsubscribe = api.subscribe(apply);

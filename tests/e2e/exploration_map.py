@@ -74,15 +74,21 @@ def solo(browser, origin, errors):
     page.locator("#action").click()
     entered([page], "cazal-streets")
     expect(minimap).to_have_attribute("data-scenario", "cazal-streets")
+    measured = "window.scenarioExplorer.story.surveyed['cazal-streets'].length"
+    initial_tiles = page.evaluate(f"() => {measured}")
+    assert 0 < initial_tiles <= 9
+    expect(minimap.locator(".map-unexplored")).to_have_count(1)
+    expect(minimap.locator('[class*="offer-side"]')).to_have_count(0)
 
     # La orientación y la posición siguen al personaje.
     before = minimap.locator(".map-self").get_attribute("transform")
     page.keyboard.down("d")
     expect(minimap.locator(".map-self")).not_to_have_attribute("transform", before)
     page.keyboard.up("d")
+    place(page, 9, -9.3, "barrendera")
+    page.wait_for_function(f"expected => {measured} > expected", arg=initial_tiles)
 
     # Escape cierra solo el diario, no la conversación que queda detrás.
-    place(page, 9, -9.3, "barrendera")
     page.locator("#action").click()
     expect(page.locator("#dialog")).to_be_visible()
     page.keyboard.press("j")
@@ -110,31 +116,32 @@ def solo(browser, origin, errors):
     assert page.evaluate("() => window.scenarioExplorer.state().x") == still
 
     page.locator("#tab-map").click()
-    expect(page.locator('.regional-map [data-quest="limpieza-ciudad"]')).to_have_count(10)
-    expect(page.locator('.regional-map [data-quest="nino-desaparecido"].marker-main')).to_have_count(1)
+    expect(page.locator('.regional-map .map-unexplored')).to_have_count(1)
+    expect(page.locator('.regional-map [data-quest="nino-desaparecido"].marker-main')).to_have_count(0)
     names = place_names(page)
-    assert "Boticario" in names and "alcantarillas" in names, names
+    assert "alcantarillas" not in names, names
     assert not [secret for secret in SECRETS if secret in names], names
     expect(page.locator(".map-scenarios button")).to_have_count(2)
-    assert "×10" in names, names
+    assert "×10" not in names, names
     shot(page, "solo-mapa")
     page.keyboard.press("m")
     expect(page.locator("#navigation")).to_be_hidden()
     redraws(page)
     shot(page, "solo-juego")
-    expect(minimap.locator('[data-quest="limpieza-ciudad"].tracked')).to_have_count(10)
     expect(minimap.locator(".minimap-objective")).to_have_text("Limpieza de la ciudad · 0/10")
 
     place(page, -9, 0.6, "basura-1")
     page.locator("#action").click()
     page.locator("#dialog > button").click()
     expect(minimap.locator(".minimap-objective")).to_have_text("Limpieza de la ciudad · 1/10")
-    expect(minimap.locator('[data-quest="limpieza-ciudad"]')).to_have_count(9)
+    assert minimap.locator('[data-quest="limpieza-ciudad"]').count() < 9
+    explored = page.evaluate(f"() => {measured}")
 
     page.keyboard.press("n")
     expect(page.locator("#minimap-view")).to_be_hidden()
     page.reload()
     entered([page], "cazal-streets")
+    assert page.evaluate(f"() => {measured}") == explored
     expect(page.locator("#minimap-show")).to_be_visible()
     expect(page.locator("#minimap-view")).to_be_hidden()
     page.locator("#minimap-show").click()
@@ -226,6 +233,7 @@ def together(browser, origin, backend, errors):
     guest.locator("#map-open").click()
     expect(guest.locator("#navigation .map-scenarios button")).to_have_count(2)
     guest.locator('#navigation [data-scenario="cazal-streets"]').click()
+    expect(guest.locator(".regional-map .map-unexplored")).to_have_count(1)
     expect(guest.locator(".regional-map .map-mate")).to_have_count(1)
     expect(guest.locator(".regional-map .map-self")).to_have_count(0)
     shot(pages[1], "coop-mapa-otro-escenario")

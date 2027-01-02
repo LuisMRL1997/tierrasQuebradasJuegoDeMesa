@@ -1,18 +1,19 @@
 // Botín y experiencia de cada victoria en campaña, anotados una sola vez en la partida.
+import { groupLevel, XP_PER_LEVEL } from './experience.mjs';
 import { grantGear } from '../systems/unique-gear.mjs';
 
-// Cada victoria sigue valiendo un nivel: la experiencia solo lo expresa en puntos.
-export const XP_PER_LEVEL = 100;
-
-export const groupExperience = game => XP_PER_LEVEL * (Math.max(...game.party.map(unit => unit.level)) - 1);
+export { groupExperience } from './experience.mjs';
 
 export function collectSpoils(game, { encounterId, goldBefore }) {
   game.spoils ??= {};
   if (game.spoils[encounterId]) return false;
   const reward = game.rewardedEncounters?.[encounterId];
+  const experience = game.campaignExperience?.encounterId === encounterId ? game.campaignExperience : null;
+  const practice = game.practice || game.isPractice || game.training;
   game.spoils[encounterId] = {
-    xp: XP_PER_LEVEL,
-    level: Math.max(...game.party.map(unit => unit.level)),
+    xp: experience?.xp ?? (practice || game.campaignExperience ? 0 : XP_PER_LEVEL),
+    level: groupLevel(game),
+    ...(experience ? { levels: experience.levels } : {}),
     // Los combates guardados sin el oro de partida no permiten saber cuánto se ganó.
     coins: goldBefore === undefined ? null : Math.max(0, game.gold - goldBefore),
     loot: reward ? [{
