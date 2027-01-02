@@ -39,14 +39,16 @@ details[open] { width: 100%; }
 details p { margin: .3rem 0; }
 #assignments label { display: grid; gap: .12rem; }
 #assignments input { width: 3rem; }
-#stick { display: none; }
+#stick, #aim-stick { display: none; }
 @media (pointer: coarse) {
-  #stick {
-    position: absolute; bottom: .85rem; left: .8rem; display: grid; place-items: center; width: 5.2rem; aspect-ratio: 1;
+  #stick, #aim-stick {
+    position: absolute; bottom: .85rem; display: grid; place-items: center; width: 5.2rem; aspect-ratio: 1;
     border: 2px solid #e6aa7370; background: #251726a8; border-radius: 50%; touch-action: none;
   }
-  #stick span { width: 2rem; aspect-ratio: 1; background: #e6aa7380; border-radius: 50%; pointer-events: none; }
+  #stick { left: .8rem; }
+  #aim-stick { right: .8rem; }
+  #stick span, #aim-stick span { width: 2rem; aspect-ratio: 1; background: #e6aa7380; border-radius: 50%; pointer-events: none; }
   button { min-height: 44px; font-size: .78rem; }
   #skills { display: grid; grid-template-columns: repeat(2, 1fr); }
-  #callout { bottom: .8rem; font-size: .8rem; }
+  #callout { bottom: 6.35rem; font-size: .8rem; }
 }

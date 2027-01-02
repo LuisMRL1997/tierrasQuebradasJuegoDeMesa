@@ -14,8 +14,8 @@
 </head>
 <body>
   <header>
-    <div><small>TIERRAS QUEBRADAS · RT-1</small><h1>Calles de Cazal</h1></div>
-    <div><label for="kit">Clase</label> <select id="kit"></select> <a href="index.html">Menú</a></div>
+    <div><small>TIERRAS QUEBRADAS · RT-2</small><h1>Calles de Cazal</h1></div>
+    <a href="index.html">Menú</a>
   </header>
   <main>
     <div id="viewport" tabindex="0" aria-label="Escenario: WASD para moverse, ratón para apuntar"></div>
@@ -29,6 +29,7 @@
     </div>
     <p id="callout" role="status">Cargando las calles…</p>
     <div id="stick" aria-label="Palanca táctil de movimiento"><span></span></div>
+    <div id="aim-stick" aria-label="Palanca táctil de apuntado"><span></span></div>
     <div id="status" role="status"></div>
   </main>
   <footer inert>
@@ -45,7 +46,8 @@
     <details id="settings">
       <summary>Controles y barras</summary>
       <p>WASD · ratón · clic para atacar · Mayús para correr · Q para cambiar de barra.</p>
-      <p>En táctil, usa la palanca izquierda. Arrastra una habilidad hacia el objetivo y suelta para lanzarla. En mando: dos palancas, gatillo derecho para atacar, LB para cambiar de barra.</p>
+      <p>En táctil, usa la palanca izquierda para moverte y la derecha para apuntar. Arrastra una habilidad hacia el objetivo y suelta para lanzarla. En mando: dos palancas, gatillo derecho para atacar, LB para cambiar de barra.</p>
+      <label><input id="reduced-effects" type="checkbox"> Efectos reducidos</label>
       <div id="assignments"></div>
     </details>
     <button id="restart" type="button" hidden>Volver al inicio de Cazal</button>

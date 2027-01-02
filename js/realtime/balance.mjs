@@ -2,6 +2,7 @@ import { abilities } from '../data/classes/arcanista/abilities.mjs';
 
 export const BALANCE = {
   sprint: 1.7, sprintCost: 14, recoverySpeed: 0.45, saveCooldown: 9, hitHeight: 0.8, masteryInterval: 3,
+  inputBuffer: 0.12, sprintRamp: 0.12,
   recovery: {
     potion: { duration: 0, hp: 9 }, bread: { duration: 2, hp: 6 }, water: { duration: 2, fv: 6 },
     rest: { duration: 4, hp: 8, fv: 8 }, repair: { duration: 3 }
@@ -35,6 +36,14 @@ export const DEFAULT_BARS = [
   ['acPull', 'acPush', 'acTeleport', 'acDis'],
   ['acVoid', 'acVolley', 'acPull', 'acPush']
 ];
+
+export function scaleEnemy(base, playerCount) {
+  const extra = Number.isSafeInteger(playerCount) && playerCount > 1 ? playerCount - 1 : 0;
+  return {
+    hp: Math.ceil(base.hp * (1 + 0.5 * extra)),
+    damage: Math.ceil(base.dmg * (1 + 0.3 * extra))
+  };
+}
 
 export function unitStats({ aguante = 0, espiritu = 0, pericia = 0, agilidad = 0, suerte = 0,
   fuerza = 0, intelecto = 0, astucia = 0, versatilidad = 0, maestria = 0 } = {}) {

@@ -3,10 +3,33 @@ const clampStick = (x, z) => {
   return length < 0.2 ? { x: 0, z: 0 } : { x: x / Math.max(1, length), z: z / Math.max(1, length) };
 };
 
-export function bindInput({ viewport, stick, basic, skills, sprint, getAim, screenVector, fire, swap, hotkeys, useItem }) {
+function bindStick(element, update) {
+  let pointer;
+  const move = event => {
+    if (event.pointerId !== pointer) return;
+    const box = element.getBoundingClientRect();
+    const vector = clampStick((event.clientX - box.left) * 2 / box.width - 1, (event.clientY - box.top) * 2 / box.height - 1);
+    element.firstElementChild.style.transform = `translate(${vector.x * 23}px, ${vector.z * 23}px)`;
+    update(vector);
+  };
+  element.addEventListener('pointerdown', event => {
+    if (pointer !== undefined) return;
+    pointer = event.pointerId;
+    element.setPointerCapture(pointer);
+    move(event);
+  });
+  element.addEventListener('pointermove', move);
+  for (const type of ['lostpointercapture', 'pointerup', 'pointercancel']) element.addEventListener(type, event => {
+    if (event.pointerId !== pointer) return;
+    pointer = undefined;
+    element.firstElementChild.style.transform = '';
+    update({ x: 0, z: 0 });
+  });
+}
+
+export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, getAim, screenVector, fire, swap, hotkeys, useItem }) {
   const win = viewport.ownerDocument.defaultView;
   const keys = new Set();
-  let stickId;
   let aimId;
   let touch = { x: 0, z: 0 };
   let aim;
@@ -36,6 +59,7 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     else if (event.code === 'KeyR') useItem('potion');
     else if (event.code === 'KeyF') useItem('repair');
     else if (event.code !== 'Space') return;
+    else queued.push(-1);
     event.preventDefault();
   });
   win.addEventListener('keyup', event => keys.delete(event.code));
@@ -50,7 +74,10 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     viewport.setPointerCapture(event.pointerId);
     aimId = event.pointerId;
     pointAim(event);
-    if (event.pointerType === 'mouse') attack = true;
+    if (event.pointerType === 'mouse') {
+      attack = true;
+      queued.push(-1);
+    }
   });
   viewport.addEventListener('pointermove', event => {
     if (event.pointerType === 'mouse' || aimId === event.pointerId) pointAim(event);
@@ -60,23 +87,11 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     aimId = undefined;
     attack = false;
   });
-  const moveStick = event => {
-    const box = stick.getBoundingClientRect();
-    touch = clampStick((event.clientX - box.left) * 2 / box.width - 1, (event.clientY - box.top) * 2 / box.height - 1);
-    stick.firstElementChild.style.transform = `translate(${touch.x * 23}px, ${touch.z * 23}px)`;
-  };
-  stick.addEventListener('pointerdown', event => {
-    if (stickId !== undefined) return;
-    stickId = event.pointerId;
-    stick.setPointerCapture(event.pointerId);
-    moveStick(event);
-  });
-  stick.addEventListener('pointermove', event => { if (event.pointerId === stickId) moveStick(event); });
-  for (const type of ['lostpointercapture', 'pointerup', 'pointercancel']) stick.addEventListener(type, event => {
-    if (event.pointerId !== stickId) return;
-    stickId = undefined;
-    touch = { x: 0, z: 0 };
-    stick.firstElementChild.style.transform = '';
+  bindStick(stick, vector => { touch = vector; });
+  if (aimStick) bindStick(aimStick, ({ x, z }) => {
+    if (!x && !z) return;
+    mousePoint = undefined;
+    aim = screenVector(x, z);
   });
   for (const [slot, button] of [basic, ...skills].entries()) {
     let start;
@@ -102,6 +117,7 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
       const down = pad?.buttons.map(button => button.pressed) ?? [];
       const fresh = index => down[index] && !previousPad[index];
       if (fresh(4)) swap();
+      if (fresh(7)) queued.push(-1);
       for (let index = 0; index < 4; index++) if (fresh(index)) queued.push(index);
       previousPad = down;
       const padMove = clampStick(pad?.axes[0] ?? 0, pad?.axes[1] ?? 0);

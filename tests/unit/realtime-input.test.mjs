@@ -7,6 +7,8 @@ function target() {
   return {
     addEventListener: (type, handler) => handlers.set(type, handler),
     send: (type, detail) => handlers.get(type)(detail),
+    getBoundingClientRect: () => ({ width: 100, height: 100, left: 0, top: 0 }),
+    firstElementChild: { style: {} },
     setPointerCapture() {}
   };
 }
@@ -14,6 +16,8 @@ function target() {
 function setup() {
   const win = target();
   const viewport = target();
+  const stick = target();
+  const aimStick = target();
   viewport.ownerDocument = { defaultView: win };
   let pad;
   let offset = 0;
@@ -21,13 +25,15 @@ function setup() {
   const casts = [];
   win.navigator = { getGamepads: () => [pad] };
   const input = bindInput({
-    viewport, stick: target(), sprint: target(), basic: target(), skills: [target()],
+    viewport, stick, aimStick, sprint: target(), basic: target(), skills: [target()],
     hotkeys: ['Digit1'], fire: slot => casts.push([slot, current.aimX, current.aimZ]),
     getAim: (x, y) => ({ x: x - offset, z: y }),
     screenVector: (x, z) => ({ x, z })
   });
   return {
     casts,
+    stick,
+    aimStick,
     moveScene: next => { offset = next; },
     gamepad: axes => { pad = { axes, buttons: [] }; },
     mouse: () => viewport.send('pointermove', { pointerType: 'mouse', clientX: 5, clientY: 4 }),
@@ -55,7 +61,8 @@ test('el cursor inmóvil se reproyecta al mover al héroe y apuntar con el tecla
   assert.equal(intent.attack, true);
   assert.equal(intent.aimX, 3);
   assert.equal(intent.aimZ, 4);
-  assert.deepEqual(play.casts, [[0, 3, 4]]);
+  assert.deepEqual(play.casts[0], [0, 3, 4]);
+  assert.deepEqual(play.casts[1], [-1, 3, 4]);
 });
 
 test('táctil y mando conservan su dirección al moverse sin que la recupere el ratón', () => {
@@ -71,4 +78,14 @@ test('táctil y mando conservan su dirección al moverse sin que la recupere el 
   assert.equal(play.tick().aimX, -1);
   play.gamepad([0, 0, 0, 0]);
   assert.equal(play.tick().aimX, -1);
+});
+
+test('las palancas táctiles permiten moverse y apuntar a la vez', () => {
+  const play = setup();
+  play.stick.send('pointerdown', { pointerId: 1, clientX: 100, clientY: 50 });
+  play.aimStick.send('pointerdown', { pointerId: 2, clientX: 50, clientY: 0 });
+  assert.deepEqual([play.tick().x, play.tick().aimZ], [1, -1]);
+  play.aimStick.send('pointerup', { pointerId: 2 });
+  play.stick.send('pointerup', { pointerId: 1 });
+  assert.deepEqual([play.tick().x, play.tick().aimZ], [0, -1]);
 });

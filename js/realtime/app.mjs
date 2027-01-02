@@ -13,7 +13,9 @@ import { createRealtimeStore, RealtimeSaveConflict } from './store.mjs';
 
 const $ = id => document.getElementById(id);
 const ITEM_NAMES = { potion: 'Poción', bread: 'Pan', water: 'Agua', rest: 'Descansar', repair: 'Reparar' };
-const SOUND = { hit: 'combat.damage', dodge: 'combat.dodge', break: 'combat.armorbreak', death: 'combat.death' };
+const SOUND = {
+  windup: 'combat.swing', dodge: 'combat.dodge', break: 'combat.armorbreak', death: 'combat.death', heal: 'combat.heal'
+};
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
 const CHECKPOINT_SECONDS = 1;
 const announce = text => { $('callout').textContent = text; };
@@ -29,20 +31,13 @@ const button = (parent, text) => {
 async function start() {
   const viewport = $('viewport');
   const footer = document.querySelector('footer');
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const audio = installAudio(window, { button: true });
   const requested = new URLSearchParams(location.search).get('clase');
   const cls = Object.hasOwn(KITS, requested) ? requested : 'arcanista';
   const kit = KITS[cls];
   const store = createRealtimeStore(localStorage, cls, navigator.locks);
   $('class-name').textContent = kit.name;
-  for (const [id, item] of Object.entries(KITS)) $('kit').add(new Option(item.name, id));
-  $('kit').value = cls;
-  $('kit').onchange = () => {
-    const url = new URL(location.href);
-    url.searchParams.set('clase', $('kit').value);
-    location.assign(url);
-  };
   let saved;
   let invalidSave = false;
   try {
@@ -53,8 +48,16 @@ async function start() {
   }
   const map = await loadMap('cazal-streets');
   const view = createView(viewport, { presentationFor: explorationPresentation });
-  const visual = realtimePresentation(view, reduced, kit.weapon);
-  if (reduced) view.setEffects('reduced');
+  const visual = realtimePresentation(view, motion.matches, kit.weapon, document);
+  const reducedEffects = $('reduced-effects');
+  const setEffects = () => {
+    const reduced = motion.matches || reducedEffects.checked;
+    view.setEffects(reduced ? 'reduced' : 'full');
+    visual.setReduced(reduced);
+  };
+  reducedEffects.addEventListener('change', setEffects);
+  motion.addEventListener('change', setEffects);
+  setEffects();
   let frame;
   let stopped = false;
   const spoken = new Set();
@@ -89,8 +92,14 @@ async function start() {
     onEvent(event) {
       visual.event(event, game.time);
       if (event.kind === 'cast' && event.actor === 'hero') {
-        audio.cast(event.skill);
+        if (event.skill !== 'basic') audio.cast(event.skill);
         persist();
+      }
+      if (event.kind === 'cast' && (event.skill === 'basic' || event.skill === 'enemy')) {
+        audio.play(event.type === 'projectile' ? 'combat.shot' : 'combat.melee', { position: event.from });
+      }
+      if (event.kind === 'hit') {
+        audio.play(!event.damage ? 'combat.armor' : event.critical ? 'combat.critical' : 'combat.damage', { position: event.at });
       }
       if (SOUND[event.kind]) audio.play(SOUND[event.kind], { position: event.at });
       if (event.kind === 'windup') {
@@ -105,7 +114,10 @@ async function start() {
         announce(`Enemigo derrotado · ${event.coins} monedas. El sector queda despejado al guardar.`);
       }
       if (event.kind === 'recover' || (event.kind === 'hit' && event.target === 'hero')) persist();
-      if (event.kind === 'death' && event.target === 'hero') showDefeat();
+      if (event.kind === 'death' && event.target === 'hero') {
+        audio.play('combat.defeat');
+        showDefeat();
+      }
     }
   });
   checkpoint = JSON.stringify(game.save());
@@ -116,6 +128,7 @@ async function start() {
   const dispose = () => {
     stopped = true;
     cancelAnimationFrame(frame);
+    motion.removeEventListener('change', setEffects);
     visual.dispose();
     view.dispose();
   };
@@ -186,8 +199,8 @@ async function start() {
   const pointer = new THREE.Vector2();
   const hit = new THREE.Vector3();
   const input = bindInput({
-    viewport, stick: $('stick'), basic: $('basic'), skills, sprint: $('sprint'), hotkeys, swap, useItem,
-    fire: slot => slot === -1 ? game.cast('basic') : game.use(slot),
+    viewport, stick: $('stick'), aimStick: $('aim-stick'), basic: $('basic'), skills, sprint: $('sprint'), hotkeys, swap, useItem,
+    fire: game.request,
     getAim(x, y) {
       const box = viewport.getBoundingClientRect();
       pointer.set((x - box.left) * 2 / box.width - 1, 1 - (y - box.top) * 2 / box.height);
@@ -260,12 +273,12 @@ async function start() {
       const dt = Math.min(0.05, elapsed);
       view.focus.lerp(new THREE.Vector3(game.hero.x, terrainAt(map, game.hero.x, game.hero.z).elevation, game.hero.z),
         Math.min(1, dt * 9));
-      visual.draw(game, dt);
+      const shake = visual.draw(game, dt);
       view.render(dt, camera => {
         const from = camera.position.toArray();
         const to = [game.hero.x, game.hero.y + 0.65, game.hero.z];
         for (const item of view.built.occluders) view.built.fade(item, segmentHitsBox(from, to, item.min, item.max));
-      });
+      }, { cameraOffsetX: shake });
     }
     frame = requestAnimationFrame(tick);
   }

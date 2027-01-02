@@ -184,7 +184,7 @@ export function createView(viewport, { presentationFor } = {}) {
         if (frustum.intersectsSphere(actorBounds)) actor.update(dt);
       }
     },
-    render(dt, beforeDraw, { frameCost } = {}) {
+    render(dt, beforeDraw, { frameCost, cameraOffsetX = 0 } = {}) {
       const economy = resolution.economy;
       if (resolution.sample(performance.now(), frameCost)) {
         renderer.setPixelRatio(resolution.ratio);
@@ -193,16 +193,25 @@ export function createView(viewport, { presentationFor } = {}) {
       if (presentationFor && economy !== resolution.economy) updateCosmetics();
       resolution.paint(aim, () => {
         const activeCamera = camera();
-        if (beforeDraw) {
-          activeCamera.updateMatrixWorld();
-          beforeDraw(activeCamera);
+        const baseX = activeCamera.position.x;
+        activeCamera.position.x += cameraOffsetX;
+        try {
+          if (beforeDraw) {
+            activeCamera.updateMatrixWorld();
+            beforeDraw(activeCamera);
+          }
+          for (const { system, points } of particles) {
+            system.update(dt);
+            points.geometry.attributes.position.needsUpdate = true;
+          }
+          presentation?.update?.(dt, ambientLevel, activeCamera);
+          renderer.render(scene, activeCamera);
+        } finally {
+          if (cameraOffsetX) {
+            activeCamera.position.x = baseX;
+            activeCamera.updateMatrixWorld();
+          }
         }
-        for (const { system, points } of particles) {
-          system.update(dt);
-          points.geometry.attributes.position.needsUpdate = true;
-        }
-        presentation?.update?.(dt, ambientLevel, activeCamera);
-        renderer.render(scene, camera());
       });
     },
     dispose() {
