@@ -58,3 +58,13 @@
   /* El botón de acción ocupa la parte baja: el objetivo se queda en una línea. */
   .minimap-objective { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 }
+
+.discovery-entry { margin: .5rem 0; padding: .7rem; border: 1px solid #5a4a3e; border-radius: 8px; }
+.discovery-entry-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .4rem .8rem; }
+.discovery-entry-head > div { min-width: 0; overflow-wrap: anywhere; }
+.discovery-entry h2 { color: #ffd39a; margin: .12rem 0; }
+.discovery-entry-kind { margin: 0; font-size: .75rem; color: #c9b9a6; }
+.discovery-findings { list-style: none; margin: .5rem 0 0; padding: 0; }
+.discovery-findings li { display: flex; gap: .6rem; align-items: baseline; padding: .3rem 0; border-top: 1px solid #5a4a3e; overflow-wrap: anywhere; }
+.discovery-tag { flex: 0 0 4rem; color: #e2c575; font-size: .8rem; }
+.discovery-tag-clue { color: #94c6ce; }

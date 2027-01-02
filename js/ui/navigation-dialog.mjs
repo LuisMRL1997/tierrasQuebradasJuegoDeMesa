@@ -1,4 +1,4 @@
-// Ventana con el mapa regional y el diario de misiones. Presenta lo que recibe; no decide qué se sabe.
+// Ventana con el mapa regional, el diario de misiones y los descubrimientos. Presenta lo que recibe; no decide qué se sabe.
 import { drawFigure, drawGround, drawMarker, svg } from './map-drawing.mjs';
 
 const GROUPS = [['active', 'Activas'], ['available', 'Disponibles'], ['done', 'Completadas']];
@@ -28,9 +28,10 @@ export function createNavigationDialog(document, { select, track, closed }) {
   const head = element('div', { class: 'navigation-head' });
   const tabs = {
     map: button('Mapa regional', { id: 'tab-map' }, () => choose('map')),
-    journal: button('Diario de misiones', { id: 'tab-journal' }, () => choose('journal'))
+    journal: button('Diario de misiones', { id: 'tab-journal' }, () => choose('journal')),
+    discoveries: button('Descubrimientos', { id: 'tab-discoveries' }, () => choose('discoveries'))
   };
-  head.append(tabs.map, tabs.journal, button('Cerrar', { id: 'navigation-close' }, () => dialog.close()));
+  head.append(tabs.map, tabs.journal, tabs.discoveries, button('Cerrar', { id: 'navigation-close' }, () => dialog.close()));
   const body = element('div', { class: 'navigation-body' });
   dialog.append(head, body);
   document.body.append(dialog);
@@ -101,14 +102,49 @@ export function createNavigationDialog(document, { select, track, closed }) {
     });
   }
 
+  function discoveriesView() {
+    const entries = model.discoveries ?? [];
+    if (!entries.length) return [element('p', {}, 'Todavía no hay lugares anotados.')];
+    const available = new Set(model.scenarios.map(item => item.id));
+    return entries.map(entry => {
+      const section = element('section', { class: 'discovery-entry', 'data-discovery-place': entry.id });
+      const heading = element('div', { class: 'discovery-entry-head' });
+      const name = element('div');
+      name.append(element('p', { class: 'discovery-entry-kind' }, entry.kind === 'dungeon' ? 'Mazmorra visitada' : 'Lugar visitado'),
+        element('h2', {}, entry.name));
+      heading.append(name);
+      if (available.has(entry.id)) {
+        heading.append(button('Ver plano', {
+          'data-discovery-map': entry.id, 'aria-label': `Ver plano de ${entry.name}`
+        }, () => {
+          select(entry.id);
+          choose('map');
+        }));
+      }
+      section.append(heading);
+      if (entry.findings.length) {
+        const list = element('ul', { class: 'discovery-findings' });
+        for (const finding of entry.findings) {
+          const item = element('li', { 'data-discovery': finding.id });
+          item.append(element('span', { class: `discovery-tag discovery-tag-${finding.kind}` },
+            finding.kind === 'clue' ? 'Pista' : 'Secreto'), element('span', {}, finding.name));
+          list.append(item);
+        }
+        section.append(list);
+      }
+      return section;
+    });
+  }
+
   function render() {
     if (!dialog.open || !model) return;
     for (const [name, node] of Object.entries(tabs)) node.setAttribute('aria-pressed', String(name === tab));
     const focused = dialog.contains(document.activeElement) ? document.activeElement : null;
-    const key = ['data-track', 'data-scenario'].find(name => focused?.hasAttribute(name));
+    const key = ['data-track', 'data-scenario', 'data-discovery-map'].find(name => focused?.hasAttribute(name));
     const value = key && focused.getAttribute(key);
     const scroll = body.scrollTop;
-    body.replaceChildren(...(tab === 'map' ? mapView() : journalView()));
+    const views = { map: mapView, journal: journalView, discoveries: discoveriesView };
+    body.replaceChildren(...views[tab]());
     body.scrollTop = scroll;
     // Redibujar no debe dejar sin foco a quien navega con teclado.
     if (key) body.querySelector(`[${key}="${value}"]`)?.focus();

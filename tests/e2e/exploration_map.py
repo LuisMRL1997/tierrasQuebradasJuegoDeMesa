@@ -147,6 +147,22 @@ def solo(browser, origin, errors):
     page.locator("#minimap-show").click()
     expect(minimap.locator(".minimap-objective")).to_have_text("Limpieza de la ciudad · 1/10")
 
+    # La bitácora no anticipa secretos y recuerda una pista sin necesidad de abrirla.
+    page.keyboard.press("m")
+    page.locator("#tab-discoveries").click()
+    expect(page.locator('[data-discovery-place="cazal-streets"]')).to_be_visible()
+    expect(page.locator('[data-discovery-place="cazal-rat-caves"]')).to_have_count(0)
+    expect(page.locator('[data-discovery="aviso-puente"]')).to_have_count(0)
+    page.locator("#navigation-close").click()
+    place(page, -24, -3, "aviso-puente")
+    page.keyboard.press("m")
+    page.locator("#tab-discoveries").click()
+    expect(page.locator('[data-discovery="aviso-puente"]')).to_contain_text("Aviso del puente")
+    page.locator('[data-discovery-map="alveric-office"]').click()
+    expect(page.locator("#tab-map")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".regional-map")).to_have_attribute("data-scenario", "alveric-office")
+    page.locator("#navigation-close").click()
+
     for width, height in ((390, 844), (320, 568), (844, 390)):
         page.set_viewport_size({"width": width, "height": height})
         for selector in ("#minimap-view", "#map-open", "#journal-open", "#minimap-hide"):
@@ -164,6 +180,11 @@ def solo(browser, origin, errors):
         inside(page, "#navigation-close")
         no_overflow(page)
         shot(page, f"movil-{width}-diario")
+        page.locator("#tab-discoveries").click()
+        inside(page, "#tab-discoveries")
+        inside(page, "#navigation-close")
+        no_overflow(page)
+        shot(page, f"movil-{width}-descubrimientos")
         page.locator("#navigation-close").click()
     page.close()
 
@@ -237,6 +258,9 @@ def together(browser, origin, backend, errors):
     expect(guest.locator(".regional-map .map-mate")).to_have_count(1)
     expect(guest.locator(".regional-map .map-self")).to_have_count(0)
     shot(pages[1], "coop-mapa-otro-escenario")
+    guest.locator("#tab-discoveries").click()
+    expect(guest.locator('[data-discovery-place="cazal-streets"]')).to_be_visible()
+    expect(guest.locator('[data-discovery-place="cazal-rat-caves"]')).to_have_count(0)
     guest.locator("#navigation-close").click()
     cross([guest], 0, 3.0, "puerta-calle", "cazal-streets")
     for mate in mates:

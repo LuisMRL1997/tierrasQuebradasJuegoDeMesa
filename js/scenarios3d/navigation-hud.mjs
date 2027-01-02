@@ -2,6 +2,7 @@
 import { mapGeometry } from '../exploration/map-geometry.mjs';
 import { journalScenarios, knownScenarios, mapPlaces, objectiveTargets, routeDoor } from '../exploration/map-knowledge.mjs';
 import { questJournal } from '../exploration/quest-journal.mjs';
+import { discoveryJournal } from '../exploration/discovery-journal.mjs';
 import { fogWindows, knowsPosition, surveyedTiles } from '../exploration/spatial-discovery.mjs';
 import { createNavigationPreferences } from '../storage/navigation-preferences.mjs';
 import { createMinimap } from '../ui/minimap.mjs';
@@ -80,10 +81,11 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     remembered.forEach(fetchMap);
     const loaded = list => list.map(id => maps.get(id)).filter(Boolean);
     const known = loaded(ids);
-    const journal = questJournal(state, loaded(remembered));
+    const rememberedMaps = loaded(remembered);
+    const journal = questJournal(state, rememberedMaps);
     const followed = journal.find(entry => entry.id === preferences.tracked && entry.status !== 'done') ?? null;
     const targets = new Map(journal.map(entry => [entry.id, objectiveTargets(state, entry, known)]));
-    return { state, here, known, ids, journal, followed, targets };
+    return { state, here, known, ids, journal, followed, targets, remembered: rememberedMaps };
   }
 
   const markersFor = (data, map) => {
@@ -133,6 +135,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
       markers: map ? markersFor(data, map) : [],
       figures: figuresIn(data, selected),
       journal: data.journal.map(entry => ({ ...entry, place: placeOf(data, entry) })),
+      discoveries: discoveryJournal(data.state, data.remembered),
       tracked: data.followed?.id ?? null
     };
   }

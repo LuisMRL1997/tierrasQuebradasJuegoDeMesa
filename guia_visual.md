@@ -77,3 +77,5 @@ En pantallas estrechas los paneles se apilan y el área de sala se desplaza
 dentro de la ventana sin recortar los controles ni reducir el zoom.
 
 **Descubrimientos en exploración.** Una cartela oscura enmarcada, con categoría y nombre del lugar, mazmorra, pista o secreto. En la parte superior del escenario, sin cubrir el minimapa ni capturar pulsaciones o foco. Una visible durante tres segundos, cola acotada; animación de entrada desactivada con movimiento reducido. No anticipar enemigos, recompensas ni lugares aún no visitados.
+
+La pestaña **Descubrimientos** del mapa y diario organiza los hallazgos por lugar visitado, con texto «Pista» o «Secreto» y su nombre. Solo ofrece consultar el plano de escenarios conocidos en la región; no lleva al jugador al lugar ni muestra cuántos secretos quedan.
