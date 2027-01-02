@@ -91,6 +91,56 @@ def check_release(page):
     assert counts[3] == [0, 0, 0], counts
 
 
+def check_cave_water_layers(page):
+    page.evaluate("""async () => {
+        const THREE = await import('three');
+        const { createScenery } = await import('/js/combat3d/scenery.mjs');
+        const { createTerrain } = await import('/js/combat3d/board-terrain.mjs');
+        const { createUnits } = await import('/js/combat3d/board-units.mjs');
+        const { terrainAt } = await import('/js/scenarios3d/collision.mjs');
+        const scenery = createScenery(new THREE.Scene());
+        const terrain = createTerrain();
+        const actors = createUnits(new THREE.Group(), document.createElement('div'));
+        const bounds = object => new THREE.Box3().setFromObject(object);
+        try {
+            const tiles = ['move', 'target'].map((kind, x) => {
+                const button = document.createElement('button');
+                button.className = kind;
+                return { x, y: 0, key: `${x},0`, button };
+            });
+            terrain.setBoard(tiles, { wallKind: 'pillar' }, { minX: -0.5, maxX: 1.5, minY: -0.5, maxY: 0.5 },
+                { themed: true });
+            terrain.update(new Map(tiles.map(tile => [tile.key, tile])));
+            await actors.sync([{ id: 'hero', name: 'Ada', kind: 'provisional', color: '#ffffff',
+                x: 0, y: 0, hp: 5, max: 5 }]);
+            const layers = [
+                bounds(terrain.grid).min.y,
+                ...terrain.group.children.map(tile => bounds(tile).max.y),
+                bounds(actors.units.get('hero').base).min.y
+            ];
+            for (const region of ['bifurcacion', 'raices']) {
+                await scenery.update(`cazal-rat-caves@${region}`, 0, []);
+                scenery.root.updateWorldMatrix(true, true);
+                const pools = scenery.root.getObjectsByProperty('name', 'cave-pool');
+                if (pools.length !== 2) throw new Error(`${region}: faltan los charcos`);
+                for (const pool of pools) {
+                    const { x, z } = pool.parent.position;
+                    const elevation = terrainAt(scenery.current.map, x, z).elevation;
+                    const floor = scenery.root.localToWorld(new THREE.Vector3(x, elevation, z)).y;
+                    const surface = bounds(pool).max.y;
+                    if (!(surface > floor && layers.every(height => surface < height))) {
+                        throw new Error(`${region}: agua ${surface}, suelo ${floor}, marcas tácticas ${layers}`);
+                    }
+                }
+            }
+        } finally {
+            scenery.dispose();
+            terrain.dispose();
+            actors.dispose();
+        }
+    }""")
+
+
 def check_fog(page):
     fog = page.evaluate("""async () => {
         const THREE = await import('three');
@@ -226,6 +276,7 @@ def combat(page, errors):
     page.unroute("**/assets/scenarios/combat/calle-cazal.json")
     page.locator(SCENARIO).select_option("auto")
     check_release(page)
+    check_cave_water_layers(page)
     foggy = json.loads((ROOT / "assets/scenarios/combat/interior.json").read_text())
     foggy["combat"]["variants"]["pozo"]["atmosphere"]["effects"] = ["fog"]
     page.route("**/assets/scenarios/combat/interior.json", lambda route: route.fulfill(json=foggy))

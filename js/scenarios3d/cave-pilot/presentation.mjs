@@ -24,7 +24,9 @@ export function cavePresentation(map, { tactical = false } = {}) {
     decorate(object, group) {
       if (object.type === 'charco') {
         group.clear();
-        cavePool(group, object.size, finish('water')[0], own).name = 'cave-pool';
+        // La arena escala el mapa por el inverso del tamaño de casilla.
+        const height = tactical ? 0.008 * (map.combat.region.cell ?? 1) / (object.scale ?? 1) : undefined;
+        cavePool(group, object.size, finish('water')[0], own, height).name = 'cave-pool';
         return;
       }
       return formations(object, group);

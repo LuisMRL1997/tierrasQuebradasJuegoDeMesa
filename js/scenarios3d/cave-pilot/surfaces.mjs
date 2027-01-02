@@ -66,8 +66,8 @@ export function caveGround(root, cells, material, own, halfWidth, halfDepth) {
   return mesh(root, positions, colors, uvs, indices, material, own);
 }
 
-export function cavePool(group, [width, , depth], material, own) {
-  const positions = [0, 0.026, 0], colors = [0.42, 0.64, 0.6], uvs = [0.5, 0.5], indices = [];
+export function cavePool(group, [width, , depth], material, own, height = 0.026) {
+  const positions = [0, height, 0], colors = [0.42, 0.64, 0.6], uvs = [0.5, 0.5], indices = [];
   const steps = 48;
   for (let ring = 1; ring <= 3; ring++) {
     for (let i = 0; i < steps; i++) {
@@ -75,7 +75,7 @@ export function cavePool(group, [width, , depth], material, own) {
       const radius = (0.88 + 0.085 * Math.sin(theta * 3 + 1) + 0.045 * Math.cos(theta * 7)) * ring / 3;
       const x = Math.cos(theta) * radius, z = Math.sin(theta) * radius;
       const bank = ring === 3;
-      positions.push(x * width / 2, bank ? 0.001 : 0.026, z * depth / 2);
+      positions.push(x * width / 2, bank ? height / 26 : height, z * depth / 2);
       colors.push(...(bank ? [0.32, 0.36, 0.26] : ring === 2 ? [0.68, 1, 0.82] : [0.55, 0.77, 0.8]));
       uvs.push(x * 0.9 + 0.5, z * 0.9 + 0.5);
       const a = 1 + (ring - 1) * steps + i, b = 1 + (ring - 1) * steps + (i + 1) % steps;
