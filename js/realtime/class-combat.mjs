@@ -63,9 +63,15 @@ export function createClassCombat(cls) {
     reflect: time => active('reflect', time)?.reflect ?? 0,
     speed: time => active('speed', time)?.speed ?? 0,
     empowered(time) {
-      const boost = active('empower', time);
-      const bonus = boost?.empower ?? 0;
-      if (boost) delete boost.empower;
+      let bonus = 0;
+      for (const [skill, boost] of boosts) {
+        if (boost.until <= time) {
+          boosts.delete(skill);
+        } else if (boost.empower) {
+          bonus += boost.empower;
+          delete boost.empower;
+        }
+      }
       return bonus;
     }
   };

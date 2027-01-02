@@ -70,6 +70,19 @@ test('un Frenesí de desafío y un Aura de protección duran por separado', () =
   assert.equal(combat.empowered(7.99), cry.empower);
 });
 
+test('Grito de guerra y Frenesí de guerra potencian juntos solo el siguiente ataque', () => {
+  const { baFrenzyWar, cry } = KITS.barbaro.skills;
+  for (const [attackTime, expected] of [[3, baFrenzyWar.empower + cry.empower], [5, cry.empower]]) {
+    const combat = createClassCombat('barbaro');
+    combat.successfulHit('basic');
+    combat.successfulHit('basic');
+    combat.cast(baFrenzyWar, 0);
+    combat.cast(cry, 2);
+    assert.equal(combat.empowered(attackTime), expected);
+    assert.equal(combat.empowered(attackTime + 1), 0);
+  }
+});
+
 test('las siete clases tienen un solo héroe, una técnica inicial y una identidad de clase', () => {
   for (const [cls, id, resource] of [
     ['arcanista', 'acDis', 'Taquiones'], ['aruspice', 'spiral', 'Virtud'], ['conjurador', 'fireball', 'Bariones'],
