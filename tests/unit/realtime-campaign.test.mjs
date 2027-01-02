@@ -10,7 +10,7 @@ import { createCampaign, crossPortal, nearbyAction, surveyCampaign } from '../..
 import { awardVictory, effectiveAttributes, newProgress, rewardQuests, takeSecret } from '../../js/realtime/campaign-rewards.mjs';
 import { cazalCombatants } from '../../js/realtime/cazal.mjs';
 import { createCharacter } from '../../js/realtime/character.mjs';
-import { loadoutProfile, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { loadoutChoices, loadoutProfile, migrateEquipment, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
 import { KITS } from '../../js/realtime/kits.mjs';
 import { realtimeLibrary } from '../../js/realtime/library.mjs';
 import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
@@ -30,6 +30,24 @@ const memory = (records = new Map()) => ({
 });
 const campaignStore = storage => createRealtimeStore(storage, undefined, undefined, { campaign: true });
 const snapshot = () => ({ character: hero(), coins: 0, defeated: [], campaign: createCampaign('Alba'), progress: newProgress() });
+
+test('el equipo legado sigue disponible después de quitarlo, guardar y recargar', async () => {
+  const save = snapshot();
+  const initial = { weapon: 0, armor: 1, offhand: 'none' };
+  const equipped = { weapon: 3, armor: 4, offhand: 'knife', relics: ['heart'], talent: '', learned: [] };
+  save.loadout = equipped;
+  const storage = memory(new Map([[CAMPAIGN_SAVE_KEY, JSON.stringify(save)]]));
+  const store = campaignStore(storage);
+  const legacy = store.load();
+  assert.equal(migrateEquipment(legacy.character, undefined, legacy.progress.loot), false);
+  assert.equal(migrateEquipment({ ...legacy.character, equipment: initial }, equipped, legacy.progress.loot), false);
+  assert.equal(migrateEquipment(legacy.character, legacy.loadout, legacy.progress.loot), true);
+  assert.equal(migrateEquipment(legacy.character, legacy.loadout, legacy.progress.loot), false);
+  await store.save({ ...legacy, loadout: { ...equipped, ...initial, armor: 0, relics: [] } });
+  const { progress: { loot } } = campaignStore(storage).load();
+  assert.ok(ownsLoadout(equipped, initial, loot));
+  assert.ok(loadoutChoices('mistico', ['heart'], loot, initial).offhands.some(item => item.id === 'knife'));
+});
 
 test('el creador guarda un solo héroe personalizado sin tocar el archivo por turnos', async () => {
   const old = '{ "legacy": true }';

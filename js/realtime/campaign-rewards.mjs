@@ -3,6 +3,7 @@ import { rollLoot } from '../campaign/loot-roll.mjs';
 import { BOOKS } from '../data/books.mjs';
 import { ARM } from '../data/armor.mjs';
 import { ITEMS } from '../data/items.mjs';
+import { OFFHAND } from '../data/offhands.mjs';
 import { THROW_ITEMS } from '../data/throwables.mjs';
 import { CONTAINER_TYPES } from '../data/loot-tables.mjs';
 import { QUESTS } from '../data/quests.mjs';
@@ -67,6 +68,7 @@ export function lootName({ category, key }) {
   const [slot, value] = key.split(':');
   if (slot === 'weapon') return WEAP[value]?.[0] ?? key;
   if (slot === 'armor') return ARM[value]?.name ?? key;
+  if (slot === 'offhand') return OFFHAND[value]?.name ?? key;
   return ACCESSORIES[value]?.name ?? key;
 }
 

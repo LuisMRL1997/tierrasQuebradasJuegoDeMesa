@@ -24,7 +24,7 @@ import { createCombatAlerts } from './combat-alerts.mjs';
 import { bindInput } from './input.mjs';
 import { KITS } from './kits.mjs';
 import { bindLoadoutPanel } from './loadout-panel.mjs';
-import { defaultLoadout, ownsLoadout, startingEquipment } from './loadout.mjs';
+import { defaultLoadout, migrateEquipment, ownsLoadout, startingEquipment } from './loadout.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
 import { THROW_ACTIONS } from './throwables.mjs';
@@ -74,7 +74,8 @@ async function start() {
   const progress = saved.progress ?? newProgress();
   const attributes = effectiveAttributes(character, progress);
   const kit = KITS[cls];
-  const initialEquipment = startingEquipment(character.equipment ?? saved.loadout ?? defaultLoadout(cls, attributes, kit.skills));
+  if (migrateEquipment(character, saved.loadout, progress.loot)) await store.save({ ...saved, progress });
+  const initialEquipment = startingEquipment(character.equipment ?? defaultLoadout(cls, character.attributes, kit.skills));
   const ownsEquipment = next => ownsLoadout(next, initialEquipment, progress.loot);
   if (saved.loadout) {
     const kitAtLoad = saved.loadout;
@@ -87,7 +88,8 @@ async function start() {
       if (slot === 'armor' && kitAtLoad.armor === 0) continue;
       if (!progress.loot.some(item => item.category === 'gear' && item.key === key)) kitAtLoad[slot] = initialEquipment[slot];
     }
-    if (kitAtLoad.offhand !== 'none') kitAtLoad.offhand = initialEquipment.offhand;
+    if (kitAtLoad.offhand !== 'none' && !progress.loot.some(item => item.category === 'gear'
+      && item.key === `offhand:${kitAtLoad.offhand}`)) kitAtLoad.offhand = initialEquipment.offhand;
   }
   $('class-name').textContent = `${name} · ${kit.name}`;
   let campaign = saved.campaign ?? createCampaign(name);

@@ -60,11 +60,23 @@ export const startingEquipment = state => ({
 export const validStartingEquipment = state => Boolean(state && validWeapon(state.weapon) && state.weapon < 12
   && validArmor(state.armor) && state.armor < 2 && validAuxiliary(state.offhand) && ['none', 'shield', 'knife'].includes(state.offhand));
 
+export function migrateEquipment(character, loadout, loot) {
+  if (character.equipment || !loadout) return false;
+  const equipped = [
+    ...['weapon', 'armor', 'offhand'].map(slot => ({ category: 'gear', key: `${slot}:${loadout[slot]}` })),
+    ...ACCESSORY_SLOTS.filter(slot => loadout[slot]).map(slot => ({ category: 'gear', key: `accessory:${loadout[slot]}` })),
+    ...loadout.relics.map(key => ({ category: 'relic', key }))
+  ];
+  const missing = equipped.filter(({ category, key }) => !loot.some(item => item.category === category && item.key === key));
+  loot.push(...missing);
+  return missing.length > 0;
+}
+
 export function ownsLoadout(state, initial, loot) {
   const owned = (category, key) => loot.some(item => item.category === category && item.key === key);
   return (state.weapon === initial.weapon || owned('gear', `weapon:${state.weapon}`))
     && (state.armor === 0 || state.armor === initial.armor || owned('gear', `armor:${state.armor}`))
-    && (state.offhand === 'none' || state.offhand === initial.offhand)
+    && (state.offhand === 'none' || state.offhand === initial.offhand || owned('gear', `offhand:${state.offhand}`))
     && state.relics.every(id => owned('relic', id))
     && ACCESSORY_SLOTS.every(slot => !state[slot] || owned('gear', `accessory:${state[slot]}`));
 }
@@ -149,7 +161,8 @@ export function loadoutChoices(cls, availableRelics = relicIds, rewards = [], in
       ? [{ id, name, cost: WREQ[id], description }] : []),
     armors: ARM.flatMap(({ name, req }, id) => (initial ? id === 0 || id === initial.armor : visibleArmor(id))
       || owned.has(`armor:${id}`) ? [{ id, name, cost: req }] : []),
-    offhands: Object.entries(OFFHAND).flatMap(([id, entry]) => validAuxiliary(id) && (!initial || id === 'none' || id === initial.offhand)
+    offhands: Object.entries(OFFHAND).flatMap(([id, entry]) => validAuxiliary(id)
+      && (!initial || id === 'none' || id === initial.offhand || owned.has(`offhand:${id}`))
       ? [{ id, name: entry.name, cost: entry.req, description: entry.desc }] : []),
     relics: availableRelics.filter(id => Object.hasOwn(REL, id)).map(id => ({ id, name: REL[id].name, description: REL[id].desc })),
     talents: Object.keys(talentEffects[cls] ?? {}).map(id => ({ id, name: TAL[id][0], description: TAL[id][1] })),
