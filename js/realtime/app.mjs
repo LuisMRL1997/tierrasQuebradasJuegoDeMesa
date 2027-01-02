@@ -24,7 +24,7 @@ import { createCombatAlerts } from './combat-alerts.mjs';
 import { bindInput } from './input.mjs';
 import { KITS } from './kits.mjs';
 import { bindLoadoutPanel } from './loadout-panel.mjs';
-import { defaultLoadout, migrateEquipment, ownsLoadout, startingEquipment } from './loadout.mjs';
+import { defaultLoadout, ownsLoadout, startingEquipment } from './loadout.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
 import { THROW_ACTIONS } from './throwables.mjs';
@@ -63,18 +63,18 @@ async function start() {
   const fresh = query.has('nueva');
   const slot = fresh ? crypto.randomUUID() : query.get('partida') ?? library.last ?? 'anterior';
   const store = library.open(slot);
-  const saved = store.load();
+  const saved = await store.loadForPlay();
   let invalidSave = false;
   const character = saved.character ?? await chooseCharacter($('creator'), requested, async hero => {
-    await store.save({ character: hero, defeated: [], coins: 0, campaign: createCampaign(hero.name) });
+    await store.save({ character: hero, defeated: [], coins: 0, campaign: createCampaign(hero.name),
+      progress: { ...newProgress(), equipmentOwnership: true } });
   });
   library.select(slot);
   if (slot !== 'anterior' || query.has('partida')) history.replaceState(null, '', `?partida=${slot}`);
   const { cls, name, appearance } = character;
-  const progress = saved.progress ?? newProgress();
+  const progress = saved.progress ?? { ...newProgress(), equipmentOwnership: true };
   const attributes = effectiveAttributes(character, progress);
   const kit = KITS[cls];
-  if (migrateEquipment(character, saved.loadout, progress.loot)) await store.save({ ...saved, progress });
   const initialEquipment = startingEquipment(character.equipment ?? defaultLoadout(cls, character.attributes, kit.skills));
   const ownsEquipment = next => ownsLoadout(next, initialEquipment, progress.loot);
   if (saved.loadout) {

@@ -1,7 +1,7 @@
-import { validLoadout } from './loadout.mjs';
+import { recordEquippedOwnership, validLoadout } from './loadout.mjs';
 import { validCharacter } from './character.mjs';
 import { validCampaign } from './campaign.mjs';
-import { validProgress } from './campaign-rewards.mjs';
+import { newProgress, validProgress } from './campaign-rewards.mjs';
 import { validCombat, validInventory } from './combat-save.mjs';
 
 export const SAVE_KEY = 'tq:realtime:cazal:1';
@@ -29,7 +29,7 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaig
   const key = campaign ? (slot === 'anterior' ? CAMPAIGN_SAVE_KEY : CAMPAIGN_SLOT_PREFIX + slot)
     : cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
   let revision = null;
-  return {
+  const store = {
     load() {
       const raw = storage.getItem(key);
       if (raw === null) {
@@ -53,6 +53,15 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaig
       revision = raw;
       return state;
     },
+    async loadForPlay() {
+      const state = store.load();
+      if (!campaign || !state.character || state.progress?.equipmentOwnership === true) return state;
+      state.progress ??= newProgress();
+      recordEquippedOwnership(state.loadout, state.progress.loot);
+      state.progress.equipmentOwnership = true;
+      await store.save(state);
+      return state;
+    },
     async save(state) {
       const raw = JSON.stringify(state);
       const write = () => {
@@ -70,4 +79,5 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaig
       revision = null;
     }
   };
+  return store;
 }

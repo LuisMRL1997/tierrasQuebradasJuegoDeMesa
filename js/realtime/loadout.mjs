@@ -60,16 +60,16 @@ export const startingEquipment = state => ({
 export const validStartingEquipment = state => Boolean(state && validWeapon(state.weapon) && state.weapon < 12
   && validArmor(state.armor) && state.armor < 2 && validAuxiliary(state.offhand) && ['none', 'shield', 'knife'].includes(state.offhand));
 
-export function migrateEquipment(character, loadout, loot) {
-  if (character.equipment || !loadout) return false;
+export function recordEquippedOwnership(loadout, loot) {
+  if (!loadout) return;
   const equipped = [
-    ...['weapon', 'armor', 'offhand'].map(slot => ({ category: 'gear', key: `${slot}:${loadout[slot]}` })),
+    { category: 'gear', key: `weapon:${loadout.weapon}` },
+    ...(loadout.armor === 0 ? [] : [{ category: 'gear', key: `armor:${loadout.armor}` }]),
+    ...(loadout.offhand === 'none' ? [] : [{ category: 'gear', key: `offhand:${loadout.offhand}` }]),
     ...ACCESSORY_SLOTS.filter(slot => loadout[slot]).map(slot => ({ category: 'gear', key: `accessory:${loadout[slot]}` })),
     ...loadout.relics.map(key => ({ category: 'relic', key }))
   ];
-  const missing = equipped.filter(({ category, key }) => !loot.some(item => item.category === category && item.key === key));
-  loot.push(...missing);
-  return missing.length > 0;
+  loot.push(...equipped.filter(({ category, key }) => !loot.some(item => item.category === category && item.key === key)));
 }
 
 export function ownsLoadout(state, initial, loot) {

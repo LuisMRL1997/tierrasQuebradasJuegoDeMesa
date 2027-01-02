@@ -10,7 +10,7 @@ import { createCampaign, crossPortal, nearbyAction, surveyCampaign } from '../..
 import { awardVictory, effectiveAttributes, newProgress, rewardQuests, takeSecret } from '../../js/realtime/campaign-rewards.mjs';
 import { cazalCombatants } from '../../js/realtime/cazal.mjs';
 import { createCharacter } from '../../js/realtime/character.mjs';
-import { loadoutChoices, loadoutProfile, migrateEquipment, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { loadoutChoices, loadoutProfile, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
 import { KITS } from '../../js/realtime/kits.mjs';
 import { realtimeLibrary } from '../../js/realtime/library.mjs';
 import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
@@ -32,21 +32,46 @@ const campaignStore = storage => createRealtimeStore(storage, undefined, undefin
 const snapshot = () => ({ character: hero(), coins: 0, defeated: [], campaign: createCampaign('Alba'), progress: newProgress() });
 
 test('el equipo legado sigue disponible después de quitarlo, guardar y recargar', async () => {
-  const save = snapshot();
   const initial = { weapon: 0, armor: 1, offhand: 'none' };
-  const equipped = { weapon: 3, armor: 4, offhand: 'knife', relics: ['heart'], talent: '', learned: [] };
-  save.loadout = equipped;
-  const storage = memory(new Map([[CAMPAIGN_SAVE_KEY, JSON.stringify(save)]]));
+  const equipped = { weapon: 3, armor: 4, offhand: 'knife', gloves: 'crocodileGloves', boots: 'burrowBoots',
+    relics: ['heart'], talent: '', learned: [] };
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  const play = save => createSimulation({ map: arena, spawn: { x: 0, z: 0 }, save, cls: save.character.cls,
+    attributes: save.character.attributes, skills: KITS.mistico.skills, enableLoadout: true, initialEquipment: initial,
+    ownsEquipment: next => ownsLoadout(next, initial, save.progress.loot) });
+  for (const hasStarter of [false, true]) {
+    const save = { ...snapshot(), loadout: equipped };
+    if (hasStarter) save.character.equipment = initial;
+    else delete save.progress;
+    const storage = memory(new Map([[CAMPAIGN_SAVE_KEY, JSON.stringify(save)]]));
+    const store = campaignStore(storage);
+    assert.deepEqual(store.load(), save);
+    const legacy = await store.loadForPlay();
+    assert.deepEqual(campaignStore(storage).load(), legacy);
+    const game = play(legacy);
+    assert.equal(game.loadoutWarning, '');
+    assert.equal(game.equip({ ...equipped, ...initial, armor: 0, gloves: '', boots: '', relics: [] }), '');
+    await store.save({ ...legacy, ...game.save() });
+    const reloaded = await campaignStore(storage).loadForPlay();
+    const { loot } = reloaded.progress;
+    assert.equal(loot.length, 6);
+    assert.ok(ownsLoadout(equipped, initial, loot));
+    assert.ok(loadoutChoices('mistico', ['heart'], loot, initial).offhands.some(item => item.id === 'knife'));
+    assert.equal(play(reloaded).equip(equipped), '');
+  }
+});
+
+test('la migración de equipo no inventa objetos y no reescribe un guardado inválido', async () => {
+  const storage = memory();
   const store = campaignStore(storage);
-  const legacy = store.load();
-  assert.equal(migrateEquipment(legacy.character, undefined, legacy.progress.loot), false);
-  assert.equal(migrateEquipment({ ...legacy.character, equipment: initial }, equipped, legacy.progress.loot), false);
-  assert.equal(migrateEquipment(legacy.character, legacy.loadout, legacy.progress.loot), true);
-  assert.equal(migrateEquipment(legacy.character, legacy.loadout, legacy.progress.loot), false);
-  await store.save({ ...legacy, loadout: { ...equipped, ...initial, armor: 0, relics: [] } });
-  const { progress: { loot } } = campaignStore(storage).load();
-  assert.ok(ownsLoadout(equipped, initial, loot));
-  assert.ok(loadoutChoices('mistico', ['heart'], loot, initial).offhands.some(item => item.id === 'knife'));
+  assert.deepEqual(await store.loadForPlay(), {});
+  assert.equal(storage.length, 0);
+  await store.save(snapshot());
+  assert.deepEqual((await store.loadForPlay()).progress.loot, []);
+  const invalid = JSON.stringify({ ...snapshot(), loadout: { armor: -1 } });
+  storage.setItem(CAMPAIGN_SAVE_KEY, invalid);
+  await assert.rejects(store.loadForPlay(), /no válida/);
+  assert.equal(storage.getItem(CAMPAIGN_SAVE_KEY), invalid);
 });
 
 test('el creador guarda un solo héroe personalizado sin tocar el archivo por turnos', async () => {

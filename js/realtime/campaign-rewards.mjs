@@ -21,6 +21,7 @@ export const newProgress = () => ({ level: 1, upgrade: 0, tp: 0, bonuses: {}, lo
 
 export function validProgress(progress) {
   return Boolean(progress && count(progress.level) && progress.level >= 1 && count(progress.upgrade) && count(progress.tp)
+    && (progress.equipmentOwnership === undefined || progress.equipmentOwnership === true)
     && validExperience(progress.experience)
     && progress.bonuses && Object.entries(progress.bonuses).every(([id, value]) => catalogOrder.includes(id) && count(value))
     && Array.isArray(progress.loot) && progress.loot.every(item => item && ['relic', 'gear'].includes(item.category) && typeof item.key === 'string')
