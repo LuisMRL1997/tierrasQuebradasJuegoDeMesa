@@ -257,3 +257,7 @@ python tests/e2e/exploration.py
 python tests/e2e/campaign.py
 python tests/e2e/exploration_map.py
 ```
+
+### Presentación de descubrimientos
+
+`discovery-notices.mjs` compara el estado anterior con el confirmado: una visita nueva anuncia un lugar (las tres mazmorras de Cazal tienen categoría propia); una interacción oculta recién descubierta anuncia una pista o secreto. No se anuncia la niebla ordinaria, los enemigos ocultos, el contenido del botín ni una puerta secreta antes de cruzarla. El explorador común muestra las cartelas de la zona presente, tanto con `commit` individual como con `sync` online y la entrada al mapa que el servidor autorizó. El progreso compartido evita repetir cartelas al regresar o cargar una partida existente. La cola es local, de hasta cuatro cartelas de tres segundos y se limpia al cambiar de escenario, detener o restaurar. No añade campos al guardado, órdenes de red ni cambios al bucle de renderizado. Al entrar se conserva el sonido de zona existente.
