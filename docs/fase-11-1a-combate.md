@@ -98,3 +98,20 @@ siguiente paso; el reloj 3D cambia en el siguiente fotograma.
 | 11.1E · IA | Conservar resolución síncrona y determinista; introducir perfiles mediante decisiones acotadas y medir su coste antes de cambiar prioridades. |
 | 11.1F · Objetivos | Modelar condiciones como estado y reglas autoritativas; proyectar progreso a la interfaz y versionar el formato si fuese necesario. |
 | 11.1G · Rendimiento y validación | Repetir las mediciones con GPU física y escenas con VFX; medir memoria, partículas, rutas y tráfico antes de ajustar perfiles o preparar los encuentros de prueba. |
+
+### Ajuste posterior: rondas automáticas extensas en solitario
+
+El combate cooperativo ya limita el tiempo del lote. En solitario, las rondas de
+muchos enemigos o familiares podían acumular esperas de 500 ms por impacto y
+1100 ms por desplazamiento. Se aplica un presupuesto orientativo de 4000 ms
+a los pasos exclusivamente automáticos del lote a velocidad 1×, reduciendo
+proporcionalmente sus esperas si exceden el presupuesto. Se conserva un mínimo
+de 180 ms por paso antes de aplicar la velocidad elegida, por lo que una horda
+extrema puede sobrepasar los cuatro segundos. Los pasos propios o mixtos
+mantienen sus tiempos. No se eliminan eventos, no se modifica la ocupación ni
+se permite seleccionar una casilla desfasada. Pausa, avance, omisión, velocidad,
+movimiento reducido y cierre conservan sus controles y reglas.
+
+La prueba focalizada `tests/unit/solo-playback-pace.test.mjs` contrasta lotes
+cortos, prolongados, mixtos y extremos; comprueba tiempos programados, no FPS
+ni latencia real del dispositivo.
