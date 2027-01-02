@@ -10,7 +10,7 @@ import { createEventBus } from '../../js/exploration/events.mjs';
 import { advance, clearLine, findPath, planWalk, SPACING, targetAt } from '../../js/exploration/path.mjs';
 import { beginCombat, createState, endCombat, join, leave, MAX_PARTICIPANTS, move, parseState, setConnected, travel }
   from '../../js/exploration/state.mjs';
-import { available, choose, discover, open, pass, visible } from '../../js/exploration/story.mjs';
+import { available, choose, discover, nearbyAmbush, open, pass, visible } from '../../js/exploration/story.mjs';
 import { composeBattle } from '../../js/scenarios3d/battle-composition.mjs';
 import { withRegion } from '../../js/scenarios3d/battle-region.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
@@ -61,6 +61,17 @@ test('winning marks the encounter; losing leaves it pending; both restore positi
     assert.deepEqual(after.encounters, won ? ['e'] : []);
     assert.equal(after.participants[0].x, start.participants[0].x);
   }
+});
+
+test('un acecho oculto dentro del radio solicita comprobación sin descubrirse en el cliente', () => {
+  const map = load('cazal-streets');
+  const state = createState(map.id);
+  const ambush = map.interactions.find(item => item.id === 'acecho');
+  const inside = { x: 1.9, z: 1.4 };
+  assert.equal(nearbyAmbush(state, map, inside), ambush);
+  assert.equal(visible(state, map, ambush), false);
+  assert.equal(nearbyAmbush(state, map, { x: 1.9, z: 2.75 }), null);
+  assert.equal(nearbyAmbush({ ...state, encounters: [ambush.encounter] }, map, inside), null);
 });
 
 test('shipped exploration maps are valid, connected and start on free ground', () => {

@@ -17,7 +17,7 @@ import { ambushSpring, steering } from '../exploration/shared-control.mjs';
 import { createTalkDismissal } from '../exploration/talk-dismissal.mjs';
 import { urbanAmbience } from '../exploration/urban-ambience.mjs';
 import { control, createState, endCombat, move, travel } from '../exploration/state.mjs';
-import { choose, discover, nearest, open, pass, visible } from '../exploration/story.mjs';
+import { choose, discover, nearbyAmbush, nearest, open, pass, visible } from '../exploration/story.mjs';
 import { revealNearby, surveyTile } from '../exploration/spatial-discovery.mjs';
 import {
   containerType, EXIT_FLAG, EXIT_TEXT, isRegionExit, searchedFlag, springs, triggerOf
@@ -157,10 +157,14 @@ export function createExploration({
     for (const id of connected()) if (down.has(id)) party.down(id);
   }
 
+  function ambushAt(position, closest = nearest(story, map, position)) {
+    if (remote) return nearbyAmbush(story, map, position);
+    return closest && springs(map, closest.item) ? closest.item : null;
+  }
+
   // Un acecho junto al que se aparece no salta hasta que el grupo se aleje y vuelva.
   function disarm() {
-    const near = nearest(story, map, leader().root.position);
-    ignored = near && springs(map, near.item) ? near.item.id : null;
+    ignored = ambushAt(leader().root.position)?.id ?? null;
   }
 
   // Coloca al grupo alrededor de un punto sin atravesar paredes ni subir a plataformas.
@@ -551,7 +555,7 @@ export function createExploration({
       && ((!item.hidden && !trash.has(item.id)) || item === trigger?.item)));
     signs.show(map, mapSigns(story, map));
     // Un encuentro por proximidad no se repite hasta que el grupo se aleje de él.
-    const ambush = trigger && springs(map, trigger.item) ? trigger.item : null;
+    const ambush = ambushAt(position, trigger);
     if (!ambush) ignored = null;
     else if (ignored !== ambush.id && !dialogue.open && spring && able) {
       ignored = ambush.id;

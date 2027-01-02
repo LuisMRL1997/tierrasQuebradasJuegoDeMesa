@@ -1,6 +1,6 @@
 // Qué puede hacer el grupo en un mapa según su estado: interacciones, diálogos, accesos y encuentros.
 import { applyEffects, meets } from './conditions.mjs';
-import { triggerOf } from './region-encounters.mjs';
+import { springs, triggerOf } from './region-encounters.mjs';
 
 const ONE_SHOT = new Set(['pickup']);
 
@@ -17,6 +17,12 @@ export function available(state, map, item) {
 }
 
 const inRange = (item, { x, z }) => Math.hypot(item.x - x, item.z - z) <= item.radius;
+
+// El servidor descubre el acecho al recibir la posición; aún no tiene por qué ser visible.
+export function nearbyAmbush(state, map, position) {
+  return map.interactions.find(item => inRange(item, position) && springs(map, item)
+    && available(state, map, item)) ?? null;
+}
 
 export function nearest(state, map, position) {
   return [
