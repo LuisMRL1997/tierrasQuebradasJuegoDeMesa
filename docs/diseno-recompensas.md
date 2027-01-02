@@ -225,11 +225,15 @@ La Mandíbula utiliza el estado de inmovilización existente, conserva las inmov
 
 **No se aprueban aquí los contenidos narrativos ni las cifras exactas:** se ofrecen como ejemplos al equipo. Para evitar que el distrito se vuelva demasiado fácil, probar rutas completas con y sin sus contenidos opcionales.
 
-## 9. Progresión futura basada en experiencia (decisión separada)
+## 9. Experiencia acumulativa de campaña
 
-El modelo actual de un nivel por victoria convierte un encuentro con ratas en el equivalente de un jefe a efectos de nivel y deja las misiones sin combate sin XP. Es una consecuencia del sistema histórico, no un error de la presentación.
+El modelo histórico daba un nivel por victoria, con independencia del encuentro. El saldo acumulativo lo sustituye en la campaña explorada.
 
-Propongo estudiar un saldo de experiencia persistente compartido, con 100 XP por nivel inicialmente y premios de las tablas anteriores, **sin cambiarlo en el Bloque C ni en este documento**. Por ejemplo, dos combates normales de 30 XP, una investigación de 25 XP y un encargo breve de 15 XP sumarían 100 XP: un nivel. Una misión que incluya un combate debe presupuestar ambos premios conjuntamente para que completar el mismo objetivo no duplique la progresión de forma desproporcionada.
+En la campaña explorada, cada victoria concede la XP declarada del encuentro original: no se calcula por bajas ni por contribución individual. Todo el grupo recibe la misma cantidad completa, sin multiplicarla ni dividirla por el número de personajes. Invocaciones, torretas, unidades generadas y refuerzos no aportan XP adicional. Las derrotas, la práctica y los encuentros ya resueltos no conceden XP.
+
+Cada 100 XP se aplica una subida con los beneficios vigentes; el sobrante se conserva y una concesión puede cruzar varios umbrales. Los guardados anteriores conservan su nivel y todos los beneficios, con saldo parcial inicial cero. La expedición clásica, el combate libre y el modo infinito no adquieren este saldo.
+
+Referencias del distrito: fauna débil 10–15 XP; fauna peligrosa 15–20; ladrones y malandros 20–30; humanos especializados 30–40; élites 40–60. Príncipe Rata: 75; cocodrilo: 85; mafioso: 100. Un encargo que incluye un combate no vuelve a pagar la experiencia de ese combate.
 
 Antes de aplicar:
 - Definir nivel esperado al terminar cada distrito por la ruta principal y por la ruta completista.

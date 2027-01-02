@@ -60,7 +60,7 @@ test('la planta interior incluye los pasos y las entradas, pero no el exterior',
       && Math.abs(cell.z - z) <= cell.depth / 2);
     assert.ok([...inside, ...map.spawns.map(({ x, z }) => [x, z])].every(covered));
     assert.ok(outside.every(point => !covered(point)));
-    assert.equal(sewerGrates(map).length, id === 'alcantarillado' ? 7 : 0);
+    assert.equal(sewerGrates(map).length, id === 'alcantarillado' ? 7 : 2);
   }
   const cells = [{ x: 0, z: 0, width: 1, depth: 1 }];
   assert.deepEqual(sewerFloor({ id: 'otro' }, cells), []);

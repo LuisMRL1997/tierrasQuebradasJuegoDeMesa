@@ -348,7 +348,7 @@ def sewer_effects(page):
                 if (view.scene.background.getHex() !== 0) throw Error('El exterior no es negro');
                 if (id === 'alcantarillado') {
                     if (!grate?.isInstancedMesh || grateWater?.count !== 7) throw Error('Faltan rejillas sobre agua');
-                } else if (grate || grateWater) throw Error('Rejillas ajenas al plano');
+                } else if (!grate?.isInstancedMesh || grateWater?.count !== 2) throw Error('Faltan rejillas nuevas de Cazal');
                 const occluder = view.built.occluders.find(item => item.group.getObjectByName('sewer-vault-rib'));
                 const rib = occluder.group.getObjectByName('sewer-vault-rib');
                 const tip = new Box3().setFromObject(rib);

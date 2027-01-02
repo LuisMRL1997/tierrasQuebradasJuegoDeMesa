@@ -270,7 +270,7 @@ async function start() {
   for (const [category, label] of Object.entries(registry.categories)) {
     const options = document.createElement('optgroup');
     options.label = label;
-    options.append(...maps.filter(([, entry]) => entry.category === category)
+    options.append(...maps.filter(([, entry]) => entry.category === category && !entry.secret)
       .map(([id, entry]) => new Option(entry.label, id)));
     if (options.children.length) $('map-select').append(options);
   }
@@ -281,7 +281,7 @@ async function start() {
   $('party-select').value = group.id;
   const saved = readSaved();
   const known = id => maps.some(([entry]) => entry === id);
-  const requested = params.get('map');
+  const requested = registry.maps[params.get('map')]?.secret ? null : params.get('map');
   const state = saved && known(saved.scenario) ? saved : null;
   // Un enlace a un escenario concreto manda sobre la posición guardada, no sobre el progreso.
   if (known(requested) && state && !state.combat && state.scenario !== requested) {

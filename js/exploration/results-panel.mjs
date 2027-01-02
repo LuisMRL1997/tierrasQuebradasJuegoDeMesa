@@ -2,7 +2,8 @@
 import { saleValue, sellLoot, SOLD } from '../campaign/rewards.mjs';
 import { lootName, lootStats } from '../campaign/loot-names.mjs';
 import { QUESTS } from '../data/quests.mjs';
-import { assignLoot, groupExperience, pendingReport } from '../campaign/spoils.mjs';
+import { assignLoot, pendingReport } from '../campaign/spoils.mjs';
+import { experienceReport } from './experience-report.mjs';
 import { rewardHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 
@@ -53,7 +54,7 @@ export function createResultsPanel({ dialog, load, commit, closed = () => {} }) 
     done.type = 'button';
     done.onclick = () => dialog.close();
     dialog.replaceChildren(title,
-      line(document, 'p', `Experiencia: +${entry.xp} para cada personaje (total ${groupExperience(game)}). Nivel del grupo: ${entry.level}.`),
+      ...experienceReport(document, game, entry),
       line(document, 'p', entry.coins === null
         ? `Monedas: ya sumadas al fondo común (${game.gold}).`
         : `Monedas: +${entry.coins} al fondo común (${game.gold}).`),

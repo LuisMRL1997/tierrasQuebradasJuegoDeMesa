@@ -41,10 +41,12 @@ export function mapPlaces(state, map) {
     .filter(item => item.kind === 'rest' && visible(state, map, item) && !map.npcs.some(npc => npc.interaction === item.id))
     .map(item => place('rest', item, item.title));
   // Comprobar un paso no lo abre: el estado devuelto se descarta.
-  const accesses = map.transitions.map(item =>
+  const accesses = map.transitions.filter(item => knowsAccess(state, map, item)).map(item =>
     place('access', item, item.prompt, { locked: !item.target || !pass(state, map, item).allowed, target: item.target ?? null }));
   return [...people, ...rest, ...accesses].filter(point => knowsPosition(state, map, point));
 }
+
+const knowsAccess = (state, map, door) => !door.hidden || state.unlocked.includes(`${map.id}/${door.id}`);
 
 const giverOf = (quest, maps) => {
   const map = maps.find(item => item.id === quest.giver.map);
@@ -53,15 +55,17 @@ const giverOf = (quest, maps) => {
 };
 
 function pending(state, quest, maps) {
-  const { kind, ids } = quest.objective;
+  const { kind, ids, encounters = [] } = quest.objective;
   return maps.flatMap(map => map.interactions
     .filter(item => {
-      const key = kind === 'encounters' ? triggerOf(map, item) : item.id;
+      const encounter = triggerOf(map, item);
+      const key = kind === 'encounters' ? encounter : item.id;
       const targets = kind === 'flags'
         ? ids.filter(id => item.effects?.includes(`set:${id}`)
           || item.nodes?.some(node => node.options?.some(option => option.effects?.includes(`set:${id}`))))
         : [key];
-      return targets.some(id => ids.includes(id) && !state[kind].includes(id)) && visible(state, map, item);
+      return visible(state, map, item) && (targets.some(id => ids.includes(id) && !state[kind].includes(id))
+        || (encounters.includes(encounter) && !state.encounters.includes(encounter)));
     })
     .map(item => ({ map: map.id, id: item.id, x: item.x, z: item.z, label: item.title })));
 }
@@ -83,7 +87,7 @@ export function objectiveTargets(state, entry, maps) {
 }
 
 // Acceso de `current` por el que empieza el camino más corto, entre escenarios conocidos, hacia el objetivo.
-export function routeDoor(maps, current, targets) {
+export function routeDoor(maps, current, targets, state) {
   const wanted = new Set(targets.map(item => item.map));
   if (!wanted.size || wanted.has(current)) return null;
   const byId = new Map(maps.map(map => [map.id, map]));
@@ -91,7 +95,8 @@ export function routeDoor(maps, current, targets) {
   const seen = new Set([current]);
   for (const [id, first] of queue) {
     for (const door of byId.get(id)?.transitions ?? []) {
-      if (!door.target || seen.has(door.target) || !byId.has(door.target)) continue;
+      if (!door.target || (door.hidden && (!state || !knowsAccess(state, byId.get(id), door)))
+        || seen.has(door.target) || !byId.has(door.target)) continue;
       const start = first ?? door;
       if (wanted.has(door.target)) return { id: start.id, x: start.x, z: start.z, label: start.prompt };
       seen.add(door.target);

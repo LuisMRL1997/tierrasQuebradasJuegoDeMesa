@@ -401,7 +401,8 @@ export function createExploration({
 
   const marked = () => [
     ...map.interactions.filter(item => visible(story, map, item)).map(item => ({ kind: 'interaction', item })),
-    ...map.transitions.map(item => ({ kind: 'transition', item }))
+    ...map.transitions.filter(item => !item.hidden || item === trigger?.item
+      || story.unlocked.includes(`${map.id}/${item.id}`)).map(item => ({ kind: 'transition', item }))
   ];
 
   // Pulsar el suelo traza una ruta; pulsar un objeto o una puerta, además, lo usa al llegar.

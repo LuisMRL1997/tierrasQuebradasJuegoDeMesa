@@ -29,6 +29,7 @@ const foeCreatures = {
   sewerCrocodile: { species: 'crocodile' }
 };
 const foeHumanoids = { thug: 'hostigador', knifer: 'duelista', burglar: 'auxiliar', bruiser: 'devastador', mobster: 'centinela' };
+const foeMonsters = { ratPrince: 'principe_rata' };
 const speciesLooks = {
   forma_cuervo: { coatColor: '#23242C', secondaryColor: '#3A3D4A', beak: 'falcon_short', tail: 'falcon_fan', claws: 'falcon_talons' }
 };
@@ -98,6 +99,9 @@ export function mapUnit(unit, side, maxHealth) {
   }
   if (!disguised && Object.hasOwn(foeHumanoids, unit.foeKind)) {
     return { ...description, ...monsterModel(unit, foeHumanoids[unit.foeKind], name) };
+  }
+  if (!disguised && Object.hasOwn(foeMonsters, unit.foeKind)) {
+    return { ...description, ...monsterModel(unit, foeMonsters[unit.foeKind], name) };
   }
   const hero = side === 'ally' && unit.cls && !disguised;
   if (hero && (miniature.category !== 'form' || miniature.id === 'exotraje')) {

@@ -4,6 +4,14 @@ import { visible } from './story.mjs';
 
 const presentation = {
   dumpRats: { line: '¡Chik, chik, chik!', sound: 'amb.scrabble' },
+  caveRatsTunnel: { line: '¡Chik! ¡Chik! ¡Chik!', sound: 'amb.scrabble' },
+  caveRatsFork: { line: '¡Chik! El chillido rebota en las dos galerías.', sound: 'amb.scrabble' },
+  caveRatsRoots: { line: '¡Chik! Algo se revuelve bajo las raíces.', sound: 'amb.scrabble' },
+  ratPrince: { line: 'La criatura se alza sobre los huesos y golpea la roca con las garras.', sound: 'amb.scrabble' },
+  collectorRats: { line: '¡Chik! Las ratas cruzan la pasarela.', sound: 'amb.scrabble' },
+  sluiceSnakes: { line: 'Sssss… Algo ondula bajo la rejilla.', sound: 'amb.hiss' },
+  mafiaWatch: { line: '¿Quién demonios os ha dejado entrar?' },
+  mafiaCollectors: { line: '¡Tenemos intrusos! Proteged las cajas.' },
   sewerSnakes: { line: 'Sssssss…', sound: 'amb.hiss' },
   alleyThugs: { line: 'Mal sitio para pasear. Soltad lo que lleváis.' },
   alleyBurglars: { line: 'Mirad lo que tenemos aquí. Hoy estamos de suerte.' },

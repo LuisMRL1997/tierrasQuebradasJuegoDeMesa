@@ -2,13 +2,15 @@
 import { claimContainerItem, searchContainer } from '../campaign/containers.mjs';
 import { CONTAINER_TYPES } from '../data/loot-tables.mjs';
 import { ITEMS } from '../data/items.mjs';
+import { BOOKS } from '../data/books.mjs';
 
 export function containerPage(game, key, item, { fresh }) {
   const record = game.containers[key];
   const name = id => game.party.find(unit => unit.id === id)?.name;
-  const found = record.loot.category === 'coins' ? `${record.loot.amount} monedas` : ITEMS[record.loot.key].name;
+  const found = record.loot.category === 'coins' ? `${record.loot.amount} monedas`
+    : (record.loot.category === 'book' ? BOOKS : ITEMS)[record.loot.key].name;
   const holder = name(record.owner ?? record.searcher);
-  const pending = record.loot.category === 'item' && !record.owner;
+  const pending = record.loot.category !== 'coins' && !record.owner;
   const text = [
     fresh && item.hidden ? item.text : '',
     fresh ? `Encontráis: ${found}.` : `Ya registrado. Contenía: ${found}.`,

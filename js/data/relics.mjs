@@ -397,6 +397,13 @@ export const REL = {
     "desc": "+1 Astucia y +1 alcance de habilidades a distancia.",
     "attrs": { "3": 1 },
     "abilityRange": 1
+  },
+  "ratPrinceCrown": {
+    "name": "Corona del Príncipe Rata",
+    "icon": "👑",
+    "category": "Reliquia de Cazal",
+    "desc": "+1 Agilidad. Al empezar cada combate invoca junto a ti una rata aliada (1 daño, 3 PS, 2 movimiento).",
+    "attrs": { "1": 1 }
   }
 };
 

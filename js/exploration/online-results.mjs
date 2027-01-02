@@ -2,7 +2,7 @@
 import { saleValue, SOLD } from '../campaign/rewards.mjs';
 import { lootName, lootStats } from '../campaign/loot-names.mjs';
 import { QUESTS } from '../data/quests.mjs';
-import { groupExperience } from '../campaign/spoils.mjs';
+import { experienceReport } from './experience-report.mjs';
 import { gameOverExits, gameOverSummary, showGameOver } from '../ui/game-over.mjs';
 import { leaveFinishedRoom } from '../multiplayer/host-session.mjs';
 import { rewardHints } from '../tutorial/lessons.mjs';
@@ -86,7 +86,7 @@ export function createOnlineResults({ dialog, api }) {
     if (!id) return;
     const share = Math.floor((entry.coins ?? 0) / game.party.length);
     open(id, entry.quest ? `Misión completada: ${QUESTS[entry.quest].title}` : 'Victoria', [
-      line('p', `Experiencia: +${entry.xp} para cada personaje (total ${groupExperience(game)}). Nivel del grupo: ${entry.level}.`),
+      ...experienceReport(document, game, entry),
       line('p', `Monedas: +${share} para cada jugador. En tu bolsa: ${game.wallets?.[hero] ?? 0}.`),
       line('h3', 'Objetos obtenidos'),
       ...(entry.loot.length ? entry.loot.map(item => lootRow(game, item)) : [line('p', 'Ningún objeto.')])

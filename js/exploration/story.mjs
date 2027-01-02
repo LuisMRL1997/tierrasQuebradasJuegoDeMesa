@@ -73,6 +73,6 @@ export function pass(state, map, transition) {
   const passable = state.unlocked.includes(key) || state.unlocked.includes(transition.id)
     || meets(state, transition.requires);
   if (!passable) return { state, allowed: false };
-  const remember = transition.requires?.length && !state.unlocked.includes(key);
+  const remember = (transition.hidden || transition.requires?.length) && !state.unlocked.includes(key);
   return { state: remember ? { ...state, unlocked: [...state.unlocked, key] } : state, allowed: true };
 }
