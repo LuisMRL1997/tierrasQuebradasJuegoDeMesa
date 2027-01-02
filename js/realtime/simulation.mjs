@@ -125,7 +125,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     return { ...to, y: space.ground(to) };
   }
 
-  function resolve(owner, aim, skill, id, target, warning) {
+  function resolve(owner, aim, skill, id, target, telegraph) {
     const attack = { damage: skill.damage, impactAim: aim };
     if (owner === hero && skill.damage) {
       const area = skill.type === 'area' || skill.type === 'arc';
@@ -140,8 +140,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         arcaneReady = time + BALANCE.masteryInterval;
       }
     }
-    const from = warning?.from ?? point(owner);
-    let to = along(from, aim, skill.range ?? 0);
+    const from = telegraph?.from ?? point(owner);
+    const strikeRange = telegraph?.length ?? skill.range;
+    let to = along(from, aim, strikeRange ?? 0);
     if (skill.type === 'projectile') {
       fire(owner, aim, skill, attack);
       for (let index = 1; index < (skill.count ?? 1); index++) {
@@ -155,13 +156,14 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         hit.target.burn = { owner, next: time + 1, remaining: skill.burn };
       }
     } else if (skill.type === 'arc' || skill.type === 'area') {
+      const angle = telegraph?.angle ?? skill.angle;
       for (const target of opponents(owner)) {
         if (!sameHeight(from, target)) continue;
         const ray = direction(target.x - from.x, target.z - from.z);
         const range = distance(from, target);
-        const reach = warning?.length ?? skill.range + target.radius;
+        const reach = telegraph ? strikeRange : strikeRange + target.radius;
         if (range > reach || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
-        if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(skill.angle))) continue;
+        if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(angle))) continue;
         const landed = hurt(owner, target, attack);
         if (skill.root && landed) target.rooted = time + skill.root;
         if (skill.force && ray && target.hp > 0) {
@@ -265,8 +267,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         return;
       }
       if (time + EPS < windup.due) return;
-      const warning = pattern.type === 'arc' ? windup : undefined;
-      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy', undefined, warning);
+      const telegraph = windup.type === 'arc' ? windup : undefined;
+      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy', undefined, telegraph);
       unit.windup = null;
       unit.ready = time + pattern.cooldown;
       return;

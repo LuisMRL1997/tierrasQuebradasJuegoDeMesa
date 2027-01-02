@@ -51,19 +51,31 @@ test('la anticipación fija el cono antes del ataque y permite esquivarlo', () =
 
 test('un obstáculo que acorta el cono también limita el golpe en un flanco libre', () => {
   const wall = { x: 0.83, z: 0, width: 0.06, depth: 0.1 };
-  for (const [colliders, reaches] of [[[wall], false], [[], true]]) {
+  for (const [colliders, x, reaches] of [[[wall], 0.86, false], [[wall], 0.71, true], [[], 0.86, true]]) {
     const events = [];
     const game = setup([enemy('rival', 0)], {
-      map: map(colliders), spawn: { x: 0.6, z: 0 }, onEvent: event => events.push(event)
+      map: map(colliders), spawn: { x: 0.6, z: 0 }, attributes: { pericia: 0 },
+      onEvent: event => events.push(event)
     });
     advance(game, 1);
     const warning = events[0];
     assert.equal(warning.kind, 'windup');
-    assert.ok(reaches ? warning.length > 0.91 : warning.length < 0.91);
-    Object.assign(game.hero, { x: 0.86, z: 0.31 });
+    const flankRange = Math.hypot(x, 0.31);
+    assert.ok(flankRange < game.units[1].pattern.range);
+    assert.equal(flankRange <= warning.length, reaches);
+    Object.assign(game.hero, { x, z: 0.31 });
     advance(game, 27);
-    assert.ok(events.some(event => event.kind === 'cast' && event.actor === 'rival'));
-    assert.equal(events.some(event => event.target === 'hero' && ['hit', 'dodge'].includes(event.kind)), reaches);
+    const strike = events.find(event => event.kind === 'cast' && event.actor === 'rival');
+    assert.deepEqual(strike?.to, warning.to);
+    const damage = events.filter(event => event.kind === 'hit' && event.target === 'hero')
+      .reduce((sum, event) => sum + event.damage, 0);
+    if (reaches) {
+      assert.ok(damage > 0);
+      assert.ok(game.hero.hp < game.hero.maxHp);
+    } else {
+      assert.equal(damage, 0);
+      assert.equal(game.hero.hp, game.hero.maxHp);
+    }
   }
 });
 
