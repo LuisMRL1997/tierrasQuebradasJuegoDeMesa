@@ -24,7 +24,9 @@ export function applyImpactStatus(unit, owner, skill, time) {
 }
 
 export function periodic(unit, key, owner, power, time, remaining, interval = TURN_SECONDS) {
-  unit[key] = { owner: owner.id, power: Math.max(power, unit[key]?.power ?? 0), next: time + interval, remaining, interval };
+  const previous = unit[key];
+  unit[key] = { owner: owner.id, power: Math.max(power, previous?.power ?? 0),
+    next: previous?.next ?? time + interval, remaining, interval };
 }
 
 export function tickStatus(unit, time, damage) {

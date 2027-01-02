@@ -97,6 +97,24 @@ test('inmovilización deja atacar; aturdimiento, silencio y desarme bloquean acc
   assert.equal(target.hp, 2);
 });
 
+test('renovar quemadura, veneno y desgarro no aplaza el daño pendiente', () => {
+  const owner = { id: 'hero' };
+  for (const key of ['burn', 'venom', 'bleed']) {
+    const target = { hp: 10 };
+    periodic(target, key, owner, 2, 0, 2);
+    periodic(target, key, owner, 1, 8, 2);
+    periodic(target, key, owner, 3, 11, 2);
+    const ticks = [];
+    const damage = (_, unit, amount) => { ticks.push(amount); unit.hp -= amount; };
+    tickStatus(target, 11, damage);
+    assert.deepEqual(ticks, [], key);
+    tickStatus(target, 12, damage);
+    tickStatus(target, 24, damage);
+    assert.deepEqual(ticks, [3, 3], key);
+    assert.equal(target[key], undefined, key);
+  }
+});
+
 test('recargar conserva los recursos, enfriamientos, efectos y salud del rival; rechaza inventarios inválidos', async () => {
   const options = { enemies: [foe(2, 'sewerCrocodile')], attributes: { pericia: 10 },
     skills: KITS.arcanista.skills, initialBars: KITS.arcanista.bars };
