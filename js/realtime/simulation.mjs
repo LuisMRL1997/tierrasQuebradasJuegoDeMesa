@@ -9,36 +9,39 @@ import { defaultLoadout, loadoutProfile, validateLoadout } from './loadout.mjs';
 import { along, circleImpact, createSpace, direction, distance } from './space.mjs';
 import { applyImpactStatus, canAct, canMove, periodic, preferTarget, speedMultiplier, tickStatus } from './status.mjs';
 import { COMBAT_COOLDOWN, RAT_PRINCE_SUMMON_COOLDOWN } from './timing.mjs';
+import { THROW_ACTIONS } from './throwables.mjs';
 
 const EPS = 1e-7;
 const FRONT = { x: 0, z: 1 };
 const sameHeight = (a, b) => Math.abs(a.y - b.y) <= BALANCE.hitHeight;
 
 export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, cls = 'arcanista', weapon = 'sword',
-  skills = SKILLS, initialBars = DEFAULT_BARS, playerCount = 1, enableLoadout = false, onEvent = () => {} }) {
+  skills = SKILLS, initialBars = DEFAULT_BARS, playerCount = 1, enableLoadout = false, initialEquipment, ownsEquipment,
+  onEvent = () => {} }) {
   const space = createSpace(map);
   const combat = save.combat ?? {};
   const classCombat = createClassCombat(cls, combat.classCombat);
   const loadoutWarning = enableLoadout && save.loadout ? validateLoadout(save.loadout, cls, attributes, skills) : '';
-  let loadout = enableLoadout && (save.loadout && !loadoutWarning ? structuredClone(save.loadout) : defaultLoadout(cls, attributes, skills));
+  let loadout = enableLoadout && (save.loadout && !loadoutWarning ? structuredClone(save.loadout)
+    : { ...defaultLoadout(cls, attributes, skills), ...initialEquipment });
   let gear = loadout ? loadoutProfile(loadout, cls, attributes) : null;
   const baseStats = () => {
     const stats = gear ? { ...gear.stats } : unitStats(attributes);
     if (cls === 'conjurador') stats.maxHp += stats.mastery;
     const armorBonus = cls === 'evocador' ? stats.mastery : 0;
     return {
-      ...stats, armor: (gear ? gear.armor : 1) + armorBonus,
+      ...stats, armor: (gear ? gear.armor : 1) + armorBonus, accessoryArmor: gear?.accessoryArmor ?? 0,
       maxDurability: gear ? gear.maxDurability + (gear.maxDurability ? armorBonus : 0) : 5 + armorBonus
     };
   };
   const stats = baseStats();
   const defeated = new Set(save.defeated ?? []);
+  const learned = id => Object.hasOwn(THROW_ACTIONS, id) || (Object.hasOwn(skills, id) && (!loadout || loadout.learned.includes(id)));
   const bars = initialBars.map((bar, index) => bar.map((skill, slot) => {
     const assigned = save.bars?.[index]?.[slot];
-    const isLearned = id => Object.hasOwn(skills, id) && (!loadout || loadout.learned.includes(id));
-    return isLearned(assigned) ? assigned : isLearned(skill) ? skill : loadout?.learned[0] ?? null;
+    return learned(assigned) ? assigned : learned(skill) ? skill : loadout?.learned[0] ?? null;
   }));
-  const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
+  const inventory = { potion: 3, bread: 2, water: 2, repair: 2, knife: 0, shuriken: 0, disc: 0, tomahawk: 0, ...save.inventory };
   const savedHero = save.hero;
   const armorDurability = { ...save.armorDurability };
   const savedDurability = (loadout ? armorDurability[loadout.armor] : undefined) ?? savedHero?.durability;
@@ -92,6 +95,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   let masteryReady = combat.masteryReady ?? time + BALANCE.masteryInterval;
   let arcaneReady = combat.arcaneReady ?? 0;
   let blockReady = combat.blockReady ?? 0;
+  let combatUntil = combat.combatUntil ?? 0;
+  const inCombat = () => time < combatUntil;
   const effects = createEffects(combat.effects ?? (save.stagnantUsed ? { stagnant: time + COMBAT_COOLDOWN } : {}));
   const trigger = (event, context) => effects.dispatch(event, time, gear?.effects ?? [], context);
   const emit = (kind, detail) => onEvent({ kind, ...detail });
@@ -100,6 +105,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   const engaged = new Set(combat.engaged);
   const engage = enemy => {
     if (enemy.team !== 'enemy' || enemy.summoned) return;
+    combatUntil = time + 4;
     const id = enemy.encounter ?? enemy.id;
     if (engaged.has(id)) return;
     engaged.add(id);
@@ -147,6 +153,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   function hurt(owner, target, attack) {
     if (target.hp <= 0 || !attack.damage) return false;
     if (owner === hero) engage(target);
+    if (target === hero && owner.team === 'enemy') combatUntil = time + 4;
     const saveSlot = target.savedAt.findIndex(ready => ready <= time);
     if (saveSlot >= 0) {
       target.savedAt[saveSlot] = time + BALANCE.saveCooldown;
@@ -165,7 +172,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     }
     const armor = target.durability > 0 ? target.armor : 0;
     const guard = target === hero ? classCombat.guard(time) : 0;
-    const protection = armor + guard + (guard ? gear?.talent.guard ?? 0 : 0);
+    const protection = armor + (target.accessoryArmor ?? 0) + guard + (guard ? gear?.talent.guard ?? 0 : 0);
     const criticalDamage = attack.critical ? attack.damage + (attack.criticalDamage ?? 0) : 0;
     let damage = attack.raw ? attack.damage : resolveProtectedDamage(attack.damage + criticalDamage + (attack.direct ?? 0),
       protection, attack.penetration, attack.direct);
@@ -378,7 +385,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   function cast(id) {
     if (hero.hp <= 0 || recovery) return false;
     const definition = id === 'basic' ? gear?.basic ?? WEAPONS[weapon]
-      : Object.hasOwn(skills, id) && (!loadout || loadout.learned.includes(id)) && skills[id];
+      : learned(id) && (THROW_ACTIONS[id] ?? skills[id]);
     let skill = definition && classCombat.prepare(definition);
     if (!canAct(hero, time, { magic: id !== 'basic' && (skill?.magic ?? !['barbaro', 'encantador'].includes(cls)),
       weapon: id === 'basic' || skill?.weapon })) return false;
@@ -386,6 +393,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       skill = { ...skill, range: skill.range + gear.abilityRange };
     }
     if (!skill || (hero.cooldowns[id] ?? 0) > time + EPS || (skill.ammo && !inventory[skill.ammo])) return false;
+    if (skill.thrownBonus !== undefined) {
+      skill = { ...skill, damage: (gear?.basic.damage ?? skill.damage) + skill.thrownBonus };
+    }
     if (hero.fv + EPS < (skill.fv ?? 0)) {
       emit('lowWill', { actor: hero.id });
       return false;
@@ -420,7 +430,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   }
 
   function requestCast(id) {
-    if (hero.hp <= 0 || (id !== 'basic' && (!Object.hasOwn(skills, id) || (loadout && !loadout.learned.includes(id))))) return;
+    if (hero.hp <= 0 || (id !== 'basic' && !learned(id))) return;
     buffered = undefined;
     if (cast(id)) return;
     const available = Math.max(hero.cooldowns[id] ?? time, recovery?.end ?? time);
@@ -433,6 +443,10 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     if (!loadout || hero.hp <= 0) return 'El equipo no está disponible.';
     const problem = validateLoadout(next, cls, attributes, skills);
     if (problem) return problem;
+    if (ownsEquipment && !ownsEquipment(next)) return 'Solo puedes equipar objetos que posees.';
+    if (ownsEquipment && inCombat() && JSON.stringify(loadout) !== JSON.stringify(next)) {
+      return 'No puedes cambiar el equipo ni las técnicas durante el combate.';
+    }
     const previousArmor = loadout.armor;
     armorDurability[previousArmor] = hero.durability;
     loadout = structuredClone(next);
@@ -446,7 +460,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     hero.savedAt = Array.from({ length: hero.saves }, (_, index) => hero.savedAt[index] ?? time + BALANCE.saveCooldown);
     for (const row of bars) {
       row.forEach((id, index) => {
-        if (!loadout.learned.includes(id)) row[index] = loadout.learned[0] ?? null;
+        if (!learned(id)) row[index] = loadout.learned[0] ?? null;
       });
     }
     buffered = undefined;
@@ -626,6 +640,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       return true;
     },
     get recovery() { return recovery; },
+    get inCombat() { return inCombat(); },
     get classResource() { return classCombat.resource(); },
     get loadout() { return loadout ? structuredClone(loadout) : null; },
     loadoutWarning, equip,
@@ -635,8 +650,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     },
     setBar(index) { if (Number.isInteger(index) && bars[index]) bar = index; },
     assign(index, slot, id) {
-      if (!bars[index] || !Number.isInteger(slot) || slot < 0 || slot >= 4 || !Object.hasOwn(skills, id)
-          || (loadout && !loadout.learned.includes(id))) return false;
+      if ((ownsEquipment && inCombat()) || !bars[index] || !Number.isInteger(slot) || slot < 0 || slot >= 4 || !learned(id)) return false;
       bars[index][slot] = id;
       return true;
     },
@@ -652,7 +666,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     },
     save: () => ({
       defeated: [...defeated], coins, bars: bars.map(row => [...row]), inventory: { ...inventory },
-      combat: { time, masteryReady, arcaneReady, blockReady, stamina: hero.stamina, meter: hero.meter,
+      combat: { time, masteryReady, arcaneReady, blockReady, combatUntil, stamina: hero.stamina, meter: hero.meter,
         savedAt: [...hero.savedAt], cooldowns: { ...hero.cooldowns }, classCombat: classCombat.save(),
         effects: effects.save(), engaged: [...engaged], heroStatus: conditions(hero),
         enemies: { ...combat.enemies, ...Object.fromEntries(units.filter(unit => unit.team === 'enemy' && !unit.summoned && unit.hp > 0)

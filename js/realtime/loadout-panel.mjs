@@ -1,14 +1,14 @@
 import { loadoutBudget, loadoutChoices, validateLoadout } from './loadout.mjs';
 
-export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, rewards, canEquip, onApply, onOpen }) {
+export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, rewards, initial, canEquip, onApply, onOpen }) {
   const doc = dialog.ownerDocument;
   const fields = dialog.querySelector('form');
   const info = dialog.querySelector('[data-loadout-summary]');
   const error = dialog.querySelector('[data-loadout-error]');
   const currentChoices = () => {
     const loot = rewards?.();
-    const relics = loot && ['heart', ...new Set(loot.filter(item => item.category === 'relic').map(item => item.key))];
-    return loadoutChoices(cls, relics, loot);
+    const relics = loot && [...new Set(loot.filter(item => item.category === 'relic').map(item => item.key))];
+    return loadoutChoices(cls, relics, loot, initial);
   };
   let choices = currentChoices();
   const controls = {};
@@ -23,10 +23,10 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     item.value = id;
     return item;
   };
-  const fieldsFor = { weapon: 'weapons', armor: 'armors', offhand: 'offhands' };
+  const fieldsFor = { weapon: 'weapons', armor: 'armors', offhand: 'offhands', gloves: 'gloves', boots: 'boots' };
   for (const [key, name, items] of [
     ['weapon', 'Arma', choices.weapons], ['armor', 'Armadura', choices.armors],
-    ['offhand', 'Equipo auxiliar', choices.offhands],
+    ['offhand', 'Equipo auxiliar', choices.offhands], ['gloves', 'Guantes', choices.gloves], ['boots', 'Botas', choices.boots],
     ['talent', 'Talento', [{ id: '', name: 'Sin talento' }, ...choices.talents]]
   ]) {
     const label = make('label', name);
@@ -71,7 +71,8 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     const checked = key => [...controls[key]].filter(([, input]) => input.checked).map(([id]) => id);
     return {
       weapon: Number(controls.weapon.value), armor: Number(controls.armor.value), offhand: controls.offhand.value,
-      talent: controls.talent.value, relics: checked('relics'), learned: checked('learned')
+      talent: controls.talent.value, relics: checked('relics'), learned: checked('learned'),
+      gloves: controls.gloves.value, boots: controls.boots.value
     };
   };
   const refresh = () => {
@@ -85,12 +86,12 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
   open.addEventListener('click', () => {
     if (rewards) {
       choices = currentChoices();
-      for (const key of ['weapon', 'armor']) controls[key].replaceChildren(...choices[fieldsFor[key]].map(option));
+      for (const [key, group] of Object.entries(fieldsFor)) controls[key].replaceChildren(...choices[group].map(option));
       addChoices('relics', choices.relics);
     }
     const current = game.loadout;
     dialog.querySelector('[data-loadout-relic-note]').textContent = '';
-    for (const key of ['weapon', 'armor', 'offhand', 'talent']) controls[key].value = current[key];
+    for (const key of [...Object.keys(fieldsFor), 'talent']) controls[key].value = current[key] ?? '';
     for (const [key] of groups) {
       for (const [id, input] of controls[key]) input.checked = current[key].includes(id);
     }

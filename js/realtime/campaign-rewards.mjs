@@ -3,6 +3,7 @@ import { rollLoot } from '../campaign/loot-roll.mjs';
 import { BOOKS } from '../data/books.mjs';
 import { ARM } from '../data/armor.mjs';
 import { ITEMS } from '../data/items.mjs';
+import { THROW_ITEMS } from '../data/throwables.mjs';
 import { CONTAINER_TYPES } from '../data/loot-tables.mjs';
 import { QUESTS } from '../data/quests.mjs';
 import { REL } from '../data/relics.mjs';
@@ -53,11 +54,11 @@ export function grantLoot(progress, game, loot) {
     return book.name;
   }
   if (loot.category === 'item') {
-    const key = Object.hasOwn(game.inventory, loot.key) ? loot.key : 'thrown';
-    game.inventory[key]++;
-    return ITEMS[loot.key]?.name ?? loot.key;
+    const key = loot.key;
+    game.inventory[key] = (game.inventory[key] ?? 0) + 1;
+    return ITEMS[key]?.name ?? THROW_ITEMS[key]?.name ?? key;
   }
-  progress.loot.push(loot);
+  if (!progress.loot.some(item => item.category === loot.category && item.key === loot.key)) progress.loot.push(loot);
   return lootName(loot);
 }
 

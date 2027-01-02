@@ -36,6 +36,7 @@ function validClass(value) {
 
 export function validCombat(value) {
   return record(value) && ['time', 'masteryReady', 'arcaneReady', 'blockReady', 'stamina', 'meter'].every(key => nonnegative(value[key]))
+    && (value.combatUntil === undefined || nonnegative(value.combatUntil))
     && Array.isArray(value.savedAt) && value.savedAt.every(nonnegative) && values(value.cooldowns, nonnegative)
     && validClass(value.classCombat) && values(value.effects, nonnegative) && strings(value.engaged)
     && validStatus(value.heroStatus) && values(value.enemies, enemy => record(enemy) && validEnemy(enemy));

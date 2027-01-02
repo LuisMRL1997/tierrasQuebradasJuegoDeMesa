@@ -24,8 +24,10 @@ import { createCombatAlerts } from './combat-alerts.mjs';
 import { bindInput } from './input.mjs';
 import { KITS } from './kits.mjs';
 import { bindLoadoutPanel } from './loadout-panel.mjs';
+import { defaultLoadout, ownsLoadout, startingEquipment } from './loadout.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
+import { THROW_ACTIONS } from './throwables.mjs';
 import { createRealtimeStore, RealtimeSaveConflict } from './store.mjs';
 
 const $ = id => document.getElementById(id);
@@ -61,6 +63,21 @@ async function start() {
   const progress = saved.progress ?? newProgress();
   const attributes = effectiveAttributes(character, progress);
   const kit = KITS[cls];
+  const initialEquipment = startingEquipment(character.equipment ?? saved.loadout ?? defaultLoadout(cls, attributes, kit.skills));
+  const ownsEquipment = next => ownsLoadout(next, initialEquipment, progress.loot);
+  if (saved.loadout) {
+    const kitAtLoad = saved.loadout;
+    kitAtLoad.relics = kitAtLoad.relics.filter(key => progress.loot.some(item => item.category === 'relic' && item.key === key));
+    for (const slot of ['gloves', 'boots']) {
+      if (kitAtLoad[slot] && !progress.loot.some(item => item.category === 'gear' && item.key === `accessory:${kitAtLoad[slot]}`)) delete kitAtLoad[slot];
+    }
+    const candidates = { weapon: `weapon:${kitAtLoad.weapon}`, armor: `armor:${kitAtLoad.armor}` };
+    for (const [slot, key] of Object.entries(candidates)) {
+      if (slot === 'armor' && kitAtLoad.armor === 0) continue;
+      if (!progress.loot.some(item => item.category === 'gear' && item.key === key)) kitAtLoad[slot] = initialEquipment[slot];
+    }
+    if (kitAtLoad.offhand !== 'none') kitAtLoad.offhand = initialEquipment.offhand;
+  }
   $('class-name').textContent = `${name} · ${kit.name}`;
   let campaign = saved.campaign ?? createCampaign(name);
   const map = await loadMap(campaign.scenario);
@@ -108,7 +125,7 @@ async function start() {
     map, spawn: map.spawns.find(point => point.id === 'plaza') ?? map.spawns[0],
     enemies: cazalCombatants(map, progress.level), save: saved,
     cls, weapon: kit.weapon, skills: kit.skills, initialBars: kit.bars,
-    enableLoadout: true, attributes,
+    enableLoadout: true, attributes, initialEquipment, ownsEquipment,
     onEvent(event) {
       visual.event(event, game.time);
       if (event.kind === 'cast' && event.actor === 'hero') {
@@ -182,7 +199,10 @@ async function start() {
     const label = document.createElement('label');
     label.textContent = `Ranura ${slot + 1}`;
     const select = document.createElement('select');
-    select.onchange = () => { if (game.assign(game.bar, slot, select.value)) persist(); };
+    select.onchange = () => {
+      if (game.assign(game.bar, slot, select.value)) persist();
+      else select.value = game.bars[game.bar][slot];
+    };
     const input = document.createElement('input');
     input.value = String(slot + 1);
     input.maxLength = 1;
@@ -210,9 +230,9 @@ async function start() {
     assignments.forEach((select, slot) => { select.value = game.bars[game.bar][slot]; });
   }
   function showLearned() {
-    const ids = game.loadout.learned;
+    const ids = [...game.loadout.learned, ...Object.keys(THROW_ACTIONS)];
     for (const select of assignments) {
-      select.replaceChildren(...(ids.length ? ids.map(id => new Option(kit.skills[id].name, id)) : [new Option('Sin técnica', '')]));
+      select.replaceChildren(...ids.map(id => new Option((kit.skills[id] ?? THROW_ACTIONS[id]).name, id)));
       select.disabled = ids.length === 0;
     }
     showBar();
@@ -255,8 +275,9 @@ async function start() {
   });
   bindLoadoutPanel({
     dialog: equipmentDialog, open: $('open-loadout'), game, cls, attributes, skills: kit.skills,
-    rewards: () => progress.loot,
+    rewards: () => progress.loot, initial: initialEquipment,
     canEquip(next) {
+      if (game.inCombat) return 'No puedes cambiar el equipo ni las técnicas durante el combate.';
       return next.talent && !progress.talents.includes(next.talent) && !progress.tp
         ? 'Necesitas un punto de talento para aprenderlo.' : '';
     },
@@ -431,14 +452,16 @@ async function start() {
     $('progress').hidden = !recovery;
     if (recovery) $('progress').value = (game.time - recovery.start) / (recovery.end - recovery.start);
     game.bars[game.bar].forEach((id, index) => {
-      const skill = kit.skills[id];
+      const skill = kit.skills[id] ?? THROW_ACTIONS[id];
       const wait = Math.max(0, (hero.cooldowns[id] ?? 0) - game.time);
-      const cost = [skill?.fv && `${skill.fv} FV`, skill?.resource && `${skill.resource} ${resource.name}`].filter(Boolean).join(' + ');
+      const cost = [skill?.fv && `${skill.fv} FV`, skill?.resource && `${skill.resource} ${resource.name}`,
+        skill?.ammo && `${game.inventory[skill.ammo]} uds.`, id === 'throwStone' && '∞'].filter(Boolean).join(' + ');
       const text = skill ? `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : cost}`
         : `${hotkeys[index].at(-1)} · Sin técnica`;
       if (skills[index].textContent !== text) skills[index].textContent = text;
       skills[index].disabled = !skill;
-      skills[index].dataset.wait = String(!skill || wait > 0 || hero.fv < skill.fv || resource.value < (skill.resource ?? 0) || Boolean(recovery));
+      skills[index].dataset.wait = String(!skill || wait > 0 || hero.fv < skill.fv || resource.value < (skill.resource ?? 0)
+        || Boolean(skill.ammo && !game.inventory[skill.ammo]) || Boolean(recovery));
     });
     for (const [key, item] of Object.entries(items)) {
       item.textContent = recovery?.id === key ? `Cancelar ${ITEM_NAMES[key]}` : key === 'rest' ? ITEM_NAMES[key]

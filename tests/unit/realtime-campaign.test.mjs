@@ -10,7 +10,8 @@ import { createCampaign, crossPortal, nearbyAction, surveyCampaign } from '../..
 import { awardVictory, effectiveAttributes, newProgress, rewardQuests, takeSecret } from '../../js/realtime/campaign-rewards.mjs';
 import { cazalCombatants } from '../../js/realtime/cazal.mjs';
 import { createCharacter } from '../../js/realtime/character.mjs';
-import { SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { loadoutProfile, ownsLoadout, SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { KITS } from '../../js/realtime/kits.mjs';
 import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
 import { RAT_PRINCE_SUMMON_COOLDOWN } from '../../js/realtime/timing.mjs';
@@ -118,13 +119,44 @@ test('Alveric inicia la historia; misión, tienda y cofre otorgan recompensas un
   assert.equal(effectiveAttributes(hero(), progress).intelecto, SESSION_ATTRIBUTES.intelecto + 1);
 });
 
-test('el mercader RT no ofrece ni cobra por munición arrojadiza inutilizable', () => {
+test('las bolsas y las acciones arrojadizas usan contadores independientes', () => {
   const stall = merchantStock('cazal-streets', 'mercader-arrojadizas');
   assert.equal(stall.sells, 'throwables');
-  assert.deepEqual(merchantOffers(stall), []);
+  const offers = merchantOffers(stall);
+  assert.ok(!offers.some(item => item.key === 'stone'));
   const game = { coins: 10, inventory: { thrown: 8 }, changeCoins: () => assert.fail('No debe cobrar') };
   assert.match(trade(game, newProgress(), { kind: 'throwables', price: 3, count: 5 }, 'buy'), /no está disponible/);
   assert.deepEqual(game.inventory, { thrown: 8 });
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  const session = createSimulation({ map: arena, spawn: { x: 0, z: 0 }, save: { coins: 20 } });
+  const knives = offers.find(item => item.key === 'knife');
+  assert.match(trade(session, newProgress(), knives, 'buy'), /comprado/);
+  assert.equal(session.inventory.shuriken, 0);
+  assert.equal(session.inventory.knife, knives.count);
+  assert.ok(session.assign(0, 0, 'throwKnife'));
+  assert.ok(session.use(0));
+  assert.equal(session.inventory.knife, knives.count - 1);
+  assert.equal(session.projectiles.length, 1);
+  assert.equal(session.cast('throwDisc'), false);
+  assert.ok(session.cast('throwStone'));
+});
+
+test('solo se equipa botín poseído; guantes y botas usan sus propiedades de catálogo', () => {
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  const initial = { weapon: 0, armor: 1, offhand: 'none' };
+  const loot = [];
+  const attrs = { ...SESSION_ATTRIBUTES, pericia: 8 };
+  const game = createSimulation({ map: arena, spawn: { x: 0, z: 0 }, attributes: attrs, enableLoadout: true,
+    skills: KITS.arcanista.skills, initialEquipment: initial, ownsEquipment: state => ownsLoadout(state, initial, loot) });
+  const kit = { ...game.loadout, gloves: 'crocodileGloves', boots: 'crocodileBoots' };
+  assert.match(game.equip(kit), /posees/);
+  assert.match(game.equip({ ...game.loadout, relics: ['heart'] }), /posees/);
+  const before = loadoutProfile(game.loadout, 'arcanista', attrs);
+  for (const key of [kit.gloves, kit.boots]) loot.push({ category: 'gear', key: `accessory:${key}` });
+  assert.equal(game.equip(kit), '');
+  assert.equal(game.hero.accessoryArmor, 2);
+  assert.equal(game.hero.savedAt.length, before.stats.saves + 1);
+  assert.ok(game.hero.speed > before.stats.speed);
 });
 
 test('al volver con más nivel los enemigos intactos ganan PS completos y los heridos conservan sus PS', async () => {
