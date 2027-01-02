@@ -360,8 +360,10 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       if (canMove(owner, time)) space.dash(owner, aim, skill.range, units.filter(unit => !dragged.includes(unit)), barriers);
       to = point(owner);
       if (skill.drag) {
-        for (const enemy of dragged) {
-          space.dash(enemy, aim, Math.min(distance(from, to), Math.max(0, distance(enemy, to) - owner.radius - enemy.radius)), units, barriers);
+        const traveled = distance(from, to);
+        const hits = traveled > EPS ? impacts(owner, from, aim, traveled, owner.radius).hits : [];
+        for (const { target: enemy } of hits) {
+          space.dash(enemy, aim, Math.min(traveled, Math.max(0, distance(enemy, to) - owner.radius - enemy.radius)), units, barriers);
           hurt(owner, enemy, attack);
         }
       } else if (skill.damage) {

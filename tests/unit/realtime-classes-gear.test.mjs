@@ -101,6 +101,16 @@ test('Surf arrastra al rival de la trayectoria, sin mover a los que están al co
   assert.equal(game.cast('surf'), false);
 });
 
+test('Surf no alcanza al enemigo detrás de un familiar que frena el desplazamiento', () => {
+  const game = start('conjurador', { x: 3 });
+  const enemy = game.units[1];
+  game.units.push({ id: 'familiar', team: 'hero', hp: 5, x: 1.5, y: 0, z: 0, radius: 0.24 });
+  assert.ok(game.cast('surf'));
+  assert.ok(game.hero.x > 0 && game.hero.x < 1.5);
+  assert.equal(enemy.x, 3);
+  assert.equal(enemy.hp, enemy.maxHp);
+});
+
 test('Frenesí de desafío provoca a los enemigos cercanos y Rebuscar repone cuchillos durante el combate', () => {
   const game = start('barbaro', { x: 0.7, ownsEquipment: () => true, save: { combat: { classCombat: { charges: 2 } } } });
   const loadout = game.loadout;
