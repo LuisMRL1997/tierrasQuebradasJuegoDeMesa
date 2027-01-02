@@ -1,4 +1,4 @@
-import { CAMPAIGN_SAVE_KEY, CAMPAIGN_SLOT_PREFIX, createRealtimeStore, validSlot } from './store.mjs';
+import { CAMPAIGN_SLOT_PREFIX, createRealtimeStore, validSlot } from './store.mjs';
 import { KITS } from './kits.mjs';
 
 const LAST_SLOT = `${CAMPAIGN_SLOT_PREFIX}ultima`;
@@ -8,15 +8,29 @@ export function realtimeLibrary(storage, locks) {
   const candidates = () => ['anterior', ...Array.from({ length: storage.length }, (_, index) => storage.key(index))
     .filter(key => key?.startsWith(CAMPAIGN_SLOT_PREFIX)).map(key => key.slice(CAMPAIGN_SLOT_PREFIX.length))
     .filter(validSlot)];
+  const recent = () => (storage.getItem(LAST_SLOT) ?? '').split(',').filter(validSlot);
+  const remember = slots => {
+    if (slots.length) storage.setItem(LAST_SLOT, slots.join(','));
+    else storage.removeItem(LAST_SLOT);
+  };
+  const last = () => [...new Set([...recent(), ...candidates().reverse()])].find(slot => {
+    try {
+      return Boolean(open(slot).load().character);
+    } catch {
+      return false;
+    }
+  }) ?? null;
   return {
     open,
-    get last() {
-      const saved = storage.getItem(LAST_SLOT);
-      if (validSlot(saved) && storage.getItem(saved === 'anterior' ? CAMPAIGN_SAVE_KEY : CAMPAIGN_SLOT_PREFIX + saved)) return saved;
-      return 'anterior';
+    get last() { return last(); },
+    select(slot) {
+      if (validSlot(slot)) remember([slot, ...recent().filter(item => item !== slot)]);
     },
-    select: slot => { if (validSlot(slot)) storage.setItem(LAST_SLOT, slot); },
-    remove: slot => open(slot).reset(),
+    remove(slot) {
+      open(slot).reset();
+      const next = last();
+      remember(next ? [next, ...recent().filter(item => item !== slot && item !== next)] : []);
+    },
     list: () => candidates().flatMap(slot => {
       try {
         const { character, campaign, progress } = open(slot).load();
@@ -40,7 +54,7 @@ export function showRealtimeLibrary(dialog, library, navigate, confirm) {
   const refresh = () => {
     list.replaceChildren();
     const slots = library.list();
-    const last = slots.find(item => item.slot === library.last && item.character) ?? slots.find(item => item.character);
+    const last = slots.find(item => item.slot === library.last && item.character);
     if (last) list.append(makeButton('Continuar última partida', () => navigate(`?partida=${last.slot}`)));
     for (const { slot, character, campaign, progress, error } of slots) {
       if (error) {

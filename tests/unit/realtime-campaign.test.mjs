@@ -90,6 +90,21 @@ test('el archivo RT conserva la partida anterior y abre un segundo héroe en la 
   assert.equal(storage.getItem('tq:campaign:1'), 'por-turnos');
 });
 
+test('al borrar la última partida se continúa la anterior más reciente, o ninguna si no queda otra', async () => {
+  const storage = memory();
+  const library = realtimeLibrary(storage);
+  const slots = [1, 2, 3].map(id => `7ddc33bb-4021-4f09-846f-01a8247fe68${id}`);
+  for (const slot of slots) await library.open(slot).save(snapshot());
+  for (const slot of [slots[2], slots[0], slots[1]]) library.select(slot);
+  library.remove(slots[1]);
+  const reopened = realtimeLibrary(storage);
+  assert.equal(reopened.last, slots[0]);
+  reopened.remove(slots[0]);
+  assert.equal(reopened.last, slots[2]);
+  reopened.remove(slots[2]);
+  assert.equal(reopened.last, null);
+});
+
 test('puertas y atajos usan sus entradas canónicas y conservan la niebla explorada', async () => {
   const save = snapshot();
   let scene = await map('cazal-streets');

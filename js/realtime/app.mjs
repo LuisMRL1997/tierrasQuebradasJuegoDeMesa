@@ -61,7 +61,7 @@ async function start() {
     return;
   }
   const fresh = query.has('nueva');
-  const slot = fresh ? crypto.randomUUID() : query.get('partida') ?? library.last;
+  const slot = fresh ? crypto.randomUUID() : query.get('partida') ?? library.last ?? 'anterior';
   const store = library.open(slot);
   const saved = store.load();
   let invalidSave = false;
