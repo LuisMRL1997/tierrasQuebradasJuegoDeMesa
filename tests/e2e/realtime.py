@@ -138,7 +138,8 @@ def mystic(browser, origin):
     if SHOTS:
         page.screenshot(path=str(Path(SHOTS) / "rt3-mistico-combate.png"), timeout=60000)
     page.keyboard.press("Digit2")
-    expect(page.locator("#class-resource")).to_have_text("Eco: 2/3")
+    expect(page.locator("#skills button").nth(1)).to_have_attribute("data-wait", "true")
+    expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
     assert not errors, errors
     context.close()
 

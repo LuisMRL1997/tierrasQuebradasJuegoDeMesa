@@ -149,6 +149,17 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       && sameHeight(owner, unit) && distance(owner, unit) <= range).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
   }
 
+  function nearestEchoTarget(skill) {
+    return units.filter(unit => {
+      if (unit === hero || unit.hp <= 0 || !unit.pattern || !sameHeight(hero, unit)) return false;
+      if ((unit.team === hero.team) !== Boolean(skill.allyEcho)) return false;
+      const range = distance(hero, unit);
+      if (range > skill.range) return false;
+      const aim = direction(unit.x - hero.x, unit.z - hero.z);
+      return !aim || space.walls(hero, aim, range, 0, barriers) === Infinity;
+    }).sort((a, b) => distance(hero, a) - distance(hero, b))[0];
+  }
+
   function heal(target, hp) {
     if (!target) return;
     const gain = Math.min(target.maxHp - target.hp, hp);
@@ -192,6 +203,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       for (let index = 1; index < (skill.count ?? 1); index++) {
         scheduled.push({ due: time + index * 0.12, owner, aim, skill, attack });
       }
+    } else if (skill.imprint) {
+      to = point(target);
+      hurt(owner, target, attack);
     } else if (skill.type === 'beam') {
       const { wall, hits } = impacts(owner, from, aim, skill.range);
       const hit = hits[0];
@@ -225,6 +239,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
     } else if (skill.type === 'heal') {
       heal(target, skill.heal + owner.general + owner.single + (gear?.talent.renewal ?? 0));
+    } else if (skill.type === 'restore') {
+      if (owner.hp < owner.maxHp) heal(owner, skill.heal);
+      owner.fv = Math.min(owner.maxFv, owner.fv + skill.restoreFv);
     } else if (skill.type === 'repair') {
       hero.durability = Math.min(hero.maxDurability, hero.durability + skill.heal);
     } else if (skill.type === 'barrier') {
@@ -264,23 +281,20 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       if (!target || (skill.type === 'barrier' && skill.range <= 0.65)) return false;
     } else if (skill.type === 'repair' && hero.durability === hero.maxDurability) {
       return false;
-    } else if (skill.imprint) {
-      target = impacts(hero, hero, hero.aim, skill.range).hits[0]?.target;
-      if (!target?.pattern) return false;
+    } else if (skill.type === 'restore' && hero.hp === hero.maxHp && hero.fv === hero.maxFv) {
+      return false;
+    } else if (skill.imprint || skill.allyEcho) {
+      target = nearestEchoTarget(skill);
+      if (!target) return false;
       classCombat.imprint(target);
-    } else if (skill.allyEcho) {
-      const ally = units.filter(unit => unit !== hero && unit.team === hero.team && unit.hp > 0 && unit.pattern
-        && sameHeight(hero, unit) && distance(hero, unit) <= skill.range)
-        .sort((a, b) => distance(hero, a) - distance(hero, b))[0];
-      if (!ally) return false;
-      classCombat.imprint(ally);
     }
     hero.fv = Math.max(0, hero.fv - (skill.fv ?? 0));
     if (skill.ammo) inventory[skill.ammo]--;
     const overdrive = cls === 'encantador' && id === 'basic' && skill.type === 'arc' ? hero.mastery : 0;
     hero.cooldowns[id] = time + skill.cooldown / (1 + overdrive / 3);
     classCombat.cast(skill, time);
-    resolve(hero, hero.aim, skill, id, target);
+    const aim = skill.imprint && direction(target.x - hero.x, target.z - hero.z);
+    resolve(hero, aim || hero.aim, skill, id, target);
     return true;
   }
 

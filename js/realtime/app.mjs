@@ -256,7 +256,8 @@ async function start() {
     game.bars[game.bar].forEach((id, index) => {
       const skill = kit.skills[id];
       const wait = Math.max(0, (hero.cooldowns[id] ?? 0) - game.time);
-      const text = skill ? `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : skill.fv + ' FV'}`
+      const cost = [skill?.fv && `${skill.fv} FV`, skill?.resource && `${skill.resource} ${resource.name}`].filter(Boolean).join(' + ');
+      const text = skill ? `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : cost}`
         : `${hotkeys[index].at(-1)} · Sin técnica`;
       if (skills[index].textContent !== text) skills[index].textContent = text;
       skills[index].disabled = !skill;

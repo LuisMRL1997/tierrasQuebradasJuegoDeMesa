@@ -3,7 +3,7 @@ const resources = {
   aruspice: { name: 'Virtud', cap: 3 },
   conjurador: { name: 'Bariones', cap: 5 },
   evocador: { name: 'Éter', cap: 4 },
-  barbaro: { name: 'Furia', cap: 4 },
+  barbaro: { name: 'Ira', cap: 4 },
   encantador: { name: 'Sobremarcha', cap: 4 },
   mistico: { name: 'Eco', cap: 3 }
 };
@@ -21,7 +21,7 @@ export function createClassCombat(cls) {
   return {
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
     prepare(skill) {
-      if ((skill.resource ?? 0) > charges || (skill.copy && !imprint)) return;
+      if ((skill.resource ?? 0) > charges || ((skill.copy || skill.requiresImprint) && !imprint)) return;
       if (!skill.copy) return skill;
       const type = skill.type === 'beam' ? imprint.type : skill.type;
       return {
@@ -57,9 +57,7 @@ export function createClassCombat(cls) {
     },
     summonBonus() {
       if (cls !== 'conjurador') return 0;
-      const bonus = Math.floor(charges / 2);
-      charges -= bonus * 2;
-      return bonus;
+      return Math.floor(charges / 2);
     },
     guard: time => active('guard', time),
     reflect: time => active('reflect', time),

@@ -35,7 +35,7 @@ function start(cls = 'arcanista', { x, attributes = SESSION_ATTRIBUTES, ...optio
 test('las siete clases tienen un solo héroe, una técnica inicial y una identidad de clase', () => {
   for (const [cls, id, resource] of [
     ['arcanista', 'acDis', 'Taquiones'], ['aruspice', 'spiral', 'Virtud'], ['conjurador', 'fireball', 'Bariones'],
-    ['evocador', 'viridian', 'Éter'], ['barbaro', 'strike', 'Furia'], ['encantador', 'pulse', 'Sobremarcha'],
+    ['evocador', 'viridian', 'Éter'], ['barbaro', 'strike', 'Ira'], ['encantador', 'pulse', 'Sobremarcha'],
     ['mistico', 'imitate', 'Eco']
   ]) {
     const events = [];
@@ -48,7 +48,7 @@ test('las siete clases tienen un solo héroe, una técnica inicial y una identid
   }
 });
 
-test('Imitar aprende un patrón y consume Eco al reproducirlo, sin pagar por intentos inválidos', () => {
+test('Imitar aprende un patrón y Eco lo reproduce gastando FV, sin pagar por intentos inválidos', () => {
   const empty = start('mistico');
   assert.equal(empty.cast('imitate'), false);
   assert.equal(empty.cast('link'), false);
@@ -61,9 +61,84 @@ test('Imitar aprende un patrón y consume Eco al reproducirlo, sin pagar por int
   Object.assign(game.units[1], { hp: 40, maxHp: 40 });
   assert.ok(game.cast('imitate'));
   assert.equal(game.classResource.value, 3);
+  const before = game.hero.fv;
   assert.ok(game.cast('echo'));
-  assert.equal(game.classResource.value, 2);
+  assert.equal(game.hero.fv, before - KITS.mistico.skills.echo.fv);
+  assert.equal(game.classResource.value, 3);
   assert.equal(events.find(event => event.skill === 'echo').type, game.units[1].pattern.type);
+});
+
+test('Imitar acierta al rival válido más cercano aunque el héroe apunte en otra dirección', () => {
+  const game = start('mistico', { enemies: [
+    { id: 'lejos', kind: 'thug', x: 3, z: 0 },
+    { id: 'cerca', kind: 'thug', x: -1, z: 0 },
+    { id: 'elevado', kind: 'thug', x: 0, z: 0.5 }
+  ] });
+  const [, far, near, high] = game.units;
+  high.y = 10;
+  assert.ok(game.cast('imitate'));
+  assert.ok(near.hp < near.maxHp);
+  assert.equal(far.hp, far.maxHp);
+  assert.equal(high.hp, high.maxHp);
+  assert.deepEqual(game.hero.aim, { x: 1, z: 0 });
+});
+
+test('Vínculo elige al aliado válido más cercano y sus ecos posteriores gastan FV', () => {
+  const events = [];
+  const game = start('mistico', { onEvent: event => events.push(event) });
+  const ally = (id, x, type) => ({ id, x, y: 0, z: 0, hp: 5, team: 'hero', pattern: { type, range: 4 }, damage: 2 });
+  game.units.push(ally('lejos', 2, 'arc'), ally('cerca', -1, 'projectile'));
+  game.hero.fv = 0;
+  assert.equal(game.cast('link'), false);
+  assert.equal(game.hero.cooldowns.link, undefined);
+  game.hero.fv = 1;
+  assert.ok(game.cast('link'));
+  assert.equal(game.hero.fv, 0);
+  assert.equal(game.cast('echoBlow'), false);
+  game.hero.fv = 2;
+  assert.ok(game.cast('echo'));
+  assert.equal(game.hero.fv, 1);
+  assert.equal(events.find(event => event.skill === 'echo').type, 'projectile');
+  assert.ok(game.cast('echoBlow'));
+  assert.equal(game.hero.fv, 0);
+});
+
+test('solo Arcanista y los Frenesís del Bárbaro pueden gastar un recurso distinto de FV', () => {
+  for (const [cls, kit] of Object.entries(KITS)) {
+    for (const [id, skill] of Object.entries(kit.skills)) {
+      const exception = cls === 'arcanista' && id === 'acTransfusion' || cls === 'barbaro' && id.startsWith('baFrenzy');
+      assert.ok(exception ? skill.resource > 0 && skill.fv === 0 : skill.fv > 0, id);
+      if (!exception && cls !== 'arcanista') assert.equal(skill.resource, undefined, id);
+    }
+  }
+  const mage = start('arcanista', { x: 0.85 });
+  mage.units[1].hp = 50;
+  assert.equal(mage.equip({ ...mage.loadout, learned: ['acDis', 'acHaste', 'acTransfusion'] }), '');
+  assert.ok(mage.cast('acDis'));
+  const spent = mage.hero.fv;
+  assert.ok(mage.cast('acHaste'));
+  assert.equal(mage.hero.fv, spent - 2);
+  assert.equal(mage.cast('acTransfusion'), false);
+  advance(mage, 150);
+  assert.ok(mage.cast('acDis'));
+  Object.assign(mage.hero, { hp: 5, fv: 0 });
+  assert.ok(mage.cast('acTransfusion'));
+  assert.equal(mage.hero.hp, 8);
+  assert.equal(mage.hero.fv, 2);
+  assert.equal(mage.classResource.value, 0);
+
+  const barbarian = start('barbaro', { x: 0.7, attributes: { ...SESSION_ATTRIBUTES, pericia: 0 } });
+  barbarian.units[1].hp = 50;
+  barbarian.hero.fv = 0;
+  assert.equal(barbarian.cast('baFrenzyCombat'), false);
+  assert.ok(barbarian.cast('basic'));
+  advance(barbarian, 55);
+  assert.ok(barbarian.cast('basic'));
+  barbarian.hero.fv = 0;
+  const anger = barbarian.classResource.value;
+  assert.ok(barbarian.cast('baFrenzyCombat'));
+  assert.equal(barbarian.classResource.value, anger - 2);
+  assert.equal(barbarian.hero.fv, 0);
 });
 
 test('Maestría aumenta el daño tanto al imitar como al repetir el ataque', () => {
