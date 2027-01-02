@@ -1,7 +1,7 @@
 import { abilities } from '../data/classes/arcanista/abilities.mjs';
 
 export const BALANCE = {
-  sprint: 1.7, sprintCost: 14, recoverySpeed: 0.45, saveCooldown: 9,
+  sprint: 1.7, sprintCost: 14, recoverySpeed: 0.45, saveCooldown: 9, hitHeight: 0.8, masteryInterval: 3,
   recovery: {
     potion: { duration: 0, hp: 9 }, bread: { duration: 2, hp: 6 }, water: { duration: 2, fv: 6 },
     rest: { duration: 4, hp: 8, fv: 8 }, repair: { duration: 3 }
@@ -36,10 +36,17 @@ export const DEFAULT_BARS = [
   ['acVoid', 'acVolley', 'acPull', 'acPush']
 ];
 
-export function unitStats({ aguante = 0, espiritu = 0, pericia = 0, agilidad = 0, suerte = 0 } = {}) {
+export function unitStats({ aguante = 0, espiritu = 0, pericia = 0, agilidad = 0, suerte = 0,
+  fuerza = 0, intelecto = 0, astucia = 0, versatilidad = 0, maestria = 0 } = {}) {
+  const general = Math.floor(versatilidad / 3);
   return {
-    maxHp: 22 + aguante * 2, maxFv: 9 + espiritu * 2, maxStamina: 20 + aguante + pericia * 0.25,
+    maxHp: 22 + aguante * 2 + 2 * general,
+    maxFv: 9 + espiritu * 2 + Math.floor(intelecto / 5) + Math.floor(versatilidad / 4),
+    maxStamina: 20 + aguante + pericia * 0.25,
     hpRegen: 0.12 + aguante * 0.035, fvRegen: 0.8 + espiritu * 0.1, staminaRegen: 8 + agilidad * 0.5,
-    speed: 2.5 + agilidad * 0.09, saves: Math.floor(pericia / 10), crit: Math.min(0.75, 0.14 + suerte * 0.025)
+    speed: 2.5 + agilidad * 0.09, saves: Math.floor(pericia / 10), crit: Math.min(0.75, 0.14 + suerte * 0.025),
+    equipmentBudget: fuerza, relicSlots: 2 + Math.floor(fuerza / 4), learningBudget: 1 + intelecto,
+    general, single: Math.floor(astucia / 2), area: Math.floor(astucia / 3), penetration: Math.floor(astucia / 4),
+    mastery: Math.floor(maestria / 3)
   };
 }

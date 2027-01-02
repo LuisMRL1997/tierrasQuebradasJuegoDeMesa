@@ -1,24 +1,33 @@
 import { REGION_FOES } from '../data/region-foes.mjs';
+import { resolveProtectedDamage } from '../systems/damage-balance.mjs';
 import { BALANCE, DEFAULT_BARS, SKILLS, WEAPONS, unitStats } from './balance.mjs';
 import { fixedClock } from './clock.mjs';
 import { along, circleImpact, createSpace, direction, distance } from './space.mjs';
 
 const EPS = 1e-7;
 const FRONT = { x: 0, z: 1 };
+const sameHeight = (a, b) => Math.abs(a.y - b.y) <= BALANCE.hitHeight;
 
-export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, weapon = 'sword',
+export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, cls = 'arcanista', weapon = 'sword',
   skills = SKILLS, initialBars = DEFAULT_BARS, onEvent = () => {} }) {
   const space = createSpace(map);
   const stats = unitStats(attributes);
+  if (cls === 'conjurador') stats.maxHp += stats.mastery;
+  const armorBonus = cls === 'evocador' ? stats.mastery : 0;
   const defeated = new Set(save.defeated ?? []);
   const bars = initialBars.map((bar, index) => bar.map((skill, slot) => {
     const assigned = save.bars?.[index]?.[slot];
     return Object.hasOwn(skills, assigned) ? assigned : skill;
   }));
   const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
+  const savedHero = save.hero;
+  const position = savedHero && space.free(savedHero.x, savedHero.z) ? savedHero : spawn;
+  const maxDurability = 5 + armorBonus;
   const hero = {
-    id: 'hero', team: 'hero', x: spawn.x, z: spawn.z, y: space.ground(spawn), radius: 0.24, aim: FRONT, moving: false,
-    ...stats, hp: stats.maxHp, fv: stats.maxFv, stamina: stats.maxStamina, armor: 1, durability: 5, maxDurability: 5,
+    id: 'hero', team: 'hero', x: position.x, z: position.z, y: space.ground(position), radius: 0.24, aim: FRONT, moving: false,
+    ...stats, hp: Math.min(savedHero?.hp ?? stats.maxHp, stats.maxHp),
+    fv: Math.min(savedHero?.fv ?? stats.maxFv, stats.maxFv), stamina: stats.maxStamina,
+    armor: 1 + armorBonus, durability: Math.min(savedHero?.durability ?? maxDurability, maxDurability), maxDurability,
     savedAt: Array(stats.saves).fill(0), cooldowns: {}, meter: 0
   };
   const units = [hero, ...enemies.filter(enemy => !defeated.has(enemy.id)).map(enemy => {
@@ -38,6 +47,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   let bar = 0;
   let sequence = 0;
   let recovery = null;
+  let masteryReady = BALANCE.masteryInterval;
+  let arcaneReady = 0;
   const emit = (kind, detail) => onEvent({ kind, ...detail });
   const opponents = actor => units.filter(unit => unit.team !== actor.team && unit.hp > 0);
   const point = ({ x, y, z }) => ({ x, y, z });
@@ -57,11 +68,12 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       attack.counted = true;
     }
     const protection = target.durability > 0 ? target.armor : 0;
-    const damage = Math.max(1, attack.damage * (attack.critical ? 2 : 1) - protection);
-    if (protection && --target.durability === 0) emit('break', { target: target.id, at: point(target) });
+    const damage = resolveProtectedDamage(attack.damage * (attack.critical ? 2 : 1) + (attack.direct ?? 0),
+      protection, attack.penetration, attack.direct);
+    if (protection && !attack.periodic && --target.durability === 0) emit('break', { target: target.id, at: point(target) });
     target.hp = Math.max(0, target.hp - damage);
     emit('hit', { target: target.id, damage, critical: attack.critical, at: point(target) });
-    if (target === hero) recovery = null;
+    if (target === hero && damage > 0) recovery = null;
     if (target.hp !== 0) return true;
     if (target !== hero && !target.summoned && !defeated.has(target.id)) {
       defeated.add(target.id);
@@ -75,7 +87,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   function impacts(owner, from, aim, range, radius = 0) {
     const wall = space.walls(from, aim, range, radius, barriers);
     return {
-      wall, hits: opponents(owner).map(target => ({
+      wall, hits: opponents(owner).filter(target => sameHeight(from, target)).map(target => ({
         target, at: circleImpact(from, aim, range, target, target.radius + radius)
       })).filter(hit => hit.at !== Infinity && hit.at < wall).sort((a, b) => a.at - b.at)
     };
@@ -87,16 +99,39 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     });
   }
 
-  function heal(owner, range, hp) {
-    const target = units.filter(unit => unit.team === owner.team && unit.hp > 0 && unit.hp < unit.maxHp
-      && distance(owner, unit) <= range).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+  function healingTarget(owner, range) {
+    return units.filter(unit => unit.team === owner.team && unit.hp > 0 && unit.hp < unit.maxHp
+      && sameHeight(owner, unit) && distance(owner, unit) <= range).sort((a, b) => a.hp / a.maxHp - b.hp / b.maxHp)[0];
+  }
+
+  function heal(target, hp) {
     if (!target) return;
     target.hp = Math.min(target.maxHp, target.hp + hp);
     emit('heal', { target: target.id, at: point(target) });
   }
 
-  function resolve(owner, aim, skill, id) {
+  function placement(owner, aim, skill, margin) {
+    const to = along(owner, aim, skill.range);
+    if (!space.free(to.x, to.z, owner.y, margin) || space.walls(owner, aim, skill.range, margin, barriers) !== Infinity
+        || units.some(unit => unit.hp > 0 && distance(unit, to) <= unit.radius + margin)) return;
+    return { ...to, y: space.ground(to) };
+  }
+
+  function resolve(owner, aim, skill, id, target) {
     const attack = { damage: skill.damage };
+    if (owner === hero && skill.damage) {
+      const area = skill.type === 'area' || skill.type === 'arc';
+      attack.damage += hero.general;
+      if (id !== 'basic') {
+        attack.damage += area ? hero.area : hero.single;
+        attack.penetration = hero.penetration;
+      }
+      if (cls === 'barbaro') attack.direct = hero.mastery;
+      if (cls === 'arcanista' && id !== 'basic' && !area && hero.mastery && time >= arcaneReady) {
+        attack.direct = hero.mastery;
+        arcaneReady = time + BALANCE.masteryInterval;
+      }
+    }
     const from = point(owner);
     let to = along(from, aim, skill.range ?? 0);
     if (skill.type === 'projectile') {
@@ -113,13 +148,14 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
     } else if (skill.type === 'arc' || skill.type === 'area') {
       for (const target of opponents(owner)) {
+        if (!sameHeight(from, target)) continue;
         const ray = direction(target.x - from.x, target.z - from.z);
         const range = distance(from, target);
-        if (!ray || range > skill.range + target.radius || space.walls(from, ray, range, 0, barriers) < range) continue;
-        if (skill.type === 'arc' && ray.x * aim.x + ray.z * aim.z < Math.cos(skill.angle)) continue;
+        if (range > skill.range + target.radius || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
+        if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(skill.angle))) continue;
         const landed = hurt(owner, target, attack);
         if (skill.root && landed) target.rooted = time + skill.root;
-        if (skill.force && target.hp > 0) {
+        if (skill.force && ray && target.hp > 0) {
           const sign = Math.sign(skill.force);
           space.dash(target, { x: ray.x * sign, z: ray.z * sign }, Math.abs(skill.force), units, barriers);
         }
@@ -132,19 +168,18 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (hits[0]) hurt(owner, hits[0].target, attack);
       }
     } else if (skill.type === 'heal') {
-      heal(owner, skill.range, skill.heal);
+      heal(target, skill.heal + owner.general + owner.single);
     } else if (skill.type === 'barrier') {
-      if (distance(owner, to) > 0.65 && space.walls(from, aim, skill.range, 0.24, barriers) === Infinity
-        && units.every(unit => unit.hp <= 0 || distance(unit, to) > unit.radius + 0.34)) {
-        barriers.push({ ...to, y: space.ground(to), id: ++sequence, halfW: 0.32, halfD: 0.32, angle: 0, due: time + skill.duration });
-      }
+      to = target;
+      barriers.push({ ...to, id: ++sequence, halfW: 0.32, halfD: 0.32, angle: 0, due: time + skill.duration });
     } else if (skill.type === 'summon') {
       if (space.walls(from, aim, skill.range, 0.25, barriers) === Infinity
         && units.every(unit => unit.hp <= 0 || distance(unit, to) > unit.radius + 0.25)) {
+        const bonus = owner === hero && cls === 'conjurador' ? hero.mastery : 0;
         units.push({
           ...to, y: space.ground(to), id: `summon-${++sequence}`, team: owner.team, summoned: true,
-          name: skill.summon, model: skill.model, hp: 4, maxHp: 4, radius: 0.2, speed: 2, aim,
-          damage: 1, ready: time + 0.5, savedAt: [], due: time + skill.duration
+          name: skill.summon, model: skill.model, hp: 4 + bonus, maxHp: 4 + bonus, radius: 0.2, speed: 2, aim,
+          damage: 1 + bonus, ready: time + 0.5, savedAt: [], due: time + skill.duration
         });
       }
     }
@@ -156,10 +191,19 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const skill = id === 'basic' ? WEAPONS[weapon] : Object.hasOwn(skills, id) && skills[id];
     if (!skill || (hero.cooldowns[id] ?? 0) > time + EPS || hero.fv + EPS < (skill.fv ?? 0)
         || (skill.ammo && !inventory[skill.ammo])) return false;
+    let target;
+    if (skill.type === 'heal') {
+      target = healingTarget(hero, skill.range);
+      if (!target) return false;
+    } else if (skill.type === 'barrier') {
+      target = placement(hero, hero.aim, skill, 0.34);
+      if (!target || skill.range <= 0.65) return false;
+    }
     hero.fv = Math.max(0, hero.fv - (skill.fv ?? 0));
     if (skill.ammo) inventory[skill.ammo]--;
-    hero.cooldowns[id] = time + skill.cooldown;
-    resolve(hero, hero.aim, skill, id);
+    const overdrive = cls === 'encantador' && id === 'basic' && skill.type === 'arc' ? hero.mastery : 0;
+    hero.cooldowns[id] = time + skill.cooldown / (1 + overdrive / 3);
+    resolve(hero, hero.aim, skill, id, target);
     return true;
   }
 
@@ -199,7 +243,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       return;
     }
     const reach = unit.ranger ? 5.5 : 0.95;
-    const visible = space.walls(unit, aim, range, 0, barriers) === Infinity;
+    const visible = sameHeight(unit, target) && space.walls(unit, aim, range, 0, barriers) === Infinity;
     if (unit.windup) {
       if (time < unit.windup.due) return;
       resolve(unit, unit.windup.aim, unit.ranger
@@ -233,7 +277,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         shot.struck.add(target.id);
         const hit = hurt(shot.owner, target, shot.attack);
         if (hit && shot.skill.root && target.hp > 0) target.rooted = time + shot.skill.root;
-        if (hit && shot.skill.heal) heal(shot.owner, 4, shot.skill.heal);
+        if (hit && shot.skill.heal) heal(healingTarget(shot.owner, 4), shot.skill.heal
+          + (shot.owner.general ?? 0) + (shot.owner.single ?? 0));
         if (!shot.skill.piercing) {
           landed = true;
           break;
@@ -258,6 +303,10 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       + dt * (hero.running ? -BALANCE.sprintCost : intent.sprint && heading ? 0 : hero.staminaRegen)));
     hero.hp = Math.min(hero.maxHp, hero.hp + hero.hpRegen * dt);
     hero.fv = Math.min(hero.maxFv, hero.fv + hero.fvRegen * dt);
+    if (cls === 'aruspice' && hero.mastery && time + EPS >= masteryReady) {
+      masteryReady += BALANCE.masteryInterval;
+      for (let point = 0; point < hero.mastery; point++) heal(healingTarget(hero, 4), 1);
+    }
     for (const unit of units) unit.moving = false;
     move(hero, heading, hero.speed * (recovery ? BALANCE.recoverySpeed : hero.running ? BALANCE.sprint : 1), dt);
     if (intent.attack) cast('basic');
@@ -302,6 +351,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     cancelRecovery() { recovery = null; },
     advance: clock.advance,
     suspend: clock.reset,
-    save: () => ({ defeated: [...defeated], coins, bars: bars.map(row => [...row]), inventory: { ...inventory } })
+    save: () => ({
+      defeated: [...defeated], coins, bars: bars.map(row => [...row]), inventory: { ...inventory },
+      hero: { x: hero.x, z: hero.z, hp: hero.hp, fv: hero.fv, durability: hero.durability }
+    })
   };
 }

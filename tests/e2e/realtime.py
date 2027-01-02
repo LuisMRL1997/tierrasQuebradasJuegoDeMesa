@@ -45,6 +45,14 @@ def run(browser, origin, name, viewport, mobile=False):
         page.keyboard.up("KeyS")
         page.keyboard.press("KeyQ")
         expect(page.locator("#bar")).to_have_text("Barra 2/3")
+        page.wait_for_function("""() => {
+            const hero = JSON.parse(localStorage.getItem('tq:realtime:cazal:1'))?.hero;
+            return hero && hero.fv < document.querySelector('#fv').max - 0.5;
+        }""")
+        page.reload()
+        page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
+        expect(page.locator("#coins")).to_contain_text("2 monedas")
+        assert page.evaluate("() => document.querySelector('#fv').value < document.querySelector('#fv').max")
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     if SHOTS:
         page.screenshot(path=str(Path(SHOTS) / f"rt1-{name}.png"), timeout=60000)

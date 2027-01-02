@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { unitStats } from '../../js/realtime/balance.mjs';
 import { KITS } from '../../js/realtime/kits.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
 import { createRealtimeStore, RealtimeSaveConflict, SAVE_KEY } from '../../js/realtime/store.mjs';
@@ -156,6 +157,83 @@ test('la armadura absorbe hasta romperse, y el golpe siguiente ya no se reduce',
   assert.ok(game.hero.hp < game.hero.maxHp - 2.5);
 });
 
+test('la protección superior al daño evita toda pérdida de PS sin impedir el desgaste', () => {
+  const game = setup([enemy('blindado', 0.9)]);
+  const target = game.units[1];
+  Object.assign(target, { armor: 10, durability: 2 });
+  const hp = target.hp;
+  assert.ok(game.cast('basic'));
+  assert.equal(target.hp, hp);
+  assert.equal(target.durability, 1);
+});
+
+test('Inmolación pertenece al Zahorí, también al reanudar un Teurgo con la técnica asignada', () => {
+  assert.equal(Object.hasOwn(KITS.aruspice.skills, 'immolate'), false);
+  const saved = { bars: [['immolate']] };
+  assert.notEqual(setup([], { ...kitOptions('aruspice'), save: saved }).bars[0][0], 'immolate');
+  const dowser = setup([enemy('target', 2)], kitOptions('conjurador'));
+  assert.ok(dowser.cast('immolate'));
+  assert.equal(dowser.units[1].burn.remaining, 3);
+});
+
+test('Sanación sin heridos y barrera contra un muro no gastan FV ni activan enfriamiento', () => {
+  const healer = setup([], kitOptions('aruspice'));
+  assert.equal(healer.cast('heal'), false);
+  assert.equal(healer.hero.fv, healer.hero.maxFv);
+  assert.equal(healer.hero.cooldowns.heal, undefined);
+  healer.hero.hp -= 2;
+  assert.ok(healer.cast('heal'));
+  assert.equal(healer.hero.hp, healer.hero.maxHp);
+
+  const mage = setup([], { ...kitOptions('evocador'), map: map(walls) });
+  assert.equal(mage.cast('barrier'), false);
+  assert.equal(mage.hero.fv, mage.hero.maxFv);
+  assert.equal(mage.hero.cooldowns.barrier, undefined);
+  assert.equal(mage.barriers.length, 0);
+  mage.setIntent({ aimX: -1, aimZ: 0 });
+  assert.ok(mage.cast('barrier'));
+  assert.equal(mage.barriers.length, 1);
+});
+
+test('los atributos originales conservan sus presupuestos, recursos y efectos de combate', () => {
+  const stats = unitStats({ fuerza: 8, intelecto: 5, astucia: 6, versatilidad: 4, maestria: 3 });
+  assert.deepEqual([stats.equipmentBudget, stats.relicSlots, stats.learningBudget], [8, 4, 6]);
+  assert.deepEqual([stats.maxHp, stats.maxFv, stats.general, stats.single, stats.area, stats.penetration, stats.mastery],
+    [24, 11, 1, 3, 2, 1, 1]);
+  const mage = setup([enemy('blindado', 1)], { attributes: { fuerza: 8, astucia: 4, maestria: 3 } });
+  Object.assign(mage.units[1], { armor: 10, durability: 3 });
+  const hp = mage.units[1].hp;
+  assert.ok(mage.cast('basic'));
+  assert.equal(mage.units[1].hp, hp);
+  assert.ok(mage.cast('acDis'));
+  assert.equal(mage.units[1].hp, hp - 2);
+
+  const dowser = setup([], { ...kitOptions('conjurador'), cls: 'conjurador', attributes: { maestria: 6 } });
+  assert.equal(dowser.hero.maxHp, 24);
+  assert.ok(dowser.cast('fireFamiliar'));
+  assert.deepEqual([dowser.units[1].hp, dowser.units[1].damage], [6, 3]);
+});
+
+test('rayos, proyectiles, arcos y áreas no alcanzan otro nivel ni bloquean los impactos al mismo nivel', () => {
+  const scenario = {
+    ...map(), terrain: [
+      { x: 0.55, z: 0, width: 0.35, depth: 0.5, elevation: 10 },
+      { x: 0.95, z: 0, width: 0.35, depth: 0.5, elevation: -10 }
+    ]
+  };
+  for (const [skill, options] of [
+    ['acDis', {}], ['basic', { weapon: 'ranged' }], ['basic', {}], ['baFury', kitOptions('barbaro')]
+  ]) {
+    const game = setup([enemy('above', 0.55), enemy('below', 0.95), enemy('level', 1.3)], { map: scenario, ...options });
+    assert.deepEqual(game.units.map(unit => unit.y), [0, 10, -10, 0]);
+    const hp = game.units[3].hp;
+    assert.ok(game.cast(skill));
+    if (options.weapon) advance(game, 4);
+    assert.deepEqual(game.units.slice(1, 3).map(unit => unit.hp), [7, 7], skill);
+    assert.ok(game.units[3].hp < hp, skill);
+  }
+});
+
 test('Sanación elige al aliado más herido y Espiral solo cura tras un impacto', () => {
   const game = setup([enemy('rival', 3)], kitOptions('aruspice'));
   game.hero.hp = 8;
@@ -213,6 +291,30 @@ test('guardar RT preserva byte por byte tanto una campaña por turnos como el gu
   assert.equal(records.get(SAVE_KEY), '{}');
   assert.deepEqual(library.read('ada'), previous);
   assert.equal(records.get(LEGACY_SAVE_KEY), snapshot[1][1]);
+});
+
+test('recargar RT restaura posición y recursos, acepta guardados anteriores y rechaza un héroe inválido', async () => {
+  const records = new Map();
+  const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const store = createRealtimeStore(storage);
+  const scenario = { ...map(), terrain: [{ x: 3, z: 0, width: 2, depth: 2, elevation: 0.4 }] };
+  const game = setup([], { map: scenario });
+  Object.assign(game.hero, { x: 3, z: 0, hp: 4.5, fv: 1.25, durability: 0 });
+  await store.save(game.save());
+  const reloaded = setup([], { map: scenario, save: createRealtimeStore(storage).load() });
+  assert.deepEqual(reloaded.save().hero, { x: 3, z: 0, hp: 4.5, fv: 1.25, durability: 0 });
+  assert.equal(reloaded.hero.y, 0.4);
+  reloaded.hero.hp = 0;
+  await store.save(reloaded.save());
+  assert.equal(setup([], { map: scenario, save: store.load() }).hero.hp, 0);
+
+  records.set(SAVE_KEY, JSON.stringify({ defeated: [], coins: 1 }));
+  const old = setup([], { map: scenario, save: store.load() });
+  assert.equal(old.coins, 1);
+  assert.equal(old.hero.hp, old.hero.maxHp);
+  assert.deepEqual([old.hero.x, old.hero.z], [spawn.x, spawn.z]);
+  records.set(SAVE_KEY, JSON.stringify({ defeated: [], coins: 1, hero: { hp: -1 } }));
+  assert.throws(() => store.load(), /Partida experimental no válida/);
 });
 
 test('dos pestañas de la misma clase no pueden sobrescribir bajas ni monedas ajenas', async () => {

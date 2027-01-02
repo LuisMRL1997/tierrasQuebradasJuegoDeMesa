@@ -15,6 +15,7 @@ const $ = id => document.getElementById(id);
 const ITEM_NAMES = { potion: 'Poción', bread: 'Pan', water: 'Agua', rest: 'Descansar', repair: 'Reparar' };
 const SOUND = { hit: 'combat.damage', dodge: 'combat.dodge', break: 'combat.armorbreak', death: 'combat.death' };
 const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+const CHECKPOINT_SECONDS = 1;
 const announce = text => { $('callout').textContent = text; };
 const report = text => { $('status').textContent = text; };
 const button = (parent, text) => {
@@ -57,26 +58,40 @@ async function start() {
   let frame;
   let stopped = false;
   const spoken = new Set();
-  const persist = async () => {
-    if (invalidSave) return;
-    try {
-      await store.save(game.save());
-    } catch (error) {
+  let checkpoint;
+  let pendingCheckpoint;
+  const persist = async (snapshot = game.save()) => {
+    if (invalidSave) return false;
+    const next = JSON.stringify(snapshot);
+    if (next === pendingCheckpoint?.next) return pendingCheckpoint.result;
+    if (!pendingCheckpoint && next === checkpoint) return true;
+    const result = store.save(snapshot).then(() => {
+      checkpoint = next;
+      return true;
+    }).catch(error => {
       if (error instanceof RealtimeSaveConflict) {
         invalidSave = true;
         report(error.message);
       } else {
         report('No se pudo guardar el progreso experimental en este navegador.');
       }
-    }
+      return false;
+    }).finally(() => {
+      if (pendingCheckpoint?.result === result) pendingCheckpoint = undefined;
+    });
+    pendingCheckpoint = { next, result };
+    return result;
   };
   const game = createSimulation({
     map, spawn: map.spawns.find(point => point.id === 'plaza'), enemies: cazalCombatants(map, cls), save: saved,
-    weapon: kit.weapon, skills: kit.skills, initialBars: kit.bars,
+    cls, weapon: kit.weapon, skills: kit.skills, initialBars: kit.bars,
     attributes: { aguante: 3, espiritu: 3, pericia: 10, agilidad: 3, suerte: 3 },
     onEvent(event) {
       visual.event(event, game.time);
-      if (event.kind === 'cast' && event.actor === 'hero') audio.cast(event.skill);
+      if (event.kind === 'cast' && event.actor === 'hero') {
+        audio.cast(event.skill);
+        persist();
+      }
       if (SOUND[event.kind]) audio.play(SOUND[event.kind], { position: event.at });
       if (event.kind === 'windup') {
         const actor = game.units.find(unit => unit.id === event.actor);
@@ -89,20 +104,25 @@ async function start() {
         persist();
         announce(`Enemigo derrotado · ${event.coins} monedas. El sector queda despejado al guardar.`);
       }
-      if (event.kind === 'recover') persist();
-      if (event.kind === 'death' && event.target === 'hero') {
-        announce('Has caído en las calles de Cazal.');
-        $('restart').hidden = false;
-      }
+      if (event.kind === 'recover' || (event.kind === 'hit' && event.target === 'hero')) persist();
+      if (event.kind === 'death' && event.target === 'hero') showDefeat();
     }
   });
+  checkpoint = JSON.stringify(game.save());
+  function showDefeat() {
+    announce('Has caído en las calles de Cazal.');
+    $('restart').hidden = false;
+  }
   const dispose = () => {
     stopped = true;
     cancelAnimationFrame(frame);
     visual.dispose();
     view.dispose();
   };
-  window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); }, { once: false });
+  window.addEventListener('pagehide', event => {
+    persist();
+    if (!event.persisted) dispose();
+  });
   try {
     await Promise.all([view.show(map), visual.prepare(game.units)]);
   } catch (error) {
@@ -148,7 +168,14 @@ async function start() {
     assignments.forEach((select, slot) => { select.value = game.bars[game.bar][slot]; });
   }
   $('bar').onclick = swap;
-  $('restart').onclick = () => location.reload();
+  $('restart').onclick = async () => {
+    const snapshot = game.save();
+    delete snapshot.hero;
+    if (await persist(snapshot)) {
+      invalidSave = true;
+      location.reload();
+    }
+  };
   const useItem = key => {
     if (game.recovery?.id === key) return game.cancelRecovery();
     game.recover(key);
@@ -196,16 +223,19 @@ async function start() {
   showBar();
   readout();
   announce('Explora Cazal. Mantén a los rivales a distancia o esquiva su ataque al ver la señal roja.');
+  if (game.hero.hp <= 0) showDefeat();
   audio.music.set('scenario', { id: map.id });
   footer.inert = false;
   let last;
   let lastHud = -1;
+  let lastCheckpoint = game.time;
   let fighting = false;
   let visible = !document.hidden;
   document.addEventListener('visibilitychange', () => {
     visible = !document.hidden;
     last = undefined;
     game.suspend();
+    if (!visible) persist();
   });
   function tick(now) {
     const elapsed = last === undefined ? 0 : (now - last) / 1000;
@@ -214,6 +244,10 @@ async function start() {
       game.setIntent(input.read());
       input.flush();
       game.advance(elapsed);
+      if (game.time - lastCheckpoint >= CHECKPOINT_SECONDS) {
+        lastCheckpoint = game.time;
+        persist();
+      }
       const active = game.units.some(unit => unit.windup);
       if (active !== fighting) {
         fighting = active;

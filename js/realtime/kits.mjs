@@ -10,14 +10,14 @@ const kits = {
   aruspice: { name: 'Teurgo', weapon: 'sword', skills: {
     spiral: { name: theurge.spiral[0], type: 'projectile', range: 8, speed: 18, damage: 3, heal: 3, fv: 2, cooldown: 2 },
     heal: { name: 'Sanación', type: 'heal', range: 4, heal: 6, fv: 3, cooldown: 4 },
-    vine: { name: theurge.vine[0], type: 'projectile', range: 6, speed: 17, damage: 2, root: 2, fv: 2, cooldown: 3 },
-    immolate: { name: dowser.immolate[0], type: 'beam', range: 6, damage: 2, burn: 3, fv: 2, cooldown: 4 }
+    vine: { name: theurge.vine[0], type: 'projectile', range: 6, speed: 17, damage: 2, root: 2, fv: 2, cooldown: 3 }
   } },
   conjurador: { name: 'Zahorí', weapon: 'sword', skills: {
     fireball: { name: dowser.fireball[0], type: 'projectile', range: 8, speed: 13, damage: 5, fv: 3, cooldown: 2.5 },
     surf: { name: dowser.surf[0], type: 'dash', range: 4, fv: 2, cooldown: 3 },
     electricpulse: { name: dowser.electricpulse[0], type: 'projectile', range: 7, speed: 25, damage: 3, piercing: true, fv: 2, cooldown: 2 },
-    fireFamiliar: { name: 'Familiar de fuego', type: 'summon', range: 1.5, duration: 12, summon: 'León de fuego', model: 'leon_fuego', fv: 4, cooldown: 14 }
+    fireFamiliar: { name: 'Familiar de fuego', type: 'summon', range: 1.5, duration: 12, summon: 'León de fuego', model: 'leon_fuego', fv: 4, cooldown: 14 },
+    immolate: { name: dowser.immolate[0], type: 'beam', range: 6, damage: 2, burn: 3, fv: 2, cooldown: 4 }
   } },
   evocador: { name: 'Hechicero', weapon: 'sword', skills: {
     viridian: { name: sorcerer.viridian[0], type: 'projectile', range: 8, speed: 22, damage: 4, piercing: true, fv: 2, cooldown: 1.8 },

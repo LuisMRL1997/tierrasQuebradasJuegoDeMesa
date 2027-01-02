@@ -52,6 +52,7 @@ export function createSpace(map) {
   };
   return {
     ground: point => terrainAt(map, point.x, point.z).elevation,
+    free: walker.free,
     nearestFree: walker.nearestFree,
     walls,
     move(unit, x, z, others, barriers = []) {
