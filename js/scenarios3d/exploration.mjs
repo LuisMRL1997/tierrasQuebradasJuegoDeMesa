@@ -4,6 +4,8 @@ import { createAssetCache } from '../combat3d/asset-cache.mjs';
 import { createActions, KEY_BINDINGS } from '../campaign/input-actions.mjs';
 import { createDialogueBox } from '../exploration/dialogue-box.mjs';
 import { createEncounterCaption } from '../exploration/encounter-caption.mjs';
+import { discoveryNotices } from '../exploration/discovery-notices.mjs';
+import { createDiscoveryBanner } from '../exploration/discovery-banner.mjs';
 import { encounterOpening } from '../exploration/encounter-presentation.mjs';
 import { createEventBus } from '../exploration/events.mjs';
 import { createPartyActors } from '../exploration/party-actors.mjs';
@@ -54,6 +56,7 @@ export function createExploration({
     ui.status.textContent = `No se pudieron mostrar los enemigos. ${error.message}`;
   });
   const caption = createEncounterCaption(ui.dialog.ownerDocument);
+  const discoveries = createDiscoveryBanner(ui.dialog.ownerDocument, ui.dialog.parentNode);
   const overlay = createSceneOverlay(view.scene);
   const signs = createIndicatorSprites(view.scene);
   const dialogue = createDialogueBox(ui.dialog);
@@ -119,6 +122,7 @@ export function createExploration({
   function commit(next) {
     if (next === story) return;
     announceEncounter(next);
+    discoveries.show(discoveryNotices(story, next, map));
     story = next;
     refreshHostiles(true);
     persist(story);
@@ -206,6 +210,7 @@ export function createExploration({
     }
     clearActors();
     if (map) events.emit('leave', { scenario: map.id });
+    discoveries.clear();
     map = nextMap;
     lastSurvey = null;
     walker = createWalker(map);
@@ -549,7 +554,6 @@ export function createExploration({
         const placed = move(found.state, story.controlled, party.pose(story.controlled));
         commit(placed);
       }
-      if (found.found.length) ui.status.textContent = 'Has descubierto algo oculto.';
     }
     trigger = nearest(story, map, position);
     overlay.mark(map, marked().filter(({ item }) => !hostiles.hasFigure(item)
@@ -602,6 +606,7 @@ export function createExploration({
   // Estado confirmado por el servidor: la posición propia solo se corrige al entrar en un escenario.
   function sync(next) {
     announceEncounter(next);
+    discoveries.show(discoveryNotices(story, next, map));
     story = { ...next, controlled: story.controlled };
     refreshHostiles(true);
     // Un descanso puede haber levantado a alguien.
@@ -646,6 +651,7 @@ export function createExploration({
     walkTo,
     // Sustituye el estado lógico, por ejemplo al reiniciar la aventura.
     restore(next) {
+      discoveries.clear();
       story = next;
       lastSurvey = null;
       refreshHostiles(true);
@@ -667,6 +673,7 @@ export function createExploration({
       party.remove();
       for (const item of view.built?.occluders ?? []) view.built.fade(item, false);
       map = null;
+      discoveries.clear();
       trigger = null;
       ui.action.hidden = true;
       close();
@@ -686,6 +693,7 @@ export function createExploration({
       releasePointer();
       dialogue.dispose();
       caption.dispose();
+      discoveries.dispose();
       overlay.dispose();
       signs.dispose();
       party.dispose();

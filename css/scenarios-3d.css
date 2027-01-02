@@ -76,3 +76,30 @@ fieldset { display: flex; flex-wrap: wrap; gap: .5rem; border: 1px solid #5a4a3e
 #results::backdrop { background: #000a; }
 #results label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .4rem; margin: .5rem 0; }
 .manage-frame { position: fixed; inset: 0; z-index: 20; width: 100%; height: 100%; border: 0; background: #12100f; }
+
+/* Cartela de descubrimiento: no tapa el minimapa ni captura entrada. */
+.discovery-banner {
+  position: absolute; z-index: 1; top: .85rem; left: 50%; transform: translateX(-50%);
+  width: min(27rem, calc(100% - 26rem)); padding: .65rem 1rem .8rem;
+  background: linear-gradient(90deg, #1d171400, #1d1714f5 12%, #1d1714f5 88%, #1d171400);
+  color: #fff2de; border-block: 1px solid #b0793f; text-align: center;
+  pointer-events: none; overflow-wrap: anywhere;
+  animation: discovery-arrival .3s ease-out both;
+}
+.discovery-banner[data-active='false'] { opacity: 0; animation: none; }
+.discovery-banner span {
+  display: block; margin-bottom: .25rem; color: #ffd39a; font-size: .72rem;
+  font-weight: 700; text-transform: uppercase; letter-spacing: .1em;
+}
+.discovery-banner strong { display: block; font-size: clamp(1rem, 2.5vw, 1.4rem); line-height: 1.2; }
+.discovery-banner[data-kind='dungeon'] { border-color: #e2a45f; }
+.discovery-banner[data-kind='secret'] { border-color: #e2c575; }
+.discovery-banner[data-kind='clue'] { border-color: #7bb1b7; }
+@keyframes discovery-arrival { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 760px), (max-height: 520px) {
+  .discovery-banner {
+    left: .5rem; right: 8.75rem; transform: none; width: auto;
+    top: .5rem; padding: .45rem .55rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) { .discovery-banner { animation: none; } }
