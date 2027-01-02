@@ -191,7 +191,10 @@ export function createExploration({
     let created = [];
     try {
       await party.load(members);
-      created = await Promise.all(nextMap.npcs.map(npc => createActor(npc.preset, loader)));
+      const loaded = await Promise.allSettled(nextMap.npcs.map(npc => createActor(npc.preset, loader)));
+      created = loaded.filter(result => result.status === 'fulfilled').map(result => result.value);
+      const failed = loaded.find(result => result.status === 'rejected');
+      if (failed) throw failed.reason;
       if (request !== generation || !await view.show(nextMap)) {
         for (const npc of created) npc.dispose();
         return;
@@ -586,14 +589,13 @@ export function createExploration({
       visualRevision: view.visualRevision
     });
     if (draw !== null) {
-      if (map && leader()) {
-        // Animaciones y marcadores son presentación: se actualizan con el reloj de dibujo.
+      view.render(draw, camera => {
+        if (!map || !leader()) return;
         party.update(draw);
-        for (const npc of npcs) npc.update(draw);
+        view.animateAmbient(npcs, camera, draw);
         overlay.spin(draw);
         occlusion();
-      }
-      view.render(draw);
+      });
       renderedFrames++;
     }
     frame = requestAnimationFrame(tick);

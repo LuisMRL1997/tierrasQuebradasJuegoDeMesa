@@ -452,6 +452,49 @@ def mobile(browser, errors):
     context.close()
 
 
+def rendering_lifecycle(page):
+    page.goto(f"{BASE}/map-editor.html")
+    page.evaluate("""async () => {
+        const { buildMap } = await import('/js/scenarios3d/builder.mjs');
+        const { createView } = await import('/js/scenarios3d/view.mjs');
+        const { parseMap } = await import('/js/scenarios3d/schema.mjs');
+        const { Group } = await import('three');
+        const object = x => ({ id: 'crate-' + x, type: 'crate', x, z: 0 });
+        const raw = { version: 1, id: 'batch', name: 'Prueba', size: { width: 32, depth: 12 },
+            spawns: [{ id: 'a', x: 0, z: 0 }] };
+        const map = parseMap(JSON.stringify({ ...raw, objects: [object(1), object(2),
+            { ...object(3), occludes: true }, object(4), object(12)] }));
+        const built = await buildMap(map, { floor: false, batchProps: true, pickable: new Set([3]) });
+        const batches = built.root.children.filter(mesh => mesh.isInstancedMesh);
+        if (!batches.length || batches.some(mesh => mesh.count % 2 !== 0)
+            || !built.objects[2].children.length || !built.objects[3].children.length
+            || !built.objects[4].children.length || built.occluders.length !== 1) {
+            throw Error('Agrupación perdió un objeto seleccionable, aislado u oclusor');
+        }
+        let disposed = 0;
+        for (const mesh of batches) mesh.addEventListener('dispose', () => disposed++);
+        built.dispose();
+        if (disposed !== batches.length) throw Error('Instancias sin liberar');
+        const empty = await buildMap(parseMap(JSON.stringify(raw)), { floor: false, batchProps: true });
+        if (empty.root.children.length) throw Error('Un mapa vacío produjo lotes');
+        empty.dispose();
+        const view = createView(document.createElement('div'));
+        try {
+            view.camera.updateMatrixWorld();
+            const near = new Group();
+            const far = new Group();
+            far.position.set(1000, 0, 0);
+            let animated = 0;
+            view.animateAmbient([], view.camera, 0.01);
+            view.animateAmbient([{ root: near, update: () => animated++ },
+                { root: far, update: () => { throw Error('NPC fuera de cámara animado'); } }], view.camera, 0.01);
+            if (animated !== 1 || !near.visible || !far.visible) throw Error('Descarte cambió visibilidad');
+        } finally {
+            view.dispose();
+        }
+    }""")
+
+
 def main():
     server = subprocess.Popen([sys.executable, "servir.py"], cwd=ROOT, env={**os.environ, "BROWSER": "true"},
                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -466,7 +509,7 @@ def main():
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"),
                                                  args=["--enable-unsafe-swiftshader"])
             errors = []
-            for flow in (explore, editor, sewer_effects, switch_party_in_caves):
+            for flow in (explore, editor, sewer_effects, switch_party_in_caves, rendering_lifecycle):
                 page = browser.new_page(viewport={"width": 1366, "height": 768})
                 watch(page, errors)
                 flow(page)

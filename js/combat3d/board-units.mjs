@@ -56,7 +56,10 @@ export function createUnits(group, labels, loader) {
     label.append(name);
     const health = labels.ownerDocument.createElement('meter');
     label.append(health);
+    let displayedHp;
     const setHealth = hp => {
+      if (hp === displayedHp) return;
+      displayedHp = hp;
       health.max = Math.max(1, data.max, hp);
       health.value = Math.max(0, hp);
       health.style.setProperty('--health-color', healthColor(health.value, health.max));
@@ -144,9 +147,20 @@ export function createUnits(group, labels, loader) {
     });
   }
 
-  function layout(camera, width, height) {
+  let lastCamera;
+  let lastWidth;
+  let lastHeight;
+  function layout(camera, width, height, cameraVersion) {
+    const changed = lastCamera !== cameraVersion || lastWidth !== width || lastHeight !== height;
+    lastCamera = cameraVersion;
+    lastWidth = width;
+    lastHeight = height;
     for (const unit of units.values()) {
       const { x, y, z } = unit.root.position;
+      if (!changed && unit.labelX === x && unit.labelY === y && unit.labelZ === z) continue;
+      unit.labelX = x;
+      unit.labelY = y;
+      unit.labelZ = z;
       position.set(x, unit.height + y, z).project(camera);
       unit.label.style.left = `${(position.x + 1) * width / 2}px`;
       unit.label.style.top = `${(1 - position.y) * height / 2}px`;

@@ -80,6 +80,7 @@ export function createCombatScene(viewport, onError) {
   let syncs = 0;
   let settling = false;
   let cut = '';
+  let cameraVersion = 0;
   const towards = new THREE.Vector3();
   const toolbar = createToolbar(viewport, storage, {
     scenarios: async () => mapsFor(await loadRegistry(), 'combat').map(([id, entry]) => [id, entry.label]),
@@ -117,17 +118,19 @@ export function createCombatScene(viewport, onError) {
     camera.bottom = -halfHeight;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    cameraVersion++;
     viewport.dataset.camera = `${Math.round(view3d.yaw * 180 / Math.PI)}:${view3d.zoom.toFixed(2)}`;
   }
 
   // Nada del decorado debe tapar el tablero; solo se recalcula cuando cambian cámara, unidades o escenario.
   function cutaway() {
     if (!scenery.current) return;
-    const points = [...actors.units.values()].map(({ root }) => [root.position.x, 0.5, root.position.z]);
-    for (const tile of tiles.values()) points.push([tile.x, 0.1, tile.y]);
-    const key = JSON.stringify([view3d.version, scenery.current.revision, points]);
+    const key = JSON.stringify([view3d.version, scenery.current.revision,
+      [...actors.units.values()].map(({ root }) => [root.position.x, root.position.z])]);
     if (key === cut) return;
     cut = key;
+    const points = [...actors.units.values()].map(({ root }) => [root.position.x, 0.5, root.position.z]);
+    for (const tile of tiles.values()) points.push([tile.x, 0.1, tile.y]);
     viewport.dataset.cutaway = scenery.cutaway(points, camera.getWorldDirection(towards).negate());
   }
 
@@ -162,7 +165,7 @@ export function createCombatScene(viewport, onError) {
       if (!paused) for (const unit of actors.units.values()) updateCue(unit, animationDt);
       vfx.update(paused ? 0 : animationDt, dt);
       report();
-      actors.layout(camera, width, height);
+      actors.layout(camera, width, height, cameraVersion);
       scenery.update3d(paused ? 0 : dt);
       cutaway();
       renderer.render(scene, camera);
@@ -259,6 +262,7 @@ export function createCombatScene(viewport, onError) {
 
   function bindInput(nextBoard, projected = projectTiles(nextBoard)) {
     tiles = new Map(projected.map(tile => [tile.key, tile]));
+    cut = '';
     if (board !== nextBoard) {
       observer?.disconnect();
       bindBoard(board, 'removeEventListener');

@@ -14,6 +14,7 @@ export function createResolutionGovernor(maximum) {
   let slow = 0;
   let draws = false;
   let restUntil = 0;
+  let drops = 0;
 
   // Devuelve true cuando hay que aplicar una resolución nueva. No vuelve a subir para no oscilar.
   function adapt(now) {
@@ -28,11 +29,13 @@ export function createResolutionGovernor(maximum) {
     if (slow < SLOW_FRAMES) return false;
     slow = 0;
     ratio = Math.max(FLOOR, ratio * STEP);
+    drops++;
     return true;
   }
 
   return {
     get ratio() { return ratio; },
+    get economy() { return drops >= 2; },
     get draws() { return draws; },
     sample(now) {
       const changed = adapt(now);

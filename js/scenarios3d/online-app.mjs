@@ -21,6 +21,7 @@ import { explorationPresentation } from './exploration-presentation.mjs';
 import { installAudio, musicalIdentity } from '../audio/index.mjs';
 import { connectExploration } from '../audio/exploration-sounds.mjs';
 import { audioDialogOpen } from '../ui/audio-settings.mjs';
+import { createPresenceGate } from './presence-gate.mjs';
 
 const POSE_INTERVAL = 160;
 const messages = {
@@ -49,6 +50,9 @@ function start(api) {
     let lastPose = 0;
     let resting = null;
     let surveying = false;
+    const livePose = createPresenceGate();
+    let appliedSeq;
+    let connection;
     const rules = createCampaignRules();
     const results = createOnlineResults({ dialog: $('results'), api });
 
@@ -99,7 +103,9 @@ function start(api) {
           resting = null;
           if (now - lastPose < POSE_INTERVAL) return;
           lastPose = now;
-          api.presence({ ...at(pose), moving, scenario });
+          if (api.view().connection === 'live' && livePose.changed(pose, scenario, now)) {
+            api.presence({ ...at(pose), moving, scenario });
+          }
           const saved = game()?.exploration.participants.find(item => item.id === own);
           if (!surveying && saved && usesFog(exploration.map)
             && surveyTile(saved) !== surveyTile(pose) && api.view().connection === 'live') {
@@ -109,6 +115,7 @@ function start(api) {
         } else if (!resting || Math.hypot(resting.x - pose.x, resting.z - pose.z) > 0.05) {
           // Al detenerse se confirma dónde queda: es lo que se guarda.
           resting = pose;
+          livePose.reset();
           const saved = game()?.exploration.participants.find(item => item.id === own);
           if (saved && Math.hypot(saved.x - pose.x, saved.z - pose.z) > 0.05) {
             api.presence({ ...at(pose), moving, scenario });
@@ -206,6 +213,7 @@ function start(api) {
         }
         scenario = next.scenario;
         resting = null;
+        livePose.reset();
         await exploration.enter(await loadMap(next.scenario), undefined,
           next.participants.filter(item => item.connected).map(({ id, x, z, rotation }) => ({ id, x, z, rotation })));
         // La sala puede cerrarse, y con ella la partida, mientras carga el mapa.
@@ -231,15 +239,16 @@ function start(api) {
       report: error => { $('status').textContent = `No se pudo abrir el combate. ${error.message}`; }
     });
 
-    function apply() {
-      const state = api.view().snapshot?.game;
+    function apply(current = api.view()) {
+      const state = current.snapshot?.game;
       if (!state?.exploration || loading || fight.holds()) return;
+      appliedSeq = current.snapshot.seq;
       audio.music.set('identity', musicalIdentity(state.party.find(unit => unit.id === hero)));
       roster(state);
       progress.follow(state, { id: 'online' });
       notice(state);
       if (state.phase === 'battle') {
-        if (api.view().connection === 'live' && exploration?.map && scenario === state.exploration.combat?.scenario) {
+        if (current.connection === 'live' && exploration?.map && scenario === state.exploration.combat?.scenario) {
           exploration.sync(local(state.exploration));
         }
         return fight.open();
@@ -258,10 +267,15 @@ function start(api) {
     }
 
     const unsubscribe = api.subscribe(current => {
-      $('connection').textContent = current.connection === 'live' ? '' : 'Reconectando…';
-      // Lo ocurrido sin conexión no se repite al recuperarla.
-      if (current.connection !== 'live') progress.reset();
-      apply();
+      const changed = connection !== current.connection;
+      if (changed) {
+        connection = current.connection;
+        $('connection').textContent = connection === 'live' ? '' : 'Reconectando…';
+        livePose.reset();
+        // Lo ocurrido sin conexión no se repite al recuperarla.
+        if (connection !== 'live') progress.reset();
+      }
+      if (changed || current.snapshot?.seq !== appliedSeq) apply(current);
     });
     const unpresence = api.onPresence(pose => {
       if (pose.heroId !== hero && pose.scenario === scenario) exploration?.peer(`p${Number(pose.heroId.slice(1)) + 1}`, pose);

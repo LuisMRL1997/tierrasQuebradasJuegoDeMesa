@@ -33,6 +33,19 @@ const atFloor = () => {
   return governor;
 };
 
+test('el perfil ambiental solo baja tras dos escalones sostenidos y no oscila al recuperarse', () => {
+  const governor = createResolutionGovernor(1);
+  assert.equal(governor.economy, false);
+  assert.equal(run(governor, 0, 150, 4), 1);
+  assert.equal(governor.economy, false);
+  assert.equal(run(governor, 600, 150, 3), 1);
+  assert.equal(governor.economy, true);
+  governor.wake();
+  run(governor, 916, 16, 200);
+  assert.equal(governor.economy, true);
+  assert.equal(atFloor().economy, false);
+});
+
 test('en el mínimo, un fotograma lento deja descansar antes de volver a dibujar', () => {
   const governor = atFloor();
   governor.sample(400);

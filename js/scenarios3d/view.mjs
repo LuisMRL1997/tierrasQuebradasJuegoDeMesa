@@ -8,6 +8,7 @@ import { createResolutionGovernor } from './resolution.mjs';
 // Disco difuso: sin él las partículas se ven como cuadrados.
 export const ISOMETRIC_DISTANCE = 40;
 const UP = new THREE.Vector3(0, 1, 0);
+const AMBIENT_RADIUS = 2;
 
 export function softDot() {
   const canvas = document.createElement('canvas');
@@ -40,6 +41,9 @@ export function createView(viewport, { presentationFor } = {}) {
   const orthographic = new THREE.OrthographicCamera(-5, 5, 5, -5, 0.1, 200);
   const perspective = new THREE.PerspectiveCamera(48, 1, 0.1, 300);
   const focus = new THREE.Vector3();
+  const frustum = new THREE.Frustum();
+  const projection = new THREE.Matrix4();
+  const actorBounds = new THREE.Sphere(new THREE.Vector3(), AMBIENT_RADIUS);
   const dot = softDot();
   let mode = 'isometric';
   let zoom = 7.5;
@@ -51,6 +55,8 @@ export function createView(viewport, { presentationFor } = {}) {
   let particles = [];
   let revision = 0;
   let visualRevision = 0;
+  let ambientLevel = 'full';
+  let sunShadows = true;
 
   const camera = () => (mode === 'perspective' ? perspective : orthographic);
 
@@ -100,17 +106,22 @@ export function createView(viewport, { presentationFor } = {}) {
     sun.color.set(lighting.sun);
     sun.intensity = lighting.sunIntensity;
     sun.position.set(...(lighting.sunPosition ?? [6, 14, 8]));
-    sun.castShadow = lighting.sunShadows ?? true;
+    sunShadows = lighting.sunShadows ?? true;
     const reach = Math.max(map.size.width, map.size.depth) / 2 + 2;
     Object.assign(sun.shadow.camera, { left: -reach, right: reach, top: reach, bottom: -reach, far: 60 });
     sun.shadow.camera.updateProjectionMatrix();
-    const effects = map.atmosphere.effects ?? [];
     // La cámara isométrica está a 40 unidades: la niebla se mide desde ella.
     const fog = fogSettings(map.atmosphere, presentation?.atmosphere, lighting.sky, level);
     scene.fog = fog ? new THREE.Fog(...fog) : null;
+    updateCosmetics();
+  }
+
+  function updateCosmetics() {
+    ambientLevel = presentationFor && resolution.economy && level === 'full' ? 'reduced' : level;
+    sun.castShadow = sunShadows && !(presentationFor && resolution.economy);
     clearParticles();
-    for (const kind of effects.filter(name => PARTICLES[name])) {
-      const system = createParticles(kind, map.size, level);
+    for (const kind of (map?.atmosphere.effects ?? []).filter(name => PARTICLES[name])) {
+      const system = createParticles(kind, map.size, ambientLevel);
       if (!system.count) continue;
       const geometry = new THREE.BufferGeometry();
       geometry.setAttribute('position', new THREE.BufferAttribute(system.positions, 3));
@@ -143,7 +154,7 @@ export function createView(viewport, { presentationFor } = {}) {
     async show(nextMap) {
       const request = ++revision;
       const art = presentationFor?.(nextMap);
-      const next = await buildMap(nextMap, { presentation: art });
+      const next = await buildMap(nextMap, { presentation: art, batchProps: Boolean(presentationFor) });
       if (request !== revision) {
         next.dispose();
         return false;
@@ -161,19 +172,38 @@ export function createView(viewport, { presentationFor } = {}) {
       built?.dispose();
       built = null;
       presentation = null;
+      map = null;
+      clearParticles();
       visualRevision++;
     },
-    render(dt) {
+    animateAmbient(actors, camera, dt) {
+      if (!actors.length) return;
+      frustum.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      for (const actor of actors) {
+        actorBounds.center.copy(actor.root.position);
+        if (frustum.intersectsSphere(actorBounds)) actor.update(dt);
+      }
+    },
+    render(dt, beforeDraw) {
+      const economy = resolution.economy;
       if (resolution.sample(performance.now())) {
         renderer.setPixelRatio(resolution.ratio);
         frame();
       }
-      for (const { system, points } of particles) {
-        system.update(dt);
-        points.geometry.attributes.position.needsUpdate = true;
-      }
-      presentation?.update?.(dt, level, camera());
-      resolution.paint(aim, () => renderer.render(scene, camera()));
+      if (presentationFor && economy !== resolution.economy) updateCosmetics();
+      resolution.paint(aim, () => {
+        const activeCamera = camera();
+        if (beforeDraw) {
+          activeCamera.updateMatrixWorld();
+          beforeDraw(activeCamera);
+        }
+        for (const { system, points } of particles) {
+          system.update(dt);
+          points.geometry.attributes.position.needsUpdate = true;
+        }
+        presentation?.update?.(dt, ambientLevel, activeCamera);
+        renderer.render(scene, camera());
+      });
     },
     dispose() {
       revision++;
