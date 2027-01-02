@@ -4,6 +4,7 @@ import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
 import { captureNoticeState, resourceNotices, defeatNotices } from '../combat/combat-notices.mjs';
 import { CombatNoticeView } from './combat-notice-view.mjs';
+import { captureBarkCast, CombatBarkTracker } from '../combat/combat-barks.mjs';
 import { blocksPlaybackInput, playbackBeats, soloBeatDurations } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
@@ -46,6 +47,7 @@ export class BattleView {
     this.menu = new ActionMenu(shell.root.ownerDocument || shell.root);
     this.representation = new BattleRepresentation(shell.root);
     this.notices = new CombatNoticeView(shell.root.ownerDocument ?? globalThis.document);
+    this.barks = new CombatBarkTracker();
     this.reset();
   }
 
@@ -55,6 +57,7 @@ export class BattleView {
     this.deferOnlinePlayback = false;
     this.representation.reset();
     this.notices.clear();
+    this.barks.reset();
     this.noticeStats = null;
     this.tab = 'Tablero';
     this.lastSkill = null;
@@ -77,6 +80,7 @@ export class BattleView {
     const root = this.shell.root;
     const previousView = this.representation.scene ? [...root.childNodes] : null;
     const beforeNotices = state.phase === 'battle' ? captureNoticeState(state, this.noticeStats) : null;
+    const barkCast = captureBarkCast(state);
     this.recorder.begin(state, p, action, skillId);
     const resources = () => JSON.stringify([p?.fv, p?.actions, p?.attacks, p?.used]);
     const before = resources();
@@ -90,6 +94,7 @@ export class BattleView {
     if (state.phase === 'battle') this.notices.add(resourceNotices(beforeNotices, afterNotices, p?.id));
     const seenDefeats = new Set();
     const announceDefeats = beat => this.notices.add(defeatNotices(beat, beforeNotices, afterNotices, p?.id, seenDefeats));
+    const announceBark = beat => this.notices.say(this.barks.consider(beat, barkCast));
     if (batch.length) {
       const own = batch.filter(ev => p && ev.side === 'Aliado' && ev.source === p.name);
       own.forEach(ev => {
@@ -109,9 +114,9 @@ export class BattleView {
         root.replaceChildren(...outcome);
         this.notices.clear();
         done(actorKey);
-      }, { terminal: true, onBeat: announceDefeats });
+      }, { terminal: true, onBeat: announceDefeats, onBarkBeat: announceBark });
     } else {
-      this.play(batch, state, () => done(actorKey), { onBeat: announceDefeats });
+      this.play(batch, state, () => done(actorKey), { onBeat: announceDefeats, onBarkBeat: announceBark });
     }
     // Las técnicas que no cambian PS ni casillas no dejan acontecimientos representables.
     const represented = batch.some(ev => ev.from !== undefined);
@@ -120,7 +125,7 @@ export class BattleView {
     }
   }
 
-  play(batch, state, done, { terminal = false, onBeat = () => {} } = {}) {
+  play(batch, state, done, { terminal = false, onBeat = () => {}, onBarkBeat = () => {} } = {}) {
     if (!batch.length) {
       this.representation.sync({ resume: true });
       done();
@@ -254,7 +259,10 @@ export class BattleView {
       clearMarks();
       const beat = beats[index];
       const [e] = beat;
-      if (advanceScene) onBeat(beat);
+      if (advanceScene) {
+        onBeat(beat);
+        onBarkBeat(beat);
+      }
       beat.forEach((event, step) => this.representation.play(event, {
         paused, advanceScene, blocking, parallel: step > 0,
         onPick: terminal ? undefined : () => {

@@ -519,3 +519,7 @@ en [equipamiento rediseñado](equipment-redesign.md).
 `scripts/dev/` consulta archivos y cambios de Git, referencias literales entre módulos y el mapa de responsabilidades; no carga el motor. `scripts/ci/test-changed.mjs` utiliza ese análisis para seleccionar pruebas locales o ejecutar toda la suite de Node, guardando un diagnóstico TAP en la carpeta ignorada `.devtools/`. Las herramientas usan solo módulos nativos de Node y Git; no alteran las dependencias de ejecución ni la CI completa. Ver [ciclo rápido de desarrollo](testing.md#ciclo-rápido-de-desarrollo).
 
 Los escenarios de desarrollo generan fichas válidas mediante la raíz de composición del motor, invocan la progresión y el desenlace reales y comprueban la importación. Su lanzador Python usa contextos de navegador nuevos, un origen loopback temporal y, para cuatro jugadores, un servidor privado en memoria con identidades independientes. Los validadores y auditores leen los catálogos, mapas y archivos, sin editar el contenido. Ver [productividad de desarrollo](dev-productivity.md).
+
+### Diálogo contextual de combate
+
+La presentación consume los golpes del registrador/reproductor mediante `js/combat/combat-barks.mjs` (identidades y contexto de ataque) y `js/data/combat-barks.mjs` (voces humanas). No hay cambio de estado, RNG de partida, IA o protocolo. `CombatBarkTracker` limita las frases por tiempo y hablante; solo se considera un paso visual realmente presentado. La [guía de diálogos](diseno-dialogos-combate.md) describe cómo ampliar el catálogo.

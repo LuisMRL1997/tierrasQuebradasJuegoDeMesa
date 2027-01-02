@@ -7,6 +7,7 @@ import { createCombatReplay, playSteps } from './combat-replay.mjs';
 import { createOnlineCombatOrders } from './online-combat-orders.mjs';
 import { blocksPlaybackInput } from '../combat/playback-timing.mjs';
 import { CombatNoticeTracker } from '../combat/combat-notices.mjs';
+import { captureBarkCast } from '../combat/combat-barks.mjs';
 import { mountOnlineSession } from './online-session.mjs';
 import { findEncounter } from './region-encounters.mjs';
 import { watchHeroPortraits } from '../ui/hero-portraits.mjs';
@@ -123,6 +124,7 @@ async function start(api) {
     // Sin tablero 3D no hay con qué sincronizar: el sonido se deduce del estado.
     ready: () => !!battle.representation.scene && !!ports.sessionState.state,
     present(steps, finished, snapshot) {
+      const barkCast = captureBarkCast(context.state);
       const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
       const closing = snapshot.game.phase !== 'battle';
       const interactive = !closing && mine() && snapshot.seq === api.view().snapshot.seq &&
@@ -136,7 +138,10 @@ async function start(api) {
       }
       return playSteps(steps, {
         scene: battle.representation, still, closing, blocking: !interactive, onSkip: () => replay.skip(),
-        onBeat: beat => announceDefeats(snapshot, beat)
+        onBeat: beat => {
+          announceDefeats(snapshot, beat);
+          battle.notices.say(battle.barks.consider(beat, barkCast));
+        }
       }, finished);
     }
   });
