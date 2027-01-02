@@ -27,7 +27,8 @@ function bindStick(element, update) {
   });
 }
 
-export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, getAim, screenVector, fire, swap, hotkeys, useItem }) {
+export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, getAim, screenVector, fire, swap, hotkeys, useItem,
+  blocked = () => false }) {
   const win = viewport.ownerDocument.defaultView;
   const keys = new Set();
   let aimId;
@@ -49,8 +50,15 @@ export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, ge
     running = next;
     sprint.setAttribute('aria-pressed', String(next));
   };
+  const clear = () => {
+    keys.clear();
+    attack = false;
+    touch = { x: 0, z: 0 };
+    queued = [];
+    setSprint(false);
+  };
   win.addEventListener('keydown', event => {
-    if (event.target.closest?.('input, select, textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (blocked() || event.target.closest?.('input, select, textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
     keys.add(event.code);
     if (event.repeat) return;
     const slot = hotkeys.indexOf(event.code);
@@ -63,12 +71,7 @@ export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, ge
     event.preventDefault();
   });
   win.addEventListener('keyup', event => keys.delete(event.code));
-  win.addEventListener('blur', () => {
-    keys.clear();
-    attack = false;
-    queued = [];
-    setSprint(false);
-  });
+  win.addEventListener('blur', clear);
   viewport.addEventListener('pointerdown', event => {
     if (event.button !== 0) return;
     viewport.setPointerCapture(event.pointerId);
@@ -112,6 +115,7 @@ export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, ge
   sprint.onclick = () => setSprint(!running);
 
   return {
+    clear,
     read() {
       const pad = Array.from(win.navigator.getGamepads?.() ?? []).find(Boolean);
       const down = pad?.buttons.map(button => button.pressed) ?? [];

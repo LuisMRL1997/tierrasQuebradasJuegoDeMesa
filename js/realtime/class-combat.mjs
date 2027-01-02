@@ -1,0 +1,67 @@
+const resources = {
+  arcanista: { name: 'Taquiones', cap: 5 },
+  aruspice: { name: 'Virtud', cap: 3 },
+  conjurador: { name: 'Bariones', cap: 5 },
+  evocador: { name: 'Éter', cap: 4 },
+  barbaro: { name: 'Furia', cap: 4 },
+  encantador: { name: 'Sobremarcha', cap: 4 },
+  mistico: { name: 'Eco', cap: 3 }
+};
+
+export function createClassCombat(cls) {
+  const definition = resources[cls] ?? resources.arcanista;
+  let charges = 0;
+  let imprint;
+  let boost;
+  const gain = (value = 1) => { charges = Math.min(definition.cap, charges + value); };
+  const active = time => boost?.until > time ? boost : {};
+  return {
+    resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
+    prepare(skill) {
+      if ((skill.resource ?? 0) > charges || (skill.copy && !imprint)) return;
+      if (!skill.copy) return skill;
+      const type = skill.type === 'beam' ? imprint.type : skill.type;
+      return {
+        ...skill, type, range: type === 'arc' ? Math.min(2.5, imprint.range) : imprint.range,
+        angle: imprint.angle ?? 0.65, speed: imprint.speed ?? 18, damage: skill.damage + imprint.bonus
+      };
+    },
+    imprint(target) {
+      const { type, range, angle, speed } = target.pattern;
+      imprint = { type, range, angle, speed, bonus: Math.floor(target.damage / 2) };
+      gain(3);
+    },
+    cast(skill, time) {
+      charges -= skill.resource ?? 0;
+      if (skill.type === 'boost') boost = { ...skill, until: time + skill.duration };
+      if (cls === 'aruspice' && skill.type === 'heal') gain();
+      if (cls === 'evocador' && ['barrier', 'boost'].includes(skill.type)) gain();
+    },
+    successfulHit(id, critical) {
+      if (cls === 'arcanista' && id !== 'basic') gain(critical ? 2 : 1);
+      if (cls === 'aruspice' && id === 'spiral') gain();
+      if (cls === 'conjurador' && id !== 'basic') gain();
+      if (cls === 'evocador' && ['viridian', 'evcrystal', 'evchill'].includes(id)) gain();
+      if (cls === 'barbaro' && id === 'basic') gain();
+      if (cls === 'encantador' && id === 'pulse') gain();
+    },
+    damageTaken() {
+      if (cls === 'barbaro') gain();
+    },
+    summonBonus() {
+      if (cls !== 'conjurador') return 0;
+      const bonus = Math.floor(charges / 2);
+      charges -= bonus * 2;
+      return bonus;
+    },
+    guard: time => active(time).guard ?? 0,
+    reflect: time => active(time).reflect ?? 0,
+    speed: time => active(time).speed ?? 0,
+    empowered(time) {
+      const effect = active(time);
+      const bonus = effect.empower ?? 0;
+      if (bonus) effect.empower = 0;
+      return bonus;
+    }
+  };
+}

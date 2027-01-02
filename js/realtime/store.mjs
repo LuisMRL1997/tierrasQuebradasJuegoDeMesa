@@ -1,3 +1,5 @@
+import { validLoadout } from './loadout.mjs';
+
 export const SAVE_KEY = 'tq:realtime:cazal:1';
 
 export class RealtimeSaveConflict extends Error {}
@@ -22,7 +24,11 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks) {
       const state = JSON.parse(raw);
       if (!state || !Array.isArray(state.defeated) || !state.defeated.every(id => typeof id === 'string')
         || !Number.isSafeInteger(state.coins) || state.coins < 0
-        || (Object.hasOwn(state, 'hero') && !validHero(state.hero))) throw new Error('Partida experimental no válida.');
+        || (Object.hasOwn(state, 'hero') && !validHero(state.hero))
+        || (Object.hasOwn(state, 'loadout') && !validLoadout(state.loadout))
+        || (Object.hasOwn(state, 'stagnantUsed') && typeof state.stagnantUsed !== 'boolean')) {
+        throw new Error('Partida experimental no válida.');
+      }
       revision = raw;
       return state;
     },

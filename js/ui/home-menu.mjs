@@ -1,3 +1,4 @@
+import { KITS } from '../realtime/kits.mjs';
 import { classSummaries } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 
@@ -15,10 +16,16 @@ const modes = {
     title: 'En solitario',
     copy: 'Tus campañas se guardan localmente en este navegador.',
     options: [
-      ['realtime', 'Campaña', 'Explora Cazal y combate en tiempo real con el Arcanista.'],
+      ['realtime', 'Campaña', 'Explora Cazal en tiempo real con el Arcanista.'],
+      ['realtime-classes', 'Elegir otra clase', 'Abre la campaña en tiempo real con un solo héroe.'],
       ['archive', 'Archivo por turnos', 'Conserva y consulta tus partidas de la versión anterior.'],
       ['solo-infinite', 'Juego infinito', 'Próximamente']
     ]
+  },
+  'realtime-classes': {
+    title: 'Elige tu clase',
+    copy: 'Cada clase tiene su propia partida en las Calles de Cazal.',
+    options: Object.entries(KITS).map(([id, kit]) => [`realtime:${id}`, kit.name, 'Un héroe · Tiempo real'])
   },
   online: {
     title: 'Online',
@@ -64,7 +71,9 @@ function renderModes(view) {
         <strong>${label}</strong><small>${detail}</small>${arrow}
       </button>`).join('')}
     </nav>
-  </div>${view === 'root' ? '' : '<div class="home-menu__foot"><button type="button" data-home="root">Volver al menú principal</button></div>'}`;
+  </div>${view === 'root' ? '' : view === 'realtime-classes'
+    ? '<div class="home-menu__foot"><button type="button" data-home="solo">Volver a En solitario</button></div>'
+    : '<div class="home-menu__foot"><button type="button" data-home="root">Volver al menú principal</button></div>'}`;
 }
 
 function renderPreview(view) {
@@ -116,6 +125,10 @@ export class HomeMenu {
       const target = button.dataset.home;
       if (target === 'realtime') {
         button.onclick = () => globalThis.location.assign('./realtime.html');
+        continue;
+      }
+      if (target.startsWith('realtime:')) {
+        button.onclick = () => globalThis.location.assign(`./realtime.html?clase=${target.slice('realtime:'.length)}`);
         continue;
       }
       button.onclick = actions[target] || (['online-playtest', 'online-campaign'].includes(target) ? this.openOnline : () => this.show(target, actions, true));

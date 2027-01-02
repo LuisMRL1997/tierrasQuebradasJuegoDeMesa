@@ -1,0 +1,134 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { KITS } from '../../js/realtime/kits.mjs';
+import { SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { createSimulation } from '../../js/realtime/simulation.mjs';
+import { createRealtimeStore, SAVE_KEY } from '../../js/realtime/store.mjs';
+
+const advance = (game, frames) => {
+  for (let index = 0; index < frames; index++) game.advance(1 / 60);
+};
+function start(cls = 'arcanista', { x, attributes = SESSION_ATTRIBUTES, ...options } = {}) {
+  const kit = KITS[cls];
+  const game = createSimulation({
+    cls, attributes, enableLoadout: true, skills: kit.skills, initialBars: kit.bars,
+    map: { size: { width: 30, depth: 30 }, terrain: [], objects: [], npcs: [], colliders: [] },
+    spawn: { x: 0, z: 0 }, enemies: x === undefined ? [] : [{ id: 'rival', kind: 'thug', x, z: 0 }], ...options
+  });
+  game.setIntent({ aimX: 1, aimZ: 0 });
+  return game;
+}
+
+test('las siete clases tienen un solo héroe, una técnica inicial y una identidad de clase', () => {
+  for (const [cls, id, resource] of [
+    ['arcanista', 'acDis', 'Taquiones'], ['aruspice', 'spiral', 'Virtud'], ['conjurador', 'fireball', 'Bariones'],
+    ['evocador', 'viridian', 'Éter'], ['barbaro', 'strike', 'Furia'], ['encantador', 'pulse', 'Sobremarcha'],
+    ['mistico', 'imitate', 'Eco']
+  ]) {
+    const events = [];
+    const game = start(cls, { x: 1.2, onEvent: event => events.push(event) });
+    assert.deepEqual(game.units.filter(unit => unit.team === 'hero'), [game.hero], cls);
+    assert.equal(game.classResource.name, resource);
+    assert.ok(game.use(0), cls);
+    assert.ok(events.some(event => event.kind === 'cast' && event.skill === id), cls);
+    assert.ok(game.hero.fv < game.hero.maxFv);
+  }
+});
+
+test('Imitar aprende un patrón y consume Eco al reproducirlo, sin pagar por intentos inválidos', () => {
+  const empty = start('mistico');
+  assert.equal(empty.cast('imitate'), false);
+  assert.equal(empty.cast('link'), false);
+  assert.equal(empty.hero.fv, empty.hero.maxFv);
+  assert.deepEqual(empty.hero.cooldowns, {});
+  const events = [];
+  const game = start('mistico', { x: 1.2, onEvent: event => events.push(event) });
+  assert.equal(game.cast('echo'), false);
+  assert.equal(game.hero.cooldowns.echo, undefined);
+  Object.assign(game.units[1], { hp: 40, maxHp: 40 });
+  assert.ok(game.cast('imitate'));
+  assert.equal(game.classResource.value, 3);
+  assert.ok(game.cast('echo'));
+  assert.equal(game.classResource.value, 2);
+  assert.equal(events.find(event => event.skill === 'echo').type, game.units[1].pattern.type);
+});
+
+test('armas de catálogo cambian geometría, alcance, daño y crítico', () => {
+  const sword = start('arcanista', { x: 4 });
+  assert.ok(sword.cast('basic'));
+  assert.equal(sword.projectiles.length, 0);
+  assert.equal(sword.units[1].hp, sword.units[1].maxHp);
+  const pistol = start('arcanista', { x: 4 });
+  assert.equal(pistol.equip({ ...pistol.loadout, weapon: 3 }), '');
+  assert.ok(pistol.cast('basic'));
+  assert.equal(pistol.projectiles.length, 1);
+  advance(pistol, 18);
+  assert.ok(pistol.units[1].hp < pistol.units[1].maxHp);
+  const dagger = start('arcanista', { x: 0.85 });
+  assert.equal(dagger.equip({ ...dagger.loadout, weapon: 5 }), '');
+  assert.ok(dagger.hero.crit > sword.hero.crit);
+  dagger.hero.meter = 0.95;
+  assert.ok(dagger.cast('basic'));
+  assert.equal(dagger.units[1].hp, 0);
+});
+
+test('armadura equipada absorbe daño, se desgasta y se puede reparar', () => {
+  const attributes = { ...SESSION_ATTRIBUTES, pericia: 0 };
+  const bare = start('arcanista', { x: 0.7, attributes });
+  assert.equal(bare.equip({ ...bare.loadout, armor: 0 }), '');
+  const armored = start('arcanista', { x: 0.7, attributes });
+  assert.equal(armored.equip({ ...armored.loadout, armor: 2 }), '');
+  assert.ok(armored.hero.armor > bare.hero.armor);
+  assert.ok(armored.hero.maxDurability > armored.hero.durability);
+  const before = armored.hero.durability;
+  advance(bare, 29);
+  advance(armored, 29);
+  assert.ok(bare.hero.hp < armored.hero.hp);
+  assert.equal(armored.hero.durability, before - 1);
+  armored.units[1].hp = 0;
+  assert.ok(armored.recover('repair'));
+  advance(armored, 180);
+  assert.equal(armored.hero.durability, armored.hero.maxDurability);
+});
+
+test('reliquia, equipo auxiliar y talento alteran combate; Fuerza e Intelecto rechazan excesos', () => {
+  const game = start('arcanista', { x: 0.85, attributes: { ...SESSION_ATTRIBUTES, fuerza: 1, intelecto: 1 } });
+  const base = game.loadout;
+  assert.match(game.equip({ ...base, weapon: 10 }), /Fuerza/);
+  assert.match(game.equip({ ...base, learned: ['acDis', 'acPull', 'acPush'] }), /Intelecto/);
+  assert.match(game.equip({ ...base, talent: 'baAgility' }), /no pertenece/);
+  assert.match(game.equip({ ...base, relics: ['heart', 'heart'] }), /no válida/);
+  assert.deepEqual(game.loadout, base);
+  const fv = game.hero.maxFv;
+  assert.equal(game.equip({ ...base, offhand: 'knife', talent: 'acSky', relics: ['whetstone', 'willAmulet'] }), '');
+  assert.equal(game.hero.maxFv, fv + 2);
+  game.units[1].hp = 30;
+  assert.ok(game.cast('basic'));
+  assert.equal(game.units[1].hp, 21);
+  assert.equal(game.equip({ ...base, learned: [] }), '');
+  assert.equal(game.use(0), false);
+  assert.equal(game.assign(0, 0, 'acDis'), false);
+  assert.equal(game.cast('acDis'), false);
+});
+
+test('el guardado RT antiguo se abre, el equipo se restaura y nunca escribe en el Archivo', async () => {
+  const original = '{ "legacy":true }';
+  const records = new Map([['tq:campaign:fixture', original], ['tq-cazal-v5', original],
+    [SAVE_KEY, '{"defeated":[],"coins":3}']]);
+  const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+  const store = createRealtimeStore(storage);
+  const game = start('arcanista', { save: store.load() });
+  assert.equal(game.coins, 3);
+  const loadout = { ...game.loadout, weapon: 3, armor: 2, offhand: 'shield', relics: ['heart'],
+    talent: 'acSky', learned: ['acDrain'] };
+  assert.equal(game.equip(loadout), '');
+  await store.save(game.save());
+  const reopened = start('arcanista', { save: createRealtimeStore(storage).load() });
+  assert.deepEqual(reopened.loadout, loadout);
+  assert.equal(reopened.bars[0][0], 'acDrain');
+  assert.ok(reopened.use(0));
+  assert.equal(records.get('tq:campaign:fixture'), original);
+  assert.equal(records.get('tq-cazal-v5'), original);
+  records.set(SAVE_KEY, JSON.stringify({ ...game.save(), loadout: { ...loadout, armor: -1 } }));
+  assert.throws(() => createRealtimeStore(storage).load(), /no válida/);
+});
