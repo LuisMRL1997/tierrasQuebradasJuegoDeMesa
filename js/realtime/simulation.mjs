@@ -629,7 +629,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         savedAt: [...hero.savedAt], cooldowns: { ...hero.cooldowns }, classCombat: classCombat.save(),
         effects: effects.save(), engaged: [...engaged], heroStatus: conditions(hero),
         enemies: { ...combat.enemies, ...Object.fromEntries(units.filter(unit => unit.team === 'enemy' && !unit.summoned && unit.hp > 0)
-          .map(unit => [unit.id, { x: unit.x, z: unit.z, hp: unit.hp, durability: unit.durability,
+          .map(unit => [unit.id, { x: unit.x, z: unit.z, ...(unit.hp < unit.maxHp ? { hp: unit.hp } : {}), durability: unit.durability,
             ready: unit.ready, ...(unit.nextSummon === undefined ? {} : { nextSummon: unit.nextSummon }), ...conditions(unit) }])) } },
       ...(loadout ? { loadout: structuredClone(loadout),
         armorDurability: { ...armorDurability, [loadout.armor]: hero.durability } } : {}),

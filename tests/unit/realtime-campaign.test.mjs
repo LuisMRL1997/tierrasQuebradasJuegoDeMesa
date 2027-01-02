@@ -126,6 +126,26 @@ test('el mercader RT no ofrece ni cobra por munición arrojadiza inutilizable', 
   assert.deepEqual(game.inventory, { thrown: 8 });
 });
 
+test('al volver con más nivel los enemigos intactos ganan PS completos y los heridos conservan sus PS', async () => {
+  const sewer = await map('cazal-sewers');
+  const low = cazalCombatants(sewer, 1);
+  const high = cazalCombatants(sewer, 10);
+  const scaled = low.filter(enemy => high.some(next => next.id === enemy.id && next.foe.hp > enemy.foe.hp));
+  assert.ok(scaled.length >= 2);
+  const options = { map: sewer, spawn: sewer.spawns[0] };
+  const game = createSimulation({ ...options, enemies: low });
+  const intact = game.units.find(unit => unit.id === scaled[0].id);
+  const wounded = game.units.find(unit => unit.id === scaled[1].id);
+  wounded.hp -= 1;
+  const store = createRealtimeStore(memory());
+  await store.save(game.save());
+  const restored = createSimulation({ ...options, enemies: high, save: store.load() });
+  const fullAgain = restored.units.find(unit => unit.id === intact.id);
+  assert.ok(fullAgain.maxHp > intact.maxHp);
+  assert.equal(fullAgain.hp, fullAgain.maxHp);
+  assert.equal(restored.units.find(unit => unit.id === wounded.id).hp, wounded.hp);
+});
+
 test('la derrota del Cocodrilo da botín y experiencia acumulativa sin premiar invocaciones', async () => {
   const sewer = await map('cazal-sewers');
   const [boss] = cazalCombatants(sewer).filter(foe => foe.kind === 'sewerCrocodile');

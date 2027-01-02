@@ -19,7 +19,7 @@ function validStatus(status) {
 }
 
 function validEnemy({ x, z, hp, durability, ready, nextSummon, ...status }) {
-  return Number.isFinite(x) && Number.isFinite(z) && nonnegative(hp) && count(durability)
+  return Number.isFinite(x) && Number.isFinite(z) && (hp === undefined || nonnegative(hp)) && count(durability)
     && nonnegative(ready) && (nextSummon === undefined || nonnegative(nextSummon)) && validStatus(status);
 }
 
