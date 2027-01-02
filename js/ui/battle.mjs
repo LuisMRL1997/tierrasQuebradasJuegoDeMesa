@@ -2,6 +2,8 @@ import { createInlineConfirmation, bindTargetConfirmation, previewDetails } from
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
+import { captureNoticeState, resourceNotices, defeatNotices } from '../combat/combat-notices.mjs';
+import { CombatNoticeView } from './combat-notice-view.mjs';
 import { blocksPlaybackInput, playbackBeats, soloBeatDurations } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
@@ -43,6 +45,7 @@ export class BattleView {
     this.recorder = recorder;
     this.menu = new ActionMenu(shell.root.ownerDocument || shell.root);
     this.representation = new BattleRepresentation(shell.root);
+    this.notices = new CombatNoticeView(shell.root.ownerDocument ?? globalThis.document);
     this.reset();
   }
 
@@ -51,6 +54,8 @@ export class BattleView {
     this.terminalPlayback = false;
     this.deferOnlinePlayback = false;
     this.representation.reset();
+    this.notices.clear();
+    this.noticeStats = null;
     this.tab = 'Tablero';
     this.lastSkill = null;
     this.layout = null;
@@ -71,6 +76,7 @@ export class BattleView {
     const events = this.turnEvents;
     const root = this.shell.root;
     const previousView = this.representation.scene ? [...root.childNodes] : null;
+    const beforeNotices = state.phase === 'battle' ? captureNoticeState(state, this.noticeStats) : null;
     this.recorder.begin(state, p, action, skillId);
     const resources = () => JSON.stringify([p?.fv, p?.actions, p?.attacks, p?.used]);
     const before = resources();
@@ -80,6 +86,10 @@ export class BattleView {
     } finally {
       batch = this.recorder.finish(state);
     }
+    const afterNotices = beforeNotices && captureNoticeState(state, state.phase === 'battle' ? this.noticeStats : null);
+    if (state.phase === 'battle') this.notices.add(resourceNotices(beforeNotices, afterNotices, p?.id));
+    const seenDefeats = new Set();
+    const announceDefeats = beat => this.notices.add(defeatNotices(beat, beforeNotices, afterNotices, p?.id, seenDefeats));
     if (batch.length) {
       const own = batch.filter(ev => p && ev.side === 'Aliado' && ev.source === p.name);
       own.forEach(ev => {
@@ -97,10 +107,11 @@ export class BattleView {
       this.play(batch, state, () => {
         this.terminalPlayback = false;
         root.replaceChildren(...outcome);
+        this.notices.clear();
         done(actorKey);
-      }, { terminal: true });
+      }, { terminal: true, onBeat: announceDefeats });
     } else {
-      this.play(batch, state, () => done(actorKey));
+      this.play(batch, state, () => done(actorKey), { onBeat: announceDefeats });
     }
     // Las técnicas que no cambian PS ni casillas no dejan acontecimientos representables.
     const represented = batch.some(ev => ev.from !== undefined);
@@ -109,7 +120,7 @@ export class BattleView {
     }
   }
 
-  play(batch, state, done, { terminal = false } = {}) {
+  play(batch, state, done, { terminal = false, onBeat = () => {} } = {}) {
     if (!batch.length) {
       this.representation.sync({ resume: true });
       done();
@@ -121,9 +132,11 @@ export class BattleView {
     const header = this.shell.root.querySelector('.battle-turn-wrap');
     const panelBody = this.shell.root.querySelector('.bp-panel__body');
     if (!board || !center) {
+      onBeat(batch);
       done();
       return;
     }
+    this.notices.mount(center);
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
     const beats = playbackBeats(batch);
     const durations = soloBeatDurations(beats);
@@ -188,6 +201,7 @@ export class BattleView {
       bar.remove();
       this.stopPlayback = null;
       this.blockingPlayback = false;
+      if (refresh) onBeat(batch);
       if (refresh && !terminal) this.representation.sync({ resume: true });
       if (refresh && terminal) this.representation.close();
       if (refresh && board.isConnected) done();
@@ -225,6 +239,7 @@ export class BattleView {
       clearMarks();
       const beat = beats[index];
       const [e] = beat;
+      if (advanceScene) onBeat(beat);
       beat.forEach((event, step) => this.representation.play(event, {
         paused, advanceScene, blocking, parallel: step > 0,
         onPick: terminal ? undefined : () => {
@@ -296,6 +311,7 @@ export class BattleView {
   }
 
   show({ state, p, stats, getStats, skill, currentSkill, refresh, at, valid, exportSave, actions }) {
+    this.noticeStats = getStats;
     const root = this.shell.root;
     const $ = s => root.querySelector(s);
     const board = $('.board');
@@ -527,7 +543,7 @@ export class BattleView {
         node.hidden = tab === 'Historial' ? !node.querySelector('.log') : tab === 'Grupo' ? true : !!node.querySelector('.log');
       }
       for (const node of center.children) {
-        const isBoardContent = node === board || node.matches('.arena-banner, [data-aim-preview]');
+        const isBoardContent = node === board || node.matches('.arena-banner, [data-aim-preview], .combat-notices');
         node.hidden = tab === 'Tablero' ? !isBoardContent : isBoardContent;
       }
       header.hidden = tab !== 'Tablero';
@@ -561,6 +577,7 @@ export class BattleView {
     center.append(previewStatus);
     renderActionChrome();
     draw();
+    this.notices.mount(center);
     this.layout = draw;
   }
 }
