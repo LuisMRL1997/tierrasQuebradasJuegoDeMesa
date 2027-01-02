@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { applyEffects } from '../../js/exploration/conditions.mjs';
+import { merchantStock } from '../../js/exploration/region-encounters.mjs';
 import { knowsPosition } from '../../js/exploration/spatial-discovery.mjs';
 import { choose, open } from '../../js/exploration/story.mjs';
 import { loadMap } from '../../js/scenarios3d/registry.mjs';
@@ -114,6 +115,15 @@ test('Alveric inicia la historia; misión, tienda y cofre otorgan recompensas un
   assert.match(found.text, /Manual de Intelecto/);
   assert.match(takeSecret(progress, found.state, cave, chest, game, () => 0).text, /nada/);
   assert.equal(effectiveAttributes(hero(), progress).intelecto, SESSION_ATTRIBUTES.intelecto + 1);
+});
+
+test('el mercader RT no ofrece ni cobra por munición arrojadiza inutilizable', () => {
+  const stall = merchantStock('cazal-streets', 'mercader-arrojadizas');
+  assert.equal(stall.sells, 'throwables');
+  assert.deepEqual(merchantOffers(stall), []);
+  const game = { coins: 10, inventory: { thrown: 8 }, changeCoins: () => assert.fail('No debe cobrar') };
+  assert.match(trade(game, newProgress(), { kind: 'throwables', price: 3, count: 5 }, 'buy'), /no está disponible/);
+  assert.deepEqual(game.inventory, { thrown: 8 });
 });
 
 test('la derrota del Cocodrilo da botín y experiencia acumulativa sin premiar invocaciones', async () => {
