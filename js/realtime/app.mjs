@@ -190,7 +190,7 @@ async function start() {
     input.onchange = () => {
       const key = input.value.toUpperCase();
       const code = /^[0-9]$/.test(key) ? `Digit${key}` : /^[A-Z]$/.test(key) ? `Key${key}` : '';
-      if (!code || hotkeys.includes(code) || ['W', 'A', 'S', 'D', 'Q', 'R', 'F'].includes(key)) {
+      if (!code || hotkeys.includes(code) || ['W', 'A', 'S', 'D', 'E', 'Q', 'R', 'F'].includes(key)) {
         input.value = hotkeys[slot].at(-1);
         return;
       }
