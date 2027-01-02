@@ -590,8 +590,9 @@ export function createExploration({
     });
     if (draw !== null) {
       view.render(draw, camera => {
+        const animationDelta = renderClock.takeAnimationDelta();
         if (!map || !leader()) return;
-        party.update(draw);
+        party.update(animationDelta);
         view.animateAmbient(npcs, camera, draw);
         overlay.spin(draw);
         occlusion();

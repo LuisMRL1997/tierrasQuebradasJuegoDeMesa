@@ -105,3 +105,28 @@ test('el reposo reducido sí adapta la calidad si el primer RAF tras dibujar lle
   }
   assert.equal(governor.economy, true);
 });
+
+test('el grupo recupera los pasos de animación omitidos una sola vez al redibujar', () => {
+  const clock = createExplorationRenderClock();
+  const governor = createResolutionGovernor(0.5);
+  const animation = [];
+  const frame = (now, options) => {
+    if (clock.next(now, options) === null) return;
+    governor.sample(now, clock.frameCost);
+    governor.paint(() => {}, () => animation.push(Math.round(clock.takeAnimationDelta() * 1000)));
+  };
+  frame(0);
+  frame(400);
+  frame(416);
+  frame(800);
+  assert.deepEqual(animation, [0]);
+  frame(1200);
+  frame(1216);
+  assert.deepEqual(animation, [0, 166, 16]);
+
+  frame(1600);
+  frame(1700, { covered: true });
+  clock.reset();
+  frame(2500);
+  assert.deepEqual(animation, [0, 166, 16, 0]);
+});

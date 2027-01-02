@@ -7,6 +7,7 @@ export function createExplorationRenderClock() {
   let revision = null;
   let frameCost = null;
   let firstGap = null;
+  let animationDelta = 0;
 
   return {
     get mode() { return mode; },
@@ -14,11 +15,18 @@ export function createExplorationRenderClock() {
     reset() {
       mode = previous = revision = null;
       frameCost = firstGap = null;
+      animationDelta = 0;
+    },
+    takeAnimationDelta() {
+      const elapsed = animationDelta;
+      animationDelta = 0;
+      return elapsed;
     },
     // null significa que no hace falta dibujar este fotograma.
     next(time, { covered = false, modal = false, reducedIdle = false, visualRevision = 0 } = {}) {
       const next = covered ? 'covered' : modal ? 'modal' : reducedIdle ? 'idle' : 'active';
       const changed = next !== mode || visualRevision !== revision;
+      if (mode !== 'active' || next !== 'active') animationDelta = 0;
       if (covered) {
         mode = next;
         previous = null;
@@ -37,7 +45,9 @@ export function createExplorationRenderClock() {
       mode = next;
       previous = time;
       revision = visualRevision;
-      return Math.min(next === 'idle' ? IDLE_INTERVAL / 1000 : 0.05, elapsed);
+      const delta = Math.min(next === 'idle' ? IDLE_INTERVAL / 1000 : 0.05, elapsed);
+      animationDelta += delta;
+      return delta;
     }
   };
 }
