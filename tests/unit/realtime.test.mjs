@@ -79,6 +79,18 @@ test('el tirador retrocede, el navajero flanquea y el matón prepara un ataque p
   assert.ok(heavy.units[1].windup.due - heavy.time > 0.6);
 });
 
+test('el navajero se acerca por el camino directo si su flanco está bloqueado', () => {
+  const wall = { x: 1, z: -0.29, width: 1, depth: 0.12 };
+  const game = setup([enemy('rival', 1, 0, 'knifer')], { map: map([wall]) });
+  const rival = game.units[1];
+  advance(game, 1);
+  assert.ok(rival.windup);
+  advance(game, 30);
+  assert.ok(rival.ready > game.time);
+  assert.ok(rival.x < 0.95);
+  assert.equal(rival.z, 0);
+});
+
 test('una pulsación próxima al fin del enfriamiento o recuperación se ejecuta una vez', () => {
   const events = [];
   const game = setup([], { onEvent: event => events.push(event) });

@@ -290,6 +290,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       const forward = range > reach ? 0.65 : 0;
       const side = unit.side ?? 1;
       move(unit, direction(aim.x * forward - aim.z * side, aim.z * forward + aim.x * side), unit.speed, dt);
+      if (!unit.moving) move(unit, aim, unit.speed, dt);
     } else if (visible && range <= reach) {
       return;
     } else if (visible || range < 5) {
