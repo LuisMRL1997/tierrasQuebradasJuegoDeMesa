@@ -253,7 +253,7 @@ $('switch-member').addEventListener('click', () => exploration?.switchMember());
 $('map-select').addEventListener('change', guard(() => jump($('map-select').value)));
 $('party-select').addEventListener('change', guard(async () => {
   group = groups.find(item => item.id === $('party-select').value) ?? groups[0];
-  await begin($('map-select').value, readSaved());
+  await begin($('map-select').value || registry.campaigns.cazal.start, readSaved());
 }));
 $('restart').addEventListener('click', guard(async () => {
   const question = group.id === 'demo'
