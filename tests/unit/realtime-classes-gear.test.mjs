@@ -66,6 +66,20 @@ test('Imitar aprende un patrón y consume Eco al reproducirlo, sin pagar por int
   assert.equal(events.find(event => event.skill === 'echo').type, game.units[1].pattern.type);
 });
 
+test('Maestría aumenta el daño tanto al imitar como al repetir el ataque', () => {
+  const damage = maestria => {
+    const game = start('mistico', { x: 0.85, attributes: { ...SESSION_ATTRIBUTES, maestria } });
+    const rival = game.units[1];
+    rival.hp = 50;
+    assert.ok(game.cast('imitate'));
+    const remaining = rival.hp;
+    assert.ok(game.cast('echo'));
+    return [50 - remaining, remaining - rival.hp];
+  };
+  const [imitate, echo] = damage(0);
+  assert.deepEqual(damage(6), [imitate + 2, echo + 2]);
+});
+
 test('armas de catálogo cambian geometría, alcance, daño y crítico', () => {
   const sword = start('arcanista', { x: 4 });
   assert.ok(sword.cast('basic'));

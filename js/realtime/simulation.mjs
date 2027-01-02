@@ -180,7 +180,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
       if (id === 'acVoid' && gear?.talent.voidEdge) attack.damage += gear.basic.damage;
       if (hero.hp <= hero.maxHp / 2) attack.direct = (attack.direct ?? 0) + (gear?.talent.lowHealthDamage ?? 0);
-      if (skill.copy || skill.imprint) attack.direct = (attack.direct ?? 0) + (gear?.talent.echoDamage ?? 0);
+      if (cls === 'mistico' && (skill.copy || skill.imprint)) {
+        attack.direct = hero.mastery + (gear?.talent.echoDamage ?? 0);
+      }
     }
     const from = telegraph?.from ?? point(owner);
     const strikeRange = telegraph?.length ?? skill.range;
