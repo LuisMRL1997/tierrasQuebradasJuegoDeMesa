@@ -61,6 +61,28 @@ test('el equipo legado sigue disponible después de quitarlo, guardar y recargar
   }
 });
 
+test('una partida anterior abre con el equipo migrado en memoria aunque el almacenamiento esté lleno', async () => {
+  const legacy = { ...snapshot(), loadout: { weapon: 0, armor: 1, offhand: 'knife',
+    relics: ['heart'], talent: '', learned: [] } };
+  const raw = JSON.stringify(legacy);
+  const storage = memory(new Map([[CAMPAIGN_SAVE_KEY, raw]]));
+  const write = storage.setItem;
+  storage.setItem = () => { throw new DOMException('Almacenamiento lleno', 'QuotaExceededError'); };
+  const library = realtimeLibrary(storage);
+  const slot = library.last;
+  const store = library.open(slot);
+  let notices = 0;
+  const opened = await store.loadForPlay(() => notices++);
+  assert.equal(notices, 1);
+  assert.equal(library.select(slot), false);
+  assert.deepEqual(opened.loadout, legacy.loadout);
+  assert.ok(ownsLoadout(opened.loadout, { weapon: 0, armor: 0, offhand: 'none' }, opened.progress.loot));
+  assert.equal(storage.getItem(CAMPAIGN_SAVE_KEY), raw);
+  storage.setItem = write;
+  await store.save(opened);
+  assert.deepEqual(campaignStore(storage).load(), opened);
+});
+
 test('la migración de equipo no inventa objetos y no reescribe un guardado inválido', async () => {
   const storage = memory();
   const store = campaignStore(storage);

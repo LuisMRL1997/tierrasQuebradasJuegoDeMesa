@@ -24,7 +24,14 @@ export function realtimeLibrary(storage, locks) {
     open,
     get last() { return last(); },
     select(slot) {
-      if (validSlot(slot)) remember([slot, ...recent().filter(item => item !== slot)]);
+      if (!validSlot(slot)) return false;
+      try {
+        remember([slot, ...recent().filter(item => item !== slot)]);
+        return true;
+      } catch (error) {
+        if (error?.name !== 'QuotaExceededError') throw error;
+        return false;
+      }
     },
     remove(slot) {
       open(slot).reset();

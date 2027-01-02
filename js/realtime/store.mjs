@@ -53,13 +53,18 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaig
       revision = raw;
       return state;
     },
-    async loadForPlay() {
+    async loadForPlay(onMigrationDeferred) {
       const state = store.load();
       if (!campaign || !state.character || state.progress?.equipmentOwnership === true) return state;
       state.progress ??= newProgress();
       recordEquippedOwnership(state.loadout, state.progress.loot);
       state.progress.equipmentOwnership = true;
-      await store.save(state);
+      try {
+        await store.save(state);
+      } catch (error) {
+        if (error?.name !== 'QuotaExceededError') throw error;
+        onMigrationDeferred?.();
+      }
       return state;
     },
     async save(state) {

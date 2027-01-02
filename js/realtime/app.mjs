@@ -63,13 +63,14 @@ async function start() {
   const fresh = query.has('nueva');
   const slot = fresh ? crypto.randomUUID() : query.get('partida') ?? library.last ?? 'anterior';
   const store = library.open(slot);
-  const saved = await store.loadForPlay();
+  const reportFullStorage = () => report('El almacenamiento está lleno. Se conserva el guardado anterior.');
+  const saved = await store.loadForPlay(reportFullStorage);
   let invalidSave = false;
   const character = saved.character ?? await chooseCharacter($('creator'), requested, async hero => {
     await store.save({ character: hero, defeated: [], coins: 0, campaign: createCampaign(hero.name),
       progress: { ...newProgress(), equipmentOwnership: true } });
   });
-  library.select(slot);
+  if (!library.select(slot)) reportFullStorage();
   if (slot !== 'anterior' || query.has('partida')) history.replaceState(null, '', `?partida=${slot}`);
   const { cls, name, appearance } = character;
   const progress = saved.progress ?? { ...newProgress(), equipmentOwnership: true };
