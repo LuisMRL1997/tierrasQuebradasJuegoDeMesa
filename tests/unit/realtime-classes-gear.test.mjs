@@ -250,6 +250,30 @@ test('cada armadura conserva su propio desgaste incluso al recargar con ropa', a
   assert.equal(restored.hero.durability, 0);
 });
 
+test('volver al inicio de Cazal tras caer no repara ninguna armadura', async () => {
+  for (const wear of [0, 2]) {
+    const records = new Map();
+    const storage = { getItem: key => records.get(key) ?? null, setItem: (key, value) => records.set(key, value) };
+    const store = createRealtimeStore(storage);
+    const game = start();
+    const original = game.loadout;
+    game.hero.durability = 1;
+    assert.equal(game.equip({ ...original, armor: 2 }), '');
+    Object.assign(game.hero, { hp: 0, fv: 0, x: 4, durability: wear });
+    const snapshot = game.save();
+    delete snapshot.hero;
+    await store.save(snapshot);
+    const restored = start('arcanista', { save: createRealtimeStore(storage).load() });
+    assert.equal(restored.hero.hp, restored.hero.maxHp);
+    assert.equal(restored.hero.fv, restored.hero.maxFv);
+    assert.equal(restored.hero.x, 0);
+    assert.equal(restored.loadout.armor, 2);
+    assert.equal(restored.hero.durability, wear);
+    assert.equal(restored.equip(original), '');
+    assert.equal(restored.hero.durability, 1);
+  }
+});
+
 test('reliquia, equipo auxiliar y talento alteran combate; Fuerza e Intelecto rechazan excesos', () => {
   const game = start('arcanista', { x: 0.85, attributes: { ...SESSION_ATTRIBUTES, fuerza: 1, intelecto: 1 } });
   const base = game.loadout;

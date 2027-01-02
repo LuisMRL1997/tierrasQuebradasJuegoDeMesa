@@ -37,12 +37,13 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
   const savedHero = save.hero;
   const armorDurability = { ...save.armorDurability };
+  const savedDurability = (loadout ? armorDurability[loadout.armor] : undefined) ?? savedHero?.durability;
   const position = savedHero && space.free(savedHero.x, savedHero.z) ? savedHero : spawn;
   const hero = {
     id: 'hero', team: 'hero', x: position.x, z: position.z, y: space.ground(position), radius: 0.24, aim: FRONT, moving: false,
     ...stats, hp: Math.min(savedHero?.hp ?? stats.maxHp, stats.maxHp),
     fv: Math.min(savedHero?.fv ?? stats.maxFv, stats.maxFv), stamina: stats.maxStamina,
-    durability: Math.min(savedHero?.durability ?? stats.maxDurability, stats.maxDurability),
+    durability: Math.min(savedDurability ?? stats.maxDurability, stats.maxDurability),
     savedAt: Array(stats.saves).fill(0), cooldowns: {}, meter: 0
   };
   const units = [hero, ...enemies.filter(enemy => enemy.id !== hero.id && !defeated.has(enemy.id)).map((enemy, index) => {
