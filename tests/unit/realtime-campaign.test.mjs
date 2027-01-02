@@ -146,6 +146,38 @@ test('al volver con más nivel los enemigos intactos ganan PS completos y los he
   assert.equal(restored.units.find(unit => unit.id === wounded.id).hp, wounded.hp);
 });
 
+test('recargar respeta el máximo anterior aunque el guardado incluya PS para un enemigo intacto', async () => {
+  const sewer = await map('cazal-sewers');
+  const low = cazalCombatants(sewer, 1);
+  const high = cazalCombatants(sewer, 10);
+  const [enemy] = low.filter(unit => high.some(next => next.id === unit.id && next.foe.hp > unit.foe.hp));
+  const options = { map: sewer, spawn: sewer.spawns[0] };
+  const game = createSimulation({ ...options, enemies: [enemy] });
+  const save = game.save();
+  const entry = save.combat.enemies[enemy.id];
+  const { maxHp } = game.units[1];
+  const storage = memory();
+  const store = createRealtimeStore(storage);
+  for (const [hp, oldMaxHp, full] of [[maxHp, maxHp, true], [maxHp + 1, maxHp, true],
+    [maxHp - 1, maxHp, false], [maxHp - 1, undefined, false]]) {
+    Object.assign(entry, { hp, maxHp: oldMaxHp, rooted: 12 });
+    await store.save(save);
+    const visitedOtherZone = createSimulation({ ...options, save: store.load() });
+    await store.save(visitedOtherZone.save());
+    const restored = createSimulation({ ...options, enemies: high.filter(unit => unit.id === enemy.id), save: store.load() });
+    const unit = restored.units[1];
+    assert.ok(unit.maxHp > maxHp);
+    assert.equal(unit.hp, full ? unit.maxHp : hp);
+    assert.equal(unit.rooted, 12);
+    assert.equal(restored.save().combat.enemies[enemy.id].maxHp, unit.maxHp);
+  }
+  for (const invalid of [-1, 0, '10', null]) {
+    entry.maxHp = invalid;
+    await store.save(save);
+    assert.throws(() => store.load(), /no válida/);
+  }
+});
+
 test('la derrota del Cocodrilo da botín y experiencia acumulativa sin premiar invocaciones', async () => {
   const sewer = await map('cazal-sewers');
   const [boss] = cazalCombatants(sewer).filter(foe => foe.kind === 'sewerCrocodile');

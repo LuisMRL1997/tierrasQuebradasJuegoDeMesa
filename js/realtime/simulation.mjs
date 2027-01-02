@@ -63,10 +63,11 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const { hp, damage } = scaleEnemy(foe ? { hp: foe.hp, dmg: foe.dmg } : base, playerCount);
     const previous = combat.enemies?.[enemy.id];
     const spot = previous && space.free(previous.x, previous.z) ? previous : enemy;
+    const wounded = previous?.hp !== undefined && (previous.maxHp === undefined || previous.hp < previous.maxHp);
     return {
       ...enemy, x: spot.x, z: spot.z, name: foe?.name ?? base.name, team: 'enemy', y: space.ground(spot),
       radius: enemy.kind === 'rat' ? 0.19 : 0.24,
-      hp: Math.min(previous?.hp ?? hp, hp), maxHp: hp, damage, armor: foe?.armor ?? base.armor,
+      hp: wounded ? Math.min(previous.hp, hp) : hp, maxHp: hp, damage, armor: foe?.armor ?? base.armor,
       durability: Math.min(previous?.durability ?? Infinity, foe?.armorDur ?? base.armorDur),
       pattern: enemyPattern(enemy.kind, base.range > 1), side: index % 2 ? -1 : 1,
       speed: 1 + base.mobility * 0.35, ready: previous?.ready ?? 0, aim: FRONT, cooldowns: {}, savedAt: [],
@@ -629,7 +630,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         savedAt: [...hero.savedAt], cooldowns: { ...hero.cooldowns }, classCombat: classCombat.save(),
         effects: effects.save(), engaged: [...engaged], heroStatus: conditions(hero),
         enemies: { ...combat.enemies, ...Object.fromEntries(units.filter(unit => unit.team === 'enemy' && !unit.summoned && unit.hp > 0)
-          .map(unit => [unit.id, { x: unit.x, z: unit.z, ...(unit.hp < unit.maxHp ? { hp: unit.hp } : {}), durability: unit.durability,
+          .map(unit => [unit.id, { x: unit.x, z: unit.z, maxHp: unit.maxHp,
+            ...(unit.hp < unit.maxHp ? { hp: unit.hp } : {}), durability: unit.durability,
             ready: unit.ready, ...(unit.nextSummon === undefined ? {} : { nextSummon: unit.nextSummon }), ...conditions(unit) }])) } },
       ...(loadout ? { loadout: structuredClone(loadout),
         armorDurability: { ...armorDurability, [loadout.armor]: hero.durability } } : {}),
