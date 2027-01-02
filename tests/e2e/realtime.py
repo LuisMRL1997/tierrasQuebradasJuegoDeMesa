@@ -15,11 +15,14 @@ SAVE_KEY = "tq:realtime:cazal:2"
 
 def ready(page):
     try:
-        page.wait_for_function("""() => !document.querySelector('footer').inert ||
-            document.querySelector('#callout').textContent.startsWith('No se pudo')""", timeout=90000)
+        state = page.wait_for_function("""() => {
+            if (document.querySelector('#callout')?.textContent.startsWith('No se pudo'))
+                return document.querySelector('#status').textContent || 'Cazal no arrancó';
+            if (document.querySelector('footer')?.inert === false) return true;
+        }""", timeout=90000).json_value()
     except Exception as error:
-        raise AssertionError(f"Cazal no arrancó: {page.locator('#callout').inner_text()} {page.locator('#status').inner_text()}") from error
-    assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
+        raise AssertionError(f"Cazal no arrancó en {page.url}") from error
+    assert state is True, state
 
 
 def create_hero(page, name, screenshot=False, weapon=None):
@@ -37,6 +40,8 @@ def create_hero(page, name, screenshot=False, weapon=None):
 
 def checkpoint(page, origin, scene, x, z, loot=None):
     # Seed a synthetic checkpoint without changing a live session's revision.
+    slot = page.evaluate("() => new URLSearchParams(location.search).get('partida')")
+    key = f"{SAVE_KEY}:partida:{slot}" if slot and slot != "anterior" else SAVE_KEY
     page.goto("about:blank")
     page.route("**/rt4-checkpoint", lambda route: route.fulfill(
         content_type="text/html", body="<!doctype html><title>Prueba RT-4</title>"))
@@ -54,10 +59,11 @@ def checkpoint(page, origin, scene, x, z, loot=None):
             save.progress ??= { level: 1, upgrade: 0, tp: 0, bonuses: {}, loot: [], searched: [], talents: [] };
             save.progress.tp = 1;
             save.progress.loot = loot;
+            if (save.combat) save.combat.combatUntil = 0;
         }
         localStorage.setItem(key, JSON.stringify(save));
-    }""", [SAVE_KEY, scene, x, z, loot])
-    page.goto(f"{origin}/realtime.html")
+    }""", [key, scene, x, z, loot])
+    page.goto(f"{origin}/realtime.html" + (f"?partida={slot}" if slot else ""))
     ready(page)
 
 
@@ -108,7 +114,7 @@ def run(browser, origin, name, viewport, mobile=False):
     expect(page.locator("#scenario-title")).to_have_text("Oficina de Alveric")
     checkpoint(page, origin, "cazal-streets", -2, 0)
     expect(page.locator("canvas")).to_be_visible()
-    expect(page.get_by_label("Clase", exact=True)).to_have_count(0)
+    expect(page.get_by_label("Clase", exact=True)).to_be_hidden()
     if mobile:
         expect(page.locator("#stick")).to_be_visible()
         expect(page.locator("#aim-stick")).to_be_visible()
@@ -138,7 +144,7 @@ def run(browser, origin, name, viewport, mobile=False):
         page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
         expect(page.locator("#class-name")).to_have_text("Alba · Arcanista")
         assert page.evaluate("() => document.querySelector('#fv').value < document.querySelector('#fv').max")
-    checkpoint(page, origin, "cazal-streets", -2, 0, [{"category": "relic", "key": "willAmulet"}])
+    checkpoint(page, origin, "alveric-office", 1.4, -0.4, [{"category": "relic", "key": "willAmulet"}])
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     panel = page.get_by_role("dialog", name="Equipo, talentos y reliquias")
     page.locator("#open-loadout").click()
@@ -177,7 +183,7 @@ def mystic(browser, origin):
     page.get_by_role("button", name="En solitario").click()
     page.get_by_role("button", name="Elegir clase inicial").click()
     page.get_by_role("button", name="Místico").click()
-    page.wait_for_url("**/realtime.html?clase=mistico")
+    page.wait_for_url("**/realtime.html?nueva=1&clase=mistico")
     create_hero(page, "Bruma")
     expect(page.locator("#class-name")).to_have_text("Bruma · Místico")
     checkpoint(page, origin, "cazal-streets", 0, 1.4)
@@ -186,6 +192,15 @@ def mystic(browser, origin):
     page.keyboard.press("Digit2")
     expect(page.locator("#skills button").nth(1)).to_have_attribute("data-wait", "true")
     expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
+    page.locator('a[href="?partidas=1"]').click()
+    expect(page.get_by_role("button", name="Continuar última partida")).to_be_visible()
+    expect(page.get_by_role("button", name="Cargar Bruma", exact=False)).to_be_visible()
+    page.get_by_role("button", name="Nueva partida").click()
+    create_hero(page, "Iria")
+    expect(page.locator("#scenario-title")).to_have_text("Oficina de Alveric")
+    page.locator('a[href="?partidas=1"]').click()
+    expect(page.get_by_role("button", name="Cargar Bruma", exact=False)).to_be_visible()
+    expect(page.get_by_role("button", name="Cargar Iria", exact=False)).to_be_visible()
     assert not errors, errors
     context.close()
 

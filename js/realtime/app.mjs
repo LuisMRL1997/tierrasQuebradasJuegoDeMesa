@@ -69,7 +69,7 @@ async function start() {
     await store.save({ character: hero, defeated: [], coins: 0, campaign: createCampaign(hero.name) });
   });
   library.select(slot);
-  if (slot !== 'anterior') history.replaceState(null, '', `?partida=${slot}`);
+  if (slot !== 'anterior' || query.has('partida')) history.replaceState(null, '', `?partida=${slot}`);
   const { cls, name, appearance } = character;
   const progress = saved.progress ?? newProgress();
   const attributes = effectiveAttributes(character, progress);
@@ -253,6 +253,7 @@ async function start() {
     const snapshot = snapshotGame();
     delete snapshot.hero;
     snapshot.combat.heroStatus = {};
+    snapshot.combat.grenades = [];
     snapshot.campaign = { ...campaign, scenario: CAZAL_START };
     if (await persist(snapshot)) {
       invalidSave = true;
@@ -280,7 +281,10 @@ async function start() {
       pointer.set((x - box.left) * 2 / box.width - 1, 1 - (y - box.top) * 2 / box.height);
       ray.setFromCamera(pointer, view.camera);
       ground.constant = -game.hero.y;
-      return ray.ray.intersectPlane(ground, hit) && { x: hit.x - game.hero.x, z: hit.z - game.hero.z };
+      if (!ray.ray.intersectPlane(ground, hit)) return;
+      const dx = hit.x - game.hero.x;
+      const z = hit.z - game.hero.z;
+      return { x: dx, z, distance: Math.hypot(dx, z) };
     },
     screenVector: (x, z) => ({ x: (x + z) * Math.SQRT1_2, z: (z - x) * Math.SQRT1_2 })
   });
@@ -346,6 +350,7 @@ async function start() {
         if (pendingCheckpoint) await pendingCheckpoint.result;
         const snapshot = snapshotGame();
         snapshot.campaign = next.state;
+        snapshot.combat.grenades = [];
         Object.assign(snapshot.hero, { x: next.spawn.x, z: next.spawn.z });
         if (await persist(snapshot)) {
           leaving = true;

@@ -28,6 +28,13 @@ RT conserva la protección, durabilidad, destrucción de armadura, penetración 
 - Los efectos de hacha, martillo, robo, desgarro y crítico usan la potencia del catálogo. Colmillo y Corona invocan criaturas aliadas; Mandíbula inmoviliza al primer enemigo superviviente que recibe daño y Corazón restaura hasta 2 FV al cruzar el 50 %.
 - Los disparos y rayos consultan la superficie y los sólidos elevados al nivel del disparo. Las plataformas pintadas siguen siendo un campo de altura: los pisos transitables superpuestos y la puntería en pendiente no están implementados.
 
+## Auditoría de fidelidad en Cazal
+
+- El Príncipe Rata mantiene 5 PS, 3 de daño y armadura de 1 protección y 3 durabilidad. Su grupo inicial tiene una rata más una por jugador; las invocadas permanecen mientras dure el encuentro. Los jefes y enemigos regionales seleccionan sus técnicas declaradas en `FOE_SKILLS`; la serpiente aplica veneno y el ladrón usa su ataque a distancia, no una técnica adicional que su ficha no declara.
+- Las arrojadizas usan el daño adicional y los alcances relativos del catálogo. Rebuscar y Recolector alimentan el contador de cuchillos cada 12 segundos de combate. La acción física inicial y las mejoras de rango de estos talentos siguen pendientes.
+- Granada mágica detona en el punto apuntado, limitado por alcance y obstáculos, al cumplirse un turno. Rejuvenecimiento distribuye la curación en dos pulsos. El robot de reparación repara periódicamente al portador; no aplica durabilidad temporal adicional ni se instala en otros aliados en RT. Surf arrastra y golpea en la trayectoria, y Frenesí de desafío altera la prioridad de objetivo. Vínculo mantiene una copia aliada temporal separada del patrón enemigo de Imitar; no se ha migrado aún el presupuesto de rangos prestados.
+- Los guantes y botas usan la protección y Pericia del catálogo; cada punto de movimiento añade 0,2 de velocidad RT. No otorgan Fuerza ni Intelecto.
+
 ## Qué falta
 
-No se han migrado todos los repertorios o árboles de talentos, requisitos de rango, pasivas, efectos de armadura y auxiliares ni todas las reliquias. Los guantes y botas se conservan como botín, sin ranuras activas. El guardado conserva progreso de combate y efectos de estado; no restaura proyectiles, anticipaciones, barreras ni invocaciones en vuelo al recargar. No se implementó un nuevo capítulo para el barrio de la escuela ni modo cooperativo RT.
+No se han migrado todos los repertorios o árboles de talentos, requisitos de rango, pasivas, efectos de armadura y auxiliares ni todas las reliquias. El guardado conserva progreso de combate, recargas, estados y las granadas pendientes en la zona actual; no restaura proyectiles, anticipaciones, barreras ni invocaciones activas al recargar. No se implementó un nuevo capítulo para el barrio de la escuela ni modo cooperativo RT.

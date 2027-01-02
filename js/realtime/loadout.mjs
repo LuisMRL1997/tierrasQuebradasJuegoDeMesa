@@ -23,8 +23,8 @@ const talentEffects = {
   aruspice: { rawFlesh: { lowHealthDamage: 1 }, renew: { renewal: 1 } },
   conjurador: { fire: { attributes: { maestria: 1, versatilidad: 1 }, summonBonus: 1 }, earth: { attributes: { aguante: 1, versatilidad: 1 } } },
   evocador: { evLead: { attributes: { agilidad: 1 }, speed: 0.15 }, evWallTal2: { guard: 1 } },
-  barbaro: { baStrength: { attributes: { fuerza: 1 } }, baAgility: { attributes: { agilidad: 1 } } },
-  encantador: { enGenius: { genius: true }, enDrones: { basicRate: 0.2 } },
+  barbaro: { baStrength: { attributes: { fuerza: 1 } }, baAgility: { attributes: { agilidad: 1 } }, baScavenge: {} },
+  encantador: { enGenius: { genius: true }, enDrones: { basicRate: 0.2 }, enCollector: {} },
   mistico: { power: { echoDamage: 2 }, vigor: { maxHp: 4 } }
 };
 

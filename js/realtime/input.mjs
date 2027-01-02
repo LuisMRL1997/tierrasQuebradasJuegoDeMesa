@@ -133,7 +133,7 @@ export function bindInput({ viewport, stick, aimStick, basic, skills, sprint, ge
       const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + touch.x + padMove.x;
       const z = Number(keys.has('KeyS')) - Number(keys.has('KeyW')) + touch.z + padMove.z;
       return {
-        ...screenVector(x, z), aimX: aim?.x, aimZ: aim?.z,
+        ...screenVector(x, z), aimX: aim?.x, aimZ: aim?.z, aimDistance: aim?.distance,
         attack: attack || keys.has('Space') || down[7],
         sprint: running || keys.has('ShiftLeft') || keys.has('ShiftRight') || down[10]
       };

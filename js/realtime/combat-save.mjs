@@ -8,7 +8,7 @@ export const validInventory = value => values(value, count);
 
 function validStatus(status) {
   return record(status) && Object.entries(status).every(([key, value]) => {
-    if (['burn', 'venom', 'bleed'].includes(key)) {
+    if (['burn', 'venom', 'bleed', 'renewal', 'repairBot'].includes(key)) {
       return record(value) && typeof value.owner === 'string' && nonnegative(value.power)
         && nonnegative(value.next) && count(value.remaining) && value.remaining > 0
         && Number.isFinite(value.interval) && value.interval > 0;
@@ -28,15 +28,19 @@ function validEnemy({ x, z, hp, maxHp, durability, ready, nextSummon, cooldowns,
 function validClass(value) {
   if (!record(value) || !count(value.charges) || !values(value.boosts, boost =>
     values(boost, nonnegative) && nonnegative(boost.until))) return false;
-  const { imprint } = value;
-  return imprint === undefined || (record(imprint) && ['arc', 'beam', 'projectile'].includes(imprint.type)
-    && nonnegative(imprint.range) && nonnegative(imprint.bonus)
-    && ['angle', 'speed'].every(key => imprint[key] === undefined || nonnegative(imprint[key])));
+  const validCopy = copy => record(copy) && ['arc', 'beam', 'projectile'].includes(copy.type)
+    && nonnegative(copy.range) && nonnegative(copy.bonus)
+    && ['angle', 'speed'].every(key => copy[key] === undefined || nonnegative(copy[key]));
+  return (value.imprint === undefined || validCopy(value.imprint))
+    && (value.link === undefined || (validCopy(value.link) && nonnegative(value.link.until)));
 }
 
 export function validCombat(value) {
   return record(value) && ['time', 'masteryReady', 'arcaneReady', 'blockReady', 'stamina', 'meter'].every(key => nonnegative(value[key]))
     && (value.combatUntil === undefined || nonnegative(value.combatUntil))
+    && (value.grenades === undefined || (Array.isArray(value.grenades) && value.grenades.every(item =>
+      record(item) && ['x', 'y', 'z'].every(key => Number.isFinite(item[key]))
+      && ['due', 'radius', 'damage'].every(key => nonnegative(item[key])))))
     && Array.isArray(value.savedAt) && value.savedAt.every(nonnegative) && values(value.cooldowns, nonnegative)
     && validClass(value.classCombat) && values(value.effects, nonnegative) && strings(value.engaged)
     && validStatus(value.heroStatus) && values(value.enemies, enemy => record(enemy) && validEnemy(enemy));

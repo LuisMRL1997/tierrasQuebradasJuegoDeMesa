@@ -30,11 +30,13 @@ export function periodic(unit, key, owner, power, time, remaining, interval = TU
 }
 
 export function tickStatus(unit, time, damage) {
-  for (const key of ['burn', 'venom', 'bleed']) {
-    const effect = unit[key];
-    if (!effect || effect.next > time || !unit.hp) continue;
-    damage(effect.owner, unit, effect.power);
-    if (--effect.remaining === 0) delete unit[key];
-    else effect.next += effect.interval;
-  }
+  for (const key of ['burn', 'venom', 'bleed']) tickPeriodic(unit, key, time, damage);
+}
+
+export function tickPeriodic(unit, key, time, apply) {
+  const effect = unit[key];
+  if (!effect || effect.next > time + 1e-7 || !unit.hp) return;
+  if (--effect.remaining === 0) delete unit[key];
+  else effect.next += effect.interval;
+  apply(effect.owner, unit, effect.power);
 }
