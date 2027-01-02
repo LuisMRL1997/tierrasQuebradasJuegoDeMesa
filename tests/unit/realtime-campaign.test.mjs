@@ -302,6 +302,25 @@ test('las técnicas de jefes regionales se anuncian durante la anticipación', a
   }
 });
 
+test('las técnicas regionales no aplican efectos secundarios si la armadura absorbe todo el daño', () => {
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  for (const [kind, status, wear] of [['thug', 'rooted', 1], ['knifer', 'bleed', 1], ['bruiser', null, 2]]) {
+    for (const armor of [0, 99]) {
+      const events = [];
+      const game = createSimulation({ map: arena, spawn: { x: 0, z: 0 },
+        enemies: [{ id: kind, kind, x: 0.7, z: 0, foe: { hp: 10, dmg: 2 } }],
+        onEvent: event => { if (event.kind === 'hit') events.push(event); } });
+      Object.assign(game.hero, { armor: armor || 1, durability: 5, savedAt: [] });
+      if (!armor) game.units[1].damage = 4;
+      while (!events.length && game.time < 2) game.advance(1 / 60);
+      assert.equal(events.length, 1, kind);
+      assert.equal(events[0].damage === 0, Boolean(armor), kind);
+      if (status) assert.equal(Boolean(game.hero[status]), !armor, kind);
+      assert.equal(game.hero.durability, 5 - (armor ? 1 : wear), kind);
+    }
+  }
+});
+
 test('la derrota del Cocodrilo da botín y experiencia acumulativa sin premiar invocaciones', async () => {
   const sewer = await map('cazal-sewers');
   const [boss] = cazalCombatants(sewer).filter(foe => foe.kind === 'sewerCrocodile');

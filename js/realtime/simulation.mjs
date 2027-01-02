@@ -184,6 +184,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     if (!attack.periodic) wearArmor(target, 1);
     const oldHp = target.hp;
     target.hp = Math.max(0, target.hp - damage);
+    const impact = { hpDamage: oldHp - target.hp };
     if (target === hero && damage > 0) {
       trigger('onDamaged', { owner, target, damage });
       trigger('onHealthThreshold', { target, previous: oldHp });
@@ -212,7 +213,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
           return true;
         }
       });
-      if (oldHp > damage && !target.hp) return true;
+      if (oldHp > damage && !target.hp) return impact;
     }
     if (owner.kind === 'serpent' && !attack.periodic && target.hp && target.armor > 0 && !target.durability && !target.venom) {
       periodic(target, 'venom', owner, 1, time, 3);
@@ -225,7 +226,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
     }
     if (target === hero && damage > 0) recovery = null;
-    if (target.hp !== 0) return true;
+    if (target.hp !== 0) return impact;
     if (target !== hero && !target.summoned && !defeated.has(target.id)) {
       defeated.add(target.id);
       if (owner.team === 'hero') trigger('onKill', { target });
@@ -237,7 +238,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
     }
     emit('death', { target: target.id, at: point(target) });
-    return true;
+    return impact;
   }
 
   function impacts(owner, from, aim, range, radius = 0) {
@@ -286,7 +287,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     return { ...to, y: space.ground(to) };
   }
 
-  function impactStatus(target, owner, skill) {
+  function impactStatus(target, owner, skill, impact) {
+    if (skill.technique && (!impact?.hpDamage || target.hp <= 0)) return;
     if (skill.wear) wearArmor(target, 1);
     if (skill.bleed && target.hp > 0) periodic(target, 'bleed', owner, 1, time, 2);
     applyImpactStatus(target, owner, skill, time);
@@ -334,8 +336,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       const { wall, hits } = impacts(owner, from, aim, skill.range);
       const hit = hits[0];
       to = along(from, aim, Math.min(wall, hit?.at ?? skill.range));
-      if (hit && hurt(owner, hit.target, attack)) {
-        impactStatus(hit.target, owner, skill);
+      const landed = hit && hurt(owner, hit.target, attack);
+      if (landed) {
+        impactStatus(hit.target, owner, skill, landed);
         if (skill.leech) heal(healingTarget(owner, 0), skill.leech);
       }
     } else if (skill.type === 'arc' || skill.type === 'area') {
@@ -348,7 +351,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (range > reach || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
         if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(angle))) continue;
         const landed = hurt(owner, target, attack);
-        if (landed) impactStatus(target, owner, skill);
+        if (landed) impactStatus(target, owner, skill, landed);
         if (skill.force && ray && target.hp > 0) {
           const sign = Math.sign(skill.force);
           space.dash(target, { x: ray.x * sign, z: ray.z * sign }, Math.abs(skill.force), units, barriers);
@@ -597,7 +600,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (shot.struck.has(target.id)) continue;
         shot.struck.add(target.id);
         const hit = hurt(shot.owner, target, shot.attack);
-        if (hit) impactStatus(target, shot.owner, shot.skill);
+        if (hit) impactStatus(target, shot.owner, shot.skill, hit);
         if (hit && shot.skill.heal) heal(healingTarget(shot.owner, 4), shot.skill.heal
           + (shot.owner.general ?? 0) + (shot.owner.single ?? 0));
         if (!shot.skill.piercing) {
