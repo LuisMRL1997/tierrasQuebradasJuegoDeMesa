@@ -246,8 +246,21 @@ test('Vínculo elige al aliado válido más cercano y sus ecos posteriores gasta
   assert.ok(game.cast('echo'));
   assert.equal(game.hero.fv, 1);
   assert.equal(events.find(event => event.skill === 'echo').type, 'projectile');
-  assert.ok(game.cast('echoBlow'));
-  assert.equal(game.hero.fv, 0);
+  assert.equal(game.cast('echoBlow'), false);
+  assert.equal(game.cast('echoCast'), false);
+  assert.equal(game.hero.fv, 1);
+  assert.equal(game.hero.cooldowns.echoBlow, undefined);
+  assert.equal(game.hero.cooldowns.echoCast, undefined);
+});
+
+test('Ataque y Magia imitados se habilitan al copiar un enemigo con Imitar', () => {
+  const game = start('mistico', { x: 1.2 });
+  assert.equal(game.cast('echoBlow'), false);
+  assert.equal(game.cast('echoCast'), false);
+  assert.ok(game.cast('imitate'));
+  const resumed = start('mistico', { save: game.save() });
+  assert.ok(resumed.cast('echoBlow'));
+  assert.ok(resumed.cast('echoCast'));
 });
 
 test('solo Arcanista y los Frenesís del Bárbaro pueden gastar un recurso distinto de FV', () => {

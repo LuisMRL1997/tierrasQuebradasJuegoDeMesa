@@ -29,7 +29,7 @@ export function createClassCombat(cls, saved = {}) {
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
     prepare(skill, time = 0) {
       if (link && link.until <= time) link = undefined;
-      const copied = skill.enemyCopy ? imprint ?? link : link ?? imprint;
+      const copied = skill.enemyCopy ? imprint : link ?? imprint;
       if ((skill.resource ?? 0) > charges || (skill.requiresImprint && !imprint) || (skill.copy && !copied)) return;
       if (!skill.copy) return skill;
       const type = skill.type === 'beam' ? copied.type : skill.type;
