@@ -49,14 +49,16 @@ def check_release(page):
         const counts = [];
         for (let round = 0; round < 3; round++) {
             for (const id of ['calle-cazal', 'interior', 'fundicion-cazal', 'entorno-natural',
-                'cazal-streets', 'cazal-sewers@camara-serpientes', 'cazal-warehouse', 'cazal-mafia-house@despacho']) {
+                'cazal-streets', 'cazal-sewers@camara-serpientes', 'cazal-warehouse', 'cazal-mafia-house@despacho',
+                'cazal-rat-caves@madriguera']) {
                 await scenery.update(id, 0, [{ x: 2, y: 2 }]);
                 renderer.render(scene, camera);
                 const expected = {
                     'cazal-streets': 'cazal-ground:',
                     'cazal-sewers@camara-serpientes': 'sewer-ground',
                     'cazal-warehouse': 'interior-arena-floor',
-                    'cazal-mafia-house@despacho': 'interior-arena-floor'
+                    'cazal-mafia-house@despacho': 'interior-arena-floor',
+                    'cazal-rat-caves@madriguera': 'cave-ground'
                 }[id];
                 if (expected && !scenery.root.getObjectByProperty('name', expected)) {
                     let found = false;

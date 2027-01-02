@@ -152,6 +152,34 @@ def switch_party_in_caves(page):
     page.select_option("#party-select", "demo")
     entered(page, "cazal-rat-caves")
     assert page.evaluate("() => window.scenarioExplorer.story.participants.length") == 3
+    assert page.evaluate("""async () => {
+        const [{ loadMap }, { buildMap }, { explorationPresentation }] = await Promise.all([
+            import('/js/scenarios3d/registry.mjs'), import('/js/scenarios3d/builder.mjs'),
+            import('/js/scenarios3d/exploration-presentation.mjs')
+        ]);
+        const map = await loadMap('cazal-rat-caves');
+        const plain = await buildMap(map);
+        const presentation = explorationPresentation(map);
+        const dressed = await buildMap(map, { presentation });
+        try {
+            if (plain.root.getObjectByName('cave-ground') || presentation.lighting.sky !== '#000000') return false;
+            const motes = dressed.root.getObjectByName('cave-motes');
+            presentation.update(0.1, 'full');
+            if (!motes.visible || motes.geometry.drawRange.count !== 72) return false;
+            presentation.update(0.1, 'reduced');
+            if (!motes.visible || motes.geometry.drawRange.count >= 72) return false;
+            presentation.update(0.1, 'off');
+            if (motes.visible) return false;
+            const wall = dressed.occluders[0];
+            dressed.fade(wall, true);
+            if (!wall.group.children[0].material.transparent) return false;
+            dressed.fade(wall, false);
+            return !wall.group.children[0].material.transparent;
+        } finally {
+            plain.dispose();
+            dressed.dispose();
+        }
+    }""")
 
 
 def textured_model():
