@@ -1,3 +1,5 @@
+import { validLoadout } from './loadout.mjs';
+
 export const SAVE_KEY = 'tq:realtime:cazal:1';
 
 export class RealtimeSaveConflict extends Error {}
@@ -7,6 +9,12 @@ function validHero(hero) {
     && Number.isFinite(hero.hp) && hero.hp >= 0
     && Number.isFinite(hero.fv) && hero.fv >= 0
     && Number.isSafeInteger(hero.durability) && hero.durability >= 0;
+}
+
+function validArmorDurability(values) {
+  return values && typeof values === 'object' && !Array.isArray(values)
+    && Object.entries(values).every(([id, value]) => /^(0|[1-9]\d*)$/.test(id)
+      && Number.isSafeInteger(value) && value >= 0);
 }
 
 export function createRealtimeStore(storage, cls = 'arcanista', locks) {
@@ -22,7 +30,12 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks) {
       const state = JSON.parse(raw);
       if (!state || !Array.isArray(state.defeated) || !state.defeated.every(id => typeof id === 'string')
         || !Number.isSafeInteger(state.coins) || state.coins < 0
-        || (Object.hasOwn(state, 'hero') && !validHero(state.hero))) throw new Error('Partida experimental no válida.');
+        || (Object.hasOwn(state, 'hero') && !validHero(state.hero))
+        || (Object.hasOwn(state, 'loadout') && !validLoadout(state.loadout))
+        || (Object.hasOwn(state, 'armorDurability') && !validArmorDurability(state.armorDurability))
+        || (Object.hasOwn(state, 'stagnantUsed') && typeof state.stagnantUsed !== 'boolean')) {
+        throw new Error('Partida experimental no válida.');
+      }
       revision = raw;
       return state;
     },

@@ -7,6 +7,8 @@ import { createView } from '../scenarios3d/view.mjs';
 import { cazalCombatants } from './cazal.mjs';
 import { bindInput } from './input.mjs';
 import { KITS } from './kits.mjs';
+import { SESSION_ATTRIBUTES } from './loadout.mjs';
+import { bindLoadoutPanel } from './loadout-panel.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
 import { createRealtimeStore, RealtimeSaveConflict } from './store.mjs';
@@ -48,7 +50,7 @@ async function start() {
   }
   const map = await loadMap('cazal-streets');
   const view = createView(viewport, { presentationFor: explorationPresentation });
-  const visual = realtimePresentation(view, motion.matches, kit.weapon, document);
+  const visual = realtimePresentation(view, motion.matches, cls, document);
   const reducedEffects = $('reduced-effects');
   const setEffects = () => {
     const reduced = motion.matches || reducedEffects.checked;
@@ -88,7 +90,7 @@ async function start() {
   const game = createSimulation({
     map, spawn: map.spawns.find(point => point.id === 'plaza'), enemies: cazalCombatants(map, cls), save: saved,
     cls, weapon: kit.weapon, skills: kit.skills, initialBars: kit.bars,
-    attributes: { aguante: 3, espiritu: 3, pericia: 10, agilidad: 3, suerte: 3 },
+    enableLoadout: true, attributes: SESSION_ATTRIBUTES,
     onEvent(event) {
       visual.event(event, game.time);
       if (event.kind === 'cast' && event.actor === 'hero') {
@@ -120,6 +122,10 @@ async function start() {
       }
     }
   });
+  if (game.loadoutWarning) {
+    invalidSave = true;
+    report(`${game.loadoutWarning} Se conserva el guardado; no se escribirán los cambios de esta sesión.`);
+  }
   checkpoint = JSON.stringify(game.save());
   function showDefeat() {
     announce('Has caído en las calles de Cazal.');
@@ -137,6 +143,7 @@ async function start() {
     if (!event.persisted) dispose();
   });
   try {
+    await visual.setHeroGear(game.hero, game.loadout);
     await Promise.all([view.show(map), visual.prepare(game.units)]);
   } catch (error) {
     if (!stopped) dispose();
@@ -152,7 +159,6 @@ async function start() {
     const label = document.createElement('label');
     label.textContent = `Ranura ${slot + 1}`;
     const select = document.createElement('select');
-    for (const [id, skill] of Object.entries(kit.skills)) select.add(new Option(skill.name, id));
     select.onchange = () => { if (game.assign(game.bar, slot, select.value)) persist(); };
     const input = document.createElement('input');
     input.value = String(slot + 1);
@@ -180,6 +186,14 @@ async function start() {
     $('bar').textContent = `Barra ${game.bar + 1}/${game.bars.length}`;
     assignments.forEach((select, slot) => { select.value = game.bars[game.bar][slot]; });
   }
+  function showLearned() {
+    const ids = game.loadout.learned;
+    for (const select of assignments) {
+      select.replaceChildren(...(ids.length ? ids.map(id => new Option(kit.skills[id].name, id)) : [new Option('Sin técnica', '')]));
+      select.disabled = ids.length === 0;
+    }
+    showBar();
+  }
   $('bar').onclick = swap;
   $('restart').onclick = async () => {
     const snapshot = game.save();
@@ -200,7 +214,7 @@ async function start() {
   const hit = new THREE.Vector3();
   const input = bindInput({
     viewport, stick: $('stick'), aimStick: $('aim-stick'), basic: $('basic'), skills, sprint: $('sprint'), hotkeys, swap, useItem,
-    fire: game.request,
+    fire: game.request, blocked: () => $('loadout').open,
     getAim(x, y) {
       const box = viewport.getBoundingClientRect();
       pointer.set((x - box.left) * 2 / box.width - 1, 1 - (y - box.top) * 2 / box.height);
@@ -209,6 +223,22 @@ async function start() {
       return ray.ray.intersectPlane(ground, hit) && { x: hit.x - game.hero.x, z: hit.z - game.hero.z };
     },
     screenVector: (x, z) => ({ x: (x + z) * Math.SQRT1_2, z: (z - x) * Math.SQRT1_2 })
+  });
+  const equipmentDialog = $('loadout');
+  bindLoadoutPanel({
+    dialog: equipmentDialog, open: $('open-loadout'), game, cls, attributes: SESSION_ATTRIBUTES, skills: kit.skills,
+    onOpen() {
+      game.suspend();
+      input.clear();
+    },
+    onApply(old, next) {
+      showLearned();
+      readout();
+      if (['weapon', 'armor', 'offhand'].some(key => old[key] !== next[key])) {
+        visual.setHeroGear(game.hero, next).catch(() => report('No se pudo mostrar el nuevo equipo en 3D.'));
+      }
+      persist();
+    }
   });
   const readout = () => {
     const { hero, recovery } = game;
@@ -219,21 +249,26 @@ async function start() {
     }
     $('coins').textContent = `${game.coins} monedas · ${game.units.filter(unit => unit.team === 'enemy' && unit.hp > 0).length} rivales`;
     $('armor').textContent = `Armadura: ${hero.durability}/${hero.maxDurability} · Salvamentos: ${hero.savedAt.filter(at => at <= game.time).length}`;
+    const resource = game.classResource;
+    $('class-resource').textContent = `${resource.name}: ${resource.value}/${resource.max}`;
     $('progress').hidden = !recovery;
     if (recovery) $('progress').value = (game.time - recovery.start) / (recovery.end - recovery.start);
     game.bars[game.bar].forEach((id, index) => {
       const skill = kit.skills[id];
       const wait = Math.max(0, (hero.cooldowns[id] ?? 0) - game.time);
-      const text = `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : skill.fv + ' FV'}`;
+      const cost = [skill?.fv && `${skill.fv} FV`, skill?.resource && `${skill.resource} ${resource.name}`].filter(Boolean).join(' + ');
+      const text = skill ? `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : cost}`
+        : `${hotkeys[index].at(-1)} · Sin técnica`;
       if (skills[index].textContent !== text) skills[index].textContent = text;
-      skills[index].dataset.wait = String(wait > 0 || hero.fv < skill.fv || Boolean(recovery));
+      skills[index].disabled = !skill;
+      skills[index].dataset.wait = String(!skill || wait > 0 || hero.fv < skill.fv || resource.value < (skill.resource ?? 0) || Boolean(recovery));
     });
     for (const [key, item] of Object.entries(items)) {
       item.textContent = recovery?.id === key ? `Cancelar ${ITEM_NAMES[key]}` : key === 'rest' ? ITEM_NAMES[key]
         : `${ITEM_NAMES[key]} ×${game.inventory[key]}`;
     }
   };
-  showBar();
+  showLearned();
   readout();
   announce('Explora Cazal. Mantén a los rivales a distancia o esquiva su ataque al ver la señal roja.');
   if (game.hero.hp <= 0) showDefeat();
@@ -252,8 +287,8 @@ async function start() {
   });
   function tick(now) {
     const elapsed = last === undefined ? 0 : (now - last) / 1000;
-    last = now;
-    if (visible) {
+    last = equipmentDialog.open ? undefined : now;
+    if (visible && !equipmentDialog.open) {
       game.setIntent(input.read());
       input.flush();
       game.advance(elapsed);

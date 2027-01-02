@@ -14,7 +14,7 @@
 </head>
 <body>
   <header>
-    <div><small>TIERRAS QUEBRADAS · RT-2</small><h1>Calles de Cazal</h1></div>
+    <div><small>TIERRAS QUEBRADAS · RT-3</small><h1>Calles de Cazal</h1></div>
     <a href="index.html">Menú</a>
   </header>
   <main>
@@ -25,6 +25,7 @@
       <label>Voluntad <meter id="fv" min="0" max="1"></meter></label>
       <label>Resistencia <meter id="stamina" min="0" max="1"></meter></label>
       <small id="armor"></small>
+      <small id="class-resource"></small>
       <progress id="progress" max="1" value="0" aria-label="Recuperación" hidden></progress>
     </div>
     <p id="callout" role="status">Cargando las calles…</p>
@@ -50,7 +51,23 @@
       <label><input id="reduced-effects" type="checkbox"> Efectos reducidos</label>
       <div id="assignments"></div>
     </details>
+    <button id="open-loadout" type="button">Equipo, talentos y reliquias</button>
     <button id="restart" type="button" hidden>Volver al inicio de Cazal</button>
   </footer>
+  <dialog id="loadout" aria-labelledby="loadout-title">
+    <form>
+      <h2 id="loadout-title">Equipo, talentos y reliquias</h2>
+      <p data-loadout-summary></p>
+      <div class="loadout-gear" data-loadout-gear></div>
+      <fieldset class="loadout-choices" data-loadout-relics><legend>Reliquias</legend></fieldset>
+      <p data-loadout-relic-note></p>
+      <fieldset class="loadout-choices" data-loadout-learned><legend>Técnicas aprendidas</legend></fieldset>
+      <p data-loadout-error role="status"></p>
+      <div class="loadout-actions">
+        <button type="button" data-loadout-close>Cancelar</button>
+        <button type="submit">Aplicar equipo</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

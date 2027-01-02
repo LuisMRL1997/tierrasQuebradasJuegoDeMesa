@@ -91,8 +91,55 @@ def run(browser, origin, name, viewport, mobile=False):
         expect(page.locator("#coins")).to_contain_text("2 monedas")
         assert page.evaluate("() => document.querySelector('#fv').value < document.querySelector('#fv').max")
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
+    panel = page.get_by_role("dialog", name="Equipo, talentos y reliquias")
+    page.locator("#open-loadout").click()
+    expect(panel).to_be_visible()
+    panel.get_by_label("Talento").select_option("acSky")
+    panel.get_by_label("Arma", exact=True).select_option("3")
+    panel.get_by_label("Amuleto de la Voluntad").check()
+    expect(panel.get_by_label("Talento")).to_have_value("acSky")
     if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / f"rt2-{name}.png"), timeout=60000)
+        page.screenshot(path=str(Path(SHOTS) / f"rt3-equipo-{name}.png"), timeout=60000)
+    assert panel.evaluate("""panel => {
+        const action = panel.querySelector('[type=submit]').getBoundingClientRect();
+        return action.bottom <= innerHeight && action.right <= innerWidth;
+    }""")
+    panel.get_by_role("button", name="Aplicar equipo").click()
+    expect(panel).not_to_be_visible()
+    page.wait_for_function("""() => {
+        const kit = JSON.parse(localStorage.getItem('tq:realtime:cazal:1'))?.loadout;
+        return kit?.weapon === 3 && kit.talent === 'acSky' && kit.relics.includes('willAmulet');
+    }""")
+    if not mobile:
+        page.reload()
+        page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
+        page.locator("#open-loadout").click()
+        expect(panel.get_by_label("Arma", exact=True)).to_have_value("3")
+        expect(panel.get_by_label("Talento")).to_have_value("acSky")
+        expect(panel.get_by_label("Amuleto de la Voluntad")).to_be_checked()
+    assert not errors, errors
+    context.close()
+
+
+def mystic(browser, origin):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(origin)
+    page.get_by_role("button", name="En solitario").click()
+    page.get_by_role("button", name="Elegir otra clase").click()
+    page.get_by_role("button", name="Místico").click()
+    page.wait_for_url("**/realtime.html?clase=mistico")
+    page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
+    expect(page.locator("#class-name")).to_have_text("Místico")
+    page.keyboard.press("Digit1")
+    expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
+    if SHOTS:
+        page.screenshot(path=str(Path(SHOTS) / "rt3-mistico-combate.png"), timeout=60000)
+    page.keyboard.press("Digit2")
+    expect(page.locator("#skills button").nth(1)).to_have_attribute("data-wait", "true")
+    expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
     assert not errors, errors
     context.close()
 
@@ -106,11 +153,12 @@ def main():
             browser = playwright.chromium.launch(channel=os.getenv("PW_CHANNEL"), args=["--enable-unsafe-swiftshader"])
             run(browser, origin, "escritorio-1440x900", {"width": 1440, "height": 900})
             run(browser, origin, "tactil-390x844", {"width": 390, "height": 844}, mobile=True)
+            mystic(browser, origin)
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
-    print("RT-2: campaña de Cazal, un héroe, recursos, recarga y controles en escritorio y táctil OK")
+    print("RT-3: Cazal, un héroe, equipo persistente, Místico y controles en escritorio y táctil OK")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { createAssetCache } from '../combat3d/asset-cache.mjs';
-import { characterPresets } from '../characters3d/presets.mjs';
+import { mergeAppearanceWithGear } from '../characters3d/appearance-contract.mjs';
 import { createActor } from '../scenarios3d/actors.mjs';
 import { createGameEffects } from '../vfx3d/catalog.mjs';
 import { createVfxStage } from '../vfx3d/stage.mjs';
@@ -15,7 +15,7 @@ const position = ({ x, y = 0, z }, lift = 0) => new THREE.Vector3(x, y + lift, z
 const creatureAttack = { rat: 'rodent_attack', serpent: 'serpent_attack', sewerCrocodile: 'crocodile_attack' };
 const creatureHit = { rat: 'rodent_hit', serpent: 'serpent_hit', sewerCrocodile: 'crocodile_hit' };
 
-export function realtimePresentation(view, reduced, weapon, document) {
+export function realtimePresentation(view, reduced, cls, document) {
   const loader = createAssetCache();
   const group = new THREE.Group();
   view.scene.add(group);
@@ -34,6 +34,8 @@ export function realtimePresentation(view, reduced, weapon, document) {
   const fx = createVfxStage({ scene: view.scene, getUnit: id => actors.get(id), quality: 'medium', reduced });
   const feedback = createCombatFeedback(group, document, reduced);
   let disposed = false;
+  let heroModel;
+  let gearRevision = 0;
 
   function place(unit, actor, turn = 1) {
     actor.root.position.set(unit.x, unit.y, unit.z);
@@ -46,8 +48,7 @@ export function realtimePresentation(view, reduced, weapon, document) {
     const hero = unit.id === 'hero';
     actors.set(unit.id, null);
     try {
-      const heroWeapon = { axe: 'hacha_mano', ranged: 'pistola' }[weapon] ?? 'machete_industrial';
-      const model = hero ? { ...characterPresets.explorador_ligero, weapon: heroWeapon, offhand: 'none' } : unit.model;
+      const model = hero ? heroModel : unit.model;
       const actor = await createActor(model, loader, { hero });
       if (disposed || !actors.has(unit.id)) return actor.dispose();
       place(unit, actor);
@@ -85,6 +86,22 @@ export function realtimePresentation(view, reduced, weapon, document) {
 
   return {
     prepare: units => Promise.all(units.map(add)),
+    async setHeroGear(hero, { weapon, armor, offhand }) {
+      heroModel = mergeAppearanceWithGear(undefined, { cls, weapon, offhand, gear: { armor } });
+      const previous = actors.get(hero.id);
+      if (!previous) return;
+      const revision = ++gearRevision;
+      const actor = await createActor(heroModel, loader, { hero: true });
+      if (disposed || revision !== gearRevision) {
+        actor.dispose();
+        return;
+      }
+      place(hero, actor);
+      actor.mark(true);
+      actors.set(hero.id, actor);
+      group.add(actor.root);
+      previous.dispose();
+    },
     setReduced(value) {
       reduced = value;
       feedback.setReduced(value);
