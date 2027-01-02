@@ -5,7 +5,7 @@ La campaña principal experimental abre las Calles de Cazal directamente. Los en
 ## Ejecutar y jugar
 
 1. En `feature/migracion-tiempo-real`, ejecuta `python servir.py` y abre `http://127.0.0.1:8000`.
-2. Entra en **En solitario → Campaña**. Mantén pulsado el ataque básico para repetirlo; los ataques de rivales muestran una señal roja antes del impacto.
+2. Entra en **En solitario → Campaña**. Mantén pulsado el clic en la escena, Espacio o el gatillo para repetir el ataque básico; en táctil, pulsa el botón de ataque. Los ataques de rivales muestran una señal roja antes del impacto.
 3. Cambia de clase desde la cabecera. Abre **Controles y barras** para asignar cualquier técnica disponible a las cuatro ranuras de la barra actual y cambiar sus teclas. Las tres barras comparten los tiempos de reutilización por técnica.
 4. En **Suministros**, pulsa otra vez el mismo objeto para cancelar una acción pendiente. Pan, agua, descanso y reparación ralentizan al héroe e impiden correr o atacar. Recibir daño cancela sin gastar el objeto; se consume solo al completar. Las pociones son inmediatas.
 
@@ -44,8 +44,10 @@ La campaña principal experimental abre las Calles de Cazal directamente. Los en
 
 ## Verificación
 
-- `node scripts/ci/check-line-limits.mjs`
-- `node pruebas.cjs` (incluye pruebas RT y los casos anteriores por turnos sin cambiar sus expectativas de combate).
-- `mkdir -p /home/ubuntu/rt1-screenshots` y `TQ_RT_SCREENSHOTS=/home/ubuntu/rt1-screenshots python3 -u tests/e2e/realtime.py`. Guarda `rt1-escritorio-1440x900.png` y `rt1-tactil-390x844.png`; Chromium con emulación táctil no sustituye una prueba en un teléfono.
+- `node scripts/ci/check-line-limits.mjs`: límites aprobados.
+- `node pruebas.cjs`: 1561 pruebas aprobadas, 0 fallos. Incluye 14 pruebas RT y los casos anteriores por turnos, sin cambiar sus expectativas de combate.
+- `mkdir -p /home/ubuntu/rt1-screenshots` y `TQ_RT_SCREENSHOTS=/home/ubuntu/rt1-screenshots python3 -u tests/e2e/realtime.py`: aprobó en ambos tamaños. Guarda `rt1-escritorio-1440x900.png` y `rt1-tactil-390x844.png`. El recorrido verifica la entrada, el lanzamiento de técnicas, la recompensa en escritorio y el cambio de barra; no sustituye la prueba de gestos y mando en hardware físico.
+- `python3 -u tests/e2e/campaign.py` y `python3 -u tests/e2e/expedition.py`: aprobados por la ruta **Archivo por turnos**.
+- `python3 -u tests/e2e/exploration.py` no completó el recorrido: esperaba +100 XP y recibió +50. Reproduje la misma discrepancia en la base `a4491f0943815aad6a340ef591af03d4a49beb76`, sin RT-1; no cambié esa expectativa en esta rama.
 
 Los recorridos antiguos de campaña, expedición y exploración entran por **Archivo por turnos**. Es un cambio de navegación deliberado, no de reglas ni de datos.

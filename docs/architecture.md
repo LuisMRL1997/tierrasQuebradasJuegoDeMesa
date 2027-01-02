@@ -10,6 +10,8 @@ Este documento describe la arquitectura actual. Las reglas para trabajar están 
 
 `index.html` es el punto de entrada en la raíz y carga `js/main.mjs`. El servidor de desarrollo es `servir.py`; no usar `python -m http.server`, porque en Windows puede servir `.mjs` como `text/plain`.
 
+En la rama experimental, **Campaña** abre `realtime.html`. Su simulación de paso fijo no depende de la escena 3D y guarda con un espacio de claves independiente. **Archivo por turnos** mantiene el acceso a las partidas anteriores; véase la [arquitectura y guía de RT-1](fase-rt-1-combate-tiempo-real.md).
+
 `js/main.mjs` es el arranque del navegador:
 
 - Crea el marco y las vistas de navegador: `Shell`, `CombatPlayback`, `BattleView`, `SettingsMenu`, `HomeMenu`, `library`, `Creator` y `SaveRepository`.
