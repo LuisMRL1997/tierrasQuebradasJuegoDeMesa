@@ -24,12 +24,12 @@ function sink(object) {
 }
 
 // «walls» son casillas del motor; la geometría nunca añade ni quita ninguna.
-export function composeBattle(map, walls) {
+export function composeBattle(map, walls, { preserveElevation = [] } = {}) {
   const region = regionOf(map);
   const declared = new Map((map.combat.obstacles ?? []).map(item => [`${item.column},${item.row}`, item.kind]));
   const { objects: visible, covered } = combatDecor(map, walls);
   const decor = visible.filter(object => !OVERHEAD.has(object.type));
-  const objects = decor.map(sink);
+  const objects = decor.map(object => preserveElevation.includes(object.type) ? object : sink(object));
   const tiles = new Map();
   for (const { x, y } of walls) {
     const key = `${x},${y}`;

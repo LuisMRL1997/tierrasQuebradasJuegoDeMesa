@@ -40,6 +40,7 @@ def check_release(page):
     counts = page.evaluate("""async () => {
         const THREE = await import('three');
         const { createScenery } = await import('/js/combat3d/scenery.mjs');
+        const { terrainAt } = await import('/js/scenarios3d/collision.mjs');
         const renderer = new THREE.WebGLRenderer();
         const scene = new THREE.Scene();
         const camera = new THREE.OrthographicCamera(-20, 20, 20, -20, 0.1, 100);
@@ -64,6 +65,18 @@ def check_release(page):
                     let found = false;
                     scenery.root.traverse(object => { found ||= object.name.startsWith(expected); });
                     if (!found) throw new Error(`No se encontró el suelo de ${id}`);
+                }
+                if (id === 'cazal-rat-caves@madriguera') {
+                    const pools = scenery.root.getObjectsByProperty('name', 'cave-pool');
+                    if (pools.length !== 2) throw new Error('Faltan los charcos de la arena');
+                    for (const pool of pools) {
+                        const surface = new THREE.Box3().setFromObject(pool);
+                        const { x, z } = pool.parent.position;
+                        const floor = terrainAt(scenery.current.map, x, z).elevation;
+                        if (!(surface.min.y >= floor && surface.max.y > floor && surface.max.y < floor + 0.05)) {
+                            throw new Error('El charco no está a ras del suelo de la arena');
+                        }
+                    }
                 }
             }
             counts.push([renderer.info.memory.geometries, renderer.info.memory.textures, scene.children.length]);
