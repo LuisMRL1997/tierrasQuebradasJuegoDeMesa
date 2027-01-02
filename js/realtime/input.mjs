@@ -4,21 +4,29 @@ const clampStick = (x, z) => {
 };
 
 export function bindInput({ viewport, stick, basic, skills, sprint, getAim, screenVector, fire, swap, hotkeys, useItem }) {
+  const win = viewport.ownerDocument.defaultView;
   const keys = new Set();
   let stickId;
   let aimId;
   let touch = { x: 0, z: 0 };
   let aim;
+  let mousePoint;
   let attack = false;
   let running = false;
   let previousPad = [];
   let queued = [];
-  const setAim = (x, y) => { aim = getAim(x, y) ?? aim; };
+  const pointAim = ({ clientX, clientY, pointerType }) => {
+    if (pointerType === 'mouse') mousePoint = [clientX, clientY];
+    else {
+      mousePoint = undefined;
+      aim = getAim(clientX, clientY) ?? aim;
+    }
+  };
   const setSprint = next => {
     running = next;
     sprint.setAttribute('aria-pressed', String(next));
   };
-  window.addEventListener('keydown', event => {
+  win.addEventListener('keydown', event => {
     if (event.target.closest?.('input, select, textarea') || event.ctrlKey || event.metaKey || event.altKey) return;
     keys.add(event.code);
     if (event.repeat) return;
@@ -30,8 +38,8 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     else if (event.code !== 'Space') return;
     event.preventDefault();
   });
-  window.addEventListener('keyup', event => keys.delete(event.code));
-  window.addEventListener('blur', () => {
+  win.addEventListener('keyup', event => keys.delete(event.code));
+  win.addEventListener('blur', () => {
     keys.clear();
     attack = false;
     queued = [];
@@ -41,11 +49,11 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     if (event.button !== 0) return;
     viewport.setPointerCapture(event.pointerId);
     aimId = event.pointerId;
-    setAim(event.clientX, event.clientY);
+    pointAim(event);
     if (event.pointerType === 'mouse') attack = true;
   });
   viewport.addEventListener('pointermove', event => {
-    if (event.pointerType === 'mouse' || aimId === event.pointerId) setAim(event.clientX, event.clientY);
+    if (event.pointerType === 'mouse' || aimId === event.pointerId) pointAim(event);
   });
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) viewport.addEventListener(type, event => {
     if (aimId !== event.pointerId) return;
@@ -79,7 +87,7 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
     });
     button.addEventListener('pointerup', event => {
       if (start?.pointerId !== event.pointerId) return;
-      if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 12) setAim(event.clientX, event.clientY);
+      if (Math.hypot(event.clientX - start.clientX, event.clientY - start.clientY) > 12) pointAim(event);
       start = null;
       queued.push(slot - 1);
     });
@@ -90,7 +98,7 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
 
   return {
     read() {
-      const pad = Array.from(navigator.getGamepads?.() ?? []).find(Boolean);
+      const pad = Array.from(win.navigator.getGamepads?.() ?? []).find(Boolean);
       const down = pad?.buttons.map(button => button.pressed) ?? [];
       const fresh = index => down[index] && !previousPad[index];
       if (fresh(4)) swap();
@@ -98,7 +106,10 @@ export function bindInput({ viewport, stick, basic, skills, sprint, getAim, scre
       previousPad = down;
       const padMove = clampStick(pad?.axes[0] ?? 0, pad?.axes[1] ?? 0);
       const padAim = clampStick(pad?.axes[2] ?? 0, pad?.axes[3] ?? 0);
-      if (padAim.x || padAim.z) aim = screenVector(padAim.x, padAim.z);
+      if (padAim.x || padAim.z) {
+        mousePoint = undefined;
+        aim = screenVector(padAim.x, padAim.z);
+      } else if (mousePoint) aim = getAim(...mousePoint) ?? aim;
       const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')) + touch.x + padMove.x;
       const z = Number(keys.has('KeyS')) - Number(keys.has('KeyW')) + touch.z + padMove.z;
       return {
