@@ -274,13 +274,11 @@ async function start() {
       view.focus.lerp(new THREE.Vector3(game.hero.x, terrainAt(map, game.hero.x, game.hero.z).elevation, game.hero.z),
         Math.min(1, dt * 9));
       const shake = visual.draw(game, dt);
-      view.focus.x += shake;
       view.render(dt, camera => {
         const from = camera.position.toArray();
         const to = [game.hero.x, game.hero.y + 0.65, game.hero.z];
         for (const item of view.built.occluders) view.built.fade(item, segmentHitsBox(from, to, item.min, item.max));
-      });
-      view.focus.x -= shake;
+      }, { cameraOffsetX: shake });
     }
     frame = requestAnimationFrame(tick);
   }
