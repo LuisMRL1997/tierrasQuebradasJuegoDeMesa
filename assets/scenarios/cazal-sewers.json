@@ -2328,7 +2328,7 @@
    "target": "cazal-streets",
    "spawn": "desde-alcantarillas"
   },
-  {"id":"paso-mantenimiento","x":16,"z":-17,"radius":1,"prompt":"Subir por el registro de mantenimiento","target":"cazal-streets","spawn":"desde-alcantarillas","hidden":true,"requires":["flag:registrado-registro-compuerta"]}
+  {"id":"paso-mantenimiento","x":16,"z":-19,"radius":1,"prompt":"Subir por el registro de mantenimiento","target":"cazal-streets","spawn":"desde-alcantarillas","hidden":true,"requires":["flag:registrado-registro-compuerta"]}
  ],
  "interactions": [
   {"id":"sello-canal","x":-12,"z":0,"radius":1.15,"prompt":"Examinar: Sello de tres ondas","title":"Sello de tres ondas","text":"Tres ondas idénticas a las del mercado marcan un listón junto al quiebro del muro.","kind":"clue","hidden":true,"effects":["set:sello-canal"]},

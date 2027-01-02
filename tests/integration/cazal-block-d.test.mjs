@@ -10,7 +10,7 @@ import { findPath } from '../../js/exploration/path.mjs';
 import { questReady } from '../../js/exploration/quest-progress.mjs';
 import { revealNearby } from '../../js/exploration/spatial-discovery.mjs';
 import { createState, parseState } from '../../js/exploration/state.mjs';
-import { discover, open, pass, visible } from '../../js/exploration/story.mjs';
+import { discover, nearest, open, pass, visible } from '../../js/exploration/story.mjs';
 import { createWalker } from '../../js/scenarios3d/collision.mjs';
 import { grantEncounterLoot } from '../../js/systems/encounter-loot.mjs';
 import { buildEncounter } from '../../js/systems/encounter-scaling.mjs';
@@ -169,4 +169,20 @@ test('releer el libro de cuentas recupera la pista en una partida anterior al en
   const reread = open(state, map, ledger).state;
   assert.equal(questReady(reread, 'precio-del-silencio'), true);
   assert.deepEqual(open(reread, map, ledger).state, reread);
+});
+
+test('el registro de las alcantarillas y el atajo se pueden accionar por separado', () => {
+  const map = maps['cazal-sewers'];
+  const cache = interaction(map, 'registro-compuerta');
+  const exit = map.transitions.find(door => door.id === 'paso-mantenimiento');
+  const state = discover(createState(map.id), map, cache).state;
+  assert.equal(nearest(state, map, cache).item, cache);
+  assert.equal(pass(state, map, exit).allowed, false);
+  const searched = { ...state, flags: ['registrado-registro-compuerta'] };
+  const walker = createWalker(map);
+  assert.equal(walker.free(exit.x, exit.z), true);
+  const path = findPath(map, walker, cache, exit);
+  assert.equal(nearest(searched, map, path.at(-1)).item, exit);
+  assert.equal(pass(searched, map, exit).allowed, true);
+  assert.equal(nearest(searched, map, cache).item, cache);
 });
