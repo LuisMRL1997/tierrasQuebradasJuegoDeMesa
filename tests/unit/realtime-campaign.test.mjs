@@ -13,6 +13,7 @@ import { createCharacter } from '../../js/realtime/character.mjs';
 import { SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
 import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
+import { RAT_PRINCE_SUMMON_COOLDOWN } from '../../js/realtime/timing.mjs';
 import { CAMPAIGN_SAVE_KEY, createRealtimeStore } from '../../js/realtime/store.mjs';
 
 const map = id => loadMap(id, async url => ({ ok: true, text: () => readFile(url, 'utf8') }));
@@ -175,6 +176,54 @@ test('recargar respeta el máximo anterior aunque el guardado incluya PS para un
     entry.maxHp = invalid;
     await store.save(save);
     assert.throws(() => store.load(), /no válida/);
+  }
+});
+
+test('el Príncipe Rata empieza con su manada e invoca sin premio cada 60 segundos', async () => {
+  const cave = await map('cazal-rat-caves');
+  const pack = cazalCombatants(cave, 10, 4).filter(unit => unit.encounter === 'principe-rata');
+  assert.equal(pack.filter(unit => unit.kind === 'rat').length, 5);
+  const prince = pack.find(unit => unit.kind === 'ratPrince');
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  const rewards = [];
+  const game = createSimulation({ map: arena, spawn: { x: 0, z: 0 }, playerCount: 4,
+    enemies: [{ ...prince, x: 0.9, z: 0 }], onEvent: event => { if (event.kind === 'reward') rewards.push(event); } });
+  const boss = game.units[1];
+  assert.deepEqual([boss.hp, boss.damage, boss.armor, boss.durability], [5, 3, 1, 3]);
+  game.hero.hp = game.hero.maxHp = 10000;
+  game.advance(1 / 60);
+  assert.equal(boss.nextSummon - game.time, RAT_PRINCE_SUMMON_COOLDOWN);
+  const summons = () => game.units.filter(unit => unit.summoned);
+  while (game.time < 59.9) game.advance(1 / 60);
+  assert.equal(summons().length, 0);
+  while (game.time < 125) game.advance(1 / 60);
+  assert.ok(summons().length >= 2);
+  const [rat] = summons();
+  assert.deepEqual([rat.hp, rat.damage, rat.due], [3, 1, undefined]);
+  rat.hp = 1;
+  rat.x = -0.7;
+  rat.z = 0;
+  game.setIntent({ aimX: -1, aimZ: 0 });
+  assert.ok(game.cast('basic'));
+  assert.equal(rat.hp, 0);
+  assert.equal(rewards.length, 0);
+  assert.equal(game.coins, 0);
+});
+
+test('las técnicas de jefes regionales se anuncian durante la anticipación', async () => {
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  for (const [kind, expected] of [['sewerCrocodile', ['Giro mortal', 'Mandíbula trituradora']],
+    ['mobster', ['Disparo a quemarropa', 'Bastonazo', 'Matasanos a sueldo']]]) {
+    const observed = [];
+    const game = createSimulation({ map: arena, spawn: { x: 0, z: 0 },
+      enemies: [{ id: kind, kind, x: 0.7, z: 0, foe: { hp: 24, dmg: 3 } }],
+      onEvent: event => { if (event.technique) observed.push(event.technique); } });
+    game.units[1].hp = 5;
+    game.units[1].rooted = 10;
+    game.hero.hp = game.hero.maxHp = 10000;
+    for (let frame = 0; frame < 360; frame++) game.advance(1 / 60);
+    for (const name of expected) assert.ok(observed.includes(name), name);
+    assert.ok(Object.keys(game.save().combat.enemies[kind].cooldowns).length >= expected.length);
   }
 });
 

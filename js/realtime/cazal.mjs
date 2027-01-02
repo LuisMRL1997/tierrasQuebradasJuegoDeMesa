@@ -8,14 +8,15 @@ const models = {
   mobster: 'alveric', sewerCrocodile: 'cocodrilo_alcantarillas', ratPrince: 'principe_rata'
 };
 
-export function cazalCombatants(map, level = 1) {
+export function cazalCombatants(map, level = 1, playerCount = 1) {
   const walker = createWalker(map);
   return map.interactions.flatMap(item => {
     const id = triggerOf(map, item);
     if (!id) return [];
     const definition = findEncounter(map, id);
     const stage = MAPS[definition.stage];
-    const { roster, reward } = definition.side ? sideEncounter(definition, [{ level }]) : {
+    const party = definition.side === 'ratPrince' ? Array.from({ length: playerCount }, () => ({ level })) : [{ level }];
+    const { roster, reward } = definition.side ? sideEncounter(definition, party) : {
       roster: Array.from({ length: stage.count }, () => ({
         foeKind: definition.stage === 0 ? 'thug' : 'knifer', name: definition.foe, hp: stage.hp, dmg: stage.dmg
       })),

@@ -18,9 +18,10 @@ function validStatus(status) {
   });
 }
 
-function validEnemy({ x, z, hp, maxHp, durability, ready, nextSummon, ...status }) {
+function validEnemy({ x, z, hp, maxHp, durability, ready, nextSummon, cooldowns, ...status }) {
   return Number.isFinite(x) && Number.isFinite(z) && (hp === undefined || nonnegative(hp)) && count(durability)
     && (maxHp === undefined || (Number.isFinite(maxHp) && maxHp > 0))
+    && (cooldowns === undefined || values(cooldowns, nonnegative))
     && nonnegative(ready) && (nextSummon === undefined || nonnegative(nextSummon)) && validStatus(status);
 }
 

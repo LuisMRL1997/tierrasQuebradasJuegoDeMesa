@@ -3,12 +3,12 @@ import { resolveProtectedDamage } from '../systems/damage-balance.mjs';
 import { BALANCE, DEFAULT_BARS, SKILLS, WEAPONS, scaleEnemy, unitStats } from './balance.mjs';
 import { createClassCombat } from './class-combat.mjs';
 import { fixedClock } from './clock.mjs';
-import { enemyPattern } from './enemy.mjs';
+import { enemyPattern, regionTechnique } from './enemy.mjs';
 import { createEffects } from './effects-engine.mjs';
 import { defaultLoadout, loadoutProfile, validateLoadout } from './loadout.mjs';
 import { along, circleImpact, createSpace, direction, distance } from './space.mjs';
 import { applyImpactStatus, canAct, canMove, periodic, preferTarget, speedMultiplier, tickStatus } from './status.mjs';
-import { COMBAT_COOLDOWN } from './timing.mjs';
+import { COMBAT_COOLDOWN, RAT_PRINCE_SUMMON_COOLDOWN } from './timing.mjs';
 
 const EPS = 1e-7;
 const FRONT = { x: 0, z: 1 };
@@ -60,7 +60,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   function makeEnemy(enemy, index) {
     const base = REGION_FOES[enemy.kind];
     const { foe } = enemy;
-    const { hp, damage } = scaleEnemy(foe ? { hp: foe.hp, dmg: foe.dmg } : base, playerCount);
+    const princePack = enemy.kind === 'ratPrince' || enemy.encounter === 'principe-rata' || enemy.summoner?.kind === 'ratPrince';
+    const { hp, damage } = princePack ? { hp: base.hp, damage: base.dmg }
+      : scaleEnemy(foe ? { hp: foe.hp, dmg: foe.dmg } : base, playerCount);
     const previous = combat.enemies?.[enemy.id];
     const spot = previous && space.free(previous.x, previous.z) ? previous : enemy;
     const wounded = previous?.hp !== undefined && (previous.maxHp === undefined || previous.hp < previous.maxHp);
@@ -70,7 +72,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       hp: wounded ? Math.min(previous.hp, hp) : hp, maxHp: hp, damage, armor: foe?.armor ?? base.armor,
       durability: Math.min(previous?.durability ?? Infinity, foe?.armorDur ?? base.armorDur),
       pattern: enemyPattern(enemy.kind, base.range > 1), side: index % 2 ? -1 : 1,
-      speed: 1 + base.mobility * 0.35, ready: previous?.ready ?? 0, aim: FRONT, cooldowns: {}, savedAt: [],
+      speed: 1 + base.mobility * 0.35, ready: previous?.ready ?? 0, aim: FRONT,
+      cooldowns: { ...previous?.cooldowns }, savedAt: [], home: { x: enemy.x, z: enemy.z },
       nextSummon: previous?.nextSummon, ...conditions(previous)
     };
   }
@@ -102,6 +105,19 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     engaged.add(id);
     trigger('onCombatStart', { summon: summonEquipmentAlly });
   };
+
+  function callBurrowRat(prince, aim) {
+    prince.nextSummon ??= time + RAT_PRINCE_SUMMON_COOLDOWN;
+    if (prince.nextSummon > time + EPS) return;
+    for (const heading of [{ x: -aim.z, z: aim.x }, { x: aim.z, z: -aim.x }, { x: -aim.x, z: -aim.z }, aim]) {
+      const spot = placement(prince, heading, { range: 0.8 }, 0.19);
+      if (!spot) continue;
+      units.push(makeEnemy({ ...spot, id: `rat-summon-${++sequence}`, kind: 'rat', model: 'rata_parda',
+        summoner: prince, summoned: true }, units.length));
+      prince.nextSummon = time + RAT_PRINCE_SUMMON_COOLDOWN;
+      return;
+    }
+  }
 
   function summonEquipmentAlly(kind) {
     const model = kind === 'rat' ? 'rata_parda' : 'serpiente_verde';
@@ -262,6 +278,12 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     return { ...to, y: space.ground(to) };
   }
 
+  function impactStatus(target, owner, skill) {
+    if (skill.wear) wearArmor(target, 1);
+    if (skill.bleed && target.hp > 0) periodic(target, 'bleed', owner, 1, time, 2);
+    applyImpactStatus(target, owner, skill, time);
+  }
+
   function resolve(owner, aim, skill, id, target, telegraph) {
     const attack = { id, damage: skill.damage, impactAim: aim, criticalDamage: skill.criticalDamage, penetration: skill.penetration };
     if (owner.dazed && attack.damage) {
@@ -302,7 +324,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       const hit = hits[0];
       to = along(from, aim, Math.min(wall, hit?.at ?? skill.range));
       if (hit && hurt(owner, hit.target, attack)) {
-        applyImpactStatus(hit.target, owner, skill, time);
+        impactStatus(hit.target, owner, skill);
         if (skill.leech) heal(healingTarget(owner, 0), skill.leech);
       }
     } else if (skill.type === 'arc' || skill.type === 'area') {
@@ -315,7 +337,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (range > reach || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
         if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(angle))) continue;
         const landed = hurt(owner, target, attack);
-        if (landed) applyImpactStatus(target, owner, skill, time);
+        if (landed) impactStatus(target, owner, skill);
         if (skill.force && ray && target.hp > 0) {
           const sign = Math.sign(skill.force);
           space.dash(target, { x: ray.x * sign, z: ray.z * sign }, Math.abs(skill.force), units, barriers);
@@ -475,17 +497,10 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       }
       if (time + EPS < windup.due) return;
       const telegraph = windup.type === 'arc' ? windup : undefined;
-      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy', undefined, telegraph);
-      if (unit.kind === 'ratPrince' && (unit.nextSummon ?? 0) <= time) {
-        unit.nextSummon = time + 6;
-        const spot = along(unit, { x: -windup.aim.z, z: windup.aim.x }, 0.8);
-        if (units.filter(rat => rat.summoner === unit && rat.hp > 0).length < 2
-            && space.free(spot.x, spot.z, unit.y, 0.19)
-            && !units.some(other => other.hp > 0 && distance(other, spot) < 0.5)) {
-          units.push(makeEnemy({ ...spot, id: `rat-summon-${sequence++}`, kind: 'rat', model: 'rata_parda',
-            summoner: unit, summoned: true, due: time + 18 }, units.length));
-        }
-      }
+      const skill = windup.skill;
+      resolve(unit, windup.aim, skill, 'enemy', undefined, telegraph);
+      if (skill.technique) unit.cooldowns[skill.technique] = time + skill.recharge;
+      if (skill.selfHeal) heal(unit, Math.ceil(unit.maxHp / 4));
       unit.windup = null;
       unit.ready = time + pattern.cooldown;
       return;
@@ -494,6 +509,10 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const target = preferTarget(unit, targets, time) || targets.sort((a, b) => distance(unit, a) - distance(unit, b))[0];
     if (!target) return;
     const range = distance(unit, target);
+    if (unit.foe && unit.kind === 'sewerCrocodile' && distance(unit.home, target) > 4) {
+      move(unit, direction(unit.home.x - unit.x, unit.home.z - unit.z), unit.speed, dt);
+      return;
+    }
     const aim = direction(target.x - unit.x, target.z - unit.z);
     if (!aim || range > 8) return;
     const reach = pattern.reach ?? pattern.range;
@@ -501,13 +520,20 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const visible = sameHeight(unit, target) && raycast(unit, aim, range, 0, barriers) === Infinity;
     unit.aim = aim;
     if (visible && unit.team === 'enemy' && target.team === 'hero' && range <= reach) engage(unit);
-    if (visible && pattern.retreat && range < pattern.retreat && canMove(unit, time)) {
+    if (unit.kind === 'ratPrince' && visible && allowed && (range <= reach || unit.nextSummon !== undefined)) {
+      callBurrowRat(unit, aim);
+    }
+    const technique = unit.foe && allowed && visible && time >= unit.ready && regionTechnique(unit, time, range);
+    if (!technique && visible && pattern.retreat && range < pattern.retreat && canMove(unit, time)) {
       move(unit, { x: -aim.x, z: -aim.z }, unit.speed, dt);
     } else if (allowed && visible && range <= reach && time >= unit.ready) {
       const from = point(unit);
-      const length = Math.min(pattern.range, raycast(unit, aim, pattern.range, 0, barriers));
-      unit.windup = { due: time + pattern.windup, start: time, aim, from, length, type: pattern.type, angle: pattern.angle };
-      emit('windup', { actor: unit.id, ...unit.windup, to: { ...along(unit, aim, length), y: from.y } });
+      const skill = technique || { ...pattern, damage: unit.damage };
+      const wall = skill.type === 'projectile' ? space.shotWall : space.walls;
+      const length = Math.min(skill.range, wall(unit, aim, skill.range, 0, barriers));
+      unit.windup = { due: time + skill.windup, start: time, aim, from, length, type: skill.type, angle: skill.angle };
+      emit('windup', { actor: unit.id, ...unit.windup, technique: skill.name, to: { ...along(unit, aim, length), y: from.y } });
+      unit.windup.skill = skill;
     } else if (visible && pattern.flank && range <= 3) {
       const forward = range > reach ? 0.65 : 0;
       const side = unit.side ?? 1;
@@ -530,7 +556,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (shot.struck.has(target.id)) continue;
         shot.struck.add(target.id);
         const hit = hurt(shot.owner, target, shot.attack);
-        if (hit) applyImpactStatus(target, shot.owner, shot.skill, time);
+        if (hit) impactStatus(target, shot.owner, shot.skill);
         if (hit && shot.skill.heal) heal(healingTarget(shot.owner, 4), shot.skill.heal
           + (shot.owner.general ?? 0) + (shot.owner.single ?? 0));
         if (!shot.skill.piercing) {
@@ -632,7 +658,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         enemies: { ...combat.enemies, ...Object.fromEntries(units.filter(unit => unit.team === 'enemy' && !unit.summoned && unit.hp > 0)
           .map(unit => [unit.id, { x: unit.x, z: unit.z, maxHp: unit.maxHp,
             ...(unit.hp < unit.maxHp ? { hp: unit.hp } : {}), durability: unit.durability,
-            ready: unit.ready, ...(unit.nextSummon === undefined ? {} : { nextSummon: unit.nextSummon }), ...conditions(unit) }])) } },
+            ready: unit.ready, cooldowns: { ...unit.cooldowns },
+            ...(unit.nextSummon === undefined ? {} : { nextSummon: unit.nextSummon }), ...conditions(unit) }])) } },
       ...(loadout ? { loadout: structuredClone(loadout),
         armorDurability: { ...armorDurability, [loadout.armor]: hero.durability } } : {}),
       hero: { x: hero.x, z: hero.z, hp: hero.hp, fv: hero.fv, durability: hero.durability }
