@@ -1,0 +1,151 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import test from 'node:test';
+import { applyEffects } from '../../js/exploration/conditions.mjs';
+import { knowsPosition } from '../../js/exploration/spatial-discovery.mjs';
+import { choose, open } from '../../js/exploration/story.mjs';
+import { loadMap } from '../../js/scenarios3d/registry.mjs';
+import { createCampaign, crossPortal, nearbyAction, surveyCampaign } from '../../js/realtime/campaign.mjs';
+import { awardVictory, effectiveAttributes, newProgress, rewardQuests, takeSecret } from '../../js/realtime/campaign-rewards.mjs';
+import { cazalCombatants } from '../../js/realtime/cazal.mjs';
+import { createCharacter } from '../../js/realtime/character.mjs';
+import { SESSION_ATTRIBUTES } from '../../js/realtime/loadout.mjs';
+import { merchantOffers, trade } from '../../js/realtime/merchant.mjs';
+import { createSimulation } from '../../js/realtime/simulation.mjs';
+import { CAMPAIGN_SAVE_KEY, createRealtimeStore } from '../../js/realtime/store.mjs';
+
+const map = id => loadMap(id, async url => ({ ok: true, text: () => readFile(url, 'utf8') }));
+const hero = () => createCharacter({ name: '  Alba ', cls: 'mistico',
+  attributes: { ...SESSION_ATTRIBUTES, aguante: 4, suerte: 2 }, appearance: { body: 'humanoid_female', shirtColor: '#4321FE' } });
+const memory = (records = new Map()) => ({
+  getItem: key => records.get(key) ?? null,
+  setItem: (key, value) => records.set(key, value)
+});
+const campaignStore = storage => createRealtimeStore(storage, undefined, undefined, { campaign: true });
+const snapshot = () => ({ character: hero(), coins: 0, defeated: [], campaign: createCampaign('Alba'), progress: newProgress() });
+
+test('el creador guarda un solo héroe personalizado sin tocar el archivo por turnos', async () => {
+  const old = '{ "legacy": true }';
+  const campaign = '{ "party": [1, 2] }';
+  const storage = memory(new Map([['tq-cazal-v5', old], ['tq:campaign:1', campaign]]));
+  const store = campaignStore(storage);
+  assert.deepEqual(store.load(), {});
+  const save = snapshot();
+  await store.save(save);
+  assert.deepEqual(campaignStore(storage).load(), save);
+  assert.equal(save.character.name, 'Alba');
+  assert.equal(save.character.appearance.shirtColor, '#4321FE');
+  assert.equal(save.character.attributes.aguante, 4);
+  assert.equal(storage.getItem('tq-cazal-v5'), old);
+  assert.equal(storage.getItem('tq:campaign:1'), campaign);
+  assert.throws(() => createCharacter({ ...hero(), attributes: { ...SESSION_ATTRIBUTES, aguante: 9 } }), /reparte/);
+  save.campaign.participants.push({ id: 'otro', x: 0, z: 0 });
+  storage.setItem(CAMPAIGN_SAVE_KEY, JSON.stringify(save));
+  assert.throws(() => campaignStore(storage).load(), /no válida/);
+});
+
+test('puertas y atajos usan sus entradas canónicas y conservan la niebla explorada', async () => {
+  const save = snapshot();
+  let scene = await map('cazal-streets');
+  let state = save.campaign;
+  async function cross(id) {
+    const portal = scene.transitions.find(item => item.id === id);
+    const next = await crossPortal(state, scene, portal, map);
+    if (!next.state) return next;
+    state = next.state;
+    scene = await map(state.scenario);
+    assert.equal(next.spawn.id, portal.spawn);
+    return next;
+  }
+  const plaza = scene.spawns.find(spawn => spawn.id === 'plaza');
+  assert.equal(knowsPosition(state, scene, plaza), false);
+  state = surveyCampaign(state, scene, plaza);
+  assert.equal(knowsPosition(state, scene, plaza), true);
+  assert.equal((await cross('puerta-fabrica')).state, undefined);
+  await cross('puerta-oficina');
+  await cross('puerta-calle');
+  await cross('boca-alcantarilla');
+  assert.equal((await cross('paso-mantenimiento')).state, undefined);
+  state = applyEffects(state, ['set:registrado-registro-compuerta']);
+  await cross('paso-mantenimiento');
+  await cross('derrumbe-cuevas');
+  assert.equal((await cross('grieta-retorno')).state, undefined);
+  state = { ...state, encounters: ['principe-rata'] };
+  await cross('grieta-retorno');
+  const storage = memory();
+  await campaignStore(storage).save({ ...save, campaign: state });
+  const restored = campaignStore(storage).load().campaign;
+  assert.equal(restored.scenario, 'cazal-streets');
+  assert.equal(knowsPosition(restored, scene, plaza), true);
+  assert.ok(restored.visited.includes('cazal-rat-caves'));
+});
+
+test('Alveric inicia la historia; misión, tienda y cofre otorgan recompensas una sola vez cuando corresponde', async () => {
+  const office = await map('alveric-office');
+  const street = await map('cazal-streets');
+  const cave = await map('cazal-rat-caves');
+  const progress = newProgress();
+  const game = createSimulation({ map: office, spawn: office.spawns[0], save: { coins: 10 } });
+  const alveric = office.interactions.find(item => item.id === 'hablar-alveric');
+  const session = createCampaign('Alba');
+  assert.equal(nearbyAction(session, office, alveric)?.item.id, alveric.id);
+  const introduction = open(session, office, alveric);
+  const accepted = choose(introduction.state, alveric, introduction.page.options[0]).state;
+  assert.equal(accepted.quests['nino-desaparecido'], 'accepted');
+  const stand = street.interactions.find(item => item.id === 'mercader-alimentos');
+  const conversation = open(accepted, street, stand);
+  const offer = conversation.page.options.find(option => option.effects?.includes('quest:comerciante-amenazado:accepted'));
+  const requested = choose(conversation.state, stand, offer).state;
+  const done = { ...requested, encounters: ['malandros-sur'] };
+  const report = open(done, street, stand);
+  const finish = report.page.options.find(option => option.effects?.includes('quest:comerciante-amenazado:done'));
+  const completed = choose(report.state, stand, finish).state;
+  assert.deepEqual(rewardQuests(progress, report.state, completed, game), ['8 monedas']);
+  assert.deepEqual(rewardQuests(progress, completed, completed, game), []);
+  const [bread] = merchantOffers({ sells: 'food', stock: ['bread'] });
+  assert.match(trade(game, progress, bread, 'buy'), /comprado/);
+  assert.equal(game.inventory.bread, 3);
+  assert.equal(game.coins, 15);
+  assert.match(trade(game, progress, { ...bread, price: 150 }, 'buy'), /suficientes/);
+  const chest = cave.interactions.find(item => item.id === 'cofre-grieta');
+  assert.equal(takeSecret(progress, completed, cave, chest, game, () => 0), null);
+  const unlocked = { ...completed, encounters: [...completed.encounters, 'principe-rata'] };
+  const found = takeSecret(progress, unlocked, cave, chest, game, () => 0);
+  assert.match(found.text, /Manual de Intelecto/);
+  assert.match(takeSecret(progress, found.state, cave, chest, game, () => 0).text, /nada/);
+  assert.equal(effectiveAttributes(hero(), progress).intelecto, SESSION_ATTRIBUTES.intelecto + 1);
+});
+
+test('la derrota del Cocodrilo da botín y experiencia acumulativa sin premiar invocaciones', async () => {
+  const sewer = await map('cazal-sewers');
+  const [boss] = cazalCombatants(sewer).filter(foe => foe.kind === 'sewerCrocodile');
+  assert.ok(boss);
+  const progress = newProgress();
+  let { state } = awardVictory(progress, createCampaign('Alba'), 'malandros-sur', { xp: 25 });
+  const events = [];
+  const arena = { size: { width: 20, depth: 20 }, terrain: [], objects: [], npcs: [], colliders: [] };
+  const game = createSimulation({
+    map: arena, spawn: { x: 0, z: 0 }, enemies: [
+      { ...boss, x: 1, z: 0 },
+      { id: 'invocada', kind: 'rat', x: -1, z: 0, summoned: true }
+    ], onEvent: event => events.push(event)
+  });
+  game.units[1].hp = game.units[2].hp = 1;
+  game.setIntent({ aimX: -1, aimZ: 0 });
+  assert.ok(game.cast('basic'));
+  assert.equal(events.filter(event => event.kind === 'reward').length, 0);
+  for (let frame = 0; frame < 40; frame++) game.advance(1 / 60);
+  game.units[1].durability = 0;
+  game.setIntent({ aimX: 1, aimZ: 0 });
+  assert.ok(game.cast('basic'));
+  const [victory] = events.filter(event => event.kind === 'reward');
+  assert.equal(victory.encounter, 'cocodrilo');
+  assert.equal(victory.reward.loot, 'crocodileHide');
+  ({ state } = awardVictory(progress, state, victory.encounter, victory.reward));
+  assert.ok(state.encounters.includes('cocodrilo'));
+  assert.equal(progress.level, 2);
+  assert.equal(progress.experience.partial, 10);
+  assert.ok(progress.upgrade > 0 && progress.tp > 0);
+  assert.equal(awardVictory(progress, state, victory.encounter, victory.reward).experience, null);
+  assert.equal(game.coins, 12);
+});

@@ -8,11 +8,11 @@ const resources = {
   mistico: { name: 'Eco', cap: 3 }
 };
 
-export function createClassCombat(cls) {
+export function createClassCombat(cls, saved = {}) {
   const definition = resources[cls] ?? resources.arcanista;
-  let charges = 0;
-  let imprint;
-  const boosts = new Map();
+  let charges = Math.min(saved.charges ?? 0, definition.cap);
+  let imprint = saved.imprint;
+  const boosts = new Map(Object.entries(saved.boosts ?? {}));
   const gain = (value = 1) => { charges = Math.min(definition.cap, charges + value); };
   const active = (kind, time) => {
     let strongest;
@@ -23,6 +23,8 @@ export function createClassCombat(cls) {
     return strongest;
   };
   return {
+    save: () => ({ charges, ...(imprint ? { imprint: { ...imprint } } : {}),
+      boosts: Object.fromEntries([...boosts].map(([id, boost]) => [id, { ...boost }])) }),
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
     prepare(skill) {
       if ((skill.resource ?? 0) > charges || ((skill.copy || skill.requiresImprint) && !imprint)) return;
@@ -38,9 +40,12 @@ export function createClassCombat(cls) {
       imprint = { type, range, angle, speed, bonus: Math.floor(target.damage / 2) };
       gain(3);
     },
-    cast(skill, time) {
+    cast(skill, time, id = skill.name ?? JSON.stringify(skill)) {
       charges -= skill.resource ?? 0;
-      if (skill.type === 'boost') boosts.set(skill, { ...skill, until: time + skill.duration });
+      if (skill.type === 'boost') {
+        const { guard, reflect, speed, empower } = skill;
+        boosts.set(id, { guard, reflect, speed, empower, until: time + skill.duration });
+      }
       if (cls === 'aruspice' && skill.type === 'heal') gain();
       if (cls === 'evocador' && ['barrier', 'boost'].includes(skill.type)) gain();
     },

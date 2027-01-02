@@ -1,16 +1,18 @@
 import { ARM, visibleArmor } from '../data/armor.mjs';
 import { OFFHAND } from '../data/offhands.mjs';
 import { REL, STORE_RELIC_KEYS } from '../data/relics.mjs';
-import { WEAP, WEAPON_ATTRS, WEAPON_EFFECTS, WEAPON_FAMILY, WREQ, visibleWeapon } from '../data/weapons.mjs';
+import { SERPENT_DAGGER_ID, WEAP, WEAPON_ATTRS, WEAPON_EFFECTS, WEAPON_FAMILY, WREQ, visibleWeapon } from '../data/weapons.mjs';
 import { TAL } from '../data/talents.mjs';
 import { unitStats, WEAPONS } from './balance.mjs';
+import { equipmentEffects } from './equipment-effects.mjs';
 
 const attributeNames = ['fuerza', 'agilidad', 'intelecto', 'astucia', 'aguante', 'espiritu', 'versatilidad', 'suerte', 'maestria', 'pericia'];
 const familyStyles = {
   0: 'sword', 1: 'beam', 2: 'axe', 3: 'ranged', 4: 'beam', 5: 'dagger', 6: 'blunt',
   7: 'spear', 8: 'ranged', 9: 'dagger', 10: 'ranged', 11: 'beam', 30: 'axe',
   277: 'sword', 298: 'axe', 320: 'axe', 341: 'blunt', 363: 'blunt', 384: 'dagger',
-  406: 'spear', 427: 'dagger', 449: 'axe', 470: 'dagger', 492: 'sword', 513: 'spear', 534: 'beam', 556: 'dagger'
+  406: 'spear', 427: 'dagger', 449: 'axe', 470: 'dagger', 492: 'sword', 513: 'spear', 534: 'beam', 556: 'dagger',
+  [SERPENT_DAGGER_ID]: 'dagger'
 };
 const twoHanded = new Set([1, 2, 7, 8, 10, 11, 277, 320, 363, 406, 449, 492, 513]);
 const offhandFamilies = new Set(['none', 'shield', 'knife', 'focus', 'manual', 'cell']);
@@ -44,7 +46,7 @@ const validList = list => Array.isArray(list) && list.every(id => typeof id === 
 
 export function validLoadout(state) {
   return Boolean(state && typeof state === 'object' && validWeapon(state.weapon) && validArmor(state.armor)
-    && validAuxiliary(state.offhand) && validList(state.relics) && state.relics.every(id => relicIds.includes(id))
+    && validAuxiliary(state.offhand) && validList(state.relics) && state.relics.every(id => Object.hasOwn(REL, id))
     && typeof state.talent === 'string' && (state.talent === '' || Object.hasOwn(TAL, state.talent))
     && validList(state.learned));
 }
@@ -113,19 +115,20 @@ export function loadoutProfile(state, cls, attributes) {
     stats, basic, talent, armor: armor.armor, maxDurability: armor.dur ? armor.dur + Math.floor((effective.agilidad ?? 0) / 3) : 0,
     abilityRange: (talent.abilityRange ?? 0) + relicBonus('abilityRange'),
     focusDamage: WEAPON_EFFECTS[state.weapon]?.kind === 'focus' ? WEAPON_EFFECTS[state.weapon].power : 0,
-    stagnant: relics.some(relic => relic.effect === 'stagnant'), block: offhand.block ?? 0,
+    effects: equipmentEffects(state), block: offhand.block ?? 0,
     knifeBonus: offhand.knifeBonus ?? 0
   };
 }
 
-export function loadoutChoices(cls) {
+export function loadoutChoices(cls, availableRelics = relicIds, rewards = []) {
+  const owned = new Set(rewards.filter(item => item.category === 'gear').map(item => item.key));
   return {
-    weapons: WEAP.flatMap(([name, , , , description], id) => validWeapon(id) && (visibleWeapon(id) || id < 12)
+    weapons: WEAP.flatMap(([name, , , , description], id) => validWeapon(id) && (visibleWeapon(id) || id < 12 || owned.has(`weapon:${id}`))
       ? [{ id, name, cost: WREQ[id], description }] : []),
-    armors: ARM.flatMap(({ name, req }, id) => visibleArmor(id) ? [{ id, name, cost: req }] : []),
+    armors: ARM.flatMap(({ name, req }, id) => visibleArmor(id) || owned.has(`armor:${id}`) ? [{ id, name, cost: req }] : []),
     offhands: Object.entries(OFFHAND).flatMap(([id, entry]) => validAuxiliary(id)
       ? [{ id, name: entry.name, cost: entry.req, description: entry.desc }] : []),
-    relics: relicIds.map(id => ({ id, name: REL[id].name, description: REL[id].desc })),
+    relics: availableRelics.filter(id => Object.hasOwn(REL, id)).map(id => ({ id, name: REL[id].name, description: REL[id].desc })),
     talents: Object.keys(talentEffects[cls] ?? {}).map(id => ({ id, name: TAL[id][0], description: TAL[id][1] }))
   };
 }

@@ -39,13 +39,21 @@ details[open] { width: 100%; }
 details p { margin: .3rem 0; }
 #assignments label { display: grid; gap: .12rem; }
 #assignments input { width: 3rem; }
-#loadout {
+#loadout, #creator, #story-dialog {
   color: inherit; background: #211820; border: 1px solid #94704d; border-radius: .55rem;
   width: min(42rem, calc(100vw - 1.2rem)); max-height: calc(100dvh - 1.2rem); padding: 1rem;
 }
-#loadout::backdrop { background: #100c10a8; }
-#loadout h2 { margin: 0; font: 600 1.4rem Georgia, serif; }
-#loadout form { display: grid; gap: .75rem; }
+#loadout::backdrop, #creator::backdrop, #story-dialog::backdrop { background: #100c10a8; }
+dialog h2 { margin: 0; font: 600 1.4rem Georgia, serif; }
+#loadout form, #creator form, #story-options { display: grid; gap: .55rem; }
+#creator label { display: grid; gap: .15rem; min-width: 0; }
+#creator input, #creator select { min-width: 0; }
+#story-text { white-space: pre-line; }
+#story-options:not(:empty) { margin-bottom: .7rem; }
+#rt-map { width: 100%; max-height: 52dvh; }
+#rt-map .map-unexplored { fill: #17131a; }
+#rt-map .map-area { fill: #675747; }
+#rt-map .map-block { fill: #29242d; }
 #loadout p { margin: 0; color: #e5bc85; font-size: .86rem; }
 #loadout p:empty { display: none; }
 .loadout-gear, .loadout-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem .65rem; }

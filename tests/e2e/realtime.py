@@ -10,6 +10,53 @@ from expedition import Handler, Server
 
 ROOT = Path(__file__).resolve().parents[2]
 SHOTS = os.getenv("TQ_RT_SCREENSHOTS")
+SAVE_KEY = "tq:realtime:cazal:2"
+
+
+def ready(page):
+    try:
+        page.wait_for_function("""() => !document.querySelector('footer').inert ||
+            document.querySelector('#callout').textContent.startsWith('No se pudo')""", timeout=90000)
+    except Exception as error:
+        raise AssertionError(f"Cazal no arrancó: {page.locator('#callout').inner_text()} {page.locator('#status').inner_text()}") from error
+    assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
+
+
+def create_hero(page, name, screenshot=False):
+    panel = page.get_by_role("dialog", name="Crea tu personaje")
+    expect(panel).to_be_visible()
+    panel.get_by_label("Nombre").fill(name)
+    panel.get_by_label("Color de la camisa").fill("#663399")
+    if screenshot and SHOTS:
+        page.screenshot(path=str(Path(SHOTS) / "rt4-creador.png"), timeout=60000)
+    panel.get_by_role("button", name="Entrar en Cazal").click()
+    ready(page)
+
+
+def checkpoint(page, origin, scene, x, z, loot=None):
+    # Seed a synthetic checkpoint without changing a live session's revision.
+    page.goto("about:blank")
+    page.route("**/rt4-checkpoint", lambda route: route.fulfill(
+        content_type="text/html", body="<!doctype html><title>Prueba RT-4</title>"))
+    page.goto(f"{origin}/rt4-checkpoint")
+    page.evaluate("""([key, scene, x, z, loot]) => {
+        const save = JSON.parse(localStorage.getItem(key));
+        save.campaign ??= {
+            version: 1, scenario: scene, participants: [{ id: 'hero', x: 0, z: 0 }], controlled: 'hero',
+            flags: [], items: [], unlocked: [], used: [], quests: {}, encounters: [], discovered: [],
+            visited: [], surveyed: {}, combat: null
+        };
+        save.campaign.scenario = scene;
+        save.hero = { x, z, hp: 28, fv: 16, durability: 3 };
+        if (loot) {
+            save.progress ??= { level: 1, upgrade: 0, tp: 0, bonuses: {}, loot: [], searched: [], talents: [] };
+            save.progress.tp = 1;
+            save.progress.loot = loot;
+        }
+        localStorage.setItem(key, JSON.stringify(save));
+    }""", [SAVE_KEY, scene, x, z, loot])
+    page.goto(f"{origin}/realtime.html")
+    ready(page)
 
 
 def check_camera_shake(page):
@@ -50,14 +97,12 @@ def run(browser, origin, name, viewport, mobile=False):
     context = browser.new_context(viewport=viewport, is_mobile=mobile, has_touch=mobile, device_scale_factor=1)
     page = context.new_page()
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("pageerror", lambda error: (errors.append(str(error)), print(error, flush=True)))
     page.goto(origin)
     page.get_by_role("button", name="En solitario").click()
     page.locator('[data-home="realtime"]').click()
     page.wait_for_url("**/realtime.html")
-    page.wait_for_function("""() => !document.querySelector('footer').inert ||
-        document.querySelector('#callout').textContent.startsWith('No se pudo')""", timeout=90000)
-    assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
+    create_hero(page, "Alba", screenshot=not mobile)
     expect(page.locator("canvas")).to_be_visible()
     expect(page.get_by_label("Clase", exact=True)).to_have_count(0)
     if mobile:
@@ -69,7 +114,6 @@ def run(browser, origin, name, viewport, mobile=False):
     else:
         check_camera_shake(page)
         page.keyboard.press("Digit1")
-        expect(page.locator("#coins")).to_contain_text("2 monedas")
     page.wait_for_function("() => document.querySelector('#fv').value < document.querySelector('#fv').max - 0.5")
     if not mobile:
         page.keyboard.down("KeyS")
@@ -83,13 +127,14 @@ def run(browser, origin, name, viewport, mobile=False):
         page.keyboard.press("KeyQ")
         expect(page.locator("#bar")).to_have_text("Barra 2/3")
         page.wait_for_function("""() => {
-            const hero = JSON.parse(localStorage.getItem('tq:realtime:cazal:1'))?.hero;
+            const hero = JSON.parse(localStorage.getItem('tq:realtime:cazal:2'))?.hero;
             return hero && hero.fv < document.querySelector('#fv').max - 0.5;
         }""")
         page.reload()
         page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
-        expect(page.locator("#coins")).to_contain_text("2 monedas")
+        expect(page.locator("#class-name")).to_have_text("Alba · Arcanista")
         assert page.evaluate("() => document.querySelector('#fv').value < document.querySelector('#fv').max")
+    checkpoint(page, origin, "cazal-streets", -2, 0, [{"category": "relic", "key": "willAmulet"}])
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     panel = page.get_by_role("dialog", name="Equipo, talentos y reliquias")
     page.locator("#open-loadout").click()
@@ -98,8 +143,6 @@ def run(browser, origin, name, viewport, mobile=False):
     panel.get_by_label("Arma", exact=True).select_option("3")
     panel.get_by_label("Amuleto de la Voluntad").check()
     expect(panel.get_by_label("Talento")).to_have_value("acSky")
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / f"rt3-equipo-{name}.png"), timeout=60000)
     assert panel.evaluate("""panel => {
         const action = panel.querySelector('[type=submit]').getBoundingClientRect();
         return action.bottom <= innerHeight && action.right <= innerWidth;
@@ -107,7 +150,7 @@ def run(browser, origin, name, viewport, mobile=False):
     panel.get_by_role("button", name="Aplicar equipo").click()
     expect(panel).not_to_be_visible()
     page.wait_for_function("""() => {
-        const kit = JSON.parse(localStorage.getItem('tq:realtime:cazal:1'))?.loadout;
+        const kit = JSON.parse(localStorage.getItem('tq:realtime:cazal:2'))?.loadout;
         return kit?.weapon === 3 && kit.talent === 'acSky' && kit.relics.includes('willAmulet');
     }""")
     if not mobile:
@@ -125,21 +168,48 @@ def mystic(browser, origin):
     context = browser.new_context(viewport={"width": 1440, "height": 900})
     page = context.new_page()
     errors = []
-    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.on("pageerror", lambda error: (errors.append(str(error)), print(error, flush=True)))
     page.goto(origin)
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Elegir otra clase").click()
+    page.get_by_role("button", name="Elegir clase inicial").click()
     page.get_by_role("button", name="Místico").click()
     page.wait_for_url("**/realtime.html?clase=mistico")
-    page.wait_for_function("() => !document.querySelector('footer').inert", timeout=90000)
-    expect(page.locator("#class-name")).to_have_text("Místico")
+    create_hero(page, "Bruma")
+    expect(page.locator("#class-name")).to_have_text("Bruma · Místico")
+    checkpoint(page, origin, "cazal-streets", 0, 1.4)
     page.keyboard.press("Digit1")
     expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
-    if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / "rt3-mistico-combate.png"), timeout=60000)
     page.keyboard.press("Digit2")
     expect(page.locator("#skills button").nth(1)).to_have_attribute("data-wait", "true")
     expect(page.locator("#class-resource")).to_have_text("Eco: 3/3")
+    assert not errors, errors
+    context.close()
+
+
+def campaign(browser, origin):
+    context = browser.new_context(viewport={"width": 1440, "height": 900})
+    page = context.new_page()
+    errors = []
+    page.on("pageerror", lambda error: (errors.append(str(error)), print(error, flush=True)))
+    page.goto(f"{origin}/realtime.html")
+    create_hero(page, "Rocío")
+    checkpoint(page, origin, "cazal-streets", -1, -2.4)
+    page.get_by_role("button", name="Entrar en la oficina de Alveric").click()
+    page.wait_for_load_state()
+    expect(page.locator("#scenario-title")).to_have_text("Oficina de Alveric", timeout=90000)
+    ready(page)
+    checkpoint(page, origin, "alveric-office", 1.4, -0.4)
+    page.get_by_role("button", name="Hablar con Alveric").click()
+    expect(page.locator("#story-text")).to_contain_text("Choco")
+    if SHOTS:
+        page.screenshot(path=str(Path(SHOTS) / "rt4-alveric.png"), timeout=60000)
+    page.get_by_role("button", name="Aceptamos el encargo.").click()
+    page.wait_for_function("""key => JSON.parse(localStorage.getItem(key))?.campaign?.quests['nino-desaparecido'] === 'accepted'""", arg=SAVE_KEY)
+    checkpoint(page, origin, "cazal-sewers", 13, -16.5)
+    expect(page.locator("#scenario-title")).to_have_text("Alcantarillas de Cazal")
+    expect(page.locator("canvas")).to_be_visible()
+    if SHOTS:
+        page.screenshot(path=str(Path(SHOTS) / "rt4-cocodrilo.png"), timeout=60000)
     assert not errors, errors
     context.close()
 
@@ -154,11 +224,12 @@ def main():
             run(browser, origin, "escritorio-1440x900", {"width": 1440, "height": 900})
             run(browser, origin, "tactil-390x844", {"width": 390, "height": 844}, mobile=True)
             mystic(browser, origin)
+            campaign(browser, origin)
             browser.close()
     finally:
         server.shutdown()
         server.server_close()
-    print("RT-3: Cazal, un héroe, equipo persistente, Místico y controles en escritorio y táctil OK")
+    print("RT-4: creador, equipo persistente, controles, transición a la oficina, misión de Choco y alcantarillas OK")
 
 
 if __name__ == "__main__":

@@ -271,7 +271,8 @@ test('Inmolación pertenece al Zahorí, también al reanudar un Teurgo con la t�
   assert.notEqual(setup([], { ...kitOptions('aruspice'), save: saved }).bars[0][0], 'immolate');
   const dowser = setup([enemy('target', 2)], kitOptions('conjurador'));
   assert.ok(dowser.cast('immolate'));
-  assert.equal(dowser.units[1].burn.remaining, 3);
+  assert.equal(dowser.units[1].burn.remaining, 1);
+  assert.equal(dowser.units[1].burn.power, 2);
 });
 
 test('Sanación sin heridos y barrera contra un muro no gastan FV ni activan enfriamiento', () => {
@@ -335,7 +336,7 @@ test('los atributos originales conservan sus presupuestos, recursos y efectos de
   assert.deepEqual([dowser.units[1].hp, dowser.units[1].damage], [6, 3]);
 });
 
-test('rayos, proyectiles, arcos y áreas no alcanzan otro nivel ni bloquean los impactos al mismo nivel', () => {
+test('ningún ataque alcanza otro nivel y una cresta bloquea los disparos al mismo nivel', () => {
   const scenario = {
     ...map(), terrain: [
       { x: 0.55, z: 0, width: 0.35, depth: 0.5, elevation: 10 },
@@ -351,7 +352,7 @@ test('rayos, proyectiles, arcos y áreas no alcanzan otro nivel ni bloquean los 
     assert.ok(game.cast(skill));
     if (options.weapon) advance(game, 4);
     assert.deepEqual(game.units.slice(1, 3).map(unit => unit.hp), [7, 7], skill);
-    assert.ok(game.units[3].hp < hp, skill);
+    assert.equal(game.units[3].hp < hp, skill !== 'acDis' && !options.weapon, skill);
   }
 });
 

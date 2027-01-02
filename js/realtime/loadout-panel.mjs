@@ -1,11 +1,16 @@
 import { loadoutBudget, loadoutChoices, validateLoadout } from './loadout.mjs';
 
-export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, onApply, onOpen }) {
+export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, rewards, canEquip, onApply, onOpen }) {
   const doc = dialog.ownerDocument;
   const fields = dialog.querySelector('form');
   const info = dialog.querySelector('[data-loadout-summary]');
   const error = dialog.querySelector('[data-loadout-error]');
-  const choices = loadoutChoices(cls);
+  const currentChoices = () => {
+    const loot = rewards?.();
+    const relics = loot && ['heart', ...new Set(loot.filter(item => item.category === 'relic').map(item => item.key))];
+    return loadoutChoices(cls, relics, loot);
+  };
+  let choices = currentChoices();
   const controls = {};
   const descriptions = new Map();
   const make = (tag, text) => {
@@ -18,6 +23,7 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     item.value = id;
     return item;
   };
+  const fieldsFor = { weapon: 'weapons', armor: 'armors', offhand: 'offhands' };
   for (const [key, name, items] of [
     ['weapon', 'Arma', choices.weapons], ['armor', 'Armadura', choices.armors],
     ['offhand', 'Equipo auxiliar', choices.offhands],
@@ -36,15 +42,16 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     field.append(label, select, note);
     dialog.querySelector('[data-loadout-gear]').append(field);
     descriptions.set(key, () => {
-      note.textContent = items.find(item => String(item.id) === select.value)?.description ?? '';
+      note.textContent = (choices[fieldsFor[key]] ?? items).find(item => String(item.id) === select.value)?.description ?? '';
     });
   }
   const groups = [
     ['relics', choices.relics], ['learned', Object.entries(skills).map(([id, skill]) => ({ id, name: skill.name }))]
   ];
-  for (const [key, items] of groups) {
-    controls[key] = new Map();
+  function addChoices(key, items) {
+    controls[key] ??= new Map();
     for (const { id, name, description } of items) {
+      if (controls[key].has(id)) continue;
       const label = make('label');
       const input = make('input');
       input.type = 'checkbox';
@@ -59,6 +66,7 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
       controls[key].set(id, input);
     }
   }
+  for (const [key, items] of groups) addChoices(key, items);
   const read = () => {
     const checked = key => [...controls[key]].filter(([, input]) => input.checked).map(([id]) => id);
     return {
@@ -71,10 +79,15 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     const budget = loadoutBudget(draft, cls, attributes);
     info.textContent = `Fuerza: ${budget.used}/${budget.equipment} · Reliquias: ${draft.relics.length}/${budget.relics} · Intelecto: ${draft.learned.length}/${budget.skills}`;
     for (const update of descriptions.values()) update();
-    error.textContent = validateLoadout(draft, cls, attributes, skills);
+    error.textContent = validateLoadout(draft, cls, attributes, skills) || canEquip?.(draft) || '';
   };
   fields.addEventListener('change', refresh);
   open.addEventListener('click', () => {
+    if (rewards) {
+      choices = currentChoices();
+      for (const key of ['weapon', 'armor']) controls[key].replaceChildren(...choices[fieldsFor[key]].map(option));
+      addChoices('relics', choices.relics);
+    }
     const current = game.loadout;
     dialog.querySelector('[data-loadout-relic-note]').textContent = '';
     for (const key of ['weapon', 'armor', 'offhand', 'talent']) controls[key].value = current[key];
@@ -90,7 +103,7 @@ export function bindLoadoutPanel({ dialog, open, game, cls, attributes, skills, 
     event.preventDefault();
     const old = game.loadout;
     const next = read();
-    error.textContent = game.equip(next);
+    error.textContent = canEquip?.(next) || game.equip(next);
     if (error.textContent) return;
     dialog.close();
     onApply(old, next);

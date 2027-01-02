@@ -16,8 +16,8 @@ const modes = {
     title: 'En solitario',
     copy: 'Tus campañas se guardan localmente en este navegador.',
     options: [
-      ['realtime', 'Campaña', 'Explora Cazal en tiempo real con el Arcanista.'],
-      ['realtime-classes', 'Elegir otra clase', 'Abre la campaña en tiempo real con un solo héroe.'],
+      ['realtime', 'Campaña', 'Crea tu héroe o continúa tu aventura en Cazal en tiempo real.'],
+      ['realtime-classes', 'Elegir clase inicial', 'Elige una clase para tu nuevo héroe en tiempo real.'],
       ['archive', 'Archivo por turnos', 'Conserva y consulta tus partidas de la versión anterior.'],
       ['solo-infinite', 'Juego infinito', 'Próximamente']
     ]

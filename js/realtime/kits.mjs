@@ -6,9 +6,10 @@ import { abilities as enchanter } from '../data/classes/encantador/abilities.mjs
 import { abilities as mystic } from '../data/classes/mistico/abilities.mjs';
 import { abilities as arcanist } from '../data/classes/arcanista/abilities.mjs';
 import { DEFAULT_BARS, SKILLS } from './balance.mjs';
+import { catalogCooldown } from './timing.mjs';
 
 const named = (catalog, skills) => Object.fromEntries(Object.entries(skills)
-  .map(([id, skill]) => [id, { name: catalog[id][0], ...skill }]));
+  .map(([id, skill]) => [id, { name: catalog[id][0], ...skill, cooldown: catalogCooldown(catalog[id][4], skill.cooldown) }]));
 
 const kits = {
   arcanista: { name: 'Arcanista', bars: DEFAULT_BARS, weapon: 'sword', skills: {
@@ -35,11 +36,11 @@ const kits = {
     surf: { name: dowser.surf[0], type: 'dash', range: 4, fv: 2, cooldown: 3 },
     electricpulse: { name: dowser.electricpulse[0], type: 'projectile', range: 7, speed: 25, damage: 3, piercing: true, fv: 2, cooldown: 2 },
     fireFamiliar: { name: dowser.familiar_fire[0], type: 'summon', range: 1.5, duration: 12, summon: 'León de fuego', model: 'leon_fuego', fv: 4, cooldown: 14 },
-    immolate: { name: dowser.immolate[0], type: 'beam', range: 6, damage: 2, burn: 3, fv: 2, cooldown: 4 },
+    immolate: { name: dowser.immolate[0], type: 'beam', range: 6, damage: 2, burn: 1, burnPower: 2, fv: 2, cooldown: 4 },
     ...named(dowser, {
       waterlash: { type: 'arc', range: 1.5, angle: 0.85, damage: 3, fv: 2, cooldown: 2 },
       windcut: { type: 'projectile', range: 7, speed: 22, damage: 2, piercing: true, fv: 2, cooldown: 2 },
-      stonehit: { type: 'arc', range: 1.4, angle: 0.65, damage: 4, root: 0.7, fv: 2, cooldown: 3 },
+      stonehit: { type: 'arc', range: 1.4, angle: 0.65, damage: 2, taunt: 3, fv: 2, cooldown: 3 },
       familiar_earth: { type: 'summon', range: 1.5, duration: 12, summon: 'Oso de tierra', model: 'oso_tierra', armor: 1, fv: 4, cooldown: 14 }
     })
   } },
@@ -49,16 +50,16 @@ const kits = {
     ...named(sorcerer, {
       evshield: { type: 'boost', guard: 2, duration: 4, fv: 2, cooldown: 6 },
       evcrystal: { type: 'projectile', range: 7, speed: 20, damage: 3, root: 1, fv: 2, cooldown: 3 },
-      evchill: { type: 'arc', range: 1.4, angle: 0.7, damage: 2, root: 1.5, fv: 2, cooldown: 3 },
+      evchill: { type: 'arc', range: 1.4, angle: 0.7, damage: 2, slow: 1.5, daze: 1, fv: 2, cooldown: 3 },
       evShockWave: { type: 'area', range: 2.7, damage: 4, force: 0.8, fv: 3, cooldown: 5 }
     })
   } },
   barbaro: { name: 'Bárbaro', weapon: 'axe', skills: {
-    strike: { name: barbarian.strike[0], type: 'arc', range: 1.7, angle: 1.15, damage: 6, fv: 2, cooldown: 2 },
-    charge: { name: barbarian.charge[0], type: 'dash', range: 3.2, damage: 4, fv: 2, cooldown: 3 },
+    strike: { name: barbarian.strike[0], type: 'arc', weapon: true, range: 1.7, angle: 1.15, damage: 6, fv: 2, cooldown: 2 },
+    charge: { name: barbarian.charge[0], type: 'dash', weapon: true, range: 3.2, damage: 4, fv: 2, cooldown: 3 },
     baFury: { name: barbarian.baFury[0], type: 'area', range: 2.8, damage: 3, fv: 2, cooldown: 4 },
     ...named(barbarian, {
-      rage: { type: 'arc', range: 1.7, angle: 0.8, damage: 7, fv: 2, cooldown: 4 },
+      rage: { type: 'arc', weapon: true, range: 1.7, angle: 0.8, damage: 7, fv: 2, cooldown: 4 },
       cry: { type: 'boost', empower: 3, duration: 5, fv: 2, cooldown: 5 },
       guardAura: { type: 'boost', guard: 2, duration: 5, fv: 2, cooldown: 7 },
       adrenaline: { type: 'boost', speed: 0.35, duration: 4, fv: 2, cooldown: 7 },

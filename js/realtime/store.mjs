@@ -1,6 +1,11 @@
 import { validLoadout } from './loadout.mjs';
+import { validCharacter } from './character.mjs';
+import { validCampaign } from './campaign.mjs';
+import { validProgress } from './campaign-rewards.mjs';
+import { validCombat, validInventory } from './combat-save.mjs';
 
 export const SAVE_KEY = 'tq:realtime:cazal:1';
+export const CAMPAIGN_SAVE_KEY = 'tq:realtime:cazal:2';
 
 export class RealtimeSaveConflict extends Error {}
 
@@ -17,8 +22,8 @@ function validArmorDurability(values) {
       && Number.isSafeInteger(value) && value >= 0);
 }
 
-export function createRealtimeStore(storage, cls = 'arcanista', locks) {
-  const key = cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
+export function createRealtimeStore(storage, cls = 'arcanista', locks, { campaign = false } = {}) {
+  const key = campaign ? CAMPAIGN_SAVE_KEY : cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
   let revision = null;
   return {
     load() {
@@ -30,7 +35,12 @@ export function createRealtimeStore(storage, cls = 'arcanista', locks) {
       const state = JSON.parse(raw);
       if (!state || !Array.isArray(state.defeated) || !state.defeated.every(id => typeof id === 'string')
         || !Number.isSafeInteger(state.coins) || state.coins < 0
+        || (campaign && !validCharacter(state.character))
+        || (Object.hasOwn(state, 'campaign') && !validCampaign(state.campaign))
+        || (Object.hasOwn(state, 'progress') && !validProgress(state.progress))
         || (Object.hasOwn(state, 'hero') && !validHero(state.hero))
+        || (Object.hasOwn(state, 'inventory') && !validInventory(state.inventory))
+        || (Object.hasOwn(state, 'combat') && !validCombat(state.combat))
         || (Object.hasOwn(state, 'loadout') && !validLoadout(state.loadout))
         || (Object.hasOwn(state, 'armorDurability') && !validArmorDurability(state.armorDurability))
         || (Object.hasOwn(state, 'stagnantUsed') && typeof state.stagnantUsed !== 'boolean')) {
