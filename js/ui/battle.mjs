@@ -2,7 +2,7 @@ import { createInlineConfirmation, bindTargetConfirmation } from './battle-targe
 import { combatHints } from '../tutorial/lessons.mjs';
 import { showTutorial } from '../tutorial/view.mjs';
 import { describe } from '../combat/playback.mjs';
-import { beatDuration, blocksPlaybackInput, playbackBeats } from '../combat/playback-timing.mjs';
+import { blocksPlaybackInput, playbackBeats, soloBeatDurations } from '../combat/playback-timing.mjs';
 import { confirmsActions } from '../systems/combat-preferences.mjs';
 import { ActionMenu } from './action-menu.mjs';
 import { quickSkills } from './action-menu-model.mjs';
@@ -126,6 +126,7 @@ export class BattleView {
     }
     const host = panelBody && panelBody.offsetParent !== null ? panelBody : center;
     const beats = playbackBeats(batch);
+    const durations = soloBeatDurations(beats);
     const blocking = terminal || blocksPlaybackInput(batch);
     this.blockingPlayback = blocking;
     let index = 0;
@@ -288,7 +289,7 @@ export class BattleView {
       };
 
       if (!paused) {
-        timer = setTimeout(next, beatDuration(beat, 1100) / this.representation.speed);
+        timer = setTimeout(next, durations[index] / this.representation.speed);
       }
     };
     draw();
