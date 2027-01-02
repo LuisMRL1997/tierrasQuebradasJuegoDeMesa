@@ -1,0 +1,156 @@
+import * as THREE from 'three';
+import { createAssetCache } from '../combat3d/asset-cache.mjs';
+import { characterPresets } from '../characters3d/presets.mjs';
+import { createActor } from '../scenarios3d/actors.mjs';
+import { createGameEffects } from '../vfx3d/catalog.mjs';
+import { createVfxStage } from '../vfx3d/stage.mjs';
+
+const COLORS = {
+  enemy: '#ff754e', basic: '#f5ce8b', acDis: '#ebbbff', acTeleport: '#8866ff',
+  acPull: '#6ecdeb', acPush: '#ff9c5d', acVoid: '#a784f4', acVolley: '#ac90ff'
+};
+const position = ({ x, y = 0, z }, lift = 0) => new THREE.Vector3(x, y + lift, z);
+
+export function realtimePresentation(view, reduced) {
+  const loader = createAssetCache();
+  const group = new THREE.Group();
+  view.scene.add(group);
+  const actors = new Map();
+  const cues = new Map();
+  const shots = new Map();
+  const fading = [];
+  const shotGeo = new THREE.SphereGeometry(0.08, 8, 6);
+  const shotMaterials = ['#c9a7ff', '#ffc281'].map(color => new THREE.MeshBasicMaterial({ color }));
+  const reticle = new THREE.ArrowHelper(new THREE.Vector3(0, 0, 1), new THREE.Vector3(), 0.93, 0xffce93, 0.23, 0.17);
+  group.add(reticle);
+  const catalog = createGameEffects();
+  const fx = createVfxStage({ scene: view.scene, getUnit: id => actors.get(id), quality: 'medium', reduced });
+  let disposed = false;
+
+  function place(unit, actor) {
+    actor.root.position.set(unit.x, unit.y, unit.z);
+    actor.root.rotation.y = Math.atan2(unit.aim.x, unit.aim.z);
+  }
+
+  async function add(unit) {
+    const hero = unit.id === 'hero';
+    actors.set(unit.id, null);
+    try {
+      const model = hero ? { ...characterPresets.explorador_ligero, weapon: 'machete_industrial', offhand: 'none' } : unit.model;
+      const actor = await createActor(model, loader, { hero });
+      if (disposed || !actors.has(unit.id)) return actor.dispose();
+      place(unit, actor);
+      actor.mark(hero);
+      actors.set(unit.id, actor);
+      group.add(actor.root);
+    } catch (error) {
+      actors.delete(unit.id);
+      throw error;
+    }
+  }
+
+  function trace(event, color, duration, lift = 0.14) {
+    const geometry = new THREE.BufferGeometry().setFromPoints([position(event.from, lift), position(event.to, lift)]);
+    const material = new THREE.LineBasicMaterial({ color, transparent: true, depthWrite: false });
+    const mesh = new THREE.Line(geometry, material);
+    group.add(mesh);
+    fading.push({ mesh, age: 0, duration });
+  }
+
+  function flash(at, color, radius, duration) {
+    const geometry = new THREE.RingGeometry(radius * 0.76, radius, 24).rotateX(-Math.PI / 2);
+    const material = new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, depthWrite: false });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.position.copy(position(at, 0.09));
+    group.add(mesh);
+    fading.push({ mesh, age: 0, duration });
+  }
+
+  function remove(effect) {
+    effect.mesh.removeFromParent();
+    effect.mesh.geometry.dispose();
+    effect.mesh.material.dispose();
+  }
+
+  return {
+    prepare: units => Promise.all(units.map(add)),
+    event(event, time) {
+      const { kind, actor, target, skill, type, from, to, at } = event;
+      if (kind === 'windup') {
+        trace(event, COLORS.enemy, 0.52);
+        flash(from, COLORS.enemy, 0.45, 0.46);
+      } else if (kind === 'cast') {
+        const color = COLORS[skill] ?? COLORS.basic;
+        const enemy = skill === 'enemy';
+        const name = enemy && type === 'projectile' ? 'ranged_pistol_shoot' : enemy || skill === 'basic' ? 'melee_1h_slash_h' : 'cast_one_hand';
+        cues.set(actor, { name, end: time + 0.38 });
+        if (type !== 'projectile') trace(event, color, 0.27, type === 'beam' ? 0.55 : 0.23);
+        if (type === 'arc' || type === 'dash') flash(type === 'dash' ? to : from, color, 0.82, 0.36);
+        if (!enemy && skill !== 'basic' && type !== 'projectile') {
+          const effect = catalog.resolve(skill, 'generic:cast');
+          fx.play(effect, { targets: [{ point: position(to, 0.35).toArray() }], source: actor, still: reduced });
+        }
+      } else if (kind === 'hit' || kind === 'dodge' || kind === 'break' || kind === 'heal') {
+        const color = kind === 'dodge' ? '#8ff5f4' : kind === 'heal' ? '#adf07e' : event.critical ? '#ffe97d' : '#ff6b6b';
+        flash(at, color, event.critical ? 0.52 : 0.32, 0.3);
+        if (kind === 'hit') cues.set(target, { name: 'react_hit', end: time + 0.19 });
+      }
+    },
+    draw(game, dt) {
+      const ids = new Set(game.units.map(unit => unit.id));
+      for (const [id, actor] of actors) {
+        if (ids.has(id)) continue;
+        actor?.dispose();
+        actors.delete(id);
+        cues.delete(id);
+      }
+      for (const unit of game.units) {
+        if (!actors.has(unit.id)) add(unit).catch(console.error);
+        const actor = actors.get(unit.id);
+        if (!actor) continue;
+        place(unit, actor);
+        const cue = cues.get(unit.id);
+        actor.play(unit.hp <= 0 ? 'death' : cue?.end > game.time ? cue.name
+          : unit.moving ? unit.running ? 'run' : 'walk' : 'idle');
+        actor.update(dt);
+      }
+      reticle.position.copy(position(game.hero, 0.1));
+      reticle.setDirection(new THREE.Vector3(game.hero.aim.x, 0, game.hero.aim.z));
+      reticle.visible = game.hero.hp > 0;
+      const active = new Set();
+      for (const shot of game.projectiles) {
+        active.add(shot.id);
+        if (!shots.has(shot.id)) {
+          const mesh = new THREE.Mesh(shotGeo, shotMaterials[Number(shot.owner.team === 'enemy')]);
+          shots.set(shot.id, mesh);
+          group.add(mesh);
+        }
+        shots.get(shot.id).position.copy(position(shot.position, 0.49));
+      }
+      for (const [id, mesh] of shots) if (!active.has(id)) {
+        mesh.removeFromParent();
+        shots.delete(id);
+      }
+      for (let index = fading.length - 1; index >= 0; index--) {
+        const effect = fading[index];
+        effect.age += dt;
+        if (effect.age >= effect.duration) {
+          remove(effect);
+          fading.splice(index, 1);
+        } else effect.mesh.material.opacity = 1 - effect.age / effect.duration;
+      }
+      fx.update(dt, dt);
+    },
+    dispose() {
+      disposed = true;
+      for (const actor of actors.values()) actor?.dispose();
+      for (const effect of fading) remove(effect);
+      reticle.dispose();
+      shotGeo.dispose();
+      for (const material of shotMaterials) material.dispose();
+      fx.dispose();
+      group.removeFromParent();
+      loader.dispose();
+    }
+  };
+}

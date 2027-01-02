@@ -1,0 +1,227 @@
+import * as THREE from 'three';
+import { installAudio } from '../audio/index.mjs';
+import { terrainAt, segmentHitsBox } from '../scenarios3d/collision.mjs';
+import { explorationPresentation } from '../scenarios3d/exploration-presentation.mjs';
+import { loadMap } from '../scenarios3d/registry.mjs';
+import { createView } from '../scenarios3d/view.mjs';
+import { SKILLS } from './balance.mjs';
+import { cazalCombatants } from './cazal.mjs';
+import { bindInput } from './input.mjs';
+import { realtimePresentation } from './presentation.mjs';
+import { createSimulation } from './simulation.mjs';
+import { createRealtimeStore } from './store.mjs';
+
+const $ = id => document.getElementById(id);
+const ITEM_NAMES = { potion: 'Poción', bread: 'Pan', water: 'Agua', rest: 'Descansar', repair: 'Reparar' };
+const SOUND = { hit: 'combat.damage', dodge: 'combat.dodge', break: 'combat.armorbreak', death: 'combat.death' };
+const KEYS = ['Digit1', 'Digit2', 'Digit3', 'Digit4'];
+const announce = text => { $('callout').textContent = text; };
+const report = text => { $('status').textContent = text; };
+const button = (parent, text) => {
+  const item = document.createElement('button');
+  item.type = 'button';
+  item.textContent = text;
+  parent.append(item);
+  return item;
+};
+
+async function start() {
+  const viewport = $('viewport');
+  const footer = document.querySelector('footer');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const audio = installAudio(window, { button: true });
+  const store = createRealtimeStore(localStorage);
+  let saved;
+  let invalidSave = false;
+  try {
+    saved = store.load();
+  } catch (error) {
+    report(`${error.message} Se conserva el guardado; los cambios de esta sesión no se escribirán.`);
+    invalidSave = true;
+  }
+  const map = await loadMap('cazal-streets');
+  const view = createView(viewport, { presentationFor: explorationPresentation });
+  const visual = realtimePresentation(view, reduced);
+  if (reduced) view.setEffects('reduced');
+  let frame;
+  let stopped = false;
+  const spoken = new Set();
+  const persist = () => {
+    if (invalidSave) return;
+    try {
+      store.save(game.save());
+    } catch {
+      report('No se pudo guardar el progreso experimental en este navegador.');
+    }
+  };
+  const game = createSimulation({
+    map, spawn: map.spawns.find(point => point.id === 'plaza'), enemies: cazalCombatants(map), save: saved,
+    attributes: { aguante: 3, espiritu: 3, pericia: 10, agilidad: 3, suerte: 3 },
+    onEvent(event) {
+      visual.event(event, game.time);
+      if (event.kind === 'cast' && event.actor === 'hero') audio.cast(event.skill);
+      if (SOUND[event.kind]) audio.play(SOUND[event.kind], { position: event.at });
+      if (event.kind === 'windup') {
+        const actor = game.units.find(unit => unit.id === event.actor);
+        if (actor.line && !spoken.has(actor.id)) {
+          spoken.add(actor.id);
+          announce(`${actor.name}: ${actor.line}`);
+        }
+      }
+      if (event.kind === 'reward') {
+        persist();
+        announce(`Enemigo derrotado · ${event.coins} monedas. El sector queda despejado al guardar.`);
+      }
+      if (event.kind === 'recover') persist();
+      if (event.kind === 'death' && event.target === 'hero') {
+        announce('Has caído en las calles de Cazal.');
+        $('restart').hidden = false;
+      }
+    }
+  });
+  const dispose = () => {
+    stopped = true;
+    cancelAnimationFrame(frame);
+    visual.dispose();
+    view.dispose();
+  };
+  window.addEventListener('pagehide', event => { if (!event.persisted) dispose(); }, { once: false });
+  try {
+    await Promise.all([view.show(map), visual.prepare(game.units)]);
+  } catch (error) {
+    if (!stopped) dispose();
+    throw error;
+  }
+  if (stopped) return;
+  view.setZoom(9);
+  view.focus.set(game.hero.x, game.hero.y, game.hero.z);
+  const skills = KEYS.map((key, index) => button($('skills'), key.at(-1)));
+  const hotkeys = [...KEYS];
+  const items = Object.fromEntries(Object.keys(ITEM_NAMES).map(key => [key, button($('items'), ITEM_NAMES[key])]));
+  const assignments = skills.map((_, slot) => {
+    const label = document.createElement('label');
+    label.textContent = `Ranura ${slot + 1}`;
+    const select = document.createElement('select');
+    for (const [id, skill] of Object.entries(SKILLS)) select.add(new Option(skill.name, id));
+    select.onchange = () => { if (game.assign(game.bar, slot, select.value)) persist(); };
+    const input = document.createElement('input');
+    input.value = String(slot + 1);
+    input.maxLength = 1;
+    input.setAttribute('aria-label', `Tecla de ranura ${slot + 1}`);
+    input.onchange = () => {
+      const key = input.value.toUpperCase();
+      const code = /^[0-9]$/.test(key) ? `Digit${key}` : /^[A-Z]$/.test(key) ? `Key${key}` : '';
+      if (!code || hotkeys.includes(code) || ['W', 'A', 'S', 'D', 'Q', 'R', 'F'].includes(key)) {
+        input.value = hotkeys[slot].at(-1);
+        return;
+      }
+      hotkeys[slot] = code;
+      input.value = key;
+    };
+    label.append(select, input);
+    $('assignments').append(label);
+    return select;
+  });
+  const swap = () => {
+    game.setBar((game.bar + 1) % game.bars.length);
+    showBar();
+  };
+  function showBar() {
+    $('bar').textContent = `Barra ${game.bar + 1}/${game.bars.length}`;
+    assignments.forEach((select, slot) => { select.value = game.bars[game.bar][slot]; });
+  }
+  $('bar').onclick = swap;
+  $('restart').onclick = () => location.reload();
+  const useItem = key => {
+    if (game.recovery?.id === key) return game.cancelRecovery();
+    game.recover(key);
+  };
+  for (const [key, item] of Object.entries(items)) item.onclick = () => useItem(key);
+  const ray = new THREE.Raycaster();
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0));
+  const pointer = new THREE.Vector2();
+  const hit = new THREE.Vector3();
+  const input = bindInput({
+    viewport, stick: $('stick'), basic: $('basic'), skills, sprint: $('sprint'), hotkeys, swap, useItem,
+    fire: slot => slot === -1 ? game.cast('basic') : game.use(slot),
+    getAim(x, y) {
+      const box = viewport.getBoundingClientRect();
+      pointer.set((x - box.left) * 2 / box.width - 1, 1 - (y - box.top) * 2 / box.height);
+      ray.setFromCamera(pointer, view.camera);
+      ground.constant = -game.hero.y;
+      return ray.ray.intersectPlane(ground, hit) && { x: hit.x - game.hero.x, z: hit.z - game.hero.z };
+    },
+    screenVector: (x, z) => ({ x: (x + z) * Math.SQRT1_2, z: (z - x) * Math.SQRT1_2 })
+  });
+  const readout = () => {
+    const { hero, recovery } = game;
+    for (const [id, max] of [['hp', 'maxHp'], ['fv', 'maxFv'], ['stamina', 'maxStamina']]) {
+      $(id).max = hero[max];
+      $(id).value = hero[id];
+      $(id).title = `${Math.ceil(hero[id])}/${Math.ceil(hero[max])}`;
+    }
+    $('coins').textContent = `${game.coins} monedas · ${game.units.filter(unit => unit.team === 'enemy' && unit.hp > 0).length} rivales`;
+    $('armor').textContent = `Armadura: ${hero.durability}/${hero.maxDurability} · Salvamentos: ${hero.savedAt.filter(at => at <= game.time).length}`;
+    $('progress').hidden = !recovery;
+    if (recovery) $('progress').value = (game.time - recovery.start) / (recovery.end - recovery.start);
+    game.bars[game.bar].forEach((id, index) => {
+      const skill = SKILLS[id];
+      const wait = Math.max(0, (hero.cooldowns[id] ?? 0) - game.time);
+      const text = `${hotkeys[index].at(-1)} · ${skill.name} · ${wait > 0 ? wait.toFixed(1) + ' s' : skill.fv + ' FV'}`;
+      if (skills[index].textContent !== text) skills[index].textContent = text;
+      skills[index].dataset.wait = String(wait > 0 || hero.fv < skill.fv || Boolean(recovery));
+    });
+    for (const [key, item] of Object.entries(items)) {
+      item.textContent = recovery?.id === key ? `Cancelar ${ITEM_NAMES[key]}` : key === 'rest' ? ITEM_NAMES[key]
+        : `${ITEM_NAMES[key]} ×${game.inventory[key]}`;
+    }
+  };
+  showBar();
+  readout();
+  announce('Explora Cazal. Mantén a los rivales a distancia o esquiva su ataque al ver la señal roja.');
+  audio.music.set('scenario', { id: map.id });
+  footer.inert = false;
+  let last;
+  let lastHud = -1;
+  let fighting = false;
+  let visible = !document.hidden;
+  document.addEventListener('visibilitychange', () => {
+    visible = !document.hidden;
+    last = undefined;
+    game.suspend();
+  });
+  function tick(now) {
+    const elapsed = last === undefined ? 0 : (now - last) / 1000;
+    last = now;
+    if (visible) {
+      game.setIntent(input.read());
+      input.flush();
+      game.advance(elapsed);
+      const active = game.units.some(unit => unit.windup);
+      if (active !== fighting) {
+        fighting = active;
+        audio.music.set('combat', active ? { cls: 'arcanista', intensity: 0.5 } : null);
+      }
+      if (now - lastHud >= 90) {
+        readout();
+        lastHud = now;
+      }
+      const dt = Math.min(0.05, elapsed);
+      view.focus.lerp(new THREE.Vector3(game.hero.x, terrainAt(map, game.hero.x, game.hero.z).elevation, game.hero.z),
+        Math.min(1, dt * 9));
+      visual.draw(game, dt);
+      view.render(dt, camera => {
+        const from = camera.position.toArray();
+        const to = [game.hero.x, game.hero.y + 0.65, game.hero.z];
+        for (const item of view.built.occluders) view.built.fade(item, segmentHitsBox(from, to, item.min, item.max));
+      });
+    }
+    frame = requestAnimationFrame(tick);
+  }
+  frame = requestAnimationFrame(tick);
+}
+
+start().catch(error => {
+  announce('No se pudo iniciar Cazal en tiempo real.');
+  report(error.message);
+});

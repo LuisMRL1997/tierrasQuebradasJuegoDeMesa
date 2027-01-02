@@ -94,7 +94,7 @@ def screenshot(page, name):
 
 def enter_archive(page):
     page.get_by_role("button", name="En solitario").click()
-    page.get_by_role("button", name="Campaña").click()
+    page.get_by_role("button", name="Archivo por turnos").click()
     page.wait_for_selector("#newGame")
 
 

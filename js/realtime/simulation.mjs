@@ -16,7 +16,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   }));
   const inventory = { potion: 3, bread: 2, water: 2, repair: 2, thrown: 8, ...save.inventory };
   const hero = {
-    id: 'hero', team: 'hero', ...spawn, y: space.ground(spawn), radius: 0.24, aim: FRONT, moving: false,
+    id: 'hero', team: 'hero', x: spawn.x, z: spawn.z, y: space.ground(spawn), radius: 0.24, aim: FRONT, moving: false,
     ...stats, hp: stats.maxHp, fv: stats.maxFv, stamina: stats.maxStamina, armor: 1, durability: 5, maxDurability: 5,
     savedAt: Array(stats.saves).fill(0), cooldowns: {}, meter: 0
   };
