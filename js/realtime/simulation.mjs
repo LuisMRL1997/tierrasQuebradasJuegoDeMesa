@@ -125,7 +125,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     return { ...to, y: space.ground(to) };
   }
 
-  function resolve(owner, aim, skill, id, target) {
+  function resolve(owner, aim, skill, id, target, warning) {
     const attack = { damage: skill.damage, impactAim: aim };
     if (owner === hero && skill.damage) {
       const area = skill.type === 'area' || skill.type === 'arc';
@@ -140,7 +140,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         arcaneReady = time + BALANCE.masteryInterval;
       }
     }
-    const from = point(owner);
+    const from = warning?.from ?? point(owner);
     let to = along(from, aim, skill.range ?? 0);
     if (skill.type === 'projectile') {
       fire(owner, aim, skill, attack);
@@ -159,7 +159,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         if (!sameHeight(from, target)) continue;
         const ray = direction(target.x - from.x, target.z - from.z);
         const range = distance(from, target);
-        if (range > skill.range + target.radius || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
+        const reach = warning?.length ?? skill.range + target.radius;
+        if (range > reach || (ray && space.walls(from, ray, range, 0, barriers) < range)) continue;
         if (skill.type === 'arc' && (!ray || ray.x * aim.x + ray.z * aim.z < Math.cos(skill.angle))) continue;
         const landed = hurt(owner, target, attack);
         if (skill.root && landed) target.rooted = time + skill.root;
@@ -264,7 +265,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
         return;
       }
       if (time + EPS < windup.due) return;
-      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy');
+      const warning = pattern.type === 'arc' ? windup : undefined;
+      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy', undefined, warning);
       unit.windup = null;
       unit.ready = time + pattern.cooldown;
       return;

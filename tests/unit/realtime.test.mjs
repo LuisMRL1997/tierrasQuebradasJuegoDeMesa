@@ -49,6 +49,24 @@ test('la anticipación fija el cono antes del ataque y permite esquivarlo', () =
   assert.equal(game.hero.hp, game.hero.maxHp);
 });
 
+test('un obstáculo que acorta el cono también limita el golpe en un flanco libre', () => {
+  const wall = { x: 0.83, z: 0, width: 0.06, depth: 0.1 };
+  for (const [colliders, reaches] of [[[wall], false], [[], true]]) {
+    const events = [];
+    const game = setup([enemy('rival', 0)], {
+      map: map(colliders), spawn: { x: 0.6, z: 0 }, onEvent: event => events.push(event)
+    });
+    advance(game, 1);
+    const warning = events[0];
+    assert.equal(warning.kind, 'windup');
+    assert.ok(reaches ? warning.length > 0.91 : warning.length < 0.91);
+    Object.assign(game.hero, { x: 0.86, z: 0.31 });
+    advance(game, 27);
+    assert.ok(events.some(event => event.kind === 'cast' && event.actor === 'rival'));
+    assert.equal(events.some(event => event.target === 'hero' && ['hit', 'dodge'].includes(event.kind)), reaches);
+  }
+});
+
 test('el tirador retrocede, el navajero flanquea y el matón prepara un ataque pesado', () => {
   const shooter = setup([enemy('shooter', 1, 0, 'burglar')]);
   advance(shooter, 12);
