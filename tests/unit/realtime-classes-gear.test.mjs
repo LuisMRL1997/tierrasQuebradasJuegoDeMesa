@@ -32,6 +32,44 @@ function start(cls = 'arcanista', { x, attributes = SESSION_ATTRIBUTES, ...optio
   return game;
 }
 
+test('el Aura y el Grito de guerra siguen activos juntos durante el combate', () => {
+  const hits = [];
+  const game = start('barbaro', {
+    x: 0.7, attributes: { ...SESSION_ATTRIBUTES, pericia: 0 },
+    onEvent: event => { if (event.kind === 'hit') hits.push(event); }
+  });
+  assert.equal(game.equip({ ...game.loadout, armor: 0 }), '');
+  const rival = game.units[1];
+  Object.assign(rival, { hp: 100, damage: 3 });
+  assert.ok(game.cast('guardAura'));
+  advance(game, 60);
+  assert.ok(game.cast('cry'));
+  assert.ok(game.cast('strike'));
+  assert.equal(hits.find(hit => hit.target === rival.id).damage,
+    KITS.barbaro.skills.strike.damage + KITS.barbaro.skills.cry.empower + game.hero.mastery);
+  advance(game, 240);
+  const guarded = hits.filter(hit => hit.target === 'hero');
+  assert.ok(guarded.length >= 3);
+  assert.ok(guarded.every(hit => hit.damage === 1));
+  advance(game, 100);
+  assert.equal(hits.at(-1).target, 'hero');
+  assert.equal(hits.at(-1).damage, 3);
+});
+
+test('un Frenesí de desafío y un Aura de protección duran por separado', () => {
+  const combat = createClassCombat('barbaro');
+  const { baFrenzyChallenge, guardAura, cry } = KITS.barbaro.skills;
+  combat.successfulHit('basic');
+  combat.successfulHit('basic');
+  combat.cast(baFrenzyChallenge, 0);
+  combat.cast(guardAura, 2);
+  combat.cast(cry, 3);
+  assert.equal(combat.guard(4.99), baFrenzyChallenge.guard);
+  assert.equal(combat.guard(5), guardAura.guard);
+  assert.equal(combat.guard(7), 0);
+  assert.equal(combat.empowered(7.99), cry.empower);
+});
+
 test('las siete clases tienen un solo héroe, una técnica inicial y una identidad de clase', () => {
   for (const [cls, id, resource] of [
     ['arcanista', 'acDis', 'Taquiones'], ['aruspice', 'spiral', 'Virtud'], ['conjurador', 'fireball', 'Bariones'],

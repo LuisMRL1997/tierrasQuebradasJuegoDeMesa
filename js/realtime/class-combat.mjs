@@ -15,8 +15,12 @@ export function createClassCombat(cls) {
   const boosts = new Map();
   const gain = (value = 1) => { charges = Math.min(definition.cap, charges + value); };
   const active = (kind, time) => {
-    const boost = boosts.get(kind);
-    return boost?.until > time ? boost.value : 0;
+    let strongest;
+    for (const [skill, boost] of boosts) {
+      if (boost.until <= time) boosts.delete(skill);
+      else if ((boost[kind] ?? 0) > (strongest?.[kind] ?? 0)) strongest = boost;
+    }
+    return strongest;
   };
   return {
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
@@ -36,11 +40,7 @@ export function createClassCombat(cls) {
     },
     cast(skill, time) {
       charges -= skill.resource ?? 0;
-      if (skill.type === 'boost') {
-        for (const kind of ['guard', 'reflect', 'speed', 'empower']) {
-          if (skill[kind]) boosts.set(kind, { value: skill[kind], until: time + skill.duration });
-        }
-      }
+      if (skill.type === 'boost') boosts.set(skill, { ...skill, until: time + skill.duration });
       if (cls === 'aruspice' && skill.type === 'heal') gain();
       if (cls === 'evocador' && ['barrier', 'boost'].includes(skill.type)) gain();
     },
@@ -59,12 +59,13 @@ export function createClassCombat(cls) {
       if (cls !== 'conjurador') return 0;
       return Math.floor(charges / 2);
     },
-    guard: time => active('guard', time),
-    reflect: time => active('reflect', time),
-    speed: time => active('speed', time),
+    guard: time => active('guard', time)?.guard ?? 0,
+    reflect: time => active('reflect', time)?.reflect ?? 0,
+    speed: time => active('speed', time)?.speed ?? 0,
     empowered(time) {
-      const bonus = active('empower', time);
-      boosts.delete('empower');
+      const boost = active('empower', time);
+      const bonus = boost?.empower ?? 0;
+      if (boost) delete boost.empower;
       return bonus;
     }
   };
