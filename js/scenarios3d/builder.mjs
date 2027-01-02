@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { lightOf } from './catalog/index.mjs';
 import { groundCells, objectBox, terrainAt } from './collision.mjs';
 import { materials } from './materials.mjs';
+import { batchStaticProps } from './static-props.mjs';
 
 const TERRAIN_MATERIALS = {
   wood: 'darkWood', stone: 'darkStone', cobble: 'cobble', pavement: 'pavement',
@@ -11,7 +12,9 @@ const TERRAIN_MATERIALS = {
 };
 const MAX_LIGHTS = 14;
 
-export async function buildMap(map, { loader = new GLTFLoader(), floor = true, presentation } = {}) {
+export async function buildMap(map, {
+  loader = new GLTFLoader(), floor = true, presentation, batchProps = false, pickable
+} = {}) {
   const root = new THREE.Group();
   const geometries = new Map();
   const cache = new Map();
@@ -19,6 +22,7 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true, p
   const objects = [];
   const occluders = [];
   const lights = [];
+  const staticProps = [];
 
   function geometry(shape) {
     if (!geometries.has(shape)) {
@@ -130,6 +134,7 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true, p
       if (extraOccluder) bounds.expandByObject(extraOccluder);
       occluders.push({ group, min: bounds.min.toArray(), max: bounds.max.toArray(), faded: false });
     }
+    if (batchProps && !entry.url && !occludes && !pickable?.has(index)) staticProps[index] = group;
   }
 
   function dispose() {
@@ -157,6 +162,7 @@ export async function buildMap(map, { loader = new GLTFLoader(), floor = true, p
     }
     await Promise.all(map.objects.map(place));
     presentation?.dress(root);
+    if (batchProps) batchStaticProps(root, staticProps, mesh => owned.push(mesh));
   } catch (error) {
     dispose();
     throw error;

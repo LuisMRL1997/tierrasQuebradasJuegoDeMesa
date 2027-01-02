@@ -18,6 +18,7 @@ export function createScenery(scene) {
   scene.add(root);
   const dot = softDot();
   let registry;
+  const maps = new Map();
   let built = null;
   let current = null;
   let particles = [];
@@ -87,7 +88,14 @@ export function createScenery(scene) {
         registry ??= await loadRegistry();
         const reference = resolveScenario(registry, choice, stage);
         if (reference) {
-          const loaded = withRegion(await loadScenario(registry, reference.scenario), reference.region);
+          if (!maps.has(reference.scenario)) {
+            const pending = loadScenario(registry, reference.scenario).catch(error => {
+              maps.delete(reference.scenario);
+              throw error;
+            });
+            maps.set(reference.scenario, pending);
+          }
+          const loaded = withRegion(await maps.get(reference.scenario), reference.region);
           const map = dressMap(registry, loaded, reference);
           const region = regionOf(map);
           if (region?.columns !== ENGINE_BOARD.columns || region.rows !== ENGINE_BOARD.rows) {
@@ -97,7 +105,7 @@ export function createScenery(scene) {
             preserveElevation: map.id === 'cazal-rat-caves' ? ['charco'] : []
           });
           const presentation = arenaPresentation(composed.map);
-          next = await buildMap(composed.map, { presentation });
+          next = await buildMap(composed.map, { presentation, batchProps: true, pickable: composed.tiles });
           const pickable = [...composed.tiles].map(([index, tile]) => {
             next.objects[index].userData.tile = tile;
             return next.objects[index];
@@ -160,6 +168,7 @@ export function createScenery(scene) {
     },
     dispose() {
       revision++;
+      maps.clear();
       clear();
       dot.dispose();
       root.removeFromParent();

@@ -33,7 +33,12 @@ export async function createActor(preset, loader, { hero = false, model: bestiar
   const bestiary = bestiaryModel ?? (typeof preset === 'string' ? creaturePresets[preset] ?? monsterPresets[preset] : null);
   const assembler = await (bestiary ? createBestiaryAssembler : createCharacterAssembler)({ loader });
   // Admite el nombre de un preset o la ficha completa del personaje.
-  await assembler.apply(bestiary ?? (typeof preset === 'string' ? characterPresets[preset] ?? cazalCivilians[preset] : preset));
+  try {
+    await assembler.apply(bestiary ?? (typeof preset === 'string' ? characterPresets[preset] ?? cazalCivilians[preset] : preset));
+  } catch (error) {
+    assembler.dispose();
+    throw error;
+  }
   const { model } = assembler;
   if (bestiary) model.scale.multiplyScalar(ACTOR_HEIGHT / HUMANOID_HEIGHT);
   else {
@@ -60,6 +65,7 @@ export async function createActor(preset, loader, { hero = false, model: bestiar
     dispose() {
       root.removeFromParent();
       mixer.stopAllAction();
+      mixer.uncacheRoot(model);
       assembler.dispose();
       halo?.release();
     }
