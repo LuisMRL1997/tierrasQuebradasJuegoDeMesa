@@ -8,6 +8,7 @@ Este documento dice **cómo trabajar**; el mapa de módulos está dividido por �
 
 - [Mapa de responsabilidades y documentación](docs/agents/index.md): entrada, módulo dueño de la regla y pruebas asociadas.
 - [Motor, combate y progresión](docs/agents/combate-progresion.md) · [Campaña, exploración y guardados](docs/agents/campana-guardados.md) · [Interfaz](docs/agents/interfaz.md)
+- [Diseño de la migración a tiempo real](docs/diseno-migracion-tiempo-real.md): equivalencias, efectos, estadísticas y límites de RT.
 - [Gráficos 3D y audio](docs/agents/graficos-audio.md) · [Multijugador, cuentas y servidor](docs/agents/multijugador.md) · [Herramientas de desarrollo](docs/agents/herramientas.md)
 - **Misiones, encuentros, jefes, secretos y nuevos objetos:** aplicar la [guía de diseño de recompensas](docs/diseno-recompensas.md), especialmente el procedimiento temático de la sección 4.2 y los ejemplos de serpientes y cocodrilo. Diseñar premios coherentes de forma autónoma.
 - [Arquitectura](docs/architecture.md) y [pruebas](docs/testing.md): consultar la sección pertinente, no toda la documentación histórica.

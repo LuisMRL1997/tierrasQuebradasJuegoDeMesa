@@ -15,7 +15,7 @@ const position = ({ x, y = 0, z }, lift = 0) => new THREE.Vector3(x, y + lift, z
 const creatureAttack = { rat: 'rodent_attack', serpent: 'serpent_attack', sewerCrocodile: 'crocodile_attack' };
 const creatureHit = { rat: 'rodent_hit', serpent: 'serpent_hit', sewerCrocodile: 'crocodile_hit' };
 
-export function realtimePresentation(view, reduced, cls, document) {
+export function realtimePresentation(view, reduced, cls, document, appearance) {
   const loader = createAssetCache();
   const group = new THREE.Group();
   view.scene.add(group);
@@ -87,7 +87,7 @@ export function realtimePresentation(view, reduced, cls, document) {
   return {
     prepare: units => Promise.all(units.map(add)),
     async setHeroGear(hero, { weapon, armor, offhand }) {
-      heroModel = mergeAppearanceWithGear(undefined, { cls, weapon, offhand, gear: { armor } });
+      heroModel = mergeAppearanceWithGear(appearance, { cls, weapon, offhand, gear: { armor } });
       const previous = actors.get(hero.id);
       if (!previous) return;
       const revision = ++gearRevision;

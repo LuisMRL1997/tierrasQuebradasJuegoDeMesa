@@ -8,11 +8,12 @@ const resources = {
   mistico: { name: 'Eco', cap: 3 }
 };
 
-export function createClassCombat(cls) {
+export function createClassCombat(cls, saved = {}) {
   const definition = resources[cls] ?? resources.arcanista;
-  let charges = 0;
-  let imprint;
-  const boosts = new Map();
+  let charges = Math.min(saved.charges ?? 0, definition.cap);
+  let imprint = saved.imprint;
+  let link = saved.link;
+  const boosts = new Map(Object.entries(saved.boosts ?? {}));
   const gain = (value = 1) => { charges = Math.min(definition.cap, charges + value); };
   const active = (kind, time) => {
     let strongest;
@@ -23,27 +24,38 @@ export function createClassCombat(cls) {
     return strongest;
   };
   return {
+    save: () => ({ charges, ...(imprint ? { imprint: { ...imprint } } : {}), ...(link ? { link: { ...link } } : {}),
+      boosts: Object.fromEntries([...boosts].map(([id, boost]) => [id, { ...boost }])) }),
     resource: () => ({ name: definition.name, value: charges, max: definition.cap }),
-    prepare(skill) {
-      if ((skill.resource ?? 0) > charges || ((skill.copy || skill.requiresImprint) && !imprint)) return;
+    prepare(skill, time = 0) {
+      if (link && link.until <= time) link = undefined;
+      const copied = skill.enemyCopy ? imprint : link ?? imprint;
+      if ((skill.resource ?? 0) > charges || (skill.requiresImprint && !imprint) || (skill.copy && !copied)) return;
       if (!skill.copy) return skill;
-      const type = skill.type === 'beam' ? imprint.type : skill.type;
+      const type = skill.type === 'beam' ? copied.type : skill.type;
       return {
-        ...skill, type, range: type === 'arc' ? Math.min(2.5, imprint.range) : imprint.range,
-        angle: imprint.angle ?? 0.65, speed: imprint.speed ?? 18, damage: skill.damage + imprint.bonus
+        ...skill, type, range: type === 'arc' ? Math.min(2.5, copied.range) : copied.range,
+        angle: copied.angle ?? 0.65, speed: copied.speed ?? 18, damage: skill.damage + copied.bonus
       };
     },
-    imprint(target) {
+    imprint(target, until) {
       const { type, range, angle, speed } = target.pattern;
-      imprint = { type, range, angle, speed, bonus: Math.floor(target.damage / 2) };
+      const stored = { type, range, angle, speed, bonus: Math.floor(target.damage / 2) };
+      if (until === undefined) imprint = stored;
+      else link = { ...stored, until };
       gain(3);
     },
-    cast(skill, time) {
+    cast(skill, time, id = skill.name ?? JSON.stringify(skill)) {
       charges -= skill.resource ?? 0;
-      if (skill.type === 'boost') boosts.set(skill, { ...skill, until: time + skill.duration });
+      if (id === 'basic' || skill.thrownBonus !== undefined) link = undefined;
+      if (skill.type === 'boost') {
+        const { guard, reflect, speed, empower } = skill;
+        boosts.set(id, { guard, reflect, speed, empower, until: time + skill.duration });
+      }
       if (cls === 'aruspice' && skill.type === 'heal') gain();
       if (cls === 'evocador' && ['barrier', 'boost'].includes(skill.type)) gain();
     },
+    breakLink() { link = undefined; },
     successfulHit(id, critical) {
       if (cls === 'arcanista' && id !== 'basic') gain(critical ? 2 : 1);
       if (cls === 'aruspice' && id === 'spiral') gain();

@@ -1,24 +1,36 @@
 import { createWalker } from '../scenarios3d/collision.mjs';
-import { COMBAT_BARKS } from '../data/combat-barks.mjs';
-import { renderBark } from '../combat/combat-barks.mjs';
+import { MAPS } from '../data/maps.mjs';
+import { findEncounter, sideEncounter, triggerOf } from '../exploration/region-encounters.mjs';
 
-const rivals = [
-  ['rat-a', 'rat', 'rata_parda', -2, 3],
-  ['rat-b', 'rat', 'rata_negra', 0.2, 3.4],
-  ['serpent', 'serpent', 'serpiente_verde', 3, 4],
-  ['cutpurse', 'knifer', 'cuchillera', 5, 7, 'female'],
-  ['alley-a', 'thug', 'vagabundo_cazal', -5, 22, 'male'],
-  ['alley-b', 'knifer', 'cuchillera', -3.7, 22],
-  ['burglar', 'burglar', 'alveric', -20, -18, 'male'],
-  ['dump', 'rat', 'rata_parda', 26, 22]
-];
+const models = {
+  rat: 'rata_parda', serpent: 'serpiente_verde', knifer: 'cuchillera',
+  thug: 'vagabundo_cazal', burglar: 'alveric', bruiser: 'vagabundo_cazal',
+  mobster: 'alveric', sewerCrocodile: 'cocodrilo_alcantarillas', ratPrince: 'principe_rata'
+};
 
-export function cazalCombatants(map, cls = 'arcanista') {
+export function cazalCombatants(map, level = 1, playerCount = 1) {
   const walker = createWalker(map);
-  return rivals.flatMap(([id, kind, model, x, z, gender]) => {
-    const point = walker.nearestFree(x, z);
-    const bark = COMBAT_BARKS[kind]?.[cls]?.[0];
-    const line = bark && renderBark(bark, cls, 'male', gender);
-    return point ? [{ id, kind, model, line, ...point }] : [];
+  return map.interactions.flatMap(item => {
+    const id = triggerOf(map, item);
+    if (!id) return [];
+    const definition = findEncounter(map, id);
+    const stage = MAPS[definition.stage];
+    const party = definition.side === 'ratPrince' ? Array.from({ length: playerCount }, () => ({ level })) : [{ level }];
+    const { roster, reward } = definition.side ? sideEncounter(definition, party) : {
+      roster: Array.from({ length: stage.count }, () => ({
+        foeKind: definition.stage === 0 ? 'thug' : 'knifer', name: definition.foe, hp: stage.hp, dmg: stage.dmg
+      })),
+      reward: { coins: stage.reward, xp: stage.xp }
+    };
+    return roster.flatMap((foe, index) => {
+      const angle = index * Math.PI * 2 / roster.length;
+      const radius = index ? 1.25 : 0;
+      const point = walker.nearestFree(item.x + Math.cos(angle) * radius, item.z + Math.sin(angle) * radius);
+      const kind = foe.foeKind;
+      return point ? [{
+        ...point, id: `${map.id}/${id}/${index}`, kind, model: models[kind],
+        foe, encounter: id, encounterReward: reward
+      }] : [];
+    });
   });
 }

@@ -16,8 +16,9 @@ const modes = {
     title: 'En solitario',
     copy: 'Tus campañas se guardan localmente en este navegador.',
     options: [
-      ['realtime', 'Campaña', 'Explora Cazal en tiempo real con el Arcanista.'],
-      ['realtime-classes', 'Elegir otra clase', 'Abre la campaña en tiempo real con un solo héroe.'],
+      ['realtime', 'Campaña', 'Crea tu héroe o continúa tu aventura en Cazal en tiempo real.'],
+      ['realtime-library', 'Partidas en tiempo real', 'Crea, carga o elimina partidas de Cazal.'],
+      ['realtime-classes', 'Elegir clase inicial', 'Elige una clase para tu nuevo héroe en tiempo real.'],
       ['archive', 'Archivo por turnos', 'Conserva y consulta tus partidas de la versión anterior.'],
       ['solo-infinite', 'Juego infinito', 'Próximamente']
     ]
@@ -128,7 +129,11 @@ export class HomeMenu {
         continue;
       }
       if (target.startsWith('realtime:')) {
-        button.onclick = () => globalThis.location.assign(`./realtime.html?clase=${target.slice('realtime:'.length)}`);
+        button.onclick = () => globalThis.location.assign(`./realtime.html?nueva=1&clase=${target.slice('realtime:'.length)}`);
+        continue;
+      }
+      if (target === 'realtime-library') {
+        button.onclick = () => globalThis.location.assign('./realtime.html?partidas=1');
         continue;
       }
       button.onclick = actions[target] || (['online-playtest', 'online-campaign'].includes(target) ? this.openOnline : () => this.show(target, actions, true));

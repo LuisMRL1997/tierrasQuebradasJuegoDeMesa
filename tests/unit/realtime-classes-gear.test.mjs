@@ -32,6 +32,102 @@ function start(cls = 'arcanista', { x, attributes = SESSION_ATTRIBUTES, ...optio
   return game;
 }
 
+test('Granada mágica conserva el punto apuntado y explota allí después de recargar', () => {
+  const game = start('encantador', { x: 3.5 });
+  game.setIntent({ aimX: 1, aimZ: 0, aimDistance: 3.5 });
+  assert.ok(game.cast('enGrenade'));
+  const saved = game.save();
+  assert.equal(saved.combat.grenades[0].x, 3.5);
+  const reloaded = start('encantador', { x: 3.5, save: saved });
+  const enemy = reloaded.units[1];
+  Object.assign(enemy, { rooted: 20, ready: 20, durability: 0 });
+  advance(reloaded, 719);
+  assert.equal(enemy.hp, enemy.maxHp);
+  advance(reloaded, 2);
+  assert.ok(enemy.hp < enemy.maxHp);
+  assert.equal(reloaded.save().combat.grenades.length, 0);
+});
+
+test('cada granada avanza el crítico una sola vez y todos sus impactos lo comparten', () => {
+  const events = [];
+  const game = start('encantador', { enemies: [3, 3.8].map(x => ({ id: String(x), kind: 'thug', x, z: 0 })),
+    onEvent: event => events.push(event) });
+  for (const enemy of game.units.slice(1)) Object.assign(enemy, { rooted: 20, ready: 20 });
+  game.hero.crit = 0.25;
+  game.hero.meter = 0.8;
+  game.setIntent({ aimX: 1, aimZ: 0, aimDistance: 3.5 });
+  assert.ok(game.cast('enGrenade'));
+  advance(game, 721);
+  assert.deepEqual(events.filter(event => event.kind === 'hit').map(event => event.critical), [true, true]);
+  assert.ok(Math.abs(game.hero.meter - 0.05) < 1e-7);
+  const empty = start('encantador');
+  assert.ok(empty.cast('enGrenade'));
+  advance(empty, 721);
+  assert.equal(empty.hero.meter, 0);
+});
+
+test('el robot de reparación y Rejuvenecimiento pulsan después de recargar', () => {
+  const game = start('encantador');
+  game.hero.durability = 0;
+  assert.ok(game.cast('enRepair'));
+  assert.equal(game.hero.durability, 0);
+  const repair = start('encantador', { save: game.save() });
+  assert.equal(repair.cast('enRepair'), false);
+  advance(repair, 721);
+  assert.equal(repair.hero.durability, 1);
+
+  const healer = start('aruspice');
+  assert.equal(healer.cast('rejuvenate'), false);
+  healer.hero.hp = 1;
+  assert.ok(healer.cast('rejuvenate'));
+  const rested = start('aruspice', { save: healer.save() });
+  rested.hero.hpRegen = 0;
+  rested.hero.mastery = 0;
+  advance(rested, 359);
+  assert.equal(rested.hero.hp, 1);
+  advance(rested, 2);
+  assert.ok(rested.hero.hp > 1);
+});
+
+test('Surf arrastra al rival de la trayectoria, sin mover a los que están al costado', () => {
+  const game = start('conjurador', { enemies: [
+    { id: 'frente', kind: 'thug', x: 1, z: 0 }, { id: 'lado', kind: 'thug', x: 1, z: 2 }
+  ] });
+  const [, enemy, side] = game.units;
+  assert.ok(game.cast('surf'));
+  assert.ok(game.hero.x > 3);
+  assert.ok(enemy.x > 1);
+  assert.equal(side.x, 1);
+  assert.equal(game.cast('surf'), false);
+});
+
+test('Surf no alcanza al enemigo detrás de un familiar que frena el desplazamiento', () => {
+  const game = start('conjurador', { x: 3 });
+  const enemy = game.units[1];
+  game.units.push({ id: 'familiar', team: 'hero', hp: 5, x: 1.5, y: 0, z: 0, radius: 0.24 });
+  assert.ok(game.cast('surf'));
+  assert.ok(game.hero.x > 0 && game.hero.x < 1.5);
+  assert.equal(enemy.x, 3);
+  assert.equal(enemy.hp, enemy.maxHp);
+});
+
+test('Frenesí de desafío provoca a los enemigos cercanos y Rebuscar repone cuchillos durante el combate', () => {
+  const game = start('barbaro', { x: 0.7, ownsEquipment: () => true, save: { combat: { classCombat: { charges: 2 } } } });
+  const loadout = game.loadout;
+  assert.equal(game.equip({ ...loadout, talent: 'baScavenge', learned: [...loadout.learned.slice(0, -1), 'baFrenzyChallenge'] }), '');
+  advance(game, 1);
+  assert.ok(game.inCombat);
+  assert.match(game.equip(loadout), /durante el combate/);
+  assert.ok(game.cast('baFrenzyChallenge'));
+  assert.equal(game.units[1].tauntedBy, game.hero.id);
+  advance(game, 1);
+  assert.equal(game.inventory.knife, 1);
+  const resumed = start('barbaro', { x: 0.7, save: game.save(), ownsEquipment: () => true });
+  advance(resumed, 1);
+  assert.equal(resumed.inventory.knife, 1);
+  assert.ok(resumed.assign(0, 0, 'throwKnife'));
+});
+
 test('el Aura y el Grito de guerra siguen activos juntos durante el combate', () => {
   const hits = [];
   const game = start('barbaro', {
@@ -150,8 +246,21 @@ test('Vínculo elige al aliado válido más cercano y sus ecos posteriores gasta
   assert.ok(game.cast('echo'));
   assert.equal(game.hero.fv, 1);
   assert.equal(events.find(event => event.skill === 'echo').type, 'projectile');
-  assert.ok(game.cast('echoBlow'));
-  assert.equal(game.hero.fv, 0);
+  assert.equal(game.cast('echoBlow'), false);
+  assert.equal(game.cast('echoCast'), false);
+  assert.equal(game.hero.fv, 1);
+  assert.equal(game.hero.cooldowns.echoBlow, undefined);
+  assert.equal(game.hero.cooldowns.echoCast, undefined);
+});
+
+test('Ataque y Magia imitados se habilitan al copiar un enemigo con Imitar', () => {
+  const game = start('mistico', { x: 1.2 });
+  assert.equal(game.cast('echoBlow'), false);
+  assert.equal(game.cast('echoCast'), false);
+  assert.ok(game.cast('imitate'));
+  const resumed = start('mistico', { save: game.save() });
+  assert.ok(resumed.cast('echoBlow'));
+  assert.ok(resumed.cast('echoCast'));
 });
 
 test('solo Arcanista y los Frenesís del Bárbaro pueden gastar un recurso distinto de FV', () => {

@@ -14,13 +14,13 @@
 </head>
 <body>
   <header>
-    <div><small>TIERRAS QUEBRADAS · RT-3</small><h1>Calles de Cazal</h1></div>
+    <div><small>TIERRAS QUEBRADAS · RT-4</small><h1 id="scenario-title">Calles de Cazal</h1></div>
     <a href="index.html">Menú</a>
   </header>
   <main>
     <div id="viewport" tabindex="0" aria-label="Escenario: WASD para moverse, ratón para apuntar"></div>
     <div id="readout">
-      <strong id="class-name">Arcanista</strong><span id="coins"></span>
+      <strong id="class-name">Arcanista</strong><span id="coins"></span><small id="experience"></small>
       <label>Salud <meter id="hp" min="0" max="1"></meter></label>
       <label>Voluntad <meter id="fv" min="0" max="1"></meter></label>
       <label>Resistencia <meter id="stamina" min="0" max="1"></meter></label>
@@ -52,8 +52,42 @@
       <div id="assignments"></div>
     </details>
     <button id="open-loadout" type="button">Equipo, talentos y reliquias</button>
+    <button id="world-action" type="button" hidden></button>
+    <button id="journal" type="button">Diario</button>
+    <button id="map-button" type="button">Mapa</button>
+    <a href="?partidas=1">Partidas RT</a>
     <button id="restart" type="button" hidden>Volver al inicio de Cazal</button>
   </footer>
+  <dialog id="story-dialog" aria-labelledby="story-title">
+    <h2 id="story-title"></h2>
+    <p id="story-text"></p>
+    <div id="story-options"></div>
+    <form method="dialog"><button>Cerrar</button></form>
+  </dialog>
+  <dialog id="rt-library" aria-labelledby="rt-library-title">
+    <h2 id="rt-library-title">Partidas en tiempo real</h2>
+    <div class="loadout-choices" data-rt-slots></div>
+    <button type="button" data-rt-new>Nueva partida</button>
+    <a href="index.html">Volver al menú</a>
+  </dialog>
+  <dialog id="creator" aria-labelledby="creator-title">
+    <form>
+      <h2 id="creator-title">Crea tu personaje</h2>
+      <label>Nombre <input name="name" maxlength="32" required autofocus></label>
+      <label>Clase <select name="cls"></select></label>
+      <label>Aspecto <select name="body"><option value="humanoid_male">Masculino</option><option value="humanoid_female">Femenino</option></select></label>
+      <label>Color de la camisa <input name="shirtColor" type="color"></label>
+      <fieldset class="loadout-gear" data-attributes><legend>Atributos iniciales</legend></fieldset>
+      <fieldset class="loadout-gear"><legend>Equipo inicial</legend>
+        <label>Arma inicial <select name="weapon"></select></label>
+        <label>Armadura inicial <select name="armor"></select></label>
+        <label>Auxiliar inicial <select name="offhand"></select></label>
+      </fieldset>
+      <p data-creator-status role="status"></p>
+      <button type="submit">Entrar en Cazal</button>
+      <a href="index.html">Volver al menú</a>
+    </form>
+  </dialog>
   <dialog id="loadout" aria-labelledby="loadout-title">
     <form>
       <h2 id="loadout-title">Equipo, talentos y reliquias</h2>
