@@ -25,8 +25,10 @@ def run(browser, origin, name, viewport, mobile=False):
         document.querySelector('#callout').textContent.startsWith('No se pudo')""", timeout=90000)
     assert page.locator("footer").get_attribute("inert") is None, page.locator("#status").inner_text()
     expect(page.locator("canvas")).to_be_visible()
+    expect(page.get_by_label("Clase", exact=True)).to_have_count(0)
     if mobile:
         expect(page.locator("#stick")).to_be_visible()
+        expect(page.locator("#aim-stick")).to_be_visible()
         page.locator("#bar").tap()
         expect(page.locator("#bar")).to_have_text("Barra 2/3")
         page.get_by_role("button", name="Repulsión", exact=False).tap()
@@ -55,7 +57,7 @@ def run(browser, origin, name, viewport, mobile=False):
         assert page.evaluate("() => document.querySelector('#fv').value < document.querySelector('#fv').max")
     assert page.evaluate("() => document.documentElement.scrollWidth <= innerWidth")
     if SHOTS:
-        page.screenshot(path=str(Path(SHOTS) / f"rt1-{name}.png"), timeout=60000)
+        page.screenshot(path=str(Path(SHOTS) / f"rt2-{name}.png"), timeout=60000)
     assert not errors, errors
     context.close()
 
@@ -73,7 +75,7 @@ def main():
     finally:
         server.shutdown()
         server.server_close()
-    print("RT-1: campaña de Cazal, Arcanista, recursos y barras en escritorio y táctil OK")
+    print("RT-2: campaña de Cazal, un héroe, recursos, recarga y controles en escritorio y táctil OK")
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@ import { characterPresets } from '../characters3d/presets.mjs';
 import { createActor } from '../scenarios3d/actors.mjs';
 import { createGameEffects } from '../vfx3d/catalog.mjs';
 import { createVfxStage } from '../vfx3d/stage.mjs';
+import { createCombatFeedback } from './combat-feedback.mjs';
 
 const COLORS = {
   enemy: '#ff754e', basic: '#f5ce8b', acDis: '#ebbbff', acTeleport: '#8866ff',
@@ -11,7 +12,10 @@ const COLORS = {
 };
 const position = ({ x, y = 0, z }, lift = 0) => new THREE.Vector3(x, y + lift, z);
 
-export function realtimePresentation(view, reduced, weapon) {
+const creatureAttack = { rat: 'rodent_attack', serpent: 'serpent_attack', sewerCrocodile: 'crocodile_attack' };
+const creatureHit = { rat: 'rodent_hit', serpent: 'serpent_hit', sewerCrocodile: 'crocodile_hit' };
+
+export function realtimePresentation(view, reduced, weapon, document) {
   const loader = createAssetCache();
   const group = new THREE.Group();
   view.scene.add(group);
@@ -28,11 +32,14 @@ export function realtimePresentation(view, reduced, weapon) {
   group.add(reticle);
   const catalog = createGameEffects();
   const fx = createVfxStage({ scene: view.scene, getUnit: id => actors.get(id), quality: 'medium', reduced });
+  const feedback = createCombatFeedback(group, document, reduced);
   let disposed = false;
 
-  function place(unit, actor) {
+  function place(unit, actor, turn = 1) {
     actor.root.position.set(unit.x, unit.y, unit.z);
-    actor.root.rotation.y = Math.atan2(unit.aim.x, unit.aim.z);
+    const yaw = actor.root.rotation.y;
+    const delta = Math.atan2(unit.aim.x, unit.aim.z) - yaw;
+    actor.root.rotation.set(0, yaw + Math.atan2(Math.sin(delta), Math.cos(delta)) * turn, 0);
   }
 
   async function add(unit) {
@@ -78,17 +85,19 @@ export function realtimePresentation(view, reduced, weapon) {
 
   return {
     prepare: units => Promise.all(units.map(add)),
+    setReduced(value) {
+      reduced = value;
+      feedback.setReduced(value);
+      fx.configure({ reduced });
+    },
     event(event, time) {
       const { kind, actor, target, skill, type, from, to, at } = event;
-      if (kind === 'windup') {
-        trace(event, COLORS.enemy, 0.52);
-        flash(from, COLORS.enemy, 0.45, 0.46);
-      } else if (kind === 'cast') {
+      if (kind === 'cast') {
         const color = COLORS[skill] ?? COLORS.basic;
         const enemy = skill === 'enemy';
         const physical = enemy || skill === 'basic';
         const name = physical && type === 'projectile' ? 'ranged_pistol_shoot' : physical ? 'melee_1h_slash_h' : 'cast_one_hand';
-        cues.set(actor, { name, end: time + 0.38 });
+        cues.set(actor, { name, kind, end: time + 0.38 });
         if (type !== 'projectile') trace(event, color, 0.27, type === 'beam' ? 0.55 : 0.23);
         if (type === 'arc' || type === 'dash') flash(type === 'dash' ? to : from, color, 0.82, 0.36);
         if (!enemy && skill !== 'basic' && type !== 'projectile') {
@@ -98,7 +107,8 @@ export function realtimePresentation(view, reduced, weapon) {
       } else if (kind === 'hit' || kind === 'dodge' || kind === 'break' || kind === 'heal') {
         const color = kind === 'dodge' ? '#8ff5f4' : kind === 'heal' ? '#adf07e' : event.critical ? '#ffe97d' : '#ff6b6b';
         flash(at, color, event.critical ? 0.52 : 0.32, 0.3);
-        if (kind === 'hit') cues.set(target, { name: 'react_hit', end: time + 0.19 });
+        if (kind === 'hit' || kind === 'heal') feedback.hit(event);
+        if (kind === 'hit') cues.set(target, { name: 'react_hit', kind, end: time + 0.25 });
       }
     },
     draw(game, dt) {
@@ -113,10 +123,16 @@ export function realtimePresentation(view, reduced, weapon) {
         if (!actors.has(unit.id)) add(unit).catch(console.error);
         const actor = actors.get(unit.id);
         if (!actor) continue;
-        place(unit, actor);
         const cue = cues.get(unit.id);
-        actor.play(unit.hp <= 0 ? 'death' : cue?.end > game.time ? cue.name
-          : unit.moving ? unit.running ? 'run' : 'walk' : 'idle');
+        place(unit, actor, reduced || unit.windup || (cue?.kind === 'cast' && cue.end > game.time) ? 1 : Math.min(1, dt * 24));
+        const animation = cue?.kind === 'hit' ? creatureHit[unit.kind] : creatureAttack[unit.kind];
+        const creature = creatureAttack[unit.kind]?.split('_')[0];
+        const idle = creature ? `${creature}_idle` : 'idle';
+        actor.play(unit.hp <= 0 ? creature ? `${creature}_death` : 'death'
+          : unit.windup ? creature ? idle : 'combat_idle'
+          : cue?.end > game.time ? animation ?? cue.name
+          : unit.moving ? creature ? `${creature}_walk` : unit.running ? 'run' : 'walk' : idle);
+        feedback.pose(unit, actor);
         actor.update(dt);
       }
       reticle.position.copy(position(game.hero, 0.1));
@@ -157,6 +173,7 @@ export function realtimePresentation(view, reduced, weapon) {
         } else effect.mesh.material.opacity = 1 - effect.age / effect.duration;
       }
       fx.update(dt, dt);
+      return feedback.draw(game, dt);
     },
     dispose() {
       disposed = true;
@@ -168,6 +185,7 @@ export function realtimePresentation(view, reduced, weapon) {
       wallGeometry.dispose();
       wallMaterial.dispose();
       fx.dispose();
+      feedback.dispose();
       group.removeFromParent();
       loader.dispose();
     }

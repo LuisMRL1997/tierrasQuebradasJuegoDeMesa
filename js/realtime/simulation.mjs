@@ -1,7 +1,8 @@
 import { REGION_FOES } from '../data/region-foes.mjs';
 import { resolveProtectedDamage } from '../systems/damage-balance.mjs';
-import { BALANCE, DEFAULT_BARS, SKILLS, WEAPONS, unitStats } from './balance.mjs';
+import { BALANCE, DEFAULT_BARS, SKILLS, WEAPONS, scaleEnemy, unitStats } from './balance.mjs';
 import { fixedClock } from './clock.mjs';
+import { enemyPattern } from './enemy.mjs';
 import { along, circleImpact, createSpace, direction, distance } from './space.mjs';
 
 const EPS = 1e-7;
@@ -9,7 +10,7 @@ const FRONT = { x: 0, z: 1 };
 const sameHeight = (a, b) => Math.abs(a.y - b.y) <= BALANCE.hitHeight;
 
 export function createSimulation({ map, spawn, enemies = [], save = {}, attributes, cls = 'arcanista', weapon = 'sword',
-  skills = SKILLS, initialBars = DEFAULT_BARS, onEvent = () => {} }) {
+  skills = SKILLS, initialBars = DEFAULT_BARS, playerCount = 1, onEvent = () => {} }) {
   const space = createSpace(map);
   const stats = unitStats(attributes);
   if (cls === 'conjurador') stats.maxHp += stats.mastery;
@@ -30,12 +31,14 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     armor: 1 + armorBonus, durability: Math.min(savedHero?.durability ?? maxDurability, maxDurability), maxDurability,
     savedAt: Array(stats.saves).fill(0), cooldowns: {}, meter: 0
   };
-  const units = [hero, ...enemies.filter(enemy => !defeated.has(enemy.id)).map(enemy => {
+  const units = [hero, ...enemies.filter(enemy => enemy.id !== hero.id && !defeated.has(enemy.id)).map((enemy, index) => {
     const base = REGION_FOES[enemy.kind];
+    const { hp, damage } = scaleEnemy(base, playerCount);
     return {
       ...enemy, name: base.name, team: 'enemy', y: space.ground(enemy), radius: enemy.kind === 'rat' ? 0.19 : 0.24,
-      hp: base.hp, maxHp: base.hp, damage: base.dmg, armor: base.armor, durability: base.armorDur,
-      ranger: base.range > 1, speed: 1 + base.mobility * 0.35, ready: 0, aim: FRONT, cooldowns: {}, savedAt: []
+      hp, maxHp: hp, damage, armor: base.armor, durability: base.armorDur,
+      pattern: enemyPattern(enemy.kind, base.range > 1), side: index % 2 ? -1 : 1,
+      speed: 1 + base.mobility * 0.35, ready: 0, aim: FRONT, cooldowns: {}, savedAt: []
     };
   })];
   const projectiles = [];
@@ -47,6 +50,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   let bar = 0;
   let sequence = 0;
   let recovery = null;
+  let buffered;
+  let sprintBlend = 0;
   let masteryReady = BALANCE.masteryInterval;
   let arcaneReady = 0;
   const emit = (kind, detail) => onEvent({ kind, ...detail });
@@ -72,7 +77,8 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       protection, attack.penetration, attack.direct);
     if (protection && !attack.periodic && --target.durability === 0) emit('break', { target: target.id, at: point(target) });
     target.hp = Math.max(0, target.hp - damage);
-    emit('hit', { target: target.id, damage, critical: attack.critical, at: point(target) });
+    emit('hit', { target: target.id, damage, critical: attack.critical, at: point(target),
+      from: point(owner), impactAim: attack.impactAim ?? owner.aim });
     if (target === hero && damage > 0) recovery = null;
     if (target.hp !== 0) return true;
     if (target !== hero && !target.summoned && !defeated.has(target.id)) {
@@ -106,8 +112,9 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
 
   function heal(target, hp) {
     if (!target) return;
-    target.hp = Math.min(target.maxHp, target.hp + hp);
-    emit('heal', { target: target.id, at: point(target) });
+    const gain = Math.min(target.maxHp - target.hp, hp);
+    target.hp += gain;
+    emit('heal', { target: target.id, gain, at: point(target) });
   }
 
   function placement(owner, aim, skill, margin) {
@@ -119,7 +126,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   }
 
   function resolve(owner, aim, skill, id, target) {
-    const attack = { damage: skill.damage };
+    const attack = { damage: skill.damage, impactAim: aim };
     if (owner === hero && skill.damage) {
       const area = skill.type === 'area' || skill.type === 'arc';
       attack.damage += hero.general;
@@ -208,6 +215,16 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     return true;
   }
 
+  function requestCast(id) {
+    if (hero.hp <= 0 || (id !== 'basic' && !Object.hasOwn(skills, id))) return;
+    buffered = undefined;
+    if (cast(id)) return;
+    const available = Math.max(hero.cooldowns[id] ?? time, recovery?.end ?? time);
+    if (available > time && available <= time + BALANCE.inputBuffer + EPS) {
+      buffered = { id, expires: time + BALANCE.inputBuffer };
+    }
+  }
+
   function recover(id) {
     if (!Object.hasOwn(BALANCE.recovery, id) || recovery || hero.hp <= 0 || (id !== 'rest' && !inventory[id])) return false;
     const data = BALANCE.recovery[id];
@@ -220,7 +237,7 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
     const { id, data } = recovery;
     recovery = null;
     if (id !== 'rest') inventory[id]--;
-    hero.hp = Math.min(hero.maxHp, hero.hp + (data.hp ?? 0));
+    if (data.hp && hero.hp < hero.maxHp) heal(hero, data.hp);
     hero.fv = Math.min(hero.maxFv, hero.fv + (data.fv ?? 0));
     if (id === 'repair') hero.durability = hero.maxDurability;
     emit('recover', { actor: hero.id, item: id, at: point(hero) });
@@ -234,34 +251,45 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
   }
 
   function think(unit, dt) {
-    if (unit.hp <= 0) return;
+    if (unit.hp <= 0) {
+      unit.windup = null;
+      return;
+    }
+    const pattern = unit.pattern ?? enemyPattern(unit.kind, false);
+    if (unit.windup) {
+      const windup = unit.windup;
+      if (unit.rooted > time || distance(unit, windup.from) > 0.05) {
+        unit.windup = null;
+        unit.ready = time + pattern.cooldown;
+        return;
+      }
+      if (time + EPS < windup.due) return;
+      resolve(unit, windup.aim, { ...pattern, damage: unit.damage }, 'enemy');
+      unit.windup = null;
+      unit.ready = time + pattern.cooldown;
+      return;
+    }
     const target = opponents(unit).sort((a, b) => distance(unit, a) - distance(unit, b))[0];
     if (!target) return;
     const range = distance(unit, target);
     const aim = direction(target.x - unit.x, target.z - unit.z);
-    if (!aim || range > 8) {
-      unit.windup = null;
-      return;
-    }
-    const reach = unit.ranger ? 5.5 : 0.95;
+    if (!aim || range > 8) return;
+    const reach = pattern.reach ?? pattern.range;
     const visible = sameHeight(unit, target) && space.walls(unit, aim, range, 0, barriers) === Infinity;
-    if (unit.windup) {
-      if (time < unit.windup.due) return;
-      resolve(unit, unit.windup.aim, unit.ranger
-        ? { type: 'projectile', range: 7, speed: 12, damage: unit.damage }
-        : { type: 'arc', range: reach, angle: 0.65, damage: unit.damage }, 'enemy');
-      unit.windup = null;
-      unit.ready = time + (unit.ranger ? 1.6 : 1.05);
-      return;
-    }
     unit.aim = aim;
-    if (visible && unit.ranger && range < 2.2) {
+    if (visible && pattern.retreat && range < pattern.retreat) {
       move(unit, { x: -aim.x, z: -aim.z }, unit.speed, dt);
+    } else if (visible && range <= reach && time >= unit.ready && !(unit.rooted > time)) {
+      const from = point(unit);
+      const length = Math.min(pattern.range, space.walls(unit, aim, pattern.range, 0, barriers));
+      unit.windup = { due: time + pattern.windup, start: time, aim, from, length, type: pattern.type, angle: pattern.angle };
+      emit('windup', { actor: unit.id, ...unit.windup, to: { ...along(unit, aim, length), y: from.y } });
+    } else if (visible && pattern.flank && range <= 3) {
+      const forward = range > reach ? 0.65 : 0;
+      const side = unit.side ?? 1;
+      move(unit, direction(aim.x * forward - aim.z * side, aim.z * forward + aim.x * side), unit.speed, dt);
     } else if (visible && range <= reach) {
-      if (time >= unit.ready) {
-        unit.windup = { due: time + (unit.ranger ? 0.62 : 0.42), aim };
-        emit('windup', { actor: unit.id, from: point(unit), to: along(unit, aim, reach) });
-      }
+      return;
     } else if (visible || range < 5) {
       move(unit, aim, unit.speed, dt);
     }
@@ -309,7 +337,11 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       for (let point = 0; point < hero.mastery; point++) heal(healingTarget(hero, 4), 1);
     }
     for (const unit of units) unit.moving = false;
-    move(hero, heading, hero.speed * (recovery ? BALANCE.recoverySpeed : hero.running ? BALANCE.sprint : 1), dt);
+    const ramp = dt / BALANCE.sprintRamp;
+    sprintBlend = hero.running ? Math.min(1, sprintBlend + ramp) : Math.max(0, sprintBlend - ramp);
+    move(hero, heading, hero.speed * (recovery ? BALANCE.recoverySpeed : 1 + sprintBlend * (BALANCE.sprint - 1)), dt);
+    if (buffered && time > buffered.expires + EPS) buffered = undefined;
+    if (buffered && cast(buffered.id)) buffered = undefined;
     if (intent.attack) cast('basic');
     for (let index = units.length - 1; index > 0; index--) {
       const unit = units[index];
@@ -349,9 +381,15 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       return true;
     },
     use(slot) { return cast(bars[bar][slot]); },
+    request(slot) { requestCast(slot === -1 ? 'basic' : bars[bar][slot]); },
     cancelRecovery() { recovery = null; },
     advance: clock.advance,
-    suspend: clock.reset,
+    suspend() {
+      buffered = undefined;
+      intent = {};
+      sprintBlend = 0;
+      clock.reset();
+    },
     save: () => ({
       defeated: [...defeated], coins, bars: bars.map(row => [...row]), inventory: { ...inventory },
       hero: { x: hero.x, z: hero.z, hp: hero.hp, fv: hero.fv, durability: hero.durability }

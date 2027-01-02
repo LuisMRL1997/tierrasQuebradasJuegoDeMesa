@@ -22,6 +22,62 @@ const setup = (enemies = [], options = {}) => {
 
 const kitOptions = cls => ({ skills: KITS[cls].skills, initialBars: KITS[cls].bars });
 
+test('RT mantiene un único héroe y ajusta PS y daño del rival para 1, 2 o 4 jugadores', () => {
+  for (const [playerCount, hp, damage] of [[undefined, 7, 2], [1, 7, 2], [2, 11, 3], [4, 18, 4], [0, 7, 2]]) {
+    const game = setup([enemy('hero', 1), { ...enemy('enemy', 2), team: 'hero' }], {
+      playerCount, save: { party: [{ id: 'other' }] }
+    });
+    assert.deepEqual(game.units.filter(unit => unit.team === 'hero'), [game.hero]);
+    assert.equal(game.units[1].hp, hp);
+    assert.equal(game.units[1].maxHp, hp);
+    assert.equal(game.units[1].damage, damage);
+  }
+});
+
+test('la anticipación fija el cono antes del ataque y permite esquivarlo', () => {
+  const events = [];
+  const game = setup([enemy('rival', 0.8)], { onEvent: event => events.push(event) });
+  advance(game, 1);
+  const warning = events[0];
+  assert.equal(warning.kind, 'windup');
+  assert.equal(warning.type, 'arc');
+  assert.ok(warning.due > game.time);
+  assert.equal(game.hero.hp, game.hero.maxHp);
+  game.setIntent({ x: -1, z: 0, sprint: true });
+  advance(game, 29);
+  assert.ok(events.some(event => event.kind === 'cast' && event.actor === 'rival'));
+  assert.equal(game.hero.hp, game.hero.maxHp);
+});
+
+test('el tirador retrocede, el navajero flanquea y el matón prepara un ataque pesado', () => {
+  const shooter = setup([enemy('shooter', 1, 0, 'burglar')]);
+  advance(shooter, 12);
+  assert.ok(shooter.units[1].x > 1.2);
+  const flank = setup([enemy('flank', 2, 0, 'knifer')]);
+  advance(flank, 12);
+  assert.ok(Math.abs(flank.units[1].z) > 0.15);
+  const heavy = setup([enemy('heavy', 1, 0, 'bruiser')]);
+  advance(heavy, 1);
+  assert.ok(heavy.units[1].windup.due - heavy.time > 0.6);
+});
+
+test('una pulsación próxima al fin del enfriamiento o recuperación se ejecuta una vez', () => {
+  const events = [];
+  const game = setup([], { onEvent: event => events.push(event) });
+  assert.ok(game.cast('basic'));
+  game.request(-1);
+  advance(game, 27);
+  assert.equal(events.length, 1);
+  game.request(-1);
+  advance(game, 10);
+  assert.deepEqual(events.map(event => event.skill), ['basic', 'basic']);
+  assert.ok(game.recover('bread'));
+  advance(game, 115);
+  game.request(0);
+  advance(game, 12);
+  assert.equal(events.filter(event => event.skill === 'acDis').length, 1);
+});
+
 test('movimiento independiente de FPS, dirección de ataque y suspensión', () => {
   const a = setup();
   const b = setup();
