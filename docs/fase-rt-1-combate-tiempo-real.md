@@ -21,7 +21,7 @@ La campaña principal experimental abre las Calles de Cazal directamente. Los en
 - `space.mjs` comparte terreno, obstáculos, desniveles y colisionadores con la exploración existente. Los proyectiles comprueban su recorrido entre pasos; un rayo se detiene en el primer rival o sólido. Los desplazamientos cortos no cruzan obstáculos.
 - `app.mjs`, `input.mjs` y `presentation.mjs` conectan intención, escena y HUD. Reutilizan el mapa de Calles, los ensambladores, animaciones, el catálogo de efectos, director musical, estadísticas regionales y diálogos contextuales. Las animaciones no determinan el resultado del combate.
 - `balance.mjs` y `kits.mjs` contienen valores provisionales. La salud, FV y resistencia se regeneran. Correr consume resistencia; caminar y el ataque básico no. Los salvamentos se recargan individualmente y los críticos se acumulan solo una vez por ataque, incluso si alcanza a varios enemigos.
-- `store.mjs` guarda bajas, monedas, consumibles y asignaciones en `tq:realtime:cazal:1` (con sufijo por clase salvo para Arcanista). Los registros `tq:campaign:*` y `tq-cazal-v5` no se leen ni sobrescriben desde la partida RT. Volver tras una derrota reinicia al héroe en la plaza; conserva las bajas y no vuelve a pagar por ellas.
+- `store.mjs` guarda bajas, monedas, consumibles y asignaciones en `tq:realtime:cazal:1` (con sufijo por clase salvo para Arcanista). Si otra pestaña modifica el mismo guardado, la pestaña desactualizada no lo sobrescribe y pide recargar; sus cambios locales no se fusionan. Los registros `tq:campaign:*` y `tq-cazal-v5` no se leen ni sobrescriben desde la partida RT. Volver tras una derrota reinicia al héroe en la plaza; conserva las bajas y no vuelve a pagar por ellas.
 
 ## Técnicas jugables
 

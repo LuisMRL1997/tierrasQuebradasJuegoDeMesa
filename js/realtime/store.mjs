@@ -1,17 +1,38 @@
 export const SAVE_KEY = 'tq:realtime:cazal:1';
 
-export function createRealtimeStore(storage, cls = 'arcanista') {
+export class RealtimeSaveConflict extends Error {}
+
+export function createRealtimeStore(storage, cls = 'arcanista', locks) {
   const key = cls === 'arcanista' ? SAVE_KEY : `${SAVE_KEY}:${cls}`;
+  let revision = null;
   return {
     load() {
       const raw = storage.getItem(key);
-      if (raw === null) return {};
+      if (raw === null) {
+        revision = null;
+        return {};
+      }
       const state = JSON.parse(raw);
       if (!state || !Array.isArray(state.defeated) || !state.defeated.every(id => typeof id === 'string')
         || !Number.isSafeInteger(state.coins) || state.coins < 0) throw new Error('Partida experimental no válida.');
+      revision = raw;
       return state;
     },
-    save(state) { storage.setItem(key, JSON.stringify(state)); },
-    reset() { storage.removeItem(key); }
+    async save(state) {
+      const raw = JSON.stringify(state);
+      const write = () => {
+        if (storage.getItem(key) !== revision) {
+          throw new RealtimeSaveConflict('Otra pestaña modificó este guardado. Se conservó su progreso; recarga para continuar guardando.');
+        }
+        storage.setItem(key, raw);
+        revision = raw;
+      };
+      if (locks) await locks.request(key, write);
+      else write();
+    },
+    reset() {
+      storage.removeItem(key);
+      revision = null;
+    }
   };
 }

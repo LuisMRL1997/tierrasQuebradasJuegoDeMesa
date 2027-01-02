@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KITS } from '../../js/realtime/kits.mjs';
 import { createSimulation } from '../../js/realtime/simulation.mjs';
-import { createRealtimeStore, SAVE_KEY } from '../../js/realtime/store.mjs';
+import { createRealtimeStore, RealtimeSaveConflict, SAVE_KEY } from '../../js/realtime/store.mjs';
 import { LEGACY_SAVE_KEY, SaveRepository } from '../../js/storage/saves.mjs';
 
 const walls = [{ x: 2, z: 0, width: 0.1, depth: 4 }];
@@ -188,7 +188,7 @@ test('el proyectil penetrante llega a dos objetivos y la barrera bloquea una lí
   assert.equal(blocked.units[1].hp, 7);
 });
 
-test('guardar RT preserva byte por byte tanto una campaña por turnos como el guardado antiguo', () => {
+test('guardar RT preserva byte por byte tanto una campaña por turnos como el guardado antiguo', async () => {
   const records = new Map();
   const storage = {
     getItem: key => records.get(key) ?? null,
@@ -203,7 +203,7 @@ test('guardar RT preserva byte por byte tanto una campaña por turnos como el gu
   const store = createRealtimeStore(storage);
   assert.deepEqual(store.load(), {});
   const realTime = setup().save();
-  store.save(realTime);
+  await store.save(realTime);
   assert.deepEqual(store.load(), realTime);
   assert.deepEqual(createRealtimeStore(storage, 'evocador').load(), {});
   store.reset();
@@ -213,4 +213,36 @@ test('guardar RT preserva byte por byte tanto una campaña por turnos como el gu
   assert.equal(records.get(SAVE_KEY), '{}');
   assert.deepEqual(library.read('ada'), previous);
   assert.equal(records.get(LEGACY_SAVE_KEY), snapshot[1][1]);
+});
+
+test('dos pestañas de la misma clase no pueden sobrescribir bajas ni monedas ajenas', async () => {
+  const records = new Map();
+  const storage = {
+    getItem: key => records.get(key) ?? null,
+    setItem: (key, value) => records.set(key, value)
+  };
+  let pending = Promise.resolve();
+  const locks = {
+    request(key, write) {
+      assert.equal(key, SAVE_KEY);
+      const result = pending.then(write);
+      pending = result.catch(() => {});
+      return result;
+    }
+  };
+  const first = createRealtimeStore(storage, 'arcanista', locks);
+  const second = createRealtimeStore(storage, 'arcanista', locks);
+  assert.deepEqual(first.load(), {});
+  assert.deepEqual(second.load(), {});
+  const winningSave = { defeated: ['rat-a'], coins: 2 };
+  const staleSave = { defeated: ['rat-b'], coins: 3 };
+  await Promise.all([
+    first.save(winningSave),
+    assert.rejects(second.save(staleSave), RealtimeSaveConflict)
+  ]);
+  assert.deepEqual(second.load(), winningSave);
+  const nextSave = { defeated: ['rat-a', 'rat-b'], coins: 4 };
+  await second.save(nextSave);
+  await assert.rejects(first.save(winningSave), RealtimeSaveConflict);
+  assert.deepEqual(first.load(), nextSave);
 });

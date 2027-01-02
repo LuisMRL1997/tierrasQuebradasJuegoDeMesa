@@ -9,7 +9,7 @@ import { bindInput } from './input.mjs';
 import { KITS } from './kits.mjs';
 import { realtimePresentation } from './presentation.mjs';
 import { createSimulation } from './simulation.mjs';
-import { createRealtimeStore } from './store.mjs';
+import { createRealtimeStore, RealtimeSaveConflict } from './store.mjs';
 
 const $ = id => document.getElementById(id);
 const ITEM_NAMES = { potion: 'Poción', bread: 'Pan', water: 'Agua', rest: 'Descansar', repair: 'Reparar' };
@@ -33,7 +33,7 @@ async function start() {
   const requested = new URLSearchParams(location.search).get('clase');
   const cls = Object.hasOwn(KITS, requested) ? requested : 'arcanista';
   const kit = KITS[cls];
-  const store = createRealtimeStore(localStorage, cls);
+  const store = createRealtimeStore(localStorage, cls, navigator.locks);
   $('class-name').textContent = kit.name;
   for (const [id, item] of Object.entries(KITS)) $('kit').add(new Option(item.name, id));
   $('kit').value = cls;
@@ -57,12 +57,17 @@ async function start() {
   let frame;
   let stopped = false;
   const spoken = new Set();
-  const persist = () => {
+  const persist = async () => {
     if (invalidSave) return;
     try {
-      store.save(game.save());
-    } catch {
-      report('No se pudo guardar el progreso experimental en este navegador.');
+      await store.save(game.save());
+    } catch (error) {
+      if (error instanceof RealtimeSaveConflict) {
+        invalidSave = true;
+        report(error.message);
+      } else {
+        report('No se pudo guardar el progreso experimental en este navegador.');
+      }
     }
   };
   const game = createSimulation({
