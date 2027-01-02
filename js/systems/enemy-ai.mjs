@@ -11,6 +11,7 @@ import {
 import { prepareFoeStrike, resolveFoeStrike } from './region-foe-strikes.mjs';
 import { approachCell, beginEnemyTargeting, endEnemyTargeting, interceptedTarget } from './enemy-turn-targets.mjs';
 import { callBurrowRat } from './rat-summons.mjs';
+import { regionalTargetPreference, wantsDistance, regionalMoveCell } from './regional-enemy-tactics.mjs';
 
 const BOARD_SIZE = 10;
 const MAX_ENEMY_COUNT = 80;
@@ -864,7 +865,8 @@ export function createEnemyAI(context, deps) {
       clawEnd(e);
       return;
     }
-    if (challenged(e)) {
+    const provoked = challenged(e);
+    if (provoked) {
       delete e.evPossess;
       e.fury = false;
     }
@@ -873,8 +875,9 @@ export function createEnemyAI(context, deps) {
     const choose = (inRange = false) => {
       const targets = [...state.party, ...state.fam].filter(unit =>
         alive(unit) && (!inRange || distance(e, unit) <= enemyRange(e)));
+      const prefer = regionalTargetPreference(e, targets, { enemies: state.enemies, alive, distance, enemyRange }) ?? prefer63;
       return chooseEnemyTarget(e, selectEnemyTargets(e, targets, {
-        prefer: prefer63, priority: priority61, distance
+        prefer, priority: priority61, distance
       }));
     };
     let strategicTarget = choose();
@@ -890,9 +893,10 @@ export function createEnemyAI(context, deps) {
         budget33--;
       }
       move61(e, t);
-    } else if (distance(e, t) > enemyRange(e) && !e.root && !evImmobile(e)) {
-      const r = approachCell(e, t, reachable(e, enemyMove(e)), {
-        distance, free, range: enemyRange(e)
+    } else if ((distance(e, t) > enemyRange(e) ||
+        !provoked && wantsDistance(e, distance(e, t), enemyRange(e))) && !e.root && !evImmobile(e)) {
+      const r = regionalMoveCell(e, t, reachable(e, enemyMove(e)), {
+        distance, free, range: enemyRange(e), enemies: state.enemies, alive, provoked
       });
       if (r) {
         if (e.acGravity) e.acGravity.travel = r.d;

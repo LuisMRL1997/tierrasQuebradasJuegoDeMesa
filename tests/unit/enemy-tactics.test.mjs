@@ -111,3 +111,150 @@ test('los jefes regionales se identifican también en partidas anteriores',()=>{
   assert.ok(isRegionBoss({foeKind:'mobster',aberration:true}));
   assert.equal(isRegionBoss({foeKind:'rat'}),false);
 });
+
+test('las serpientes buscan una armadura rota antes que un objetivo protegido', () => {
+  const f = fixture();
+  Object.assign(f.enemy, { foeKind: 'serpent', venomous: true });
+  Object.assign(f.target, { armor: 1, armorDur: 3 });
+  f.guard.armorBroken = true;
+  f.run();
+  assert.equal(f.hits[0], f.guard.id);
+  assert.equal(f.guard.snakeVenom, true);
+});
+
+test('las ratas rodean la presa aprovechando un lado distinto de la manada', () => {
+  const f = fixture();
+  Object.assign(f.enemy, { foeKind: 'rat', x: 2, y: 4 });
+  Object.assign(f.target, { x: 3, y: 2 });
+  Object.assign(f.guard, { x: 9, y: 9 });
+  const other = { id: 'e1', foeKind: 'rat', hp: 3, x: 2, y: 2 };
+  f.state.enemies.push(other);
+  f.deps.enemyMove = () => 2;
+  f.run();
+  assert.equal(f.hits[0], f.target.id);
+  assert.equal(f.deps.distance(f.enemy, f.target), 1);
+  assert.equal(f.deps.distance(f.enemy, other), 2);
+});
+
+test('los malandros apoyan a otro humano que amenaza a un objetivo alcanzable', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'thug';
+  f.state.enemies.push({ id: 'e1', foeKind: 'knifer', hp: 5, x: 3, y: 3 });
+  f.run();
+  assert.equal(f.hits[0], f.guard.id);
+});
+
+test('el navajero explota la debilidad y el matón busca desgastar protección', () => {
+  const knife = fixture();
+  knife.enemy.foeKind = 'knifer';
+  knife.guard.hp = 3;
+  knife.run();
+  assert.equal(knife.hits[0], knife.guard.id);
+  const bruiser = fixture();
+  bruiser.enemy.foeKind = 'bruiser';
+  Object.assign(bruiser.guard, { armor: 1, armorDur: 3 });
+  bruiser.run();
+  assert.equal(bruiser.hits[0], bruiser.guard.id);
+});
+
+test('el cocodrilo prefiere una presa inmovilizada cercana sin abandonar otra presa por una lejana', () => {
+  const near = fixture();
+  near.enemy.foeKind = 'sewerCrocodile';
+  near.guard.root = 1;
+  near.run();
+  assert.equal(near.hits[0], near.guard.id);
+  const far = fixture();
+  far.enemy.foeKind = 'sewerCrocodile';
+  Object.assign(far.guard, { x: 4, y: 2, root: 1 });
+  far.deps.enemyMove = () => 3;
+  far.run();
+  assert.equal(far.hits[0], far.target.id);
+});
+
+test('los atacantes regionales a distancia retroceden sin perder el alcance, salvo provocación o inmovilización', () => {
+  for (const kind of ['burglar', 'mobster']) {
+    for (const blocked of ['none', 'challenge', 'root']) {
+      const f = fixture();
+      f.enemy.foeKind = kind;
+      f.deps.enemyRange = () => 3;
+      f.deps.enemyMove = () => 2;
+      if (blocked === 'challenge') f.deps.challenged = () => f.target;
+      if (blocked === 'root') f.enemy.root = 1;
+      f.run();
+      const distance = f.deps.distance(f.enemy, f.target);
+      assert.ok(f.hits.length > 0);
+      if (blocked === 'none') assert.ok(distance >= 2 && distance <= 3, kind);
+      else assert.equal(distance, 1, blocked);
+    }
+  }
+});
+
+test('la personalidad no anula la provocación ni permite perseguir un objetivo inalcanzable', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'serpent';
+  f.target.armorBroken = true;
+  f.guard.taunt = 1;
+  f.run();
+  assert.equal(f.hits[0], f.guard.id);
+  const distant = fixture();
+  distant.enemy.foeKind = 'serpent';
+  Object.assign(distant.guard, { x: 9, y: 9, armorBroken: true });
+  distant.run();
+  assert.equal(distant.hits[0], distant.target.id);
+});
+
+test('el Príncipe Rata y sus ratas aprovechan la presión del grupo, no la de familiares aliados al jugador', () => {
+  for (const foeKind of ['rat', 'ratPrince']) {
+    const f = fixture();
+    f.enemy.foeKind = foeKind;
+    f.state.enemies.push({ id: 'e1', foeKind: 'rat', hp: 3, x: 3, y: 3 });
+    f.run();
+    assert.equal(f.hits[0], f.guard.id);
+  }
+  const allied = fixture();
+  allied.enemy.foeKind = 'rat';
+  allied.state.fam.push({ id: 'fRat-p1', foeKind: 'rat', owner: 'p1', hp: 3, x: 3, y: 3 });
+  allied.run();
+  assert.equal(allied.hits[0], allied.target.id);
+});
+
+test('si no hay una casilla de retirada válida, el ladrón permanece y ataca', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'burglar';
+  f.deps.enemyRange = () => 3;
+  f.deps.reachable = () => [];
+  f.run();
+  assert.equal(f.hits[0], f.target.id);
+  assert.deepEqual([f.enemy.x, f.enemy.y], [1, 1]);
+});
+
+test('los tiradores se detienen a distancia útil al acercarse a su objetivo', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'burglar';
+  Object.assign(f.target, { x: 5, y: 1 });
+  Object.assign(f.guard, { x: 9, y: 9 });
+  f.deps.enemyRange = () => 3;
+  f.deps.enemyMove = () => 3;
+  f.run();
+  assert.equal(f.hits[0], f.target.id);
+  assert.equal(f.deps.distance(f.enemy, f.target), 3);
+});
+
+test('el Príncipe Rata no abandona una presa cercana solo porque otra rata presiona lejos', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'ratPrince';
+  Object.assign(f.guard, { x: 4, y: 2 });
+  f.state.enemies.push({ id: 'e1', foeKind: 'rat', hp: 3, x: 5, y: 2 });
+  f.deps.enemyMove = () => 3;
+  f.run();
+  assert.equal(f.hits[0], f.target.id);
+});
+
+test('el jefe mafioso desempata entre presas igualmente presionadas por vulnerabilidad', () => {
+  const f = fixture();
+  f.enemy.foeKind = 'mobster';
+  f.guard.hp = 5;
+  f.deps.enemyRange = () => 3;
+  f.run();
+  assert.equal(f.hits[0], f.guard.id);
+});

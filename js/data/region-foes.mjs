@@ -11,19 +11,19 @@ export const FOE_SKILLS = Object.freeze({
 });
 
 const foe = entry => Object.freeze({
-  armor: 0, armorDur: 0, range: 1, mobility: 2, agility: 2, actions: 1, skills: [], venomous: false, ...entry
+  armor: 0, armorDur: 0, range: 1, mobility: 2, agility: 2, actions: 1, skills: [], venomous: false, tactic: 'default', ...entry
 });
 
 export const REGION_FOES = Object.freeze({
-  serpent: foe({ name: 'Serpiente', hp: 3, dmg: 1, venomous: true, agility: 3 }),
-  rat: foe({ name: 'Rata', hp: 3, dmg: 1, agility: 4 }),
-  ratPrince: foe({ name: 'Príncipe Rata', boss: true, hp: 5, dmg: 3, armor: 1, armorDur: 3, agility: 3, actions: 2 }),
-  sewerCrocodile: foe({ name: 'Cocodrilo de las alcantarillas', boss: true, hp: 22, dmg: 3, armor: 1, armorDur: 3, actions: 2, skills: ['deathRoll', 'crushingJaws'] }),
-  thug: foe({ name: 'Malandro', hp: 7, dmg: 2, skills: ['lowBlow'] }),
-  knifer: foe({ name: 'Navajero', hp: 5, dmg: 2, mobility: 3, agility: 4, skills: ['slash'] }),
-  burglar: foe({ name: 'Ladrón', hp: 6, dmg: 2, range: 3, agility: 3 }),
-  bruiser: foe({ name: 'Matón con palanca', hp: 9, dmg: 2, armor: 1, armorDur: 2, skills: ['crowbar'] }),
-  mobster: foe({ name: 'Mafioso', boss: true, hp: 24, dmg: 3, range: 3, armor: 1, armorDur: 4, actions: 2, agility: 3, skills: ['pointBlank', 'caneStrike', 'bribedMedic'] })
+  serpent: foe({ tactic: 'venom', name: 'Serpiente', hp: 3, dmg: 1, venomous: true, agility: 3 }),
+  rat: foe({ tactic: 'pack', name: 'Rata', hp: 3, dmg: 1, agility: 4 }),
+  ratPrince: foe({ tactic: 'packLeader', name: 'Príncipe Rata', boss: true, hp: 5, dmg: 3, armor: 1, armorDur: 3, agility: 3, actions: 2 }),
+  sewerCrocodile: foe({ tactic: 'territorial', name: 'Cocodrilo de las alcantarillas', boss: true, hp: 22, dmg: 3, armor: 1, armorDur: 3, actions: 2, skills: ['deathRoll', 'crushingJaws'] }),
+  thug: foe({ tactic: 'gang', name: 'Malandro', hp: 7, dmg: 2, skills: ['lowBlow'] }),
+  knifer: foe({ tactic: 'opportunist', name: 'Navajero', hp: 5, dmg: 2, mobility: 3, agility: 4, skills: ['slash'] }),
+  burglar: foe({ tactic: 'skirmisher', name: 'Ladrón', hp: 6, dmg: 2, range: 3, agility: 3 }),
+  bruiser: foe({ tactic: 'breaker', name: 'Matón con palanca', hp: 9, dmg: 2, armor: 1, armorDur: 2, skills: ['crowbar'] }),
+  mobster: foe({ tactic: 'gangLeader', name: 'Mafioso', boss: true, hp: 24, dmg: 3, range: 3, armor: 1, armorDur: 4, actions: 2, agility: 3, skills: ['pointBlank', 'caneStrike', 'bribedMedic'] })
 });
 
 export const isRegionBoss = unit => REGION_FOES[unit?.foeKind]?.boss === true;

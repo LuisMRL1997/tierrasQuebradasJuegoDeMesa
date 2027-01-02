@@ -18,6 +18,7 @@ Documentos del área: [Progresión](../progression-metadata.md), [catálogo](../
 | Qué se registra de cada acción (origen, objetivo, PS) | `js/combat/playback.mjs` | `tests/unit/playback.test.mjs` |
 | Catálogos estáticos de clases, habilidades, talentos, atributos, equipo, mapas, enemigos, reliquias y objetos | `js/data/` | `tests/unit/catalog-data.test.mjs` |
 | IA enemiga, desvíos y provocación de Intervención | `js/systems/enemy-ai.mjs`, `js/systems/enemy-turn-targets.mjs` | `tests/unit/enemy-tactics.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
+| [Personalidad táctica de enemigos regionales](../diseno-ia-enemiga.md) | `js/data/region-foes.mjs`, `js/systems/regional-enemy-tactics.mjs` | `tests/unit/enemy-tactics.test.mjs`, `tests/integration/regional-enemy-personality.test.mjs` |
 | Invocaciones, objetivos, impactos y mantenimiento enemigo | `js/systems/enemy-units.mjs`, `js/systems/enemy-strikes.mjs`, `js/systems/enemy-turn-effects.mjs` | `tests/unit/enemy-support.test.mjs`, `tests/integration/combat-equivalence.test.mjs` |
 | Iniciativa, rondas y composición de turnos de las clases | `js/systems/combat-turns.mjs` | `tests/unit/combat-turn-cycle.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
 | Preparación de encuentros, reinicios y generación inicial de enemigos | `js/systems/combat-encounter.mjs` | `tests/unit/combat-encounter.test.mjs`, `tests/integration/game-api.test.mjs`, `tests/integration/enemy-combat-regression.test.mjs` |
