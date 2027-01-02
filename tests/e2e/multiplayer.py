@@ -184,9 +184,22 @@ def explore(pages):
     expect(guest.locator("#status")).to_contain_text("señala algo en Calles de Cazal")
     shot(pages[0], f"mp-cazal-movil-{len(pages)}")
     shot(pages[1], f"mp-cazal-{len(pages)}")
-    host.evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
+    if len(pages) == 2:
+        # La ruta cruza el acecho oculto sin salir de la parcela (0,0);
+        # empieza y acaba fuera del radio y no se detiene dentro.
+        host.evaluate("() => window.scenarioExplorer.teleport(1.9, 2.75)")
+        seen(guest, "p1", 1.9, 2.75)
+        host.evaluate("() => window.scenarioExplorer.walkTo({x: 1.9, z: 0.06})")
+    else:
+        host.evaluate("() => window.scenarioExplorer.teleport(3, 1.4)")
     fights = [timed(f"abrir combate del jugador {index + 1}", combat, page)
               for index, page in enumerate(pages)]
+    if len(pages) == 2:
+        x, z = fights[0].evaluate("""() => {
+            const {x, z} = window.tqOnlineCombat.snapshot().exploration.participants.find(p => p.id === 'p1');
+            return [x, z];
+        }""")
+        assert 0 <= x < 3 and 0 <= z < 3 and (x - 3)**2 + (z - 1.4)**2 <= 1.3**2, (x, z)
     for fight in fights:
         fight.wait_for_function("() => !document.body.innerText.includes('Cargando 3D')", timeout=60000)
     pages[0].wait_for_timeout(1500)

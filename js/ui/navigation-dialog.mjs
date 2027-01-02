@@ -50,7 +50,7 @@ export function createNavigationDialog(document, { select, track, closed }) {
   }
 
   function mapView() {
-    const { scenarios, plan, markers, figures } = model;
+    const { scenarios, plan, windows, markers, figures } = model;
     const places = element('nav', { class: 'map-scenarios', 'aria-label': 'Escenarios conocidos' });
     places.append(...scenarios.map(item => button(item.here ? `${item.name} · aquí` : item.name,
       { 'data-scenario': item.id, 'aria-pressed': String(item.id === plan?.id) }, () => select(item.id))));
@@ -60,7 +60,7 @@ export function createNavigationDialog(document, { select, track, closed }) {
       viewBox: `${-plan.width / 2} ${-plan.depth / 2} ${plan.width} ${plan.depth}`
     });
     const unit = Math.max(plan.width, plan.depth) / 55;
-    canvas.append(drawGround(document, plan), ...markers.map(marker => drawMarker(document, marker, unit)),
+    canvas.append(drawGround(document, plan, windows), ...markers.map(marker => drawMarker(document, marker, unit)),
       ...figures.map(figure => drawFigure(document, figure, unit)));
     const legend = element('ul', { class: 'map-legend' });
     legend.append(...LEGEND.map(([kind, text]) => element('li', { class: `legend-${kind}` }, text)));

@@ -36,6 +36,7 @@
 .terrain-grass { fill: #3f5a33; }
 .terrain-water { fill: #2c5874; }
 .map-block { fill: #1a1411; stroke: #9a8170; stroke-width: .12; }
+.map-unexplored { fill: #211d1e; }
 .map-marker circle { fill: #1d1714; stroke: #d8c6b4; stroke-width: .18; }
 .map-marker text { fill: #f1e7da; font-size: 1.35px; font-weight: 700; }
 .marker-access circle { stroke: #ffb45c; }

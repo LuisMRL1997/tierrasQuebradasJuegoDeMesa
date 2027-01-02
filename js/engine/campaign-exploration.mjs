@@ -11,6 +11,7 @@ import { leaveRegion, searchRegionContainer } from './campaign-region.mjs';
 import { prepareEncounter, settle } from '../exploration/encounter.mjs';
 import { freeSpot, reachable } from '../exploration/path.mjs';
 import { beginCombat, createState, endCombat, move, relocate, scenarioOf, travel } from '../exploration/state.mjs';
+import { revealNearby } from '../exploration/spatial-discovery.mjs';
 import { choose, discover, open, pass, visible } from '../exploration/story.mjs';
 import { createWalker, terrainAt } from '../scenarios3d/collision.mjs';
 
@@ -43,8 +44,10 @@ export function createCampaignExploration({ maps, domain, random }) {
   function create(game) {
     const participants = game.party.map((hero, index) => ({ id: `p${index + 1}`, name: hero.name }));
     const state = createState(START_SCENARIO, participants);
-    const positions = gather(mapOf(START_SCENARIO), undefined, participants);
-    game.exploration = { ...travel(state, START_SCENARIO, positions), talks: {} };
+    const map = mapOf(START_SCENARIO);
+    const positions = gather(map, undefined, participants);
+    const placed = positions.reduce((next, position) => revealNearby(next, map, position), travel(state, map.id, positions));
+    game.exploration = { ...placed, talks: {} };
   }
 
   function place(game, participantId, { x, z, rotation }) {
@@ -55,7 +58,7 @@ export function createCampaignExploration({ maps, domain, random }) {
     if (!walker.free(x, z, terrainAt(map, x, z).elevation)
       || !reachable(map, walker, from, { x, z })) return 'INVALID_TARGET';
     game.exploration = move(game.exploration, participantId, { x, z, rotation });
-    game.exploration = discover(game.exploration, map, { x, z }).state;
+    game.exploration = discover(revealNearby(game.exploration, map, { x, z }), map, { x, z }).state;
     return null;
   }
 
@@ -178,8 +181,8 @@ export function createCampaignExploration({ maps, domain, random }) {
     const taken = access.state.participants
       .filter(entry => entry.id !== participantId && scenarioOf(access.state, entry.id) === next.id);
     const spot = freeSpot(next, createWalker(next), spawn, taken);
-    game.exploration = relocate(access.state, participantId, next.id,
-      { x: spot.x, z: spot.z, rotation: spawn.rotation ?? 0 });
+    game.exploration = revealNearby(relocate(access.state, participantId, next.id,
+      { x: spot.x, z: spot.z, rotation: spawn.rotation ?? 0 }), next, spot);
     talk(game, participantId, door, null);
     return null;
   }

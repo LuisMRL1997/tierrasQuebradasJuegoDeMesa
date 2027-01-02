@@ -60,7 +60,7 @@ test('los catálogos generales conservan sus cantidades históricas', () => {
   assert.equal(historicArmor.length, 217);
   assert.equal(catalogs.ARM.length, 218);
   assert.equal(Object.keys(throwables.THROW_ITEMS).length, 5);
-  assert.equal(Object.keys(relics.REL).length, 41);
+  assert.equal(Object.keys(relics.REL).filter(key => key !== 'contrabandSeal').length, 41);
   assert.equal(Object.keys(relics.RELIC_CATALOG).length, 30);
   assert.equal(Object.keys(progression.BOOKS).length, 11);
   assert.equal(Object.keys(progression.TRAITS).length, 20);

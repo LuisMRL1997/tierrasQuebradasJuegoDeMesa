@@ -10,6 +10,7 @@ export function containerPage(game, key, item, { fresh }) {
   const holder = name(record.owner ?? record.searcher);
   const pending = record.loot.category === 'item' && !record.owner;
   const text = [
+    fresh && item.hidden ? item.text : '',
     fresh ? `Encontráis: ${found}.` : `Ya registrado. Contenía: ${found}.`,
     holder ? `Se lo queda ${holder}.` : '',
     !holder && record.loot.category === 'coins' ? 'Va al fondo común.' : '',

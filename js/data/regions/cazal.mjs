@@ -14,7 +14,10 @@ export const CAZAL_REGION = Object.freeze({
   },
   // Salir de la región exige reunir al grupo; las transiciones entre subzonas son individuales.
   exit: { map: 'cazal-streets', transition: 'salida-region', target: null, requiresParty: true },
-  quests: ['nino-desaparecido', 'serpientes-alcantarillas', 'limpieza-ciudad'],
+  quests: [
+    'nino-desaparecido', 'serpientes-alcantarillas', 'limpieza-ciudad',
+    'pertenencia-perdida', 'comerciante-amenazado', 'contrabando-cazal', 'herramientas-taller'
+  ],
   merchants: [
     { npc: 'mercader-arrojadizas', sells: 'throwables', stock: Object.keys(THROW_ITEMS) },
     { npc: 'mercader-alimentos', sells: 'food', stock: ['bread'] },
@@ -23,6 +26,12 @@ export const CAZAL_REGION = Object.freeze({
   ],
   trash: { map: 'cazal-streets', quest: 'limpieza-ciudad', interactions: series('basura', 10) },
   containers: { map: 'cazal-streets', type: 'dumpster', interactions: series('basurero', 5) },
+  stashes: [
+    { map: 'cazal-streets', interaction: 'bolsa-puente', type: 'bridgeBag' },
+    { map: 'cazal-streets', interaction: 'cajon-vecinal', type: 'neighborCrate' },
+    { map: 'cazal-warehouse', interaction: 'fondo-caja', type: 'warehouseSafe' },
+    { map: 'cazal-sewers', interaction: 'alijo-canaleros', type: 'canalCache' }
+  ],
   // Cada zona: la interacción que la marca, el encuentro escalable y la región de batalla del mapa.
   encounters: [
     { interaction: 'serpientes', map: 'cazal-sewers', region: 'camara-serpientes', encounter: 'sewerSnakes' },

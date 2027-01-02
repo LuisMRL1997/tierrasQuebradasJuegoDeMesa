@@ -242,6 +242,10 @@
  ],
  "npcs": [],
  "interactions": [
+  {"id":"guia-almacen","x":-4.2,"z":1,"radius":1.15,"prompt":"Examinar: Guía de carga","title":"Guía de carga","text":"El albarán de tres ondas dice: «canal, quiebro del muro, bajo el listón». Al dorso: «cobre, hierro, latón».","kind":"clue","hidden":true,"effects":["set:guia-almacen"]},
+  {"id":"estuche-calibracion","x":-3.7,"z":-2,"radius":1.15,"prompt":"Examinar: Estuche de calibración","title":"Estuche de calibración","text":"Bajo el banco hay un estuche con tiza blanca. Dentro, una galga y el nombre del mecánico.","kind":"clue","hidden":true,"effects":["set:estuche-calibracion"]},
+  {"id":"pestillo-caja","x":3.8,"z":-2.8,"radius":1.15,"prompt":"Examinar: Pestillo del doble fondo","title":"Pestillo del doble fondo","text":"Tres chapas de metal ceden en un orden concreto.","kind":"clue","hidden":true,"effects":["set:pestillo-caja"],"nodes":[{"id":"pestillo","text":"Tres chapas de metal. El orden podría estar anotado en algún papel del almacén.","options":[{"text":"Cobre, hierro, latón.","requires":["!flag:abierto-fondo-caja"],"effects":["set:abierto-fondo-caja"],"next":"abierto"},{"text":"Hierro, cobre, latón.","requires":["!flag:abierto-fondo-caja"],"next":"atascado"},{"text":"Dejarlo como está."}]},{"id":"abierto","text":"El doble fondo se abre.","options":[]},{"id":"atascado","text":"El pestillo retrocede. No ha encajado.","options":[]}]},
+  {"id":"fondo-caja","x":4,"z":-2.8,"radius":1.05,"prompt":"Registrar: Doble fondo","title":"Doble fondo","text":"Las monedas bailan entre las dos tablas.","kind":"chest","hidden":true,"requires":["flag:abierto-fondo-caja"]},
   {
    "id": "jergon",
    "x": -4.5,

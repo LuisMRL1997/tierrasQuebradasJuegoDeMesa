@@ -2,6 +2,7 @@
 import { mapGeometry } from '../exploration/map-geometry.mjs';
 import { journalScenarios, knownScenarios, mapPlaces, objectiveTargets, routeDoor } from '../exploration/map-knowledge.mjs';
 import { questJournal } from '../exploration/quest-journal.mjs';
+import { fogWindows, knowsPosition, surveyedTiles } from '../exploration/spatial-discovery.mjs';
 import { createNavigationPreferences } from '../storage/navigation-preferences.mjs';
 import { createMinimap } from '../ui/minimap.mjs';
 import { createNavigationDialog } from '../ui/navigation-dialog.mjs';
@@ -16,6 +17,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
   const maps = new Map();
   const loading = new Set();
   const plans = new WeakMap();
+  const windows = new WeakMap();
   let selected = null;
   let minimapKey = '';
   let dialogKey = '';
@@ -52,6 +54,13 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     return plans.get(map);
   };
 
+  function windowsOf(state, map) {
+    const tiles = surveyedTiles(state, map);
+    if (!tiles) return null;
+    if (!windows.has(tiles)) windows.set(tiles, fogWindows(tiles));
+    return windows.get(tiles);
+  }
+
   function fetchMap(id) {
     if (maps.has(id) || loading.has(id)) return;
     loading.add(id);
@@ -87,7 +96,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
         ...point, kind: point.main ? 'main' : 'side', tracked: point.quest === data.followed?.id,
         label: `${data.journal.find(entry => entry.id === point.quest).title}: ${point.label}`
       })),
-      ...(route ? [{
+      ...(route && knowsPosition(data.state, map, route) ? [{
         ...route, kind: data.followed.kind, quest: data.followed.id, tracked: true,
         label: `${data.followed.title}: ${route.label}`
       }] : [])
@@ -120,6 +129,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     return {
       scenarios: data.known.map(item => ({ id: item.id, name: item.name, here: item.id === data.here.map.id })),
       plan: map ? planOf(map) : null,
+      windows: map ? windowsOf(data.state, map) : null,
       markers: map ? markersFor(data, map) : [],
       figures: figuresIn(data, selected),
       journal: data.journal.map(entry => ({ ...entry, place: placeOf(data, entry) })),
@@ -138,6 +148,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     const targets = data.followed && data.targets.get(data.followed.id);
     const small = {
       self, mates: figures.filter(item => !item.own), hidden: preferences.hidden,
+      tiles: surveyedTiles(data.state, data.here.map),
       markers: markersFor(data, data.here.map),
       objective: !data.followed ? '' : `${data.followed.title} · ${data.followed.progress
         ? `${data.followed.progress.done}/${data.followed.progress.total}` : targets.length ? 'en el mapa' : 'ubicación desconocida'}`
@@ -146,7 +157,7 @@ export function createNavigationHud({ document, host, owner, loadMap, exploratio
     const key = JSON.stringify([id, small]);
     if (key !== minimapKey) {
       minimapKey = key;
-      minimap.draw({ ...small, plan: planOf(data.here.map) });
+      minimap.draw({ ...small, plan: planOf(data.here.map), windows: windowsOf(data.state, data.here.map) });
     }
     if (!dialog.open) return;
     const model = dialogModel(data);

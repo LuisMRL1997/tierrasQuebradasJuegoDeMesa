@@ -24,17 +24,28 @@ export function validateRegion(data) {
   }
   require(has(containers, region.containers.type), 'region.containers.type', region.containers.type);
   require(has(quests, region.trash.quest), 'region.trash.quest', region.trash.quest);
+  for (const { map, interaction, type } of region.stashes ?? []) {
+    require(inMap(map, 'interactions', interaction), 'region.stash.interaction', interaction);
+    require(has(containers, type), 'region.stash.type', type);
+  }
   for (const [id, quest] of Object.entries(quests)) {
     require(inMap(quest.giver.map, 'npcs', quest.giver.npc), 'quest.' + id + '.giver', quest.giver.npc);
     for (const target of quest.objective?.ids ?? []) {
       const exists = quest.objective.kind === 'encounters'
         ? region.encounters.some(zone => zone.interaction === target)
-        : [...maps.values()].some(map => map.interactions?.some(entry => entry.id === target));
+        : [...maps.values()].some(map => map.interactions?.some(entry => {
+          if (quest.objective.kind !== 'flags') return entry.id === target;
+          const effect = 'set:' + target;
+          return entry.effects?.includes(effect)
+            || entry.nodes?.some(node => node.options?.some(option => option.effects?.includes(effect)));
+        }));
       require(exists, 'quest.' + id + '.objective', target);
     }
     const reward = quest.reward;
     if (reward?.kind === 'gear') require(weapons.some(weapon => weapon[0] === reward.weapon), 'quest.' + id + '.reward', reward.weapon);
     if (reward?.kind === 'book') require(has(books, reward.book), 'quest.' + id + '.reward', reward.book);
+    if (reward?.kind === 'relic') require(has(relics, reward.relic), 'quest.' + id + '.reward', reward.relic);
+    if (reward?.kind === 'coins') require(Number.isSafeInteger(reward.coins) && reward.coins > 0, 'quest.' + id + '.reward', reward.coins);
   }
   for (const zone of region.encounters) {
     require(inMap(zone.map, 'interactions', zone.interaction), 'encounter.interaction', zone.interaction);
