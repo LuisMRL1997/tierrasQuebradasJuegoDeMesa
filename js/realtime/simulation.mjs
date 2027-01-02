@@ -662,12 +662,13 @@ export function createSimulation({ map, spawn, enemies = [], save = {}, attribut
       const grenade = grenades[index];
       if (grenade.due > time + EPS) continue;
       grenades.splice(index, 1);
+      const attack = { id: 'enGrenade', damage: grenade.damage };
       for (const enemy of opponents(hero)) {
         const range = distance(grenade, enemy);
         const aim = direction(enemy.x - grenade.x, enemy.z - grenade.z);
         if (sameHeight(grenade, enemy) && range <= grenade.radius + enemy.radius
             && (!aim || space.shotWall(grenade, aim, range, 0, barriers) === Infinity)) {
-          hurt(hero, enemy, { id: 'enGrenade', damage: grenade.damage });
+          hurt(hero, enemy, attack);
         }
       }
       emit('cast', { actor: hero.id, skill: 'enGrenade', type: 'area', from: grenade, to: grenade });

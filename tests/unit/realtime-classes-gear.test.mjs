@@ -48,6 +48,24 @@ test('Granada mágica conserva el punto apuntado y explota allí después de rec
   assert.equal(reloaded.save().combat.grenades.length, 0);
 });
 
+test('cada granada avanza el crítico una sola vez y todos sus impactos lo comparten', () => {
+  const events = [];
+  const game = start('encantador', { enemies: [3, 3.8].map(x => ({ id: String(x), kind: 'thug', x, z: 0 })),
+    onEvent: event => events.push(event) });
+  for (const enemy of game.units.slice(1)) Object.assign(enemy, { rooted: 20, ready: 20 });
+  game.hero.crit = 0.25;
+  game.hero.meter = 0.8;
+  game.setIntent({ aimX: 1, aimZ: 0, aimDistance: 3.5 });
+  assert.ok(game.cast('enGrenade'));
+  advance(game, 721);
+  assert.deepEqual(events.filter(event => event.kind === 'hit').map(event => event.critical), [true, true]);
+  assert.ok(Math.abs(game.hero.meter - 0.05) < 1e-7);
+  const empty = start('encantador');
+  assert.ok(empty.cast('enGrenade'));
+  advance(empty, 721);
+  assert.equal(empty.hero.meter, 0);
+});
+
 test('el robot de reparación y Rejuvenecimiento pulsan después de recargar', () => {
   const game = start('encantador');
   game.hero.durability = 0;
