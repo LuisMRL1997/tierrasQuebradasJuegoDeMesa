@@ -17,10 +17,9 @@ export function createResolutionGovernor(maximum) {
   let drops = 0;
 
   // Devuelve true cuando hay que aplicar una resolución nueva. No vuelve a subir para no oscilar.
-  function adapt(now) {
+  function adapt(now, cost) {
     // Solo el hueco que sigue a un fotograma dibujado mide lo que cuesta dibujar.
     if (!draws) return false;
-    const cost = now - last;
     slow = cost > SLOW_FRAME_MS ? slow + 1 : 0;
     if (ratio <= FLOOR) {
       if (slow) restUntil = now + Math.min(cost * REST, MAX_REST_MS);
@@ -37,8 +36,9 @@ export function createResolutionGovernor(maximum) {
     get ratio() { return ratio; },
     get economy() { return drops >= 2; },
     get draws() { return draws; },
-    sample(now) {
-      const changed = adapt(now);
+    sample(now, cost = now - last) {
+      if (cost === null) slow = 0;
+      const changed = cost !== null && adapt(now, cost);
       last = now;
       draws = now >= restUntil;
       return changed;

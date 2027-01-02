@@ -184,9 +184,9 @@ export function createView(viewport, { presentationFor } = {}) {
         if (frustum.intersectsSphere(actorBounds)) actor.update(dt);
       }
     },
-    render(dt, beforeDraw) {
+    render(dt, beforeDraw, { frameCost } = {}) {
       const economy = resolution.economy;
-      if (resolution.sample(performance.now())) {
+      if (resolution.sample(performance.now(), frameCost)) {
         renderer.setPixelRatio(resolution.ratio);
         frame();
       }

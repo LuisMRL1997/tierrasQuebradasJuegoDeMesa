@@ -595,7 +595,7 @@ export function createExploration({
         view.animateAmbient(npcs, camera, draw);
         overlay.spin(draw);
         occlusion();
-      });
+      }, { frameCost: renderClock.frameCost });
       renderedFrames++;
     }
     frame = requestAnimationFrame(tick);

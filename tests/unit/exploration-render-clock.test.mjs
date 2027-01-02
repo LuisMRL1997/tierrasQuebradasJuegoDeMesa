@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createExplorationRenderClock } from '../../js/scenarios3d/exploration-render-clock.mjs';
+import { createResolutionGovernor } from '../../js/scenarios3d/resolution.mjs';
 
 test('la exploración normal dibuja cada fotograma con el salto de tiempo acotado', () => {
   const clock = createExplorationRenderClock();
@@ -62,4 +63,45 @@ test('reiniciar la exploración no hereda un fotograma ni el reloj de otro escen
   clock.reset();
   assert.equal(clock.mode, null);
   assert.equal(clock.next(10000), 0);
+});
+
+test('la cadencia elegida para el reposo reducido no desactiva el perfil ambiental completo', () => {
+  const clock = createExplorationRenderClock();
+  const governor = createResolutionGovernor(1);
+  const frame = (now, options) => {
+    if (clock.next(now, options) !== null) governor.sample(now, clock.frameCost);
+  };
+  frame(0);
+  frame(150);
+  frame(300);
+  for (let now = 316; now <= 2316; now += 250) {
+    frame(now, { reducedIdle: true });
+    frame(now + 16, { reducedIdle: true });
+  }
+  frame(2500);
+  frame(2516);
+  assert.equal(governor.ratio, 1);
+  assert.equal(governor.economy, false);
+
+  frame(2666);
+  frame(2816);
+  frame(2966, { covered: true });
+  frame(5000);
+  frame(5150);
+  frame(5300);
+  assert.equal(governor.ratio, 1);
+  frame(5450);
+  assert.equal(governor.ratio, 0.7);
+});
+
+test('el reposo reducido sí adapta la calidad si el primer RAF tras dibujar llega tarde', () => {
+  const clock = createExplorationRenderClock();
+  const governor = createResolutionGovernor(1);
+  const idle = { reducedIdle: true };
+  for (let now = 0; now <= 1500; now += 250) {
+    assert.notEqual(clock.next(now, idle), null);
+    governor.sample(now, clock.frameCost);
+    assert.equal(clock.next(now + 150, idle), null);
+  }
+  assert.equal(governor.economy, true);
 });
